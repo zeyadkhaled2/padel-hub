@@ -229,3 +229,11 @@ export function isTrustedOAuthRedirectUrl(
     return false;
   }
 }
+
+export function hasSupabaseAuthCookie(
+  entries: ReadonlyArray<{ name: string }>,
+): boolean {
+  return entries.some(
+    (cookie) => cookie.name.startsWith('sb-') && cookie.name.includes('-auth-token'),
+  );
+}

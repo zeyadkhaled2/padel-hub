@@ -234,6 +234,14 @@ export function parseProfileBundle(raw: unknown): Profile | null {
   return parsed.success ? parsed.data : null;
 }
 
+export function resolveViewerDisplayName(
+  profile: Pick<Profile, 'display_name'> | null | undefined,
+): string | null {
+  const trimmed = profile?.display_name.trim() ?? '';
+  if (!trimmed || trimmed.length > PROFILE_TEXT_LIMITS.display_name) return null;
+  return trimmed;
+}
+
 const accountDeletionRequestSchema = z.object({
   status: z.enum(['pending', 'completed', 'cancelled']),
   requested_at: z.string().min(1),

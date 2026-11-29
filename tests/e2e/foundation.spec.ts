@@ -15,6 +15,9 @@ test('filter actions apply and clear criteria while keeping results in view', as
 
 test('search, empty state, detail and seller navigation', async ({ page }) => {
   await page.goto('/en/demo');
+  await expect(
+    page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'My profile', exact: true }),
+  ).toBeVisible();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'Your next racket is waiting.',
   );

@@ -1,11 +1,34 @@
 import { Suspense } from 'react';
 import { getTranslations } from 'next-intl/server';
+import { fetchViewerDisplayName } from '@/features/profile/server';
 import { Link } from '@/i18n/navigation';
 import { BrandLogo } from './brand-logo';
 import { Preferences } from './preferences';
 
+async function HeaderAccountLink({ fallbackLabel }: { fallbackLabel: string }) {
+  const displayName = await fetchViewerDisplayName();
+
+  return (
+    <Link
+      href="/account"
+      prefetch={false}
+      className="site-nav-account"
+      title={displayName ?? undefined}
+    >
+      {displayName ? (
+        <span className="site-nav-account-name">
+          <bdi>{displayName}</bdi>
+        </span>
+      ) : (
+        fallbackLabel
+      )}
+    </Link>
+  );
+}
+
 export async function SiteHeader() {
   const t = await getTranslations('shell');
+  const accountLabel = t('account');
 
   return (
     <header className="site-header">
@@ -17,9 +40,15 @@ export async function SiteHeader() {
         <nav className="site-nav" aria-label={t('navigation')}>
           <Link href="/">{t('explore')}</Link>
           <Link href="/about">{t('how')}</Link>
-          <Link href="/account" prefetch={false}>
-            {t('account')}
-          </Link>
+          <Suspense
+            fallback={
+              <Link href="/account" prefetch={false} className="site-nav-account">
+                {accountLabel}
+              </Link>
+            }
+          >
+            <HeaderAccountLink fallbackLabel={accountLabel} />
+          </Suspense>
         </nav>
 
         <div className="header-actions">

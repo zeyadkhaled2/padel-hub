@@ -1,5 +1,18 @@
 # PadelHub progress
 
+## Signed-in display name in header navigation — 2026-11-30
+
+- On owner request and push authorization, swapped the top navigation `My profile` / `صفحتي` link in `src/components/layout/site-header.tsx` (`HeaderAccountLink` inside a non-blocking `<Suspense>` fallback) with the signed-in user's `<bdi>`-isolated `display_name` when a verified, non-recovery Supabase session and saved Raketna profile exist, while keeping `My profile` / `صفحتي` for anonymous visitors, recovery sessions, and newly registered accounts that have not created a profile yet (`SiteFooter` retains the static directory label).
+- Added pure helpers `hasSupabaseAuthCookie()` (`src/features/auth/validation.ts`) and `resolveViewerDisplayName()` (`src/features/profile/validation.ts`) plus fail-closed `fetchViewerDisplayName()` (`src/features/profile/server.ts`), skipping all Supabase client/Auth/RPC calls when no `sb-*-auth-token` cookie is present.
+- Updated `src/proxy.ts` to refresh sessions (and attach `Cache-Control: private, no-store`) on non-prefetch public navigations carrying an `sb-*-auth-token` cookie while skipping background `<Link>` prefetches (`next-router-prefetch` / `purpose: prefetch`), and added `revalidatePath('/', 'layout')` to `saveProfile` (`src/features/profile/actions.ts`) on `create_seller_profile` and `update_seller_profile` so the header label updates immediately on save.
+- Added logical single-line ellipsis truncation rules (`.site-nav-account`, `.site-nav-account-name` across desktop, `<= 900px`, `<= 700px`, and `<= 380px` in `src/app/globals.css`) so up to `80`-character display names never overflow horizontally at `320px` or wrap `.site-header` beyond the `92px` desktop/tablet and `128px` mobile sticky-header anchor budgets. Preserved Electric cobalt tokens (`#2455d6` / `#94b0ff`) on `main` and left `E:\projects\padelHub`'s unrelated uncommitted files untouched.
+- Exact checks on clean `main` worktree (`9b0c216` base):
+  - `npm run test:unit`: **`73/73` passed**.
+  - `npm run check`: **passed** (`0` lint errors, `0` lint warnings, clean TypeScript, `37/37` routes built).
+  - `CI=true PLAYWRIGHT_CHANNEL=chrome npm run test:e2e`: **`26/26` runnable Chrome E2E tests passed** (`14` pre-existing authenticated/DB-gated skips) across desktop and mobile against the production build.
+  - Loopback mock-Supabase + production-server Chrome header verification (`5/5` scenarios + `16/16` EN/AR × light/dark × `320`/`390`/`768`/`1440px` layout/truncation/sticky-offset checks): **passed**.
+  - `git diff --check`: **passed**.
+
 ## Foundation CI production-server correction — 2026-11-29
 
 - Loading release `7429a1b` deployed successfully (`AqTxdYYXXGAa8qY8jj3cfrovpKaA`) and its Foundation run46248866207 passed. Live EN1440 light / AR390 dark verified navigation progress, visible spinner, maximum one visible main throughout account→signin→signup, cleared email on mode switch, zero overflow/page errors and retained HTTP404. A subsequent owner QR-sharing release `5b3701d` was already present in this checkout and main; preserved it.

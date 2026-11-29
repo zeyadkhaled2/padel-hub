@@ -1,13 +1,34 @@
 import 'server-only';
+import { cookies } from 'next/headers';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { hasSupabaseAuthCookie } from '@/features/auth/validation';
 import { usernameSchema } from '@/lib/validation/shared';
 import { anonClient } from '@/server/supabase/clients';
+import { verifiedClient } from '@/server/supabase/server';
 import type { AccountDeletionRequest, Profile, PublicProfile } from './types';
 import {
   parseAccountDeletionRequest,
   parseProfileBundle,
   parsePublicProfile,
+  resolveViewerDisplayName,
 } from './validation';
+
+export async function fetchViewerDisplayName(): Promise<string | null> {
+  const store = await cookies();
+  if (!hasSupabaseAuthCookie(store.getAll())) return null;
+
+  try {
+    const client = await verifiedClient();
+    if (!client) return null;
+
+    const { profile, error } = await fetchMyProfileBundle(client);
+    if (error) return null;
+
+    return resolveViewerDisplayName(profile);
+  } catch {
+    return null;
+  }
+}
 
 export async function fetchMyAccountDeletionRequest(
   client: SupabaseClient,

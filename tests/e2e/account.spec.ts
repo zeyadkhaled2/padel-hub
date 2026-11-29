@@ -67,12 +67,18 @@ test.describe('local verified accounts', () => {
     await expect(page).toHaveURL(new RegExp(`/${signupLocale}/account$`));
     await page.goto('/en/account');
     await expect(page.getByRole('heading', { name: 'Create profile' })).toBeVisible();
+    await expect(
+      page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'My profile', exact: true }),
+    ).toBeVisible();
     await expect(page.locator('form.account-form').first().locator('input[type="checkbox"]')).toHaveCount(0);
     await page.getByLabel('Username', { exact: true }).fill(username);
     await page.getByLabel('Display name').fill('Synthetic T03 Player');
     await page.getByLabel('Governorate').selectOption('cairo');
     await save(page, 'Create profile');
     await expect(page.getByRole('status')).toContainText('Saved successfully');
+    await expect(
+      page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Synthetic T03 Player', exact: true }),
+    ).toBeVisible();
     await expect(page.getByText('Private profile', { exact: false })).toBeVisible();
     await expect(page.getByLabel('Allow my seller profile to be public')).not.toBeChecked();
     await expect(page.getByLabel(/I agree to let buyers/)).not.toBeChecked();
@@ -102,6 +108,9 @@ test.describe('local verified accounts', () => {
     await page.getByLabel('Display name').fill('Latest saved player');
     await save(page, 'Save profile details');
     await expect(page.getByRole('status')).toContainText('Saved successfully');
+    await expect(
+      page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Latest saved player', exact: true }),
+    ).toBeVisible();
     await stale.getByRole('button', { name: 'Save profile details' }).click();
     await expect(stale.getByRole('status')).toContainText('profile changed in another session');
     await expect(stale.getByLabel('Display name')).toHaveValue('Stale edit must remain');
@@ -142,8 +151,14 @@ test.describe('local verified accounts', () => {
     await expect(page).toHaveTitle('ملفي الشخصي — راكتنا');
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
     await expect(page.getByLabel('الاسم الظاهر')).toHaveValue('Latest saved player');
+    await expect(
+      page.getByRole('navigation', { name: 'القائمة الرئيسية' }).getByRole('link', { name: 'Latest saved player', exact: true }),
+    ).toBeVisible();
     await page.getByRole('button', { name: 'تسجيل الخروج' }).click();
     await expect(page).toHaveURL(/\/ar\/auth\/signin$/);
+    await expect(
+      page.getByRole('navigation', { name: 'القائمة الرئيسية' }).getByRole('link', { name: 'صفحتي', exact: true }),
+    ).toBeVisible();
     await page.goto('/en/account');
     await expect(page).toHaveURL(/\/en\/auth\/signin$/);
     await page.getByLabel('Email address').fill(email);

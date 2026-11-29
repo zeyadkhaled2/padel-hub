@@ -52,6 +52,9 @@ export async function saveProfile(
 
   const savedProfile = parseProfileBundle(data);
   if (!savedProfile) return fail('saveFailed');
+  if (command.rpc === 'create_seller_profile' || command.rpc === 'update_seller_profile') {
+    revalidatePath('/', 'layout');
+  }
   return { profile: savedProfile, message: 'saved', intent };
 }
 

@@ -6,11 +6,13 @@ import {
   parseAccountDeletionRequest,
   parseProfileBundle,
   parseProfileMutation,
+  resolveViewerDisplayName,
 } from '@/features/profile/validation';
 import {
   classifySessionAmr,
   extractJwtSessionId,
   hasRecoveryAmr,
+  hasSupabaseAuthCookie,
   isSignupSessionCandidate,
   isTrustedOAuthRedirectUrl,
   mapAuthSignInError,
@@ -590,4 +592,27 @@ test('shareProfileQrCard supports mobile Web Share files, cancellation, and desk
     kind: 'manualCopy',
     url: 'https://raketna.com/@ziad_padel',
   });
+});
+
+test('hasSupabaseAuthCookie and resolveViewerDisplayName handle anonymous, unprofiled, and signed-in header states', () => {
+  assert.equal(hasSupabaseAuthCookie([]), false);
+  assert.equal(
+    hasSupabaseAuthCookie([{ name: 'NEXT_LOCALE' }, { name: 'sb-other-cookie' }]),
+    false,
+  );
+  assert.equal(
+    hasSupabaseAuthCookie([{ name: 'sb-127-auth-token' }]),
+    true,
+  );
+  assert.equal(
+    hasSupabaseAuthCookie([{ name: 'sb-ernfqdooxvopxslotebs-auth-token.0' }]),
+    true,
+  );
+
+  assert.equal(resolveViewerDisplayName(null), null);
+  assert.equal(resolveViewerDisplayName(undefined), null);
+  assert.equal(resolveViewerDisplayName({ display_name: '   ' }), null);
+  assert.equal(resolveViewerDisplayName({ display_name: 'a'.repeat(81) }), null);
+  assert.equal(resolveViewerDisplayName({ display_name: '  Ziad Khaled  ' }), 'Ziad Khaled');
+  assert.equal(resolveViewerDisplayName({ display_name: 'عمر حسن' }), 'عمر حسن');
 });

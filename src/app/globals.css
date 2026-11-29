@@ -408,6 +408,19 @@ nav a:hover,
   background: var(--surface-soft);
 }
 
+.site-nav-account {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.site-nav-account-name {
+  display: block;
+  max-inline-size: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .header-actions {
   gap: 12px;
   margin-inline-start: auto;
@@ -1808,6 +1821,14 @@ nav a:hover,
     gap: 8px;
   }
 
+  .site-nav a {
+    padding: 6px 9px;
+  }
+
+  .site-nav-account-name {
+    max-inline-size: 96px;
+  }
+
   .listing-grid {
     gap: 16px;
   }
@@ -1864,6 +1885,10 @@ nav a:hover,
     font-size: 13px;
     min-height: 36px;
     padding: 4px 8px;
+  }
+
+  .site-nav-account-name {
+    max-inline-size: 96px;
   }
 
   .hero {
@@ -2080,6 +2105,10 @@ nav a:hover,
   .site-nav a {
     font-size: 12px;
     padding: 4px 6px;
+  }
+
+  .site-nav-account-name {
+    max-inline-size: 74px;
   }
 }
 
