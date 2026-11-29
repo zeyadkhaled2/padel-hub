@@ -3901,6 +3901,7 @@ nav a:hover,
 
 .profile-qr {
   display: flex;
+  flex-direction: column;
   align-items: center;
   gap: 20px;
   padding: 18px 20px;
@@ -3931,28 +3932,12 @@ nav a:hover,
 
 .profile-qr-body {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
+  flex-direction: row;
+  justify-content: center;
+  gap: 10px;
   align-items: flex-start;
   min-width: 0;
   text-align: start;
-}
-
-.profile-qr-body h3 {
-  font-size: 15.5px;
-  font-weight: 700;
-}
-
-.profile-qr-handle {
-  font-size: 13px;
-  font-weight: 650;
-  color: var(--accent);
-}
-
-.profile-qr-hint {
-  font-size: 13px;
-  color: var(--muted);
-  margin-bottom: 6px;
 }
 
 .profile-qr-download {
@@ -4335,9 +4320,6 @@ nav a:hover,
     text-align: center;
   }
 
-  .profile-qr-download {
-    width: 100%;
-  }
 
   .report-dialog-panel {
     padding: 18px 16px;
@@ -5320,9 +5302,6 @@ nav a:hover,
   text-align: center;
 }
 
-.seller-qr-embed .profile-qr-download {
-  width: 100%;
-}
 
 .seller-private-storefront-note {
   display: flex;
@@ -6517,3 +6496,44 @@ nav a:hover,
     padding: 18px 16px;
   }
 }
+
+.profile-qr-body > .button {
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 10px;
+  flex: 0 0 44px;
+}
+.profile-qr-dialog {
+  margin: auto;
+  inline-size: min(640px, calc(100vw - 32px));
+  max-block-size: calc(100svh - 32px);
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  color: var(--text);
+}
+.profile-qr-dialog::backdrop { background: rgb(0 0 0 / 65%); }
+.profile-qr-dialog-close { display: flex; justify-content: flex-end; margin-block-end: 12px; }
+.profile-qr-dialog-close .button { padding: 10px; min-inline-size: 44px; }
+.profile-qr-dialog > img {
+  display: block;
+  inline-size: min(100%, calc(100svh - 120px));
+  block-size: auto;
+  margin-inline: auto;
+  background: #fff;
+  border-radius: var(--radius-control);
+}
+.not-found-page {
+  min-block-size: 55svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding-block: clamp(48px, 8vw, 96px);
+  text-align: center;
+}
+.not-found-page .not-found-code { color: var(--accent); font-size: clamp(64px, 12vw, 112px); font-weight: 750; line-height: 1; }
+.not-found-page h1 { font-size: clamp(26px, 5vw, 40px); }
+.not-found-page > p:not(.not-found-code) { max-inline-size: 48ch; color: var(--muted); }

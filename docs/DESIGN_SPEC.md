@@ -1,5 +1,10 @@
 # Raketna (راكتنا) — Design Specification
 
+## Missing pages and QR sharing — 2026-11-29
+
+- Missing pages use the Raketna shell, semantic light/dark tokens, a clear 404, localized concise explanation and Browse equipment recovery. Retain real HTTP404 status and noindex; unknown profiles must not reveal whether they are private, suspended or absent.
+- QR panel shows only the QR and a centered row of SVG-only Download / Enlarge actions below it. Both controls are 44×44px, with localized accessible names and native title tooltips; no visible button text. Enlargement uses a native dialog with localized accessible name, Close and Escape dismissal, and focus restoration. Keep QR black on white with its quiet zone in both themes. Do not repeat the profile title, handle or scan instructions in the panel.
+
 ## Button softness — 2026-11-29
 
 - Shared buttons, header sell and hero actions use the existing 12px `--radius-control`, increased from 8px. Preserve Electric cobalt, existing control heights, focus and theme/RTL behavior. Broader UX review recommendations remain proposals.

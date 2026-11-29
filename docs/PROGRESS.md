@@ -1,5 +1,23 @@
 # PadelHub progress
 
+## 404 and icon-only QR release preparation — 2026-11-29
+
+- Owner requested push to main. Confirmed origin/main still matches release base `d411e55`; reviewed the scoped changes and whitespace check. Release includes branded localized 404 fallbacks and QR Download/Enlarge SVG controls below the code, plus documentation and synthetic browser regression script.
+- Reused the completed checks on these unchanged application files: clean `npm run check`, 12/12 QR/responsive scenarios, 39 missing-route checks, and preceding 20/20 foundation/preferences tests. No additional product changes made during release preparation. Deployment outcome will be recorded after push.
+
+## SVG-only QR actions below the code — 2026-11-29
+
+- Owner refinement: Download then Enlarge now render only Lucide SVG icons in a centered row below the QR in desktop/mobile and account embedding. Removed visible button labels; retained localized aria-label/title, 44×44px targets, keyboard focus and RTL order. Preserved all pending 404/QR work.
+- Checks: `npm run check` passed (0 lint errors/warnings, TypeScript clean, 37 routes). `PLAYWRIGHT_CHANNEL=chrome node scripts/test-404-and-qr.mjs` passed all 12 locale/theme/width combinations, confirming no visible action text, actions below image, PNG download/QR decode, enlargement, modal focus/Escape/Close, 36 localized404 checks plus3 unmatched-path checks, zero overflow/page errors. Visually inspected desktop EN light and mobile AR dark panel screenshots in `.cache/qr-404`. `git diff --check` passed before final documentation update.
+- Local only; no commit/push/deploy. Physical devices and screen readers remain untested. Next: release combined 404/QR changes when requested and verify on the live domain.
+
+## Branded 404 and minimal QR sharing — 2026-11-29
+
+- Diagnosed public `/en/does-not-exist`, `/ar/missing/deep` and `/missing.png`: HTTP404 with Next.js default "This page could not be found" UI served by Vercel, not a missing Vercel deployment. Added localized, themed Raketna missing-page content with Browse equipment recovery; segment, root-layout and unmatched-route fallbacks cover all three routing cases. Enabled documented Next16 `experimental.globalNotFound` for the dynamic locale-root architecture. Root/global rendering uses request locale and theme provider; legal pages now render dynamically rather than static generation because the shared root fallback uses request context.
+- Simplified shared profile QR panel to QR image and ordered Download/Enlarge actions. Removed visible title, duplicate handle and scan hint. Native modal enlargement retains white QR quiet zone, named close button, Escape close and trigger-focus restoration. Stable public-ID URL and PNG download filename remain unchanged. Shared component also covers account sharing; no profile authorization or database logic changed.
+- Checks: final `npm run check` passed (0 lint errors/warnings, TypeScript clean, 37 routes generated; initial sandbox EPERM resolved by running outside sandbox). New `PLAYWRIGHT_CHANNEL=chrome node scripts/test-404-and-qr.mjs` passed **12/12** EN/AR × light/dark ×390/768/1440 combinations: actual PNG download decoded with jsQR to stable profile URL, larger QR size, modal keyboard containment/Escape/Close/focus restoration, zero overflow, localized HTTP404 for three paths each (**36 checks**), plus missing asset/dotted nested/unknown API paths (**3 checks**), zero page errors. Synthetic loopback backend only. Existing production-build foundation/preferences Chrome E2E **20/20 passed**; EN/AR key parity **1016/1016**; `git diff --check` passed. Visually inspected QR modal, inline panel and Arabic dark 404 screenshots in `.cache/qr-404`.
+- Limitations: local implementation only; no push/deploy this session, no real-device Safari or screen-reader testing, authenticated account sharing not exercised end-to-end. Global-not-found remains an experimental framework feature. Next: review and release these changes when requested; confirm hosted missing URLs and QR behavior after deployment. Original unrelated checkout remains untouched.
+
 ## Rounder buttons release — 2026-11-29
 
 - Owner authorized push to main and production deployment. Scoped release based on `8b875c8`: shared, header sell and hero buttons use 12px rather than 8px corners; Electric cobalt and all unrelated code preserved. Broader UX recommendations are not implemented in this release.

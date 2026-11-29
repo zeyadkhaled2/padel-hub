@@ -2,6 +2,8 @@ import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
 
 const config: NextConfig = {
+  // The locale segment owns our root layout; unmatched routes need their own shell.
+  experimental: { globalNotFound: true },
   poweredByHeader: false,
   // Only fixed repository artwork may enter the shared image optimizer cache.
   // Seller photos use authorization-checked, no-store delivery endpoints.

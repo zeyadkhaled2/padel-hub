@@ -990,7 +990,9 @@
     "qrTitle": "Storefront QR code",
     "businessNotice": "Business account · describes the account type, not an identity verification.",
     "favoriteRacket": "Favorite racket",
-    "page": "Page {page} of {pages}"
+    "page": "Page {page} of {pages}",
+    "enlargeQr": "Enlarge QR code",
+    "closeQr": "Close enlarged QR code"
   },
   "reports": {
     "report": "Report content",
@@ -1120,5 +1122,11 @@
         }
       }
     }
+  },
+  "notFoundPage": {
+    "metaTitle": "Page not found · Raketna",
+    "title": "This page isn’t available.",
+    "description": "The link may be incorrect, or this page may no longer be available.",
+    "browse": "Browse equipment"
   }
 }

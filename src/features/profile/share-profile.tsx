@@ -1,8 +1,8 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Check, Download, Link2, QrCode } from 'lucide-react';
+import { Check, Download, Link2, Maximize2, QrCode, X } from 'lucide-react';
 
 export function ShareProfile({ username, publicId }: { username: string; publicId: string }) {
   const t = useTranslations('publicProfile');
@@ -12,6 +12,7 @@ export function ShareProfile({ username, publicId }: { username: string; publicI
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const qrPanelId = useId();
+  const qrDialog = useRef<HTMLDialogElement>(null);
 
   async function showQr() {
     if (open) {
@@ -108,20 +109,35 @@ export function ShareProfile({ username, publicId }: { username: string; publicI
             <img src={qr} width={220} height={220} alt={t('qrAlt', { username })} />
           </div>
           <div className="profile-qr-body">
-            <h3>{t('qrTitle')}</h3>
-            <p className="profile-qr-handle">
-              <bdi>@{username}</bdi>
-            </p>
-            <p className="profile-qr-hint">{t('qrHint')}</p>
             <a
               className="button primary profile-qr-download"
               href={qr}
               download={`raketna-${username}-qr.png`}
+              aria-label={t('downloadQr')}
+              title={t('downloadQr')}
             >
-              <Download size={16} aria-hidden />
-              <span>{t('downloadQr')}</span>
+              <Download size={20} aria-hidden />
             </a>
+            <button
+              type="button"
+              className="button secondary"
+              onClick={() => qrDialog.current?.showModal()}
+              aria-haspopup="dialog"
+              aria-label={t('enlargeQr')}
+              title={t('enlargeQr')}
+            >
+              <Maximize2 size={20} aria-hidden />
+            </button>
           </div>
+          <dialog ref={qrDialog} className="profile-qr-dialog" aria-label={t('qrAlt', { username })}>
+            <form method="dialog" className="profile-qr-dialog-close">
+              <button type="submit" className="button secondary" aria-label={t('closeQr')}>
+                <X size={20} aria-hidden />
+              </button>
+            </form>
+            {/* eslint-disable-next-line @next/next/no-img-element -- Locally generated PNG with a fixed white quiet zone. */}
+            <img src={qr} width={768} height={768} alt={t('qrAlt', { username })} />
+          </dialog>
         </div>
       )}
     </div>
