@@ -195,6 +195,7 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       await page.getByRole('button', { name: 'Show QR code', exact: true }).click();
       const profileQr = page.getByRole('img', { name: `QR code for @${username}`, exact: true });
       await expect(profileQr).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Share QR code', exact: true })).toBeVisible();
       const qrDownloadPromise = page.waitForEvent('download');
       await page.getByRole('link', { name: 'Download QR code', exact: true }).click();
       const qrDownload = await qrDownloadPromise;

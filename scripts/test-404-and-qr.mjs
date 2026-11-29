@@ -48,6 +48,32 @@ try {
       const imageBox = await panel.locator('.profile-qr-frame').boundingBox();
       const actionBox = await panel.locator('.profile-qr-body').boundingBox();
       expect(actionBox.y).toBeGreaterThanOrEqual(imageBox.y + imageBox.height);
+      const shareBtn = panel.getByRole('button', { name: messages.publicProfile.shareQr });
+      await expect(shareBtn).toBeVisible();
+      const shareBox = await shareBtn.boundingBox();
+      expect(Math.round(shareBox.width)).toBe(44);
+      expect(Math.round(shareBox.height)).toBe(44);
+      await page.evaluate(() => {
+        window.__sharedData = null;
+        navigator.canShare = (data) => Boolean(data?.files?.length);
+        navigator.share = async (data) => {
+          window.__sharedData = {
+            fileCount: data?.files?.length ?? 0,
+            fileName: data?.files?.[0]?.name ?? '',
+            fileType: data?.files?.[0]?.type ?? '',
+            fileSize: data?.files?.[0]?.size ?? 0,
+            text: data?.text ?? '',
+          };
+        };
+      });
+      await shareBtn.click();
+      await expect(page.getByRole('status')).toContainText(messages.publicProfile.qrShared);
+      const sharedInfo = await page.evaluate(() => window.__sharedData);
+      expect(sharedInfo.fileCount).toBe(1);
+      expect(sharedInfo.fileName).toBe('raketna-synthetic-qr.png');
+      expect(sharedInfo.fileType).toBe('image/png');
+      expect(sharedInfo.fileSize).toBeGreaterThan(1000);
+      expect(sharedInfo.text).toContain(`${origin}/@synthetic`);
       const downloadLink = panel.getByRole('link', { name: messages.publicProfile.downloadQr });
       const downloadEvent = page.waitForEvent('download');
       await downloadLink.click();

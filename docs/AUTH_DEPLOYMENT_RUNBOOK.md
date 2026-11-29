@@ -45,7 +45,7 @@ Never store SMTP credentials in Git, `.env.example`, or Next.js application runt
 3. Keep **Confirm email** ON (`mailer_autoconfirm = false`) and **Anonymous sign-ins** OFF.
 
 ### 1.5 Auth Email Templates
-Repository templates live in `supabase/templates/` and use bilingual English + Arabic Raketna copy with zero external images, zero marketing copy, zero link tracking, and zero echoed user input:
+Repository templates live in `supabase/templates/` and use bilingual English + Arabic Raketna copy with a zero-`<img>` layered brand mark (`data:image/png` + first-party `https://raketna.com/apple-touch-icon.png` CSS background + inline SVG — preventing broken-image icons in Supabase Studio's CSP-restricted `Preview` tab while rendering cleanly across Gmail and Apple Mail, with zero third-party requests, zero marketing copy, zero link tracking, and zero echoed user input):
 - **Confirm signup** ([confirmation.html](../supabase/templates/confirmation.html)):
   - Suggested subject: `Confirm your Raketna email / تأكيد بريدك الإلكتروني على راكتنا`
   - Link format: `{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=signup`

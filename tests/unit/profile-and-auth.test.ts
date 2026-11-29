@@ -25,6 +25,12 @@ import {
   parseResetPasswordInput,
 } from '@/features/auth/validation';
 import { getAuthNoticeTone } from '@/features/auth/auth-notice';
+import {
+  dataUrlToPngBytes,
+  dataUrlToPngFile,
+  formatShareHostPath,
+  shareProfileQrCard,
+} from '@/features/profile/qr-card';
 
 test('parseProfileMutation validates profile creation, details and contact updates', () => {
   const created = parseProfileMutation(
@@ -441,4 +447,147 @@ test('getAuthNoticeTone maps success, warning, and danger auth messages semantic
   assert.equal(getAuthNoticeTone('callbackFailed'), 'danger');
   assert.equal(getAuthNoticeTone('recoveryLinkInvalid'), 'danger');
   assert.equal(getAuthNoticeTone('mfaCodeInvalid'), 'danger');
+});
+
+test('shareProfileQrCard supports mobile Web Share files, cancellation, and desktop clipboard fallbacks', async () => {
+  const samplePngDataUrl =
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
+  assert.equal(formatShareHostPath('https://www.raketna.com', 'ziad_padel'), 'raketna.com/@ziad_padel');
+  assert.equal(formatShareHostPath('http://127.0.0.1:3100', 'ziad_padel'), '127.0.0.1:3100/@ziad_padel');
+  assert.equal(formatShareHostPath('not-a-url', 'ziad_padel'), 'raketna.com/@ziad_padel');
+
+  const bytes = dataUrlToPngBytes(samplePngDataUrl);
+  assert.equal(bytes[0], 0x89);
+  assert.equal(bytes[1], 0x50);
+  assert.equal(bytes[2], 0x4e);
+  assert.equal(bytes[3], 0x47);
+
+  const file = dataUrlToPngFile(samplePngDataUrl, 'raketna-ziad_padel-qr.png');
+  assert.equal(file.name, 'raketna-ziad_padel-qr.png');
+  assert.equal(file.type, 'image/png');
+  assert.equal(file.size, bytes.byteLength);
+
+  let sharedPayload: ShareData | undefined;
+  const mobileOutcome = await shareProfileQrCard({
+    qrDataUrl: samplePngDataUrl,
+    username: 'ziad_padel',
+    profileUrl: 'https://raketna.com/@ziad_padel',
+    shareTitle: '@ziad_padel on Raketna',
+    shareText: 'Scan or open @ziad_padel’s padel storefront on Raketna:',
+    env: {
+      canShare: (data) => Boolean(data?.files?.length),
+      share: async (data) => {
+        sharedPayload = data;
+      },
+    },
+  });
+  assert.deepEqual(mobileOutcome, { kind: 'shared' });
+  assert.equal(sharedPayload?.files?.[0]?.name, 'raketna-ziad_padel-qr.png');
+  assert.equal(
+    sharedPayload?.text,
+    'Scan or open @ziad_padel’s padel storefront on Raketna: https://raketna.com/@ziad_padel',
+  );
+
+  let fileOnlyPayload: ShareData | undefined;
+  const fileOnlyOutcome = await shareProfileQrCard({
+    qrDataUrl: samplePngDataUrl,
+    username: 'ziad_padel',
+    profileUrl: 'https://raketna.com/@ziad_padel',
+    shareTitle: '@ziad_padel on Raketna',
+    shareText: 'Scan:',
+    env: {
+      canShare: (data) => Boolean(data?.files?.length) && !data?.text,
+      share: async (data) => {
+        fileOnlyPayload = data;
+      },
+    },
+  });
+  assert.deepEqual(fileOnlyOutcome, { kind: 'shared' });
+  assert.equal(fileOnlyPayload?.files?.length, 1);
+  assert.equal(fileOnlyPayload?.text, undefined);
+
+  let clipboardCalled = false;
+  const cancelledOutcome = await shareProfileQrCard({
+    qrDataUrl: samplePngDataUrl,
+    username: 'ziad_padel',
+    profileUrl: 'https://raketna.com/@ziad_padel',
+    shareTitle: '@ziad_padel on Raketna',
+    shareText: 'Scan:',
+    env: {
+      canShare: () => true,
+      share: async () => {
+        const abort = new Error('Share cancelled');
+        abort.name = 'AbortError';
+        throw abort;
+      },
+      writeClipboardText: async () => {
+        clipboardCalled = true;
+      },
+    },
+  });
+  assert.deepEqual(cancelledOutcome, { kind: 'cancelled' });
+  assert.equal(clipboardCalled, false);
+
+  let copiedBlobType = '';
+  const desktopImageOutcome = await shareProfileQrCard({
+    qrDataUrl: samplePngDataUrl,
+    username: 'ziad_padel',
+    profileUrl: 'https://raketna.com/@ziad_padel',
+    shareTitle: '@ziad_padel on Raketna',
+    shareText: 'Scan:',
+    env: {
+      canShare: () => false,
+      createClipboardItem: (items) => {
+        copiedBlobType = items['image/png']?.type ?? '';
+        return {} as ClipboardItem;
+      },
+      writeClipboardItems: async () => {},
+    },
+  });
+  assert.deepEqual(desktopImageOutcome, { kind: 'imageCopied' });
+  assert.equal(copiedBlobType, 'image/png');
+
+  let copiedText = '';
+  const linkCopiedOutcome = await shareProfileQrCard({
+    qrDataUrl: samplePngDataUrl,
+    username: 'ziad_padel',
+    profileUrl: 'https://raketna.com/@ziad_padel',
+    shareTitle: '@ziad_padel on Raketna',
+    shareText: 'Scan:',
+    env: {
+      canShare: () => false,
+      writeClipboardItems: async () => {
+        throw new Error('NotAllowedError');
+      },
+      createClipboardItem: () => ({}) as ClipboardItem,
+      writeClipboardText: async (text) => {
+        copiedText = text;
+      },
+    },
+  });
+  assert.deepEqual(linkCopiedOutcome, { kind: 'linkCopied' });
+  assert.equal(copiedText, 'https://raketna.com/@ziad_padel');
+
+  const manualOutcome = await shareProfileQrCard({
+    qrDataUrl: samplePngDataUrl,
+    username: 'ziad_padel',
+    profileUrl: 'https://raketna.com/@ziad_padel',
+    shareTitle: '@ziad_padel on Raketna',
+    shareText: 'Scan:',
+    env: {
+      canShare: () => false,
+      writeClipboardItems: async () => {
+        throw new Error('Blocked');
+      },
+      createClipboardItem: () => ({}) as ClipboardItem,
+      writeClipboardText: async () => {
+        throw new Error('Blocked');
+      },
+    },
+  });
+  assert.deepEqual(manualOutcome, {
+    kind: 'manualCopy',
+    url: 'https://raketna.com/@ziad_padel',
+  });
 });

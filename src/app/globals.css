@@ -3938,20 +3938,21 @@ nav a:hover,
 }
 
 .profile-qr-frame {
-  padding: 12px;
+  padding: 0;
   background: #ffffff;
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
+  overflow: hidden;
   flex-shrink: 0;
   line-height: 0;
 }
 
 .profile-qr-frame img {
   display: block;
-  width: 176px;
-  height: 176px;
+  width: 184px;
+  height: auto;
+  aspect-ratio: 5 / 6;
   max-inline-size: 100%;
-  block-size: auto;
   background: #ffffff;
 }
 
@@ -6543,7 +6544,7 @@ nav a:hover,
 .profile-qr-dialog-close .button { padding: 10px; min-inline-size: 44px; }
 .profile-qr-dialog > img {
   display: block;
-  inline-size: min(100%, calc(100svh - 120px));
+  inline-size: min(100%, calc((100svh - 120px) * 5 / 6));
   block-size: auto;
   margin-inline: auto;
   background: #fff;

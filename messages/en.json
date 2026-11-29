@@ -993,7 +993,13 @@
     "favoriteRacket": "Favorite racket",
     "page": "Page {page} of {pages}",
     "enlargeQr": "Enlarge QR code",
-    "closeQr": "Close enlarged QR code"
+    "closeQr": "Close enlarged QR code",
+    "shareQr": "Share QR code",
+    "sharingQr": "Sharing…",
+    "qrShared": "QR code shared.",
+    "qrImageCopied": "QR card copied — paste it into WhatsApp, Instagram, or Messages.",
+    "qrShareTitle": "@{username} on Raketna",
+    "qrShareText": "Scan or open @{username}’s padel storefront on Raketna:"
   },
   "reports": {
     "report": "Report content",

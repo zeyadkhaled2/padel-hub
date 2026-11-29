@@ -7,6 +7,7 @@ export default defineConfig([
   ...nextTs,
   globalIgnores([
     '.next/**',
+    '.cache/**',
     '.agents/**',
     '.local-handoff/**',
     'out/**',

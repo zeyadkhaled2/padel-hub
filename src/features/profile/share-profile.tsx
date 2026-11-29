@@ -2,15 +2,25 @@
 
 import { useId, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Check, Download, Link2, Maximize2, QrCode, X } from 'lucide-react';
+import { Check, Download, Link2, Maximize2, QrCode, Share2, X } from 'lucide-react';
+import { buildRaketnaQrCardDataUrl, shareProfileQrCard } from './qr-card';
+
+type ShareFeedbackKey =
+  | 'copied'
+  | 'copyManually'
+  | 'qrError'
+  | 'qrShared'
+  | 'qrImageCopied'
+  | '';
 
 export function ShareProfile({ username, publicId }: { username: string; publicId: string }) {
   const t = useTranslations('publicProfile');
-  const [message, setMessage] = useState<'copied' | 'copyManually' | 'qrError' | ''>('');
+  const [message, setMessage] = useState<ShareFeedbackKey>('');
   const [link, setLink] = useState('');
   const [qr, setQr] = useState('');
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const qrPanelId = useId();
   const qrDialog = useRef<HTMLDialogElement>(null);
 
@@ -25,16 +35,16 @@ export function ShareProfile({ username, publicId }: { username: string; publicI
     }
     setBusy(true);
     try {
-      const { toDataURL } = await import('qrcode');
-      setQr(
-        await toDataURL(`${window.location.origin}/api/profiles/${publicId}`, {
-          width: 768,
-          margin: 4,
-          errorCorrectionLevel: 'M',
-          color: { dark: '#000000', light: '#ffffff' },
-        }),
-      );
+      const cardDataUrl = await buildRaketnaQrCardDataUrl({
+        origin: window.location.origin,
+        publicId,
+        username,
+      });
+      setQr(cardDataUrl);
       setOpen(true);
+      if (message === 'qrError') {
+        setMessage('');
+      }
     } catch {
       setMessage('qrError');
     } finally {
@@ -53,6 +63,42 @@ export function ShareProfile({ username, publicId }: { username: string; publicI
       setMessage('copyManually');
     }
   }
+
+  async function shareQr() {
+    if (!qr || sharing) return;
+    setSharing(true);
+    try {
+      const profileUrl = `${window.location.origin}/@${encodeURIComponent(username)}`;
+      const outcome = await shareProfileQrCard({
+        qrDataUrl: qr,
+        username,
+        profileUrl,
+        shareTitle: t('qrShareTitle', { username }),
+        shareText: t('qrShareText', { username }),
+      });
+
+      if (outcome.kind === 'shared') {
+        setLink('');
+        setMessage('qrShared');
+      } else if (outcome.kind === 'imageCopied') {
+        setLink('');
+        setMessage('qrImageCopied');
+      } else if (outcome.kind === 'linkCopied') {
+        setLink('');
+        setMessage('copied');
+      } else if (outcome.kind === 'manualCopy') {
+        setLink(outcome.url);
+        setMessage('copyManually');
+      }
+    } catch {
+      setMessage('qrError');
+    } finally {
+      setSharing(false);
+    }
+  }
+
+  const isSuccessFeedback =
+    message === 'copied' || message === 'qrShared' || message === 'qrImageCopied';
 
   return (
     <div className="share-profile">
@@ -85,7 +131,7 @@ export function ShareProfile({ username, publicId }: { username: string; publicI
           aria-live="polite"
           className={`share-feedback${message === 'qrError' ? ' is-error' : ''}`}
         >
-          {message === 'copied' && <Check size={15} aria-hidden />}
+          {isSuccessFeedback && <Check size={15} aria-hidden />}
           <span>{t(message)}</span>
         </p>
       )}
@@ -105,12 +151,22 @@ export function ShareProfile({ username, publicId }: { username: string; publicI
       {open && (
         <div id={qrPanelId} className="profile-qr">
           <div className="profile-qr-frame">
-            {/* eslint-disable-next-line @next/next/no-img-element -- Locally generated PNG, not remote image content. */}
-            <img src={qr} width={220} height={220} alt={t('qrAlt', { username })} />
+            {/* eslint-disable-next-line @next/next/no-img-element -- Locally generated PNG card, not remote image content. */}
+            <img src={qr} width={200} height={240} alt={t('qrAlt', { username })} />
           </div>
           <div className="profile-qr-body">
+            <button
+              type="button"
+              className="button primary profile-qr-share"
+              onClick={shareQr}
+              disabled={sharing}
+              aria-label={t(sharing ? 'sharingQr' : 'shareQr')}
+              title={t(sharing ? 'sharingQr' : 'shareQr')}
+            >
+              <Share2 size={20} aria-hidden />
+            </button>
             <a
-              className="button primary profile-qr-download"
+              className="button secondary profile-qr-download"
               href={qr}
               download={`raketna-${username}-qr.png`}
               aria-label={t('downloadQr')}
@@ -135,8 +191,8 @@ export function ShareProfile({ username, publicId }: { username: string; publicI
                 <X size={20} aria-hidden />
               </button>
             </form>
-            {/* eslint-disable-next-line @next/next/no-img-element -- Locally generated PNG with a fixed white quiet zone. */}
-            <img src={qr} width={768} height={768} alt={t('qrAlt', { username })} />
+            {/* eslint-disable-next-line @next/next/no-img-element -- Locally generated PNG card with a fixed white quiet zone. */}
+            <img src={qr} width={800} height={960} alt={t('qrAlt', { username })} />
           </dialog>
         </div>
       )}

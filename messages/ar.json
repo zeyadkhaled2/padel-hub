@@ -993,7 +993,13 @@
     "favoriteRacket": "الراكت المفضّل",
     "page": "صفحة {page} من {pages}",
     "enlargeQr": "كبّر رمز QR",
-    "closeQr": "اقفل رمز QR المكبّر"
+    "closeQr": "اقفل رمز QR المكبّر",
+    "shareQr": "شارك رمز QR",
+    "sharingQr": "جارٍ المشاركة…",
+    "qrShared": "تمت مشاركة رمز QR.",
+    "qrImageCopied": "اتنسخت بطاقة QR — الصقها في واتساب أو إنستغرام أو الرسائل.",
+    "qrShareTitle": "‏@{username} على راكتنا",
+    "qrShareText": "امسح الرمز أو افتح صفحة @{username} على راكتنا:"
   },
   "reports": {
     "report": "الإبلاغ عن محتوى",

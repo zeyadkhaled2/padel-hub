@@ -516,10 +516,11 @@ test.describe('live buyer experience (UI-B)', () => {
       await page.getByRole('button', { name: 'Copy profile link', exact: true }).click();
       await expect(page.getByRole('status')).toBeVisible();
 
-      // Show QR + verify decoded PNG + download + Hide QR
+      // Show QR + verify Share QR button + verify decoded PNG + download + Hide QR
       await page.getByRole('button', { name: 'Show QR code', exact: true }).click();
       const qrImg = page.getByRole('img', { name: `QR code for @${sellerUsername}`, exact: true });
       await expect(qrImg).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Share QR code', exact: true })).toBeVisible();
       const downloadPromise = page.waitForEvent('download');
       await page.getByRole('link', { name: 'Download QR code', exact: true }).click();
       const download = await downloadPromise;
@@ -693,8 +694,8 @@ test.describe('live buyer experience (UI-B)', () => {
         await page.getByRole('button', { name: 'Show QR code', exact: true }).click();
         await expect(page.locator('.profile-qr img')).toBeVisible();
         await expect.poll(() =>
-          page.locator('.profile-qr-download').evaluate((el) => getComputedStyle(el).color),
-        ).toBe('rgb(8, 28, 20)');
+          page.locator('.profile-qr-share').evaluate((el) => getComputedStyle(el).color),
+        ).toBe('rgb(16, 27, 53)');
         await waitForImages(page);
         await page.screenshot({ path: join(shotsDir, '7-qr-sharing-interface.png'), fullPage: true });
 

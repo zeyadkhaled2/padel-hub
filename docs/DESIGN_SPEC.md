@@ -9,7 +9,7 @@
 ## Missing pages and QR sharing — 2026-11-29
 
 - Missing pages use the Raketna shell, semantic light/dark tokens, a clear 404, localized concise explanation and Browse equipment recovery. Retain real HTTP404 status and noindex; unknown profiles must not reveal whether they are private, suspended or absent.
-- QR panel shows only the QR and a centered row of SVG-only Download / Enlarge actions below it. Both controls are 44×44px, with localized accessible names and native title tooltips; no visible button text. Enlargement uses a native dialog with localized accessible name, Close and Escape dismissal, and focus restoration. Keep QR black on white with its quiet zone in both themes. Do not repeat the profile title, handle or scan instructions in the panel.
+- QR panel shows the `800×960` Raketna QR card (`R raketna.` lockup, black-on-white `margin: 4` scannable QR, `@username` pill, and `${host}/@${username}` rendered with `:root` light-theme tokens on `#ffffff` paper across both themes) and a centered row of three `44×44px` SVG-only actions below it: **Share** (`Share2` primary, invoking native `navigator.share` with PNG file + profile link for WhatsApp, Instagram, Messages, and social apps on mobile, with desktop `ClipboardItem` PNG image-copy / link-copy fallbacks), **Download** (`Download` secondary), and **Enlarge** (`Maximize2` secondary). All three controls have localized accessible names and native title tooltips with no visible button text. Enlargement uses a native dialog with localized accessible name, Close and Escape dismissal, and focus restoration. Do not repeat the profile title, handle or scan instructions outside the card.
 
 ## Button softness — 2026-11-29
 
