@@ -1,5 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
 
+const baseURL = process.env.CI || process.env.PADELHUB_AUTH_E2E === '1'
+  ? 'http://127.0.0.1:3100'
+  : 'http://localhost:3100';
+
 export default defineConfig({
   testDir: './tests/e2e',
   fullyParallel: true,
@@ -8,7 +12,7 @@ export default defineConfig({
   workers: 2,
   reporter: 'list',
   use: {
-    baseURL: process.env.PADELHUB_AUTH_E2E === '1' ? 'http://127.0.0.1:3100' : 'http://localhost:3100',
+    baseURL,
     trace: 'retain-on-failure',
     channel: process.env.PLAYWRIGHT_CHANNEL || undefined,
     launchOptions: process.env.PLAYWRIGHT_EXECUTABLE_PATH
@@ -20,8 +24,12 @@ export default defineConfig({
     { name: 'mobile', use: { ...devices['Pixel 7'] } },
   ],
   webServer: {
-    command: 'npm run dev -- --port 3100',
-    url: process.env.PADELHUB_AUTH_E2E === '1' ? 'http://127.0.0.1:3100/en' : 'http://localhost:3100/en',
+    // CI already built the app in `npm run check`. Avoid concurrent dev compilation
+    // and Fast Refresh manifest writes while browser workers navigate between routes.
+    command: process.env.CI
+      ? 'npm run start -- --hostname 127.0.0.1 --port 3100'
+      : 'npm run dev -- --port 3100',
+    url: `${baseURL}/en`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },

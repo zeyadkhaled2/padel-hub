@@ -1,5 +1,12 @@
 # PadelHub progress
 
+## Foundation CI production-server correction — 2026-11-29
+
+- Loading release `7429a1b` deployed successfully (`AqTxdYYXXGAa8qY8jj3cfrovpKaA`) and its Foundation run46248866207 passed. Live EN1440 light / AR390 dark verified navigation progress, visible spinner, maximum one visible main throughout account→signin→signup, cleared email on mode switch, zero overflow/page errors and retained HTTP404. A subsequent owner QR-sharing release `5b3701d` was already present in this checkout and main; preserved it.
+- Investigated failed Foundation run46258432973/job141332328409 on `5b3701d`: build and72 unit tests passed; browser suite had25 passes,14 existing gated skips and one desktop legal-page failure. Logs show Next development-server "Manifest file is empty" and destination-stream errors before privacy navigation stayed on `/en/demo`; retry aborted navigation. CI was launching `next dev` despite already creating a production build.
+- Changed only Playwright server configuration: CI starts the existing production build on IPv4 loopback and uses the same base URL for readiness and tests; local interactive testing keeps dev-server behavior. No assertions removed, retry counts changed or application code modified.
+- Validation: `npm run check` passed (0 lint errors/warnings, TypeScript clean,37 routes); unit tests72/72 passed; full `CI=true PLAYWRIGHT_CHANNEL=chrome npm run test:e2e` passed26/26 runnable tests with14 pre-existing authenticated/database-gated skips, including the failed privacy/terms test on desktop/mobile. No hosted mutation or new dependency. Hosted CI verification follows the fix push.
+
 ## Branded Raketna QR card, native QR sharing, and CSP-safe email brand mark — 2026-11-29
 
 - On owner request and push authorization, added client-side Raketna QR card generation (`src/features/profile/qr-card.ts`) and a `44×44px` SVG-only **Share QR code** (`Share2`) button alongside **Download** and **Enlarge** inside `ShareProfile` (`src/features/profile/share-profile.tsx`), plus CSP/DOMPurify/Gmail-safe zero-`<img>` brand marks in `supabase/templates/{confirmation,recovery,password_changed}.html` and brand PNG exports (`public/brand/raketna-logo.png`, `public/brand/raketna-avatar-512.png`):
