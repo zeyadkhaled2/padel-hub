@@ -33,6 +33,7 @@ export async function AuthPage({
       <p className="account-intro">{t('authIntro')}</p>
       {config ? (
         <AuthForm
+          key={mode}
           mode={mode}
           bannerNotice={bannerNotice}
           googleEnabled={googleEnabled}

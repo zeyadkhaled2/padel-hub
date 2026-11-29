@@ -1,5 +1,11 @@
 # Raketna (راكتنا) — Design Specification
 
+## Page navigation loading — 2026-11-29
+
+- Shared loading UI is a small 32px cobalt ring and localized Loading status in the content area. Header/footer remain usable; no artificial wait or minimum spinner duration. Reduced-motion users see a static ring.
+- Auth screens share one auth-segment loading boundary. Account/admin and informational pages reuse the same component. Locale-aware app links show a nonblocking 3px progress line only while Next.js reports navigation pending; the router clears it on completion or cancellation. No global click interception or navigation timers.
+- Marketplace data keeps its existing product skeletons. Public profile/equipment existence checks retain their HTTP404 behavior instead of placing a streaming fallback above those checks. Auth form state resets when switching between sign-in and sign-up.
+
 ## Missing pages and QR sharing — 2026-11-29
 
 - Missing pages use the Raketna shell, semantic light/dark tokens, a clear 404, localized concise explanation and Browse equipment recovery. Retain real HTTP404 status and noindex; unknown profiles must not reveal whether they are private, suspended or absent.

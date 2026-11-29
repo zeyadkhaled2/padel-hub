@@ -1,5 +1,7 @@
 # Application organization
 
+Page navigation: `src/components/ui/page-loading.tsx` provides the localized minimal fallback for auth, account, admin and information routes. Auth uses one shared segment boundary. `src/i18n/navigation-base.ts` retains next-intl server helpers; `navigation.ts` exposes the shared client Link wrapper, which uses Next.js `useLinkStatus` for a body-portaled progress line (avoiding transformed-card containing blocks). No route timers or manual history patching. Public profile/equipment routes remain outside generic loading boundaries to preserve missing-resource status codes; marketplace results retain their own skeleton boundary. After building, run `PLAYWRIGHT_CHANNEL=chrome node scripts/test-page-loading.mjs` for synthetic delayed-auth, first-visit, back and interrupted-navigation checks on loopback ports3195/3196.
+
 Marketplace result streaming: `marketplace-page.tsx` composes the shell and a query-keyed Suspense boundary. `marketplace-results.tsx` owns the existing server-side search, result count, cards, empty/error rendering and pagination. `product-grid-skeleton.tsx` is a server-rendered, localized fallback; no loading timer or client data cache is introduced. `scripts/test-product-grid-loading.mjs` verifies actual streaming against a loopback mock after a production build.
 
 One modular Next.js App Router application with TypeScript strict mode. No separate API service or monorepo is needed for the pilot.
