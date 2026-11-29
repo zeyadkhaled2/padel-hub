@@ -1,5 +1,11 @@
 # PadelHub progress
 
+## Rounder buttons release — 2026-11-29
+
+- Owner authorized push to main and production deployment. Scoped release based on `8b875c8`: shared, header sell and hero buttons use 12px rather than 8px corners; Electric cobalt and all unrelated code preserved. Broader UX recommendations are not implemented in this release.
+- Exact release checkout: `npm run check` passed (lint 0 errors/warnings, TypeScript clean, 37/37 routes built); production-build Chrome foundation/preferences tests 20/20 passed; `git diff --check` passed. Cross-drive dependency junction build failed initially; installing locked dependencies directly resolved it. Earlier local visual checks covered 12 EN/AR, light/dark and width combinations.
+- Production verification follows the push; see next session entry for outcome. Original dirty staging checkout preserved.
+
 ## Auth UX port and delivery to main — 2026-11-28
 
 - Ported the scoped 13-file Auth UX refinement onto `main` in an isolated worktree while preserving `812d6dd` Electric cobalt tokens (`#2455d6` light / `#94b0ff` dark) in `src/app/globals.css` and leaving `E:\projects\padelHub`'s working tree untouched: `src/features/auth/auth-notice.tsx` (new), `auth-form.tsx`, `auth-page.tsx`, `google-auth-button.tsx`, `forgot-password-form.tsx`, `forgot-password-page.tsx`, `reset-password-form.tsx`, `reset-password-page.tsx`, `messages/en.json`, `messages/ar.json`, `tests/unit/profile-and-auth.test.ts`, selective 57-line `.form-notice-rich` / `.auth-spinner` CSS insert in `src/app/globals.css`, and `docs/PROGRESS.md` (`supabase/templates/*` was already delivered on `main` in `ebd7f6c`).

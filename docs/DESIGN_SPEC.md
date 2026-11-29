@@ -1,5 +1,9 @@
 # Raketna (راكتنا) — Design Specification
 
+## Button softness — 2026-11-29
+
+- Shared buttons, header sell and hero actions use the existing 12px `--radius-control`, increased from 8px. Preserve Electric cobalt, existing control heights, focus and theme/RTL behavior. Broader UX review recommendations remain proposals.
+
 ## Content voice — 2026-11-28
 
 - Egyptian Arabic for discovery, onboarding and helpful guidance; plain English with equivalent meaning, not literal slogans. Use «راكت» / «راكتات» for racket(s), «شنط» for bag category labels, «إعلان» for listing, and «تبديل» for swap. Keep brand «راكتنا» / Raketna.
