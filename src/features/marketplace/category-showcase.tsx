@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import Image from 'next/image';
 import { ArrowUpRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -28,6 +28,13 @@ export interface CategoryShowcaseProps {
   values?: Partial<MarketplaceSearchValues>;
 }
 
+function canHoverDesktop(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 1024px)').matches
+  );
+}
+
 export function CategoryShowcase({
   query,
   category,
@@ -36,38 +43,7 @@ export function CategoryShowcase({
   values = {},
 }: CategoryShowcaseProps) {
   const t = useTranslations('categoryShowcase');
-  const root = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState<EquipmentCategory | null>(null);
-
-  useEffect(() => {
-    const mobile = matchMedia('(hover: none), (max-width: 1023px)');
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-    if (!mobile.matches || reduced.matches) return;
-
-    const timers: ReturnType<typeof setTimeout>[] = [];
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-          const element = entry.target as HTMLElement;
-          element.dataset.reveal = 'true';
-          timers.push(
-            setTimeout(() => {
-              delete element.dataset.reveal;
-            }, 1400),
-          );
-          observer.unobserve(element);
-        });
-      },
-      { threshold: 0.65 },
-    );
-
-    root.current?.querySelectorAll('a').forEach((card) => observer.observe(card));
-    return () => {
-      observer.disconnect();
-      timers.forEach(clearTimeout);
-    };
-  }, []);
 
   return (
     <section
@@ -82,7 +58,6 @@ export function CategoryShowcase({
       </div>
 
       <div
-        ref={root}
         className={styles.row}
         onMouseLeave={() => setActive(null)}
       >
@@ -104,11 +79,15 @@ export function CategoryShowcase({
               data-selected={isSelected || undefined}
               aria-current={isSelected ? 'true' : undefined}
               onMouseEnter={() => {
-                if (matchMedia('(hover: hover) and (min-width: 1024px)').matches) {
+                if (canHoverDesktop()) {
                   setActive(item.key);
                 }
               }}
-              onFocus={() => setActive(item.key)}
+              onFocus={(event) => {
+                if (canHoverDesktop() && event.currentTarget.matches(':focus-visible')) {
+                  setActive(item.key);
+                }
+              }}
               onBlur={() => setActive(null)}
             >
               <span className={styles.surface} aria-hidden="true" />
@@ -119,7 +98,7 @@ export function CategoryShowcase({
                     alt=""
                     width={1200}
                     height={800}
-                    loading={index === 0 ? 'eager' : 'lazy'}
+                    loading={index < 2 ? 'eager' : 'lazy'}
                     unoptimized
                     draggable={false}
                   />
@@ -130,7 +109,7 @@ export function CategoryShowcase({
                     alt=""
                     width={1200}
                     height={800}
-                    loading={index === 0 ? 'eager' : 'lazy'}
+                    loading="lazy"
                     unoptimized
                     draggable={false}
                   />
@@ -138,7 +117,7 @@ export function CategoryShowcase({
               </span>
               <span className={styles.label}>
                 <span>{t(item.key)}</span>
-                <ArrowUpRight size={24} aria-hidden="true" />
+                <ArrowUpRight size={22} aria-hidden="true" />
               </span>
             </Link>
           );

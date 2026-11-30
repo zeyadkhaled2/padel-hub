@@ -1,5 +1,21 @@
 # PadelHub progress
 
+## Mobile `2×2` category showcase fix & touch/scroll verification — 2026-11-30
+
+- Branch: `fix/mobile-category-showcase` (branched from `origin/main` at `cecde2e` in an isolated worktree while leaving `E:\projects\padelHub`'s pre-existing working-tree files untouched; ready to push/deploy on owner confirmation).
+- **Root cause reproduced in Playwright iPhone 14 (`isMobile: true`, `hasTouch: true`, normal motion)**:
+  - Earlier layout tests used `prefers-reduced-motion: reduce` or skipped real touch `tap()`, hiding three mobile defects: (1) an `IntersectionObserver` (`data-reveal`) hid `.surface` (`opacity: 0`) and jumped/scaled artwork outside the card (`translateY(-24px) scale(1.16)`), then snapped back 1.4s later mid-scroll; (2) tapping any card fired `onFocus` → `setActive`, leaving `data-active` stuck with a borderless/invisible `.surface` (even hiding the selected border); and (3) stacking 4 × `300px` cards vertically consumed `1,332px` (~2 full phone screens) with `top: -42px` artwork overlapping adjacent content.
+- **Changes (`src/features/marketplace/category-showcase.tsx`, `category-showcase.module.css`, `tests/e2e/foundation.spec.ts`, `docs/DESIGN_SPEC.md`)**:
+  - Removed the mobile `IntersectionObserver` / `1400ms` `data-reveal` timer completely and gated `setActive` strictly to `(hover: hover) and (pointer: fine) and (min-width: 1024px)` (and `:focus-visible` keyboard focus only), keeping selected card surfaces visible (`opacity: 1`) even on desktop hover.
+  - Replaced the `1,332px` mobile vertical stack (`<= 767px`) and bleeding tablet cards (`768–1023px`) with a contained `2×2` touch grid (`176px` card height on mobile, `364px` total grid height, `overflow: hidden` per card, `.alternate` hidden below `1024px`, persistent `.surface` border + `--accent-soft` selected highlight, and tactile `:active` press).
+  - Added a dedicated mobile touch + scroll Playwright E2E regression test (with normal motion enabled) asserting `2×2` row geometry (`<= 420px` height), `0` `data-active`/`data-reveal` attributes, and `surfaceOpacity === '1'` both during scroll and after real `tap()` across EN and AR.
+- **Exact checks**:
+  - `npm run test:unit`: **`75/75` passed**; `npm run check`: **passed** (`0` lint errors/warnings, clean TypeScript, `39/39` routes); `git diff --check`: **passed**.
+  - `PLAYWRIGHT_CHANNEL=chrome npm run test:loading`: **`15/15` passed** (`0` page errors).
+  - `CI=true PLAYWRIGHT_CHANNEL=chrome npx playwright test tests/e2e/foundation.spec.ts tests/e2e/preferences.spec.ts tests/e2e/shoe-search.spec.ts`: **`24/24` passed** across desktop and mobile.
+  - Visually inspected iPhone 14 (`390×844` EN light, EN tapped, AR dark) and narrow `320×700` screenshots.
+- **Next**: Push `fix/mobile-category-showcase` to `main` and verify live on `https://raketna.com` once authorized.
+
 ## Simplified homepage category-first browse — 2026-11-30
 
 - On explicit owner approval and push/deploy authorization, simplified `MarketplacePage` (`/` and `/demo`) onto `main` while leaving `E:\projects\padelHub`'s pre-existing working-tree files untouched:

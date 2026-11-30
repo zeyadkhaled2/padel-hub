@@ -40,12 +40,14 @@
   height: 350px;
   padding: 0;
   border: 0;
+  border-radius: 16px;
   background: transparent;
   color: var(--text);
   text-align: start;
   text-decoration: none;
   cursor: pointer;
-  transition: flex-grow 420ms var(--ease-calm);
+  -webkit-tap-highlight-color: transparent;
+  transition: flex-grow 420ms var(--ease-calm), transform 140ms ease;
 }
 
 .surface {
@@ -54,11 +56,12 @@
   border: 1px solid var(--border);
   background: var(--surface-soft);
   border-radius: 16px;
-  transition: opacity 300ms ease, border-color 200ms ease;
+  transition: opacity 300ms ease, border-color 200ms ease, background-color 200ms ease;
   z-index: -1;
 }
 
 .card[data-selected] .surface {
+  background: var(--accent-soft);
   border-color: var(--accent);
   box-shadow: inset 0 0 0 1px var(--accent);
 }
@@ -112,12 +115,13 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
   position: absolute;
   inset-inline: 24px;
   bottom: 24px;
   font-size: clamp(20px, 2vw, 28px);
   font-weight: 700;
+  line-height: 1.2;
 }
 
 .label svg {
@@ -131,82 +135,125 @@
 
 .card:focus-visible {
   outline: 2px solid var(--focus);
-  outline-offset: 8px;
+  outline-offset: 4px;
   border-radius: 16px;
 }
 
-.card[data-active] .surface,
-.card[data-reveal] .surface {
-  opacity: 0;
-}
-
-.card[data-active] .still,
-.card[data-reveal] .still {
-  opacity: 0;
-  transform: translateY(-8px) scale(1.05);
-}
-
-.card[data-active] .alternate,
-.card[data-reveal] .alternate {
-  opacity: 1;
-  transform: translateY(-24px) scale(1.16);
-}
-
-.card:first-child[data-active] .alternate {
-  transform: translateY(-24px) rotate(-16deg) scale(1.2);
-}
-
-@media (min-width: 1024px) {
+@media (hover: hover) and (pointer: fine) and (min-width: 1024px) {
   .card[data-active] {
     flex-grow: 1.9;
+  }
+
+  .card[data-active]:not([data-selected]) .surface {
+    opacity: 0;
+  }
+
+  .card[data-active] .still {
+    opacity: 0;
+    transform: translateY(-8px) scale(1.05);
+  }
+
+  .card[data-active] .alternate {
+    opacity: 1;
+    transform: translateY(-24px) scale(1.16);
+  }
+
+  .card:first-child[data-active] .alternate {
+    transform: translateY(-24px) rotate(-16deg) scale(1.2);
+  }
+}
+
+@media (max-width: 1023px) {
+  .row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .card {
+    flex: none;
+    inline-size: 100%;
+    overflow: hidden;
+  }
+
+  .alternate {
+    display: none;
+  }
+
+  .card:active {
+    transform: scale(0.98);
   }
 }
 
 @media (min-width: 768px) and (max-width: 1023px) {
+  .header {
+    margin-block-end: 20px;
+  }
+
   .row {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 48px 20px;
+    gap: 16px;
+  }
+
+  .card {
+    height: 224px;
+  }
+
+  .art {
+    inline-size: 126px;
+    max-inline-size: calc(100% - 28px);
+    top: 10px;
+  }
+
+  .card:not(:first-child) .art {
+    inline-size: 168px;
+    max-inline-size: calc(100% - 24px);
+    top: -18px;
+  }
+
+  .label {
+    inset-inline: 18px;
+    bottom: 16px;
+    font-size: 20px;
   }
 }
 
 @media (max-width: 767px) {
   .showcase {
-    margin-block: 24px 28px;
+    margin-block: 22px 24px;
   }
 
   .header {
-    margin-block-end: 52px;
+    margin-block-end: 16px;
   }
 
   .row {
-    flex-direction: column;
-    gap: 44px;
+    gap: 12px;
   }
 
   .card {
-    flex: none;
-    height: 300px;
-    inline-size: 100%;
+    height: 176px;
   }
 
   .art {
-    inline-size: 195px;
-    max-inline-size: calc(100% - 36px);
+    inline-size: 96px;
+    max-inline-size: calc(100% - 20px);
+    top: 8px;
   }
 
   .card:not(:first-child) .art {
-    inline-size: 250px;
-    max-inline-size: calc(100% - 36px);
-    top: -42px;
+    inline-size: 128px;
+    max-inline-size: calc(100% - 16px);
+    top: -14px;
   }
 
   .label {
-    font-size: 24px;
+    inset-inline: 12px;
+    bottom: 11px;
+    font-size: clamp(14.5px, 4.1vw, 17px);
   }
 
-  .card:active {
-    transform: scale(0.985);
+  .label svg {
+    width: 17px;
+    height: 17px;
   }
 }
 

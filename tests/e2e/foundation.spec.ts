@@ -121,7 +121,7 @@ test('category showcase preserves search and sort, and equipment images load', a
   const showcaseLinks = showcase.locator('a');
   await expect(showcaseLinks).toHaveCount(4);
   await expect(showcaseLinks).toHaveText(['Rackets', 'Balls', 'Shoes', 'Accessories']);
-  await showcase.locator('img').evaluateAll((imgs) =>
+  await showcase.locator('img:visible').evaluateAll((imgs) =>
     Promise.all(imgs.map((img) => (img as HTMLImageElement).decode())),
   );
   const vw = page.viewportSize()?.width ?? 0;
@@ -146,6 +146,68 @@ test('category showcase preserves search and sort, and equipment images load', a
   expect(new URL(page.url()).searchParams.get('q')).toBe('Head');
   expect(new URL(page.url()).searchParams.get('sort')).toBe('low');
   await expect(page.locator('.listing-card')).toHaveCount(2);
+});
+
+test('mobile category showcase renders a stable 2x2 touch grid without vanishing surfaces on scroll or tap', async ({
+  page,
+}, info) => {
+  if (info.project.name !== 'mobile') return;
+
+  for (const locale of ['en', 'ar'] as const) {
+    await page.goto(`/${locale}/demo`);
+    const showcase = page.locator('section[aria-labelledby="shop-by-category-heading"]');
+    const cards = showcase.locator('a');
+    await expect(cards).toHaveCount(4);
+
+    // Scroll into view with normal motion enabled: cards must sit in a compact 2x2 grid with visible surfaces.
+    await showcase.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(250);
+
+    const metrics = await cards.evaluateAll((elements) =>
+      elements.map((el) => {
+        const rect = el.getBoundingClientRect();
+        const surface = el.firstElementChild as HTMLElement | null;
+        return {
+          top: Math.round(rect.top),
+          left: Math.round(rect.left),
+          width: Math.round(rect.width),
+          height: Math.round(rect.height),
+          hasActive: el.hasAttribute('data-active'),
+          hasReveal: el.hasAttribute('data-reveal'),
+          surfaceOpacity: surface ? getComputedStyle(surface).opacity : '0',
+        };
+      }),
+    );
+
+    // Row 1 (cards 0 & 1) and Row 2 (cards 2 & 3) share vertical alignment and fit within one screen.
+    expect(Math.abs(metrics[0].top - metrics[1].top)).toBeLessThanOrEqual(2);
+    expect(Math.abs(metrics[2].top - metrics[3].top)).toBeLessThanOrEqual(2);
+    expect(metrics[2].top).toBeGreaterThan(metrics[0].top + metrics[0].height);
+    expect(metrics[3].top + metrics[3].height - metrics[0].top).toBeLessThanOrEqual(420);
+    for (const card of metrics) {
+      expect(card.hasActive).toBe(false);
+      expect(card.hasReveal).toBe(false);
+      expect(card.surfaceOpacity).toBe('1');
+    }
+
+    // Real touch tap selects the card without hiding its surface or leaving sticky hover state.
+    await cards.first().tap();
+    await expect(page).toHaveURL(new RegExp(`/${locale}/demo\\?category=rackets#equipment-heading$`));
+    await expect(cards.first()).toHaveAttribute('aria-current', 'true');
+    const tappedState = await cards.first().evaluate((el) => {
+      const surface = el.firstElementChild as HTMLElement | null;
+      return {
+        hasActive: el.hasAttribute('data-active'),
+        hasSelected: el.hasAttribute('data-selected'),
+        surfaceOpacity: surface ? getComputedStyle(surface).opacity : '0',
+      };
+    });
+    expect(tappedState).toEqual({
+      hasActive: false,
+      hasSelected: true,
+      surfaceOpacity: '1',
+    });
+  }
 });
 
 test('streamlined homepage keeps 3-step workflow while How it works page hosts features and FAQ in both locales', async ({
