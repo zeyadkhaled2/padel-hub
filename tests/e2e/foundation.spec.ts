@@ -110,6 +110,31 @@ test('category shortcuts preserve search and sort, and equipment images load', a
     .getByRole('link', { name: 'All equipment' })
     .click();
   await expect(page.locator('.listing-card')).toHaveCount(2);
+
+  // Interactive 4-category showcase preserves search/sort and navigates to #equipment-heading
+  const showcase = page.locator('section[aria-labelledby="shop-by-category-heading"]');
+  const showcaseLinks = showcase.locator('a');
+  await expect(showcaseLinks).toHaveCount(4);
+  await expect(showcaseLinks).toHaveText(['Rackets', 'Balls', 'Shoes', 'Bags']);
+  await showcase.locator('img').evaluateAll((imgs) =>
+    Promise.all(imgs.map((img) => (img as HTMLImageElement).decode())),
+  );
+  const vw = page.viewportSize()?.width ?? 0;
+  if (vw >= 1024) {
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(450);
+    const beforeBox = await showcaseLinks.first().boundingBox();
+    await showcaseLinks.first().hover();
+    await page.waitForTimeout(500);
+    const afterBox = await showcaseLinks.first().boundingBox();
+    expect(afterBox!.width).toBeGreaterThan(beforeBox!.width * 1.2);
+  }
+  await showcaseLinks.nth(1).click();
+  await expect(page).toHaveURL(/category=balls.*#equipment-heading$/);
+  expect(new URL(page.url()).searchParams.get('q')).toBe('Head');
+  expect(new URL(page.url()).searchParams.get('sort')).toBe('low');
+  await expect(showcaseLinks.nth(1)).toHaveAttribute('aria-current', 'true');
+  await expect(page.locator('.listing-card')).toHaveCount(1);
 });
 
 test('interactive inspection showcase and FAQ sections work in both locales', async ({

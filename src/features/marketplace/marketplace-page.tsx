@@ -10,6 +10,7 @@ import { HowItWorksSection } from '@/components/sections/how-it-works-section';
 import { FaqSection } from '@/components/sections/faq-section';
 import { CommunityCtaSection } from '@/components/sections/community-cta-section';
 import { SearchPanel } from './search-panel';
+import { CategoryShowcase } from './category-showcase';
 import { CategoryPills } from './category-pills';
 import { MarketplaceResults } from './marketplace-results';
 import { ProductGridSkeleton } from './product-grid-skeleton';
@@ -60,6 +61,14 @@ export async function MarketplacePage({
   return (
     <main id="main" className="container">
       <HeroSection />
+
+      <CategoryShowcase
+        query={query}
+        category={category}
+        sort={sort}
+        base={demo ? '/demo' : '/'}
+        values={values}
+      />
 
       <SearchPanel
         query={query}

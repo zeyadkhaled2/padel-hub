@@ -1145,5 +1145,13 @@
     "selected": "Selected: {category}. Preview only; browsing is unchanged.",
     "shoes": "Shoes",
     "bags": "Bags"
+  },
+  "categoryShowcase": {
+    "title": "Shop by category",
+    "subtitle": "Pick a category to jump straight into available equipment.",
+    "rackets": "Rackets",
+    "balls": "Balls",
+    "shoes": "Shoes",
+    "bags": "Bags"
   }
 }

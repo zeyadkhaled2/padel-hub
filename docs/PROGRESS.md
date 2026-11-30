@@ -1,5 +1,17 @@
 # PadelHub progress
 
+## Interactive 4-category showcase wired into live homepage — 2026-11-30
+
+- On owner request and push authorization, integrated `CategoryShowcase` (`src/features/marketplace/category-showcase.tsx`, `src/features/marketplace/category-showcase.module.css`, `messages/{en,ar}.json`, `docs/DESIGN_SPEC.md`, `tests/e2e/foundation.spec.ts`) directly into `MarketplacePage` (`/` and `/demo`) immediately below `HeroSection`:
+  - Renders semantic `<section aria-labelledby="shop-by-category-heading">` with `<h2>` (`Shop by category` / `اختار فئتك`) and four localized `<Link>` cards (`rackets`, `balls`, `shoes`, `bags`) backed by `buildCategoryPillQuery(..., hash: 'equipment-heading')` — preserving search/sort/filter query parameters, clearing shoe `size` on non-shoe shortcuts, marking `aria-current="true"` / `data-selected`, and jumping cleanly to `#equipment-heading` while retaining `CategoryPills` above results.
+  - Preserves desktop (`>= 1024px`) hover/focus card expansion (`flex-grow: 1.9`) + faded `.surface` + paired-angle WebP crossfade, 2-column tablet grid (`768–1023px`), stacked mobile cards (`<= 767px`) with one-shot `IntersectionObserver` scroll reveal (`overflow-x: clip` preventing `320px` overflow), RTL arrow mirroring, and `prefers-reduced-motion: reduce` zero-transition behavior.
+- Checks on clean `main` worktree (`770de8b` base):
+  - `npm run test:unit`: **`73/73` passed**.
+  - `npm run check`: **passed** (`0` lint errors/warnings, clean TypeScript, `39/39` routes built).
+  - Paired EN/AR ICU keys: **`1,037/1,037` matched**.
+  - Production-server Chrome verification: **`16/16`** EN/AR × light/dark × `320`/`390`/`768`/`1440px` + `prefers-reduced-motion` checks passed (`0` overflow, `0` page errors) and **`22/22`** Playwright Chrome E2E tests (`foundation.spec.ts`, `preferences.spec.ts`, `shoe-search.spec.ts` across desktop and mobile, including desktop hover expansion + URL query/anchor navigation on the homepage showcase) passed; visually inspected `1440px` EN light and `390px` AR dark homepage screenshots; `git diff --check` passed.
+- Limitations & next: `/[locale]/preview/categories` remains gated behind `CATEGORY_PREVIEW=1`; physical-device touch/scroll and screen-reader verification remain manual post-deploy checks on `https://raketna.com`.
+
 ## Signed-in display name in header navigation — 2026-11-30
 
 - On owner request and push authorization, swapped the top navigation `My profile` / `صفحتي` link in `src/components/layout/site-header.tsx` (`HeaderAccountLink` inside a non-blocking `<Suspense>` fallback) with the signed-in user's `<bdi>`-isolated `display_name` when a verified, non-recovery Supabase session and saved Raketna profile exist, while keeping `My profile` / `صفحتي` for anonymous visitors, recovery sessions, and newly registered accounts that have not created a profile yet (`SiteFooter` retains the static directory label).

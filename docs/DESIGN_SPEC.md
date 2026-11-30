@@ -1,5 +1,11 @@
 # Raketna (راكتنا) — Design Specification
 
+## Homepage interactive category showcase — 2026-11-30
+
+- `MarketplacePage` (`/` and `/demo`) renders `CategoryShowcase` (`src/features/marketplace/category-showcase.tsx`, `category-showcase.module.css`) immediately below `HeroSection` with semantic `<section aria-labelledby="shop-by-category-heading">` and `<h2>` (`Shop by category` / `اختار فئتك`).
+- Four localized `<Link>` cards (`rackets`, `balls`, `shoes`, `bags`) use paired-angle transparent WebP artwork (`public/images/category-preview/*.webp`) and `buildCategoryPillQuery(..., hash: 'equipment-heading')` so clicking any card preserves search/sort filters, clears shoe `size` on non-shoe categories, marks `aria-current="true"` / `data-selected`, and jumps cleanly to `#equipment-heading` while retaining `CategoryPills` (`All equipment` + category pills) above results.
+- Desktop (`>= 1024px`) expands the hovered/focused card (`flex-grow: 1.9`), fades `.surface` to zero opacity, and crossfades/lifts the alternate product angle; tablet (`768–1023px`) uses a stable 2-column grid; mobile (`<= 767px`) uses stacked cards with a one-shot `IntersectionObserver` reveal (`overflow-x: clip` prevents horizontal overflow down to `320px`); `prefers-reduced-motion: reduce` disables transitions and movement.
+
 ## Page navigation loading — 2026-11-29
 
 - Shared loading UI is a small 32px cobalt ring and localized Loading status in the content area. Header/footer remain usable; no artificial wait or minimum spinner duration. Reduced-motion users see a static ring.
