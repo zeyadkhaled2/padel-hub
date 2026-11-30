@@ -1135,5 +1135,15 @@
     "title": "This page isn’t available.",
     "description": "The link may be incorrect, or this page may no longer be available.",
     "browse": "Browse equipment"
+  },
+  "categoryPreview": {
+    "title": "Shop by category",
+    "intro": "Find your next match. Explore the category preview.",
+    "racket": "Rackets",
+    "balls": "Balls",
+    "note": "Local design preview · Concept artwork, not live inventory. Hover or focus a category; tap to try the response.",
+    "selected": "Selected: {category}. Preview only; browsing is unchanged.",
+    "shoes": "Shoes",
+    "bags": "Bags"
   }
 }
