@@ -225,17 +225,23 @@ export function buildCategoryPillQuery(
   query: string,
   sort: string,
   values: Partial<MarketplaceSearchValues> = {},
-): Record<string, string | undefined> {
+): Record<string, string> {
   const keepShoeSize = item === '' || getCategoryConfig(item).supportsShoeSizeFilter;
-  return {
+  const raw: Record<string, string | undefined> = {
     ...values,
     page: undefined,
-    category: undefined,
+    category: item || undefined,
     size: keepShoeSize ? values.size : undefined,
-    ...(query ? { q: query } : {}),
-    ...(sort ? { sort } : {}),
-    ...(item ? { category: item } : {}),
+    q: query || values.q,
+    sort: sort || values.sort,
   };
+  const clean: Record<string, string> = {};
+  for (const [key, value] of Object.entries(raw)) {
+    if (typeof value === 'string' && value !== '') {
+      clean[key] = value;
+    }
+  }
+  return clean;
 }
 
 export function buildWhatsAppDestination(phone: string, text: string): string | null {

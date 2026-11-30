@@ -947,6 +947,13 @@ nav a:hover,
   max-width: 620px;
 }
 
+.section-heading-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 .result-count {
   white-space: nowrap;
   color: var(--muted);

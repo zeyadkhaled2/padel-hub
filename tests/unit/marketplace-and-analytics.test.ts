@@ -9,6 +9,7 @@ import {
   parsePublicListing,
 } from '@/features/marketplace/search';
 import { parseListingMetrics } from '@/features/analytics/validation';
+import { filterDemoListings } from '@/features/marketplace/demo-data';
 
 const LISTING_ID = '11111111-1111-4111-8111-111111111111';
 const MEDIA_ID = '22222222-2222-4222-8222-222222222222';
@@ -91,6 +92,12 @@ test('buildCategoryPillQuery clears shoe size only on non-shoe category shortcut
   assert.equal(allQuery.size, '45.5');
   assert.equal(allQuery.q, 'Head');
   assert.equal(allQuery.sort, 'low');
+  assert.equal('page' in allQuery, false);
+  assert.equal('governorate' in allQuery, false);
+  assert.deepEqual(buildCategoryPillQuery('rackets', '', '', extractSearchValues({})), {
+    category: 'rackets',
+  });
+  assert.deepEqual(buildCategoryPillQuery('', '', '', extractSearchValues({})), {});
 });
 
 test('buildWhatsAppDestination enforces fixed wa.me host and valid E.164 phone', () => {
@@ -214,4 +221,12 @@ test('parseListingMetrics keeps WhatsApp contacts strictly admin-only', () => {
 
   assert.equal(parseListingMetrics({ views: 14 }, true), null);
   assert.equal(parseListingMetrics({ views: -1 }, false), null);
+});
+
+test('filterDemoListings shows all items by default and filters all four equipment categories', () => {
+  assert.equal(filterDemoListings('', '', 'newest').length, 3);
+  assert.equal(filterDemoListings('', 'rackets', 'newest').length, 2);
+  assert.equal(filterDemoListings('', 'balls', 'newest').length, 1);
+  assert.equal(filterDemoListings('', 'shoes', 'newest').length, 0);
+  assert.equal(filterDemoListings('', 'accessories', 'newest').length, 0);
 });

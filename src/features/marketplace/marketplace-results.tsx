@@ -11,12 +11,26 @@ export async function MarketplaceResults({ values, demo }: { values: Marketplace
   const tBuyer = await getTranslations('buyer');
   const tMarket = await getTranslations('market');
   const { q: query, category, sort } = values;
+  const base = demo ? '/demo' : '/';
+  const hasActiveFilter = Boolean(
+    category ||
+      query ||
+      values.governorate ||
+      values.brand ||
+      values.condition ||
+      values.offer ||
+      values.min ||
+      values.max ||
+      values.size,
+  );
   const listings = demo ? filterDemoListings(query, category, sort) : [];
   const result = demo ? null : await searchPublic(values);
   const page = Number(values.page) || 1;
   const pageLink = (next: number) => ({
-    pathname: '/',
-    query: { ...values, page: String(next) },
+    pathname: base,
+    query: Object.fromEntries(
+      Object.entries({ ...values, page: String(next) }).filter(([, v]) => v !== ''),
+    ),
     hash: 'equipment-heading',
   });
 
@@ -32,9 +46,20 @@ export async function MarketplaceResults({ values, demo }: { values: Marketplace
             </span>
           </p>
         </div>
-        <span className="result-count">
-          {tMarket('count', { count: result?.total ?? listings.length })}
-        </span>
+        <div className="section-heading-meta">
+          {hasActiveFilter && (
+            <Link
+              prefetch={false}
+              href={{ pathname: base, hash: 'equipment-heading' }}
+              className="category-link"
+            >
+              {tMarket('all')}
+            </Link>
+          )}
+          <span className="result-count">
+            {tMarket('count', { count: result?.total ?? listings.length })}
+          </span>
+        </div>
       </div>
 
       {result && result.status !== 'ok' ? (
@@ -53,12 +78,24 @@ export async function MarketplaceResults({ values, demo }: { values: Marketplace
             <ListingCard key={listing.id} listing={listing} />
           ))}
         </div>
+      ) : !demo && !hasActiveFilter ? (
+        <div className="empty-state">
+          <h3>{tBuyer('emptyNoFilter')}</h3>
+          <p>{tBuyer('emptyNoFilterHint')}</p>
+          <Link prefetch={false} href="/account/listings" className="button primary">
+            {tMarket('heroSellCta')}
+          </Link>
+        </div>
       ) : (
         <div className="empty-state">
           <h3>{tMarket('empty')}</h3>
           <p>{demo ? tMarket('emptyHint') : tBuyer('emptyHint')}</p>
-          <Link href={demo ? '/demo' : '/'} className="button primary">
-            {tMarket('reset')}
+          <Link
+            prefetch={false}
+            href={{ pathname: base, hash: 'equipment-heading' }}
+            className="button primary"
+          >
+            {tMarket('all')}
           </Link>
         </div>
       )}

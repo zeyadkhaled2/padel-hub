@@ -1,5 +1,18 @@
 # PadelHub progress
 
+## Simplified homepage category-first browse — 2026-11-30
+
+- On explicit owner approval and push/deploy authorization, simplified `MarketplacePage` (`/` and `/demo`) onto `main` while leaving `E:\projects\padelHub`'s pre-existing working-tree files untouched:
+  - Removed `<SearchPanel />`, the duplicate `<CategoryPills />` row, `<InspectionShowcase />`, and the `<FeaturesSection />` + `<FaqSection />` blocks already hosted on `/[locale]/about` (`How it works`), leaving a focused `HeroSection → CategoryShowcase → MarketplaceResults → HowItWorksSection → CommunityCtaSection` homepage flow (all unmounted section/search components remain preserved in the repository).
+  - Updated `CategoryShowcase` (`src/features/marketplace/category-showcase.tsx`) so clicking the currently selected category card toggles the category filter off (`buildCategoryPillQuery('', ...)`).
+  - Fixed `buildCategoryPillQuery` (`src/features/marketplace/search.ts`) and pagination `pageLink` (`src/features/marketplace/marketplace-results.tsx`) to omit empty/`undefined` query keys, eliminating polluted client `<Link>` URLs (`?q=&governorate=&...&size=`) when navigating via `CategoryShowcase`.
+  - Updated `MarketplaceResults` (`src/features/marketplace/marketplace-results.tsx`, `src/app/globals.css`, `messages/{en,ar}.json`) to show a localized `All equipment` / `كل المعدات` reset pill in `.section-heading-meta` whenever any category or URL filter is active, plus contextual filtered vs. unfiltered empty states (and updated `filterDemoListings` in `src/features/marketplace/demo-data.ts` to filter all four `EQUIPMENT_CATEGORIES`).
+- **Exact checks**:
+  - `npm run test:unit`: **`75/75` passed** (`0` failed, `0` skipped).
+  - `npm run check`: **passed** (`eslint .` `0` errors/`0` warnings, `next typegen && tsc --noEmit`, `next build --webpack` `39/39` routes); paired EN/AR ICU keys **`1,040/1,040`**; `git diff --check`: **passed**.
+  - `PLAYWRIGHT_CHANNEL=chrome npm run test:loading`: **`15/15` passed** across EN/AR × `390`/`768`/`1440px` × light/dark + reduced motion, empty/error states, and `CategoryShowcase` Suspense reset (`0` page errors).
+  - `CI=true PLAYWRIGHT_CHANNEL=chrome npx playwright test tests/e2e/foundation.spec.ts tests/e2e/preferences.spec.ts tests/e2e/shoe-search.spec.ts`: **`22/22` passed** across desktop and mobile (`Pixel 7`). Visually inspected `1440px` EN light and `390px` AR dark screenshots.
+
 ## Registered-email fix release preparation — 2026-11-30
 
 - Owner authorized pushing the completed signup fix to main and deploying. Reusing unchanged application's successful74/74 unit tests, clean `npm run check`, and16/16 synthetic signup browser cases recorded below. Whitespace validation passed. Release includes localized error/recovery links, duplicate-response handling, tests and notes; no auth settings or database changes. Hosted Foundation and deployment verification follow the push.

@@ -62,8 +62,8 @@ try {
     await expect(page.locator(mode==='empty'?'.empty-state:visible':'.market-section [role=alert]:visible')).toHaveCount(1);
     console.log('PASS skeleton ->',mode);
   }
-  // A new search on the same route must reset the Suspense boundary.
-  await page.locator('.category-links a[href*="category=shoes"]').first().click({noWaitAfter:true});
+  // A new category selection on the same route must reset the Suspense boundary.
+  await page.locator('section[aria-labelledby="shop-by-category-heading"] a[href*="category=shoes"]').first().click({noWaitAfter:true});
   await expect(page.locator('.product-grid-loading')).toBeVisible();
   await expect.poll(()=>pending.length).toBeGreaterThan(0);release();
   await expect(page.getByRole('heading',{name:listing.title})).toBeVisible();

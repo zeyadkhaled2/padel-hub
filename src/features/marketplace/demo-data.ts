@@ -1,3 +1,5 @@
+import { EQUIPMENT_CATEGORIES } from '@/lib/domain/equipment';
+
 /**
  * Illustrative content only. Never use these fixtures as production inventory.
  */
@@ -45,7 +47,8 @@ export function filterDemoListings(
       .toLowerCase()
       .includes(normalized);
     const matchesCategory =
-      !['rackets', 'balls'].includes(category) || item.category === category;
+      !(EQUIPMENT_CATEGORIES as readonly string[]).includes(category) ||
+      item.category === category;
 
     return matchesQuery && matchesCategory;
   });

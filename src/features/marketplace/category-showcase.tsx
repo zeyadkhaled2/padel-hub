@@ -95,7 +95,7 @@ export function CategoryShowcase({
               prefetch={false}
               href={{
                 pathname: base,
-                query: buildCategoryPillQuery(item.key, query, sort, values),
+                query: buildCategoryPillQuery(isSelected ? '' : item.key, query, sort, values),
                 hash: 'equipment-heading',
               }}
               className={styles.card}

@@ -1,19 +1,35 @@
 import { test, expect } from '@playwright/test';
 
-test('filter actions apply and clear criteria while keeping results in view', async ({ page }) => {
-  await page.goto('/en/demo?category=balls&sort=low');
-  const filters = page.locator('.filters');
-  await filters.locator('select[name="category"]').selectOption('rackets');
-  await filters.getByRole('button', { name: 'Apply filters' }).click();
-  await expect(page).toHaveURL(/category=rackets.*sort=low.*#equipment-heading$/);
+test('category showcase filters, toggles off when re-clicked, and resets active filters', async ({ page }) => {
+  await page.goto('/en/demo');
+  await expect(page.locator('.search-panel')).toHaveCount(0);
+  await expect(page.getByRole('group', { name: 'Equipment' })).toHaveCount(0);
+  await expect(page.locator('.listing-card')).toHaveCount(3);
+  await expect(page.locator('.section-heading-meta').getByRole('link', { name: 'All equipment' })).toHaveCount(0);
+
+  const showcase = page.locator('section[aria-labelledby="shop-by-category-heading"]');
+  const racketsCard = showcase.getByRole('link', { name: 'Rackets', exact: true });
+  await racketsCard.click();
+  await expect(page).toHaveURL(/\/en\/demo\?category=rackets#equipment-heading$/);
+  await expect(racketsCard).toHaveAttribute('aria-current', 'true');
   await expect(page.locator('.listing-card')).toHaveCount(2);
-  await filters.getByRole('link', { name: 'Clear filters' }).click();
+  await expect(page.locator('.section-heading-meta').getByRole('link', { name: 'All equipment' })).toBeVisible();
+
+  // Clicking the selected category card again toggles back to all equipment.
+  await racketsCard.click();
+  await expect(page).toHaveURL(/\/en\/demo#equipment-heading$/);
+  await expect(racketsCard).not.toHaveAttribute('aria-current', 'true');
+  await expect(page.locator('.listing-card')).toHaveCount(3);
+
+  // Clicking "All equipment" in the results header resets any active category filter.
+  await showcase.getByRole('link', { name: 'Balls', exact: true }).click();
+  await expect(page.locator('.listing-card')).toHaveCount(1);
+  await page.locator('.section-heading-meta').getByRole('link', { name: 'All equipment' }).click();
   await expect(page).toHaveURL(/\/en\/demo#equipment-heading$/);
   await expect(page.locator('.listing-card')).toHaveCount(3);
-  await expect(filters).not.toHaveAttribute('open');
 });
 
-test('search, empty state, detail and seller navigation', async ({ page }) => {
+test('category empty state, reset, detail and seller navigation', async ({ page }) => {
   await page.goto('/en/demo');
   await expect(
     page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'My profile', exact: true }),
@@ -21,14 +37,13 @@ test('search, empty state, detail and seller navigation', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'Your next racket is waiting.',
   );
-  await page
-    .getByRole('textbox', { name: 'What are you looking for?' })
-    .fill('no-such-racket');
-  await page.getByRole('button', { name: 'Find equipment' }).click();
+  const showcase = page.locator('section[aria-labelledby="shop-by-category-heading"]');
+  await showcase.getByRole('link', { name: 'Shoes', exact: true }).click();
   await expect(
     page.getByRole('heading', { name: 'No matching equipment yet' }),
   ).toBeVisible();
-  await page.getByRole('link', { name: 'Clear filters' }).click();
+  await page.locator('.empty-state').getByRole('link', { name: 'All equipment' }).click();
+  await expect(page.locator('.listing-card')).toHaveCount(3);
   await page
     .getByRole('heading', { name: 'Head Delta Motion' })
     .getByRole('link')
@@ -85,19 +100,14 @@ test('both locales and themes fit a narrow screen', async ({ page }) => {
   }
 });
 
-test('category shortcuts preserve search and sort, and equipment images load', async ({
+test('category showcase preserves search and sort, and equipment images load', async ({
   page,
 }) => {
   await page.goto('/en/demo?q=Head&sort=low');
-  await page
-    .getByRole('group', { name: 'Equipment' })
-    .getByRole('link', { name: 'Balls', exact: true })
-    .click();
-  await expect(page).toHaveURL(/category=balls/);
-  expect(new URL(page.url()).searchParams.get('q')).toBe('Head');
-  expect(new URL(page.url()).searchParams.get('sort')).toBe('low');
-  await expect(page.locator('.listing-card')).toHaveCount(1);
-  const image = page.locator('.listing-card .equipment-art img');
+  await expect(page.locator('.listing-card')).toHaveCount(2);
+  await expect(page.locator('.section-heading-meta').getByRole('link', { name: 'All equipment' })).toBeVisible();
+  const image = page.locator('.listing-card .equipment-art img').first();
+  await image.scrollIntoViewIfNeeded();
   await expect(image).toBeVisible();
   await expect
     .poll(() =>
@@ -105,13 +115,8 @@ test('category shortcuts preserve search and sort, and equipment images load', a
     )
     .toBe(true);
   await expect(page.locator('.listing-card .art-label')).toHaveCount(0);
-  await page
-    .getByRole('group', { name: 'Equipment' })
-    .getByRole('link', { name: 'All equipment' })
-    .click();
-  await expect(page.locator('.listing-card')).toHaveCount(2);
 
-  // Interactive 4-category showcase preserves search/sort and navigates to #equipment-heading
+  // Interactive 4-category showcase preserves search/sort, toggles off, and navigates to #equipment-heading
   const showcase = page.locator('section[aria-labelledby="shop-by-category-heading"]');
   const showcaseLinks = showcase.locator('a');
   await expect(showcaseLinks).toHaveCount(4);
@@ -135,35 +140,44 @@ test('category shortcuts preserve search and sort, and equipment images load', a
   expect(new URL(page.url()).searchParams.get('sort')).toBe('low');
   await expect(showcaseLinks.nth(1)).toHaveAttribute('aria-current', 'true');
   await expect(page.locator('.listing-card')).toHaveCount(1);
+
+  await showcaseLinks.nth(1).click();
+  await expect(page).not.toHaveURL(/category=balls/);
+  expect(new URL(page.url()).searchParams.get('q')).toBe('Head');
+  expect(new URL(page.url()).searchParams.get('sort')).toBe('low');
+  await expect(page.locator('.listing-card')).toHaveCount(2);
 });
 
-test('interactive inspection showcase and FAQ sections work in both locales', async ({
+test('streamlined homepage keeps 3-step workflow while How it works page hosts features and FAQ in both locales', async ({
   page,
 }) => {
   await page.goto('/en/demo');
-  await expect(
-    page.getByRole('heading', {
-      name: 'Know the condition before you make the trip.',
-    }),
-  ).toBeVisible();
+  await expect(page.locator('.inspection-section')).toHaveCount(0);
+  await expect(page.locator('.features-section')).toHaveCount(0);
+  await expect(page.locator('.faq-section')).toHaveCount(0);
+  await expect(page.locator('.workflow-section')).toBeVisible();
+  await expect(page.locator('.community-banner')).toBeVisible();
 
-  const frameTab = page.getByRole('tab', { name: /Frame & repairs/ });
-  await frameTab.click();
-  await expect(frameTab).toHaveAttribute('aria-selected', 'true');
-  await expect(
-    page.getByRole('heading', { name: 'Ask about cracks and repairs' }),
-  ).toBeVisible();
-
-  const ballsTab = page.getByRole('tab', { name: /Balls & packaging/ });
-  await ballsTab.click();
-  await expect(ballsTab).toHaveAttribute('aria-selected', 'true');
-  await expect(
-    page.getByRole('heading', { name: 'Check what the price includes' }),
-  ).toBeVisible();
-
+  await page
+    .getByRole('navigation', { name: 'Main navigation' })
+    .getByRole('link', { name: 'How it works', exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/en\/about$/);
+  await expect(page.locator('.workflow-section')).toBeVisible();
+  await expect(page.locator('.features-section')).toBeVisible();
   await expect(
     page.getByRole('heading', {
       name: 'Before your first deal',
+    }),
+  ).toBeVisible();
+
+  await page.getByRole('link', { name: 'العربية' }).click();
+  await expect(page).toHaveURL(/\/ar\/about$/);
+  await expect(page.locator('.workflow-section')).toBeVisible();
+  await expect(page.locator('.features-section')).toBeVisible();
+  await expect(
+    page.getByRole('heading', {
+      name: 'قبل أول اتفاق',
     }),
   ).toBeVisible();
 });
@@ -274,8 +288,8 @@ test('sticky header clears #equipment-heading anchor in LTR and RTL and preserve
     expect(browseGap).toBeGreaterThanOrEqual(8);
     expect(browseGap).toBeLessThanOrEqual(36);
 
-    // Click a category shortcut pill (#equipment-heading) and verify #equipment-heading lands at the same tight 8px-36px spacing below sticky header.
-    await page.locator('.category-links a[href*="category=balls"]').click();
+    // Click a CategoryShowcase card (#equipment-heading) and verify #equipment-heading lands at the same tight 8px-36px spacing below sticky header.
+    await page.locator('section[aria-labelledby="shop-by-category-heading"] a[href*="category=balls"]').click();
     await expect(page).toHaveURL(
       new RegExp(`/${locale}/demo\\?.*category=balls.*#equipment-heading$`),
     );
