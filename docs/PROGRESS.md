@@ -1,5 +1,19 @@
 # PadelHub progress
 
+## Compact courtside Hero refactor (no AI stock photo) — 2026-11-30
+
+- Branch: `feat/refactor-hero` (branched from `origin/main` at `85f610a` in an isolated worktree while leaving `E:\projects\padelHub`'s pre-existing working-tree files untouched; ready to push/deploy on owner confirmation).
+- **Changes (`src/components/sections/hero-section.tsx`, `src/app/globals.css`, `messages/{en,ar}.json`, `tests/e2e/foundation.spec.ts`, `docs/DESIGN_SPEC.md`)**:
+  - Removed the AI-generated `racket-court.webp` image frame and decoupled `HeroSection` completely from `demoListings` / `EquipmentArt` (also eliminating the `1200px` demo image preload on `/`).
+  - Rebuilt `.hero` into a low-profile two-zone desktop (`padding: 28px 32px 22px`) / compact mobile (`padding: 18px`) courtside header band with a `flex: 1 1 130px` side-by-side CTA row (`>= 360px`, stacking cleanly at `320px`) and hairline-separated 3-item trust strip — bringing `Shop by category` (`CategoryShowcase`) immediately above the fold on both `1440×900` desktop and `390×844` iPhone viewports.
+  - Tightened English and Egyptian Arabic hero copy (`Buy, sell, and swap padel gear.` / `بيع واشتري وبدّل معدات البادل.`, 1-line category/seller summary across rackets, balls, shoes, and accessories, `Browse gear` / `شوف المعدات`, `Sell your gear` / `اعرض معداتك`, and 2-word trust highlights `0% commission · Reviewed listings · Direct WhatsApp` / `بدون عمولة · مراجعة قبل النشر · تواصل على واتساب`). Kept `.hero-intro` and `.equipment-art` intact for `/about`, legal pages, and `/demo` detail views.
+- **Exact checks**:
+  - `npm run test:unit`: **`75/75` passed**; `npm run check`: **passed** (`0` lint errors/warnings, clean TypeScript, `39/39` routes); paired EN/AR ICU keys **`1,040/1,040`**; `git diff --check`: **passed**.
+  - `PLAYWRIGHT_CHANNEL=chrome npm run test:loading`: **`15/15` passed** (`0` page errors).
+  - `CI=true PLAYWRIGHT_CHANNEL=chrome npx playwright test tests/e2e/foundation.spec.ts tests/e2e/preferences.spec.ts tests/e2e/shoe-search.spec.ts`: **`24/24` passed** across desktop and mobile (`Pixel 7`).
+  - Visually inspected `1440×900` desktop (EN light, AR dark) and `390×844` iPhone 14 (EN light, AR dark) above-the-fold screenshots.
+- **Next**: Review copy/visuals with owner, then push to `main` and verify live on `https://raketna.com` when authorized.
+
 ## Mobile `2×2` category showcase fix & touch/scroll verification — 2026-11-30
 
 - Branch: `fix/mobile-category-showcase` (branched from `origin/main` at `cecde2e` in an isolated worktree while leaving `E:\projects\padelHub`'s pre-existing working-tree files untouched; ready to push/deploy on owner confirmation).

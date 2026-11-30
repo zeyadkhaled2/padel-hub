@@ -35,7 +35,7 @@ test('category empty state, reset, detail and seller navigation', async ({ page 
     page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'My profile', exact: true }),
   ).toBeVisible();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    'Your next racket is waiting.',
+    'Buy, sell, and swap padel gear.',
   );
   const showcase = page.locator('section[aria-labelledby="shop-by-category-heading"]');
   await showcase.getByRole('link', { name: 'Shoes', exact: true }).click();
