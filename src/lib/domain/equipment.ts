@@ -1,5 +1,9 @@
-export const EQUIPMENT_CATEGORIES = ['rackets', 'balls', 'shoes', 'bags'] as const;
+export const EQUIPMENT_CATEGORIES = ['rackets', 'balls', 'shoes', 'accessories'] as const;
 export type EquipmentCategory = (typeof EQUIPMENT_CATEGORIES)[number];
+
+export function normalizeLegacyCategoryInput(raw: string): string {
+  return raw === 'bags' ? 'accessories' : raw;
+}
 
 export const LISTING_STATUSES = [
   'draft',
@@ -164,6 +168,7 @@ export type CategoryConfig = {
   readonly slug: EquipmentCategory;
   readonly minPhotos: number;
   readonly maxPhotos: number;
+  readonly requiresModel: boolean;
   readonly supportedOfferTypes: readonly OfferType[];
   readonly defaultOfferType: OfferType;
   readonly supportsSwap: boolean;
@@ -178,6 +183,7 @@ export const CATEGORY_CONFIG: Readonly<Record<EquipmentCategory, CategoryConfig>
     slug: 'rackets',
     minPhotos: MIN_LISTING_PHOTOS,
     maxPhotos: MAX_LISTING_PHOTOS,
+    requiresModel: true,
     supportedOfferTypes: ['sale', 'swap', 'both'],
     defaultOfferType: 'sale',
     supportsSwap: true,
@@ -190,6 +196,7 @@ export const CATEGORY_CONFIG: Readonly<Record<EquipmentCategory, CategoryConfig>
     slug: 'balls',
     minPhotos: MIN_LISTING_PHOTOS,
     maxPhotos: MAX_LISTING_PHOTOS,
+    requiresModel: true,
     supportedOfferTypes: ['sale'],
     defaultOfferType: 'sale',
     supportsSwap: false,
@@ -205,6 +212,7 @@ export const CATEGORY_CONFIG: Readonly<Record<EquipmentCategory, CategoryConfig>
     slug: 'shoes',
     minPhotos: MIN_LISTING_PHOTOS,
     maxPhotos: MAX_LISTING_PHOTOS,
+    requiresModel: true,
     supportedOfferTypes: ['sale'],
     defaultOfferType: 'sale',
     supportsSwap: false,
@@ -213,10 +221,11 @@ export const CATEGORY_CONFIG: Readonly<Record<EquipmentCategory, CategoryConfig>
     supportsShoeSizeFilter: true,
     extraTextFields: [],
   },
-  bags: {
-    slug: 'bags',
+  accessories: {
+    slug: 'accessories',
     minPhotos: MIN_LISTING_PHOTOS,
     maxPhotos: MAX_LISTING_PHOTOS,
+    requiresModel: false,
     supportedOfferTypes: ['sale'],
     defaultOfferType: 'sale',
     supportsSwap: false,

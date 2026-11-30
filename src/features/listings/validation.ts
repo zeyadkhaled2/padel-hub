@@ -108,7 +108,7 @@ const ownerListingSchema = z.discriminatedUnion('category', [
     balls_availability_note: z.null(),
   }),
   baseOwnerListingSchema.extend({
-    category: z.literal('bags'),
+    category: z.literal('accessories'),
     offer_type: z.literal('sale').nullable(),
     swap_preference: z.null(),
     racket_damage_repair_disclosure: z.null(),
@@ -265,13 +265,14 @@ export function getListingSubmissionReadiness(
 } {
   const titleLen = (listing.title ?? '').trim().length;
   const modelLen = (listing.model ?? '').trim().length;
+  const modelOk = !getCategoryConfig(listing.category).requiresModel || modelLen >= 1;
   const descLen = (listing.description ?? '').trim().length;
   const brandOk =
     listing.brand_slug !== null &&
     (listing.brand_slug !== 'other' || (listing.brand_custom ?? '').trim().length >= 1);
   const basicsDone =
     titleLen >= 3 &&
-    modelLen >= 1 &&
+    modelOk &&
     descLen >= 10 &&
     brandOk &&
     listing.governorate_slug !== null;

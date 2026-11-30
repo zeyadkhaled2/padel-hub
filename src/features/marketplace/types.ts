@@ -22,7 +22,7 @@ type BasePublicListing = {
   status: PublicListingStatus;
   brand_slug: BrandSlug;
   brand_custom: string | null;
-  model: string;
+  model: string | null;
   description: string;
   governorate_slug: GovernorateSlug;
   district_text: string | null;
@@ -38,6 +38,7 @@ type BasePublicListing = {
 
 export type PublicRacketListing = BasePublicListing & {
   category: 'rackets';
+  model: string;
   offer_type: OfferType;
   swap_preference: string | null;
   racket_damage_repair_disclosure: string;
@@ -52,6 +53,7 @@ export type PublicRacketListing = BasePublicListing & {
 
 export type PublicBallsListing = BasePublicListing & {
   category: 'balls';
+  model: string;
   offer_type: 'sale';
   price_egp: number;
   swap_preference: null;
@@ -67,6 +69,7 @@ export type PublicBallsListing = BasePublicListing & {
 
 export type PublicShoesListing = BasePublicListing & {
   category: 'shoes';
+  model: string;
   offer_type: 'sale';
   price_egp: number;
   swap_preference: null;
@@ -80,8 +83,9 @@ export type PublicShoesListing = BasePublicListing & {
   balls_availability_note: null;
 };
 
-export type PublicBagsListing = BasePublicListing & {
-  category: 'bags';
+export type PublicAccessoriesListing = BasePublicListing & {
+  category: 'accessories';
+  model: string | null;
   offer_type: 'sale';
   price_egp: number;
   swap_preference: null;
@@ -99,7 +103,7 @@ export type PublicListing =
   | PublicRacketListing
   | PublicBallsListing
   | PublicShoesListing
-  | PublicBagsListing;
+  | PublicAccessoriesListing;
 
 export type Query = Record<string, string | string[] | undefined>;
 

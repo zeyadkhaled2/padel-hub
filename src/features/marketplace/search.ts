@@ -4,6 +4,7 @@ import {
   MAX_SEARCH_QUERY_LENGTH,
   SEARCH_SORT_OPTIONS,
   getCategoryConfig,
+  normalizeLegacyCategoryInput,
   type EquipmentCategory,
   type RacketShape,
 } from '@/lib/domain/equipment';
@@ -109,7 +110,8 @@ export const publicListingSchema = z.discriminatedUnion('category', [
     balls_availability_note: z.null(),
   }),
   basePublicListingSchema.extend({
-    category: z.literal('bags'),
+    category: z.literal('accessories'),
+    model: z.string().nullable(),
     offer_type: z.literal('sale'),
     price_egp: listingPriceSchema,
     swap_preference: z.null(),
@@ -141,7 +143,7 @@ function readParam(value: Query[string]): string {
 export function extractSearchValues(query: Query): MarketplaceSearchValues {
   return {
     q: readParam(query.q),
-    category: readParam(query.category),
+    category: normalizeLegacyCategoryInput(readParam(query.category)),
     governorate: readParam(query.governorate),
     brand: readParam(query.brand),
     condition: readParam(query.condition),

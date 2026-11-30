@@ -74,8 +74,8 @@ export type ShoesOwnerListing = BaseOwnerListing & {
   balls_availability_note: null;
 };
 
-export type BagsOwnerListing = BaseOwnerListing & {
-  category: 'bags';
+export type AccessoriesOwnerListing = BaseOwnerListing & {
+  category: 'accessories';
   offer_type: 'sale' | null;
   swap_preference: null;
   racket_damage_repair_disclosure: null;
@@ -92,7 +92,7 @@ export type Listing =
   | RacketOwnerListing
   | BallsOwnerListing
   | ShoesOwnerListing
-  | BagsOwnerListing;
+  | AccessoriesOwnerListing;
 
 export type OwnerListingSummary = {
   id: string;

@@ -16,8 +16,8 @@ test('shoe size search persists across refresh, locale and category navigation',
   }
   if (info.project.name === 'mobile') await page.screenshot({ path: '.cache/shoe-search-ar-dark.png', fullPage: true });
   await page.goto('/en?category=shoes&size=45.5&min=100');
-  await page.getByRole('group', { name: 'Equipment' }).getByRole('link', { name: 'Bags', exact: true }).click();
-  await expect(page).toHaveURL(/category=bags/);
+  await page.getByRole('group', { name: 'Equipment' }).getByRole('link', { name: 'Accessories', exact: true }).click();
+  await expect(page).toHaveURL(/category=accessories/);
   expect(new URL(page.url()).searchParams.has('size')).toBe(false);
   expect(new URL(page.url()).searchParams.get('min')).toBe('100');
   await page.goBack();

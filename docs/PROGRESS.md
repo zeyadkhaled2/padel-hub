@@ -1,5 +1,14 @@
 # PadelHub progress
 
+## Open-ended Accessories category replacing Bags (`032` + `raketna.com`) — 2026-11-30
+
+- On explicit owner authorization, replaced the narrow `bags` category across PostgreSQL (`supabase/migrations/20261130003200_accessories_category.sql`), domain config (`src/lib/domain/equipment.ts`), seller validation/editor (`src/features/listings/{types,validation,listing-form}.tsx`), marketplace/admin search & detail (`src/features/marketplace/{types,search,public-detail,category-pills,category-showcase,category-preview}.tsx`, `src/features/admin/inventory.ts`), bilingual messages (`messages/{en,ar}.json`), tests, and docs with open-ended **`accessories`** (`Accessories` / `إكسسوارات`):
+  - **Database (`032`)**: Converts any existing `category = 'bags'` rows to `'accessories'`, updates `listings_category_check`, `listing_accessories_sale`, `listing_accessories_fields`, and `listing_complete` (making `model` optional on `'accessories'` while keeping it required on `'rackets'`, `'balls'`, and `'shoes'`), reserves `'accessory'`, `'accessories'`, `'bag'`, `'bags'`, `'shoe'`, and `'shoes'` in `public.username_registry`, and updates `create_listing_draft`, `search_public_listings`, and `admin_listing_inventory` (normalizing legacy `p_category = 'bags'` to `'accessories'` with capability-role ownership and ACLs preserved).
+  - **Application & UX**: `CATEGORY_CONFIG.accessories` sets `requiresModel: false` (marking `Model` optional in `ListingForm` and allowing submission readiness without a model name for overgrips, wristbands, bags, frame protectors, pressurizers, etc.), `PublicDetail` omits empty `model` metadata cleanly, and `normalizeLegacyCategoryInput` maps legacy `?category=bags` URLs to `'accessories'`.
+- Checks:
+  - `npm run test:unit`: **`73/73` passed**; `npm run check`: **passed** (`0` lint errors/warnings, clean TypeScript, `39/39` routes); paired EN/AR ICU keys **`1,037/1,037`**; `git diff --check`: **passed**.
+  - Applied `032` to `padelhub-staging` (`sxghreukdkxclymysryp`, `32` migrations, `supabase db advisors --level error`: `No issues found`) and passed **`22/22`** Playwright Chrome E2E tests (`foundation.spec.ts`, `preferences.spec.ts`, `shoe-search.spec.ts`) against `padelhub-staging`, followed by `padelhub-prod` (`ernfqdooxvopxslotebs`) + `origin/main` deployment.
+
 ## Interactive 4-category showcase wired into live homepage — 2026-11-30
 
 - On owner request and push authorization, integrated `CategoryShowcase` (`src/features/marketplace/category-showcase.tsx`, `src/features/marketplace/category-showcase.module.css`, `messages/{en,ar}.json`, `docs/DESIGN_SPEC.md`, `tests/e2e/foundation.spec.ts`) directly into `MarketplacePage` (`/` and `/demo`) immediately below `HeroSection`:

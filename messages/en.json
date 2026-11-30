@@ -2,7 +2,7 @@
   "shell": {
     "brandName": "Raketna",
     "metaTitle": "Raketna — Egypt's Padel Equipment Marketplace",
-    "metaDescription": "Buy and sell new or used padel rackets, balls, shoes and bags in Egypt. Compare listings and talk directly to sellers on WhatsApp.",
+    "metaDescription": "Buy and sell new or used padel rackets, balls, shoes and accessories in Egypt. Compare listings and talk directly to sellers on WhatsApp.",
     "theme": "Color theme",
     "system": "System",
     "light": "Light",
@@ -77,7 +77,7 @@
     "aboutTitle": "More time on court. Less gear on the shelf.",
     "aboutIntro": "Raketna brings padel buyers and sellers in Egypt together. Find new or used gear, sell what you no longer use, or arrange a racket swap.",
     "step1": "Find what fits",
-    "step1Body": "Compare rackets, balls, shoes and bags by price, location and condition. Read the seller’s notes and look through the photos.",
+    "step1Body": "Compare rackets, balls, shoes and accessories by price, location and condition. Read the seller’s notes and look through the photos.",
     "step2": "Ask the seller",
     "step2Body": "Message on WhatsApp without creating an account. Ask about condition and availability, then arrange a meetup.",
     "step3": "Inspect, then agree",
@@ -92,7 +92,7 @@
     "specWeight": "Weight class",
     "specSurface": "Surface check",
     "shoes": "Padel shoes",
-    "bags": "Bags",
+    "accessories": "Accessories",
     "heroBrowseCta": "Browse equipment",
     "heroSellCta": "Sell your equipment",
     "negotiable": "Negotiable",
@@ -143,7 +143,7 @@
       "q1": "Does it cost anything to buy or sell here?",
       "a1": "Listing and browsing are free, with no platform commission. Raketna does not take payments or arrange delivery. You agree on the price, inspection and pickup directly with the seller.",
       "q2": "Can I swap my racket?",
-      "a2": "Yes. List a racket for sale, swap, or both, and describe what you want in return. Balls, shoes and bags are for sale only.",
+      "a2": "Yes. List a racket for sale, swap, or both, and describe what you want in return. Balls, shoes and accessories are for sale only.",
       "q3": "Do I need an account just to browse or message a seller?",
       "a3": "No. Browse and contact sellers on WhatsApp without an account. Create an account when you want to list your own equipment.",
       "q4": "Are the listings on this page available to buy right now?",
@@ -397,7 +397,7 @@
     "unavailable": "The photo could not be saved. Your existing photos are unchanged. Try again.",
     "reload": "Reload draft",
     "shoes": "Padel shoes",
-    "bags": "Bags"
+    "accessories": "Accessories"
   },
   "listingEditor": {
     "heading": "Listing details",
@@ -473,7 +473,7 @@
     "archiveHint": "Archive to remove this listing from public view. Saved details and photos are kept.",
     "relistHint": "Relisting sends the saved details and photos for approval again. It stays off the marketplace until approved.",
     "shoes": "Padel shoes",
-    "bags": "Bags",
+    "accessories": "Accessories",
     "shoe_size_eu": "Shoe size (EU)",
     "shoeSizeHint": "Use the EU size on the label. Half sizes are supported; size is required before approval.",
     "racketSpecs": "Racket specifications (optional)",
@@ -533,7 +533,7 @@
     "legacyPhotoLimitNote": "This existing listing preserves {count} earlier photos. Open Manage photos to remove extra photos from the draft down to {max} before submitting — saved files stay preserved.",
     "checklistTitle": "Before you send for review",
     "checklist": {
-      "basics": "Title, brand, model, description, and governorate",
+      "basics": "Title, brand, description, and governorate (plus model where required)",
       "condition": "Condition, wear disclosures, and category details",
       "offer": "Offer type and EGP price or swap preferences",
       "photos": "At least {min} uploaded photos (maximum {max})",
@@ -541,7 +541,7 @@
     },
     "saleOnlyNotice": "This equipment category is for sale only.",
     "swapNoPriceNotice": "Swap-only listings do not include a cash price.",
-    "bagsCategoryHint": "Padel bags are listed for sale only. Describe zippers, compartments, thermal pockets, and strap condition.",
+    "accessoriesCategoryHint": "Sale only — list any padel gear besides rackets, balls, and shoes (bags, overgrips, wristbands, frame protectors, ball pressurizers, and more). Model is optional.",
     "lifecycleCompletedTitle": "Mark deal completed",
     "fieldTooLong": "This entry exceeds the allowed character limit.",
     "fieldInvalidChoice": "Select one of the available options.",
@@ -1101,7 +1101,7 @@
       "sections": {
         "role": {
           "heading": "1. Connection bridge only",
-          "body": "Raketna is a free classified marketplace connecting padel players and sellers in Egypt to buy, sell, or swap padel rackets, balls, shoes, and bags. Raketna does not process payments, hold escrow, ship or deliver equipment, guarantee authenticity, or act as a party to any transaction. Buyers and sellers arrange inspection, payment, and meetup directly on WhatsApp at their own discretion."
+          "body": "Raketna is a free classified marketplace connecting padel players and sellers in Egypt to buy, sell, or swap padel rackets, balls, shoes, and accessories. Raketna does not process payments, hold escrow, ship or deliver equipment, guarantee authenticity, or act as a party to any transaction. Buyers and sellers arrange inspection, payment, and meetup directly on WhatsApp at their own discretion."
         },
         "accounts": {
           "heading": "2. Accounts and seller classification",
@@ -1109,7 +1109,7 @@
         },
         "listings": {
           "heading": "3. Listing accuracy and disclosures",
-          "body": "Sellers must list only genuine padel equipment they own or are authorized to sell, upload 3 to 4 honest photos of the actual item, state prices clearly in EGP (whole-offer price for balls), disclose wear accurately, and explicitly declare any racket frame cracks or carbon repairs. Listings for shoes, balls, and bags are sale-only; rackets may be listed for sale, swap, or both."
+          "body": "Sellers must list only genuine padel equipment they own or are authorized to sell, upload 3 to 4 honest photos of the actual item, state prices clearly in EGP (whole-offer price for balls), disclose wear accurately, and explicitly declare any racket frame cracks or carbon repairs. Listings for shoes, balls, and accessories are sale-only; rackets may be listed for sale, swap, or both."
         },
         "moderation": {
           "heading": "4. Manual listing review",
@@ -1144,7 +1144,7 @@
     "note": "Local design preview · Concept artwork, not live inventory. Hover or focus a category; tap to try the response.",
     "selected": "Selected: {category}. Preview only; browsing is unchanged.",
     "shoes": "Shoes",
-    "bags": "Bags"
+    "accessories": "Accessories"
   },
   "categoryShowcase": {
     "title": "Shop by category",
@@ -1152,6 +1152,6 @@
     "rackets": "Rackets",
     "balls": "Balls",
     "shoes": "Shoes",
-    "bags": "Bags"
+    "accessories": "Accessories"
   }
 }

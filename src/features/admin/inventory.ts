@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { MAX_PAGE, MAX_SEARCH_QUERY_LENGTH, PAGE_SIZE } from '@/lib/domain/equipment';
+import { MAX_PAGE, MAX_SEARCH_QUERY_LENGTH, PAGE_SIZE, normalizeLegacyCategoryInput } from '@/lib/domain/equipment';
 import { accountTypeSchema, equipmentCategorySchema, governorateSlugSchema, listingStatusSchema, offerTypeSchema, uuidSchema } from '@/lib/validation/shared';
 
 export const INVENTORY_SORTS = ['created', 'updated', 'pending'] as const;
@@ -7,7 +7,10 @@ export type InventoryParams = Record<string, string | string[] | undefined>;
 const querySchema = z.object({
   q: z.string().trim().max(MAX_SEARCH_QUERY_LENGTH).default(''),
   status: z.union([z.literal(''), listingStatusSchema]).default(''),
-  category: z.union([z.literal(''), equipmentCategorySchema]).default(''),
+  category: z.preprocess(
+    (v) => (typeof v === 'string' ? normalizeLegacyCategoryInput(v) : v),
+    z.union([z.literal(''), equipmentCategorySchema]).default(''),
+  ),
   account: z.union([z.literal(''), accountTypeSchema]).default(''),
   governorate: z.union([z.literal(''), governorateSlugSchema]).default(''),
   seller: z.union([z.literal(''), uuidSchema]).default(''),

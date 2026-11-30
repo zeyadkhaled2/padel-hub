@@ -102,3 +102,7 @@ Later phases: improve market liquidity first, validate paid placements/business 
 ## Account terminology clarification — approved 2026-11-17
 
 Every account can buy and sell. There is no exclusive buyer/seller role selection; anonymous visitors may browse/contact. UI uses Account type / نوع الحساب with Personal / شخصي and Business / نشاط تجاري. The profile heading is Your profile / ملفي الشخصي. Explain: You can buy and sell with the same account / تقدر تبيع وتشتري بنفس الحساب. This is a wording clarification; internal individual/business values and configurable 5/20 active+pending limits remain unchanged. Business status does not imply verification.
+
+## Accessories category replacement (`bags` → `accessories`) — approved 2026-11-30
+
+Replaces the narrow `bags` category with open-ended `accessories` (`Accessories` / `إكسسوارات`) covering bags, overgrips, replacement grips, wristbands, frame protectors, ball pressurizers, and any other genuine padel gear outside `rackets`, `balls`, and `shoes`. Sale-only, 3–4 photos, manual moderation, and optional `model` field (`brand_slug` including `other` remains required). Legacy `?category=bags` links and RPC parameters normalize to `accessories`.

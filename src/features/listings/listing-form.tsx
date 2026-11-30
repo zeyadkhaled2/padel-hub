@@ -365,7 +365,7 @@ export function ListingForm({
                     {renderTextField('title', { required: true })}
                     <div className="form-columns">
                       {renderSelectField('brand_slug', CURATED_BRANDS, setBrandOverride)}
-                      {renderTextField('model', { required: true })}
+                      {renderTextField('model', { required: categoryConfig.requiresModel })}
                     </div>
                     {showCustomBrand && renderTextField('brand_custom', { required: true })}
                     {renderTextField('description', { multiline: true, required: true, rows: 4 })}
@@ -421,10 +421,10 @@ export function ListingForm({
                       </div>
                     )}
 
-                    {listing.category === 'bags' && (
+                    {listing.category === 'accessories' && (
                       <p className="seller-inline-hint">
                         <Info size={14} aria-hidden />
-                        <span>{t('bagsCategoryHint')}</span>
+                        <span>{t('accessoriesCategoryHint')}</span>
                       </p>
                     )}
                   </div>

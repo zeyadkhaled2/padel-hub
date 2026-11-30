@@ -435,7 +435,7 @@ test.describe('local verified accounts', () => {
     await expect(page.getByRole('status')).toContainText('Submission needs');
     await page.reload();
     await expect(page.getByLabel('Ball quantity and packaging')).toHaveValue('Three sealed balls');
-    for (const category of ['shoes','bags']) {
+    for (const category of ['shoes','accessories']) {
       await page.goto('/en/account/listings');
       await page.locator('#category').selectOption(category);
       await page.getByRole('button', { name: 'Create listing', exact: true }).click();

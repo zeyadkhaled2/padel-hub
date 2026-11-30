@@ -23,29 +23,35 @@ import {
 } from '@/lib/validation/shared';
 
 test('category configuration enforces Open/Closed equipment rules consistently', () => {
-  assert.deepEqual([...EQUIPMENT_CATEGORIES], ['rackets', 'balls', 'shoes', 'bags']);
+  assert.deepEqual([...EQUIPMENT_CATEGORIES], ['rackets', 'balls', 'shoes', 'accessories']);
   assert.equal(MIN_LISTING_PHOTOS, 3);
   assert.equal(MAX_LISTING_PHOTOS, 4);
 
   assert.equal(getCategoryConfig('rackets').minPhotos, 3);
   assert.equal(getCategoryConfig('rackets').maxPhotos, 4);
+  assert.equal(getCategoryConfig('rackets').requiresModel, true);
   assert.equal(getCategoryConfig('rackets').supportsSwap, true);
   assert.deepEqual([...getCategoryConfig('rackets').supportedOfferTypes], ['sale', 'swap', 'both']);
 
-  for (const accessory of ['balls', 'shoes', 'bags'] as const) {
-    const config = CATEGORY_CONFIG[accessory];
+  for (const saleOnly of ['balls', 'shoes', 'accessories'] as const) {
+    const config = CATEGORY_CONFIG[saleOnly];
     assert.equal(config.minPhotos, 3);
     assert.equal(config.maxPhotos, 4);
     assert.equal(config.supportsSwap, false);
     assert.deepEqual([...config.supportedOfferTypes], ['sale']);
   }
 
+  assert.equal(getCategoryConfig('balls').requiresModel, true);
+  assert.equal(getCategoryConfig('shoes').requiresModel, true);
+  assert.equal(getCategoryConfig('accessories').requiresModel, false);
   assert.equal(getCategoryConfig('shoes').hasShoeSize, true);
   assert.equal(getCategoryConfig('shoes').supportsShoeSizeFilter, true);
-  assert.equal(getCategoryConfig('bags').hasShoeSize, false);
-  assert.equal(getCategoryConfig('bags').supportsShoeSizeFilter, false);
+  assert.equal(getCategoryConfig('accessories').hasShoeSize, false);
+  assert.equal(getCategoryConfig('accessories').supportsShoeSizeFilter, false);
 
   assert.equal(isEquipmentCategory('shoes'), true);
+  assert.equal(isEquipmentCategory('accessories'), true);
+  assert.equal(isEquipmentCategory('bags'), false);
   assert.equal(isEquipmentCategory('helmets'), false);
   assert.equal(formatBrandLabel('drop_shot'), 'drop shot');
 

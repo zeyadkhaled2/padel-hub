@@ -115,7 +115,7 @@ test('category shortcuts preserve search and sort, and equipment images load', a
   const showcase = page.locator('section[aria-labelledby="shop-by-category-heading"]');
   const showcaseLinks = showcase.locator('a');
   await expect(showcaseLinks).toHaveCount(4);
-  await expect(showcaseLinks).toHaveText(['Rackets', 'Balls', 'Shoes', 'Bags']);
+  await expect(showcaseLinks).toHaveText(['Rackets', 'Balls', 'Shoes', 'Accessories']);
   await showcase.locator('img').evaluateAll((imgs) =>
     Promise.all(imgs.map((img) => (img as HTMLImageElement).decode())),
   );

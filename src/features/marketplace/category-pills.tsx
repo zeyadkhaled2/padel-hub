@@ -35,7 +35,7 @@ function renderCategoryIcon(category: '' | EquipmentCategory) {
       return <Circle size={16} aria-hidden />;
     case 'shoes':
       return <Footprints size={16} aria-hidden />;
-    case 'bags':
+    case 'accessories':
       return <ShoppingBag size={16} aria-hidden />;
   }
 }

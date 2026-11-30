@@ -62,6 +62,12 @@ test('parseMarketplaceSearch validates filters, price bounds, and exact EU half 
     parseMarketplaceSearch(extractSearchValues({ category: 'helmets' })).ok,
     false,
   );
+  // Legacy ?category=bags URLs normalize cleanly to 'accessories'
+  const legacyBags = parseMarketplaceSearch(extractSearchValues({ category: 'bags' }));
+  assert.equal(legacyBags.ok, true);
+  if (legacyBags.ok) {
+    assert.equal(legacyBags.params.category, 'accessories');
+  }
   assert.equal(
     parseMarketplaceSearch(extractSearchValues({ q: 'a'.repeat(121) })).ok,
     false,
@@ -71,11 +77,11 @@ test('parseMarketplaceSearch validates filters, price bounds, and exact EU half 
 test('buildCategoryPillQuery clears shoe size only on non-shoe category shortcuts', () => {
   const baseValues = extractSearchValues({ category: 'shoes', size: '45.5', min: '100', page: '3' });
 
-  const bagsQuery = buildCategoryPillQuery('bags', '', '', baseValues);
-  assert.equal(bagsQuery.category, 'bags');
-  assert.equal(bagsQuery.size, undefined);
-  assert.equal(bagsQuery.min, '100');
-  assert.equal(bagsQuery.page, undefined);
+  const accessoriesQuery = buildCategoryPillQuery('accessories', '', '', baseValues);
+  assert.equal(accessoriesQuery.category, 'accessories');
+  assert.equal(accessoriesQuery.size, undefined);
+  assert.equal(accessoriesQuery.min, '100');
+  assert.equal(accessoriesQuery.page, undefined);
 
   const shoesQuery = buildCategoryPillQuery('shoes', '', '', baseValues);
   assert.equal(shoesQuery.size, '45.5');

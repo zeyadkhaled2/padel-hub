@@ -602,7 +602,7 @@ test.describe('Media Optimization V1 — Client Prep, HEIC, Queue, Idempotency &
       //          (uncommitted & ambiguous commit), cancel during retry backoff, cancelled
       //          replacement retry, and conflict / Retry-After gates on individual Retry
       // -----------------------------------------------------------------------
-      const draft3 = await rpc('create_listing_draft', { p_category: 'bags' });
+      const draft3 = await rpc('create_listing_draft', { p_category: 'accessories' });
       createdListings.push(draft3.id);
 
       await page.goto(`/en/account/photos?listing=${draft3.id}`);

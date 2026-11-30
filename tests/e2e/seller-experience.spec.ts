@@ -416,12 +416,12 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
           },
         },
         {
-          category: 'bags' as const,
+          category: 'accessories' as const,
           patch: {
-            title: `Babolat RH Padel Bag ${suffix}`,
+            title: `Babolat RH Padel Bag & Overgrips ${suffix}`,
             brand_slug: 'babolat',
-            model: 'RH Perf Padel',
-            description: 'Insulated thermal racket compartment plus ventilated shoe pocket.',
+            model: null,
+            description: 'Insulated thermal racket compartment plus 3 unopened overgrips.',
             governorate_slug: 'cairo',
             condition: 'used',
             condition_disclosure: 'Clean zippers and padded straps, light scuff on base.',

@@ -17,7 +17,7 @@ const SHOWCASE_CATEGORIES: readonly {
   { key: 'rackets', image: '/images/category-preview/racket.webp' },
   { key: 'balls', image: '/images/category-preview/balls.webp' },
   { key: 'shoes', image: '/images/category-preview/shoes.webp' },
-  { key: 'bags', image: '/images/category-preview/bags.webp' },
+  { key: 'accessories', image: '/images/category-preview/bags.webp' },
 ];
 
 export interface CategoryShowcaseProps {

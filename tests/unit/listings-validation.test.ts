@@ -19,7 +19,8 @@ test('parseCreateListingCategory accepts only supported equipment categories', (
   assert.equal(parseCreateListingCategory('rackets'), 'rackets');
   assert.equal(parseCreateListingCategory('balls'), 'balls');
   assert.equal(parseCreateListingCategory('shoes'), 'shoes');
-  assert.equal(parseCreateListingCategory('bags'), 'bags');
+  assert.equal(parseCreateListingCategory('accessories'), 'accessories');
+  assert.equal(parseCreateListingCategory('bags'), null);
   assert.equal(parseCreateListingCategory('grips'), null);
   assert.equal(parseCreateListingCategory(null), null);
 });
@@ -118,15 +119,17 @@ test('buildListingDraftPatch enforces shoe half-sizes, balls fields, and sale-on
     { ok: false, error: 'invalid' },
   );
 
-  const bagResult = buildListingDraftPatch('bags', {
-    title: 'Padel Bag',
-    price_egp: '1800',
+  const accessoryResult = buildListingDraftPatch('accessories', {
+    title: '3x Wilson Overgrips + Wristband',
+    model: '   ',
+    price_egp: '450',
     shoe_size_eu: '42.5',
   });
-  assert.equal(bagResult.ok, true);
-  if (!bagResult.ok) return;
-  assert.equal(bagResult.patch.offer_type, 'sale');
-  assert.equal(bagResult.patch.shoe_size_eu, null);
+  assert.equal(accessoryResult.ok, true);
+  if (!accessoryResult.ok) return;
+  assert.equal(accessoryResult.patch.offer_type, 'sale');
+  assert.equal(accessoryResult.patch.model, null);
+  assert.equal(accessoryResult.patch.shoe_size_eu, null);
 
   const ballsResult = buildListingDraftPatch('balls', {
     balls_quantity_packaging: '3 pressurized balls',
@@ -293,7 +296,7 @@ test('buildListingDraftPatch validates, clears, and bounds optional racket speci
   }
 
   // Non-racket categories always clear racket specification fields to null.
-  for (const category of ['balls', 'shoes', 'bags'] as const) {
+  for (const category of ['balls', 'shoes', 'accessories'] as const) {
     const nonRacket = buildListingDraftPatch(category, {
       racket_year: '2026',
       racket_weight_grams: '365',
@@ -430,8 +433,17 @@ test('getListingSubmissionReadiness enforces 3-4 photos across all equipment cat
     { ...baseComplete, category: 'rackets' as const, racket_damage_repair_disclosure: 'No cracks' },
     { ...baseComplete, category: 'balls' as const, balls_quantity_packaging: '3 pressurized balls' },
     { ...baseComplete, category: 'shoes' as const, shoe_size_eu: 42.5 },
-    { ...baseComplete, category: 'bags' as const },
+    { ...baseComplete, category: 'accessories' as const, model: null },
   ];
+
+  // Rackets/balls/shoes still require model, while accessories allows null model
+  assert.equal(
+    getListingSubmissionReadiness(
+      { ...baseComplete, category: 'shoes', shoe_size_eu: 42.5, model: null, media_ids: makePhotoIds(3) },
+      readyProfile,
+    ).readyToSubmit,
+    false,
+  );
 
   for (const item of categoryListings) {
     for (const count of [0, 1, 2]) {
@@ -486,8 +498,8 @@ test('parseOwnerListingSummaries and parsePhotoDraftSummaries parse enriched das
   const drafts = parsePhotoDraftSummaries([
     {
       id: VALID_ID,
-      category: 'bags',
-      title: 'Padel Bag',
+      category: 'accessories',
+      title: 'Overgrip Pack',
       version: 2,
       status: 'draft',
       photo_count: 2,

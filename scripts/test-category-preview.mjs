@@ -6,7 +6,7 @@ try{for(const locale of ['en','ar'])for(const theme of ['light','dark'])for(cons
 const page=await browser.newPage({viewport:{width,height:1000},colorScheme:theme,hasTouch:width===390,isMobile:width===390});const errors=[];page.on('pageerror',e=>errors.push(e.message));
 await page.goto(`http://127.0.0.1:3105/${locale}/preview/categories`);await page.locator(`.theme-switch input[value="${theme}"]`).check();
 const cards=page.locator('main button');await expect(cards).toHaveCount(4);await page.locator('main img').evaluateAll(imgs=>Promise.all(imgs.map(i=>i.decode())));
-await expect(cards).toHaveText(locale==='en'?['Rackets','Balls','Shoes','Bags']:['راكتات','كور','جزم','شنط']);
+await expect(cards).toHaveText(locale==='en'?['Rackets','Balls','Shoes','Accessories']:['راكتات','كور','جزم','إكسسوارات']);
 await page.mouse.move(0,0);await page.waitForTimeout(500);const before=await cards.first().boundingBox();
 if(width>=1024){await cards.first().hover();await page.waitForTimeout(550);const after=await cards.first().boundingBox();expect(after.width).toBeGreaterThan(before.width*1.2);expect(await cards.first().locator('span').first().evaluate(e=>getComputedStyle(e).opacity)).toBe('0');}
 await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);

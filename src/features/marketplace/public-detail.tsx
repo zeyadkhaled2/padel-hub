@@ -133,8 +133,12 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
               <strong className={isCuratedBrand ? 'is-curated-brand' : undefined}>
                 <bdi>{brandLabel}</bdi>
               </strong>
-              <span aria-hidden>·</span>
-              <bdi>{listing.model}</bdi>
+              {listing.model && (
+                <>
+                  <span aria-hidden>·</span>
+                  <bdi>{listing.model}</bdi>
+                </>
+              )}
             </span>
             <span className="detail-location">
               <MapPin size={15} aria-hidden />
@@ -291,12 +295,14 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
                 </p>
               </div>
 
-              <div className="spec-tile">
-                <h3>{e('model')}</h3>
-                <p>
-                  <bdi>{listing.model}</bdi>
-                </p>
-              </div>
+              {listing.model && (
+                <div className="spec-tile">
+                  <h3>{e('model')}</h3>
+                  <p>
+                    <bdi>{listing.model}</bdi>
+                  </p>
+                </div>
+              )}
 
               <div className="spec-tile">
                 <h3>{t('category')}</h3>
