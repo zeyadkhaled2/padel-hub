@@ -313,7 +313,8 @@
         "sessionExpired": "Your session has ended. Sign in again before requesting deletion.",
         "failed": "We could not record your deletion request right now. Please try again."
       }
-    }
+    },
+    "emailAlreadyRegistered": "This email is already registered. Sign in to your account, or reset your password if you forgot it."
   },
   "photos": {
     "title": "Equipment photos",

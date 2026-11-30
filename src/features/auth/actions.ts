@@ -20,6 +20,7 @@ import {
   isTrustedOAuthRedirectUrl,
   mapAuthSignInError,
   mapAuthSignUpError,
+  mapAuthSignUpUser,
   mapResetPasswordError,
   parseAuthCredentials,
   parseForgotPasswordEmail,
@@ -48,12 +49,12 @@ export async function authenticate(
     const settings = await readAuthProviderSettings(config.url, config.key);
     if (!settings?.emailConfirmationEnforced) return { email, message: 'unavailable' };
 
-    const { error } = await client.auth.signUp({
+    const { data, error } = await client.auth.signUp({
       ...credentials.data,
       options: { emailRedirectTo: `${config.origin}/${localeValue(locale)}/auth/callback` },
     });
     if (error) return { email, message: mapAuthSignUpError(error) };
-    return { email, message: 'checkEmail' };
+    return { email, message: mapAuthSignUpUser(data.user) };
   }
 
   const { error } = await client.auth.signInWithPassword(credentials.data);

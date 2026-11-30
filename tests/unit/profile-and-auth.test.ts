@@ -17,6 +17,7 @@ import {
   isTrustedOAuthRedirectUrl,
   mapAuthSignInError,
   mapAuthSignUpError,
+  mapAuthSignUpUser,
   mapOAuthCallbackErrorParam,
   mapResetPasswordError,
   parseAuthBannerNotice,
@@ -27,6 +28,18 @@ import {
   parseResetPasswordInput,
 } from '@/features/auth/validation';
 import { getAuthNoticeTone } from '@/features/auth/auth-notice';
+
+test('duplicate signup responses show a registered-email error without misclassifying new users', () => {
+  assert.equal(mapAuthSignUpError({ code: 'user_already_exists', status: 422 }), 'emailAlreadyRegistered');
+  assert.equal(mapAuthSignUpError({ code: 'email_exists' }), 'emailAlreadyRegistered');
+  assert.equal(mapAuthSignUpError({ status: 429 }), 'rateLimited');
+  assert.equal(mapAuthSignUpError({ status: 500 }), 'signupFailed');
+  assert.equal(mapAuthSignUpUser({ identities: [] }), 'emailAlreadyRegistered');
+  assert.equal(mapAuthSignUpUser({ identities: [{ provider: 'email' }] }), 'checkEmail');
+  assert.equal(mapAuthSignUpUser({}), 'checkEmail');
+  assert.equal(mapAuthSignUpUser(null), 'signupFailed');
+  assert.equal(getAuthNoticeTone('emailAlreadyRegistered'), 'danger');
+});
 import {
   dataUrlToPngBytes,
   dataUrlToPngFile,

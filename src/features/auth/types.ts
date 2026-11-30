@@ -4,6 +4,7 @@ export type AuthMessage =
   | 'unavailable'
   | 'rateLimited'
   | 'signupFailed'
+  | 'emailAlreadyRegistered'
   | 'signinFailed'
   | 'confirmFirst'
   | 'checkEmail'

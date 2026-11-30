@@ -1,5 +1,16 @@
 # PadelHub progress
 
+## Registered-email fix release preparation — 2026-11-30
+
+- Owner authorized pushing the completed signup fix to main and deploying. Reusing unchanged application's successful74/74 unit tests, clean `npm run check`, and16/16 synthetic signup browser cases recorded below. Whitespace validation passed. Release includes localized error/recovery links, duplicate-response handling, tests and notes; no auth settings or database changes. Hosted Foundation and deployment verification follow the push.
+
+## Registered-email sign-up feedback — 2026-11-30
+
+- Owner requested a clear error when creating an account with an already registered email. Sign-up now maps Supabase `user_already_exists` / `email_exists` errors and successful obfuscated users with explicitly empty identities to `emailAlreadyRegistered`. Missing identities are not treated as proof; real/new or unconfirmed users retain confirmation behavior. No privileged account lookup, auth setting, database or password-reset behavior changed.
+- EN/AR error notice provides Sign in and Forgot password links, marks email invalid and associates the input with the feedback. This explicitly reveals registered-email status on sign-up as requested; password recovery keeps its generic non-enumerating response. Existing rate limits remain in effect. Verified current Supabase docs/changelog; no relevant JS sign-up breaking change identified.
+- Validation: `npm run test:unit`74/74 passed; `npm run check` passed (lint/typecheck/build39 routes). `node scripts/test-signup-duplicate.mjs` passed16 synthetic production-server browser cases: EN/AR × desktop/mobile/theme combinations × obfuscated duplicate/explicit duplicate/new/rate-limited responses, error styling and links, no success notice for duplicates, no overflow/page errors. Visually inspected Arabic mobile error. No real account/email mutations. Initial sandbox loopback readiness tests timed out; elevated loopback execution worked. Fixed the mock API-version header after the explicit-error test correctly exposed its absence. These are synthetic checks, not hosted signup verification.
+- While finishing the prior PR request, discovered concurrent owner-session work had already merged identical preview commit151d4cc via PR17 and advanced main to187ee46. Closed redundant PR18 without merging; preserved latest homepage/Accessories changes. Earlier automatic approval-review usage-limit failure subsequently cleared. Signup changes remain uncommitted/undeployed on the current shared checkout; next: review/release this auth fix separately.
+
 ## Open-ended Accessories category replacing Bags (`032` + `raketna.com`) — 2026-11-30
 
 - On explicit owner authorization, replaced the narrow `bags` category across PostgreSQL (`supabase/migrations/20261130003200_accessories_category.sql`), domain config (`src/lib/domain/equipment.ts`), seller validation/editor (`src/features/listings/{types,validation,listing-form}.tsx`), marketplace/admin search & detail (`src/features/marketplace/{types,search,public-detail,category-pills,category-showcase,category-preview}.tsx`, `src/features/admin/inventory.ts`), bilingual messages (`messages/{en,ar}.json`), tests, and docs with open-ended **`accessories`** (`Accessories` / `إكسسوارات`):

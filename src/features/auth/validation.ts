@@ -91,8 +91,18 @@ export function parseResetPasswordInput(form: FormData): ParsedResetPasswordInpu
   return { ok: true, password: parsedPassword.data };
 }
 
-export function mapAuthSignUpError(error: { status?: number }): AuthMessage {
-  return error.status === 429 ? 'rateLimited' : 'signupFailed';
+export function mapAuthSignUpError(error: { status?: number; code?: string }): AuthMessage {
+  if (error.status === 429) return 'rateLimited';
+  if (error.code === 'user_already_exists' || error.code === 'email_exists') return 'emailAlreadyRegistered';
+  return 'signupFailed';
+}
+
+export function mapAuthSignUpUser(user: { identities?: unknown[] } | null): AuthMessage {
+  // With confirmation enabled, Supabase obfuscates confirmed duplicate signups
+  // as a user with an explicitly empty identities array. Missing data is not proof.
+  if (!user) return 'signupFailed';
+  if (Array.isArray(user.identities) && user.identities.length === 0) return 'emailAlreadyRegistered';
+  return 'checkEmail';
 }
 
 export function mapAuthSignInError(error: { code?: string; status?: number }): AuthMessage {

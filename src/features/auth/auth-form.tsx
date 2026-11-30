@@ -41,8 +41,8 @@ export function AuthForm({
           required
           maxLength={254}
           defaultValue={state.email}
-          aria-invalid={!!state.errors?.email}
-          aria-describedby={state.errors?.email ? 'email-error' : undefined}
+          aria-invalid={!!state.errors?.email || state.message === 'emailAlreadyRegistered'}
+          aria-describedby={state.errors?.email ? 'email-error' : state.message === 'emailAlreadyRegistered' ? 'auth-feedback' : undefined}
         />
         {state.errors?.email && (
           <p id="email-error" className="field-error">
@@ -69,9 +69,17 @@ export function AuthForm({
             <Link href="/auth/forgot-password">{t('forgotPasswordLink')}</Link>
           </p>
         )}
-        <div aria-live="polite" aria-atomic="true">
+        <div id="auth-feedback" aria-live="polite" aria-atomic="true">
           {state.message && (
-            <AuthNotice message={state.message}>{t(state.message)}</AuthNotice>
+            <AuthNotice message={state.message}>
+              {t(state.message)}
+              {state.message === 'emailAlreadyRegistered' && (
+                <span className="auth-inline-link">
+                  {' '}<Link href="/auth/signin">{t('signin')}</Link>
+                  {' · '}<Link href="/auth/forgot-password">{t('forgotPasswordLink')}</Link>
+                </span>
+              )}
+            </AuthNotice>
           )}
         </div>
         <button className="button primary" disabled={pending} aria-busy={pending}>
