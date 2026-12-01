@@ -4,10 +4,15 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { localeValue } from '@/features/auth/types';
-import { readFormStrings } from '@/lib/validation/shared';
+import { fetchMyProfileBundle } from '@/features/profile/server';
+import { parseProfileBundle } from '@/features/profile/validation';
+import { isListingEditable } from '@/lib/domain/equipment';
+import { classifyRpcError } from '@/lib/errors/domain';
+import { readFormStrings, whatsappE164Schema } from '@/lib/validation/shared';
 import { verifiedClient } from '@/server/supabase/server';
 import type {
   DashboardActionResult,
+  InlineSellerVisibilityResult,
   Listing,
   ListingEditorMessage,
   ListingFieldErrors,
@@ -16,6 +21,7 @@ import type {
 import {
   buildListingDraftPatch,
   getListingFieldErrors,
+  isDraftPatchUnchanged,
   isLifecycleAction,
   mapListingRpcError,
   parseCreateListingCategory,
@@ -49,9 +55,10 @@ async function handleDraftSave(
   values: Record<string, string>,
   fail: (message: ListingEditorMessage, fieldErrors?: ListingFieldErrors) => ListingState,
 ): Promise<ListingState> {
-  const built = buildListingDraftPatch(listing.category, values);
+  const allowCategoryChange = listing.status === 'draft';
+  const built = buildListingDraftPatch(listing.category, values, { allowCategoryChange });
   if (!built.ok) {
-    return fail(built.error, getListingFieldErrors(listing.category, values));
+    return fail(built.error, getListingFieldErrors(listing.category, values, { allowCategoryChange }));
   }
 
   const saved = await saveOwnerListingDraft(client, listing.id, version, built.patch);
@@ -108,17 +115,114 @@ export async function saveListing(
     return handleDraftSave(client, current.listing, header.version, values, fail);
   }
 
+  // 1-tap Save & Submit: when submitting from an editable form, persist any unsaved draft edits
+  // first so sellers never have to click "Save draft" before "Submit for approval".
+  let targetListing = current.listing;
+  let targetVersion = header.version;
+  if (header.intent === 'submit' && isListingEditable(current.listing.status) && 'title' in values) {
+    const allowCategoryChange = current.listing.status === 'draft';
+    const built = buildListingDraftPatch(current.listing.category, values, { allowCategoryChange });
+    if (!built.ok) {
+      return fail(
+        built.error,
+        getListingFieldErrors(current.listing.category, values, { allowCategoryChange }),
+      );
+    }
+
+    if (!isDraftPatchUnchanged(current.listing, built.patch)) {
+      const saved = await saveOwnerListingDraft(client, header.id, header.version, built.patch);
+      if (!saved.ok) return fail(mapListingRpcError(saved.error, 'save'));
+      targetListing = saved.listing;
+      targetVersion = saved.listing.version;
+    }
+  }
+
   const result = await submitOrWithdrawOwnerListing(
     client,
     header.id,
-    header.version,
+    targetVersion,
     header.intent,
   );
-  if (!result.ok) return fail(mapListingRpcError(result.error, 'transition'));
+  if (!result.ok) {
+    return {
+      listing: targetListing,
+      message: mapListingRpcError(result.error, 'transition'),
+    };
+  }
   return {
     listing: result.listing,
     message: header.intent === 'submit' ? 'submitted' : 'withdrawn',
   };
+}
+
+export async function enableSellerVisibilityFromEditor(
+  locale: string,
+  form: FormData,
+): Promise<InlineSellerVisibilityResult> {
+  const safeLocale = localeValue(locale);
+  const client = await verifiedClient();
+  if (!client) return { ok: false, reason: 'session' };
+
+  const values = readFormStrings(form);
+  if (values.consent !== 'on') {
+    return { ok: false, reason: 'invalid' };
+  }
+
+  const parsedWhatsapp = whatsappE164Schema.safeParse((values.whatsapp_e164 ?? '').trim());
+  if (!parsedWhatsapp.success) {
+    return { ok: false, reason: 'invalid' };
+  }
+
+  const bundle = await fetchMyProfileBundle(client);
+  if (bundle.error || !bundle.profile) {
+    return { ok: false, reason: 'unavailable' };
+  }
+
+  let latestProfile = bundle.profile;
+  if (!latestProfile.is_public) {
+    const { data: pubData, error: pubError } = await client.rpc('update_seller_profile', {
+      p_expected_version: latestProfile.version,
+      p_patch: {
+        display_name: latestProfile.display_name,
+        governorate_slug: latestProfile.governorate_slug,
+        account_type: latestProfile.account_type,
+        bio: latestProfile.bio,
+        district_text: latestProfile.district_text,
+        favorite_racket: latestProfile.favorite_racket,
+        is_public: true,
+      },
+    });
+    if (pubError) {
+      return {
+        ok: false,
+        reason: classifyRpcError(pubError) === 'conflict' ? 'conflict' : 'unavailable',
+      };
+    }
+    const parsedPub = parseProfileBundle(pubData);
+    if (!parsedPub) return { ok: false, reason: 'unavailable' };
+    latestProfile = parsedPub;
+  }
+
+  const { data: contactData, error: contactError } = await client.rpc('update_my_contact', {
+    p_expected_profile_version: latestProfile.version,
+    p_expected_contact_version: latestProfile.contact_version,
+    p_whatsapp_e164: parsedWhatsapp.data,
+    p_public_contact_consent: true,
+  });
+  if (contactError) {
+    return {
+      ok: false,
+      reason: classifyRpcError(contactError) === 'conflict' ? 'conflict' : 'unavailable',
+    };
+  }
+
+  const finalProfile = parseProfileBundle(contactData);
+  if (!finalProfile) return { ok: false, reason: 'unavailable' };
+
+  revalidatePath('/', 'layout');
+  revalidatePath(`/${safeLocale}/account`);
+  revalidatePath(`/${safeLocale}/account/listings`);
+  return { ok: true, profile: finalProfile };
 }
 
 export async function runDashboardListingAction(

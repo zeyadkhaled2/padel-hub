@@ -239,20 +239,20 @@ test.describe('local verified accounts', () => {
     await page.getByLabel('Brand', { exact: true }).selectOption('head');
     await page.getByLabel('Model', { exact: true }).fill('Test model');
     await page.getByLabel('Description', { exact: true }).fill('Synthetic equipment for local tests only.');
-    await page.getByLabel('Governorate', { exact: true }).selectOption('cairo');
+    await expect(page.locator('.editor-location-summary')).toContainText('Cairo');
     // Condition = New hides condition disclosure; switching to Used reveals unified disclosure box
-    await page.getByLabel('Condition', { exact: true }).selectOption('new');
+    await page.locator('.segmented-pill', { has: page.locator('input[name="condition"][value="new"]') }).click();
     await expect(page.getByLabel('Condition details and wear')).toHaveCount(0);
-    await page.getByLabel('Condition', { exact: true }).selectOption('used');
+    await page.locator('.segmented-pill', { has: page.locator('input[name="condition"][value="used"]') }).click();
     await page.getByLabel('Condition details and wear').fill('Light wear, no cracks or repairs');
-    await expect(page.getByLabel('Offer type')).toHaveValue('sale');
+    await expect(page.locator('input[name="offer_type"][value="sale"]')).toBeChecked();
     await page.getByLabel('Price in EGP').fill('2500');
     await page.locator('.editor-optional-specs > summary').click();
     await page.getByLabel('Model year', { exact: true }).fill('2026');
     await page.getByLabel('Weight (grams)', { exact: true }).fill('365');
     await page.getByLabel('Racket shape', { exact: true }).selectOption('teardrop');
 
-    await expect(page.getByRole('button', { name: 'Submit for approval', exact: true })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Submit for approval', exact: true })).toBeEnabled();
     await page.getByRole('button', { name: 'Save draft', exact: true }).click();
     await expect(page.getByRole('status')).toHaveText('Draft saved.');
     await page.reload();
@@ -425,8 +425,7 @@ test.describe('local verified accounts', () => {
     await expect(page.getByRole('status')).toContainText('Returned to draft');
     await expect(page.getByLabel('Listing title', { exact: true })).toHaveValue(`Latest racket title ${suffix}`);
     await page.goto('/en/account/listings');
-    await page.getByLabel('Equipment category', { exact: true }).selectOption('balls');
-    await page.getByRole('button', { name: 'Create listing', exact: true }).click();
+    await page.getByRole('button', { name: 'Create balls listing', exact: true }).click();
     await expect(page.getByLabel('Ball quantity and packaging')).toBeVisible();
     await expect(page.getByLabel('Racket damage or repairs')).toHaveCount(0);
     await expect(page.locator('[name="racket_year"], [name="racket_weight_grams"], [name="racket_shape"]')).toHaveCount(0);
@@ -438,12 +437,14 @@ test.describe('local verified accounts', () => {
     await expect(page.getByRole('status')).toContainText('Submission needs');
     await page.reload();
     await expect(page.getByLabel('Ball quantity and packaging')).toHaveValue('Three sealed balls');
-    for (const category of ['shoes','accessories']) {
+    for (const [category, ariaName] of [
+      ['shoes', 'Create padel shoes listing'],
+      ['accessories', 'Create accessories listing'],
+    ] as const) {
       await page.goto('/en/account/listings');
-      await page.locator('#category').selectOption(category);
-      await page.getByRole('button', { name: 'Create listing', exact: true }).click();
+      await page.getByRole('button', { name: ariaName, exact: true }).click();
       await page.getByLabel('Listing title', { exact: true }).fill(`Synthetic ${category} ${suffix}`);
-      await expect(page.getByLabel('Offer type', { exact: true })).toHaveCount(0);
+      await expect(page.locator('input[name="offer_type"]')).toHaveCount(0);
       await expect(page.getByLabel('Ball quantity and packaging')).toHaveCount(0);
       if (category === 'shoes') await page.getByLabel('Shoe size (EU)', { exact: false }).fill('42.5');
       else await expect(page.locator('input[name="shoe_size_eu"]')).toHaveCount(0);

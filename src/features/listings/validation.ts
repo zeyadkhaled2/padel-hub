@@ -209,8 +209,25 @@ function parseOptionalPrice(raw: string | undefined): { ok: true; value: number 
 export function getListingFieldErrors(
   category: EquipmentCategory,
   values: Record<string, string>,
+  options?: { allowCategoryChange?: boolean },
 ): ListingFieldErrors {
   const errors: ListingFieldErrors = {};
+
+  let effectiveCategory = category;
+  if (values.category) {
+    if (!options?.allowCategoryChange) {
+      if (values.category !== category) {
+        errors.category = 'fieldInvalidChoice';
+      }
+    } else {
+      const parsedCat = equipmentCategorySchema.safeParse(values.category);
+      if (!parsedCat.success) {
+        errors.category = 'fieldInvalidChoice';
+      } else {
+        effectiveCategory = parsedCat.data;
+      }
+    }
+  }
 
   for (const [key, limit] of Object.entries(LISTING_TEXT_LIMITS) as [ListingTextFieldKey, number][]) {
     const trimmed = (values[key] ?? '').trim();
@@ -235,7 +252,7 @@ export function getListingFieldErrors(
     errors.price_egp = 'fieldInvalidPrice';
   }
 
-  const config = getCategoryConfig(category);
+  const config = getCategoryConfig(effectiveCategory);
   if (config.hasShoeSize && !parseShoeSizeEuInput(values.shoe_size_eu ?? '').ok) {
     errors.shoe_size_eu = 'fieldInvalidShoeSize';
   }
@@ -255,7 +272,7 @@ export function getListingFieldErrors(
 }
 
 export function getListingSubmissionReadiness(
-  listing: Listing,
+  listing: Pick<Listing, 'category' | 'media_ids'> & Partial<Omit<ListingDraftPatch, 'category'>>,
   profile: Pick<Profile, 'is_public' | 'public_contact_consent' | 'whatsapp_e164' | 'account_status'> | null,
 ): {
   items: ListingReadinessItem[];
@@ -325,7 +342,23 @@ export function getListingSubmissionReadiness(
 export function buildListingDraftPatch(
   category: EquipmentCategory,
   values: Record<string, string>,
+  options?: { allowCategoryChange?: boolean },
 ): { ok: true; patch: ListingDraftPatch } | { ok: false; error: 'invalid' } {
+  let effectiveCategory = category;
+  if (values.category) {
+    if (!options?.allowCategoryChange) {
+      if (values.category !== category) {
+        return { ok: false, error: 'invalid' };
+      }
+    } else {
+      const parsedCat = equipmentCategorySchema.safeParse(values.category);
+      if (!parsedCat.success) {
+        return { ok: false, error: 'invalid' };
+      }
+      effectiveCategory = parsedCat.data;
+    }
+  }
+
   const textValues = {} as Record<ListingTextFieldKey, string | null>;
   for (const [key, limit] of Object.entries(LISTING_TEXT_LIMITS) as [ListingTextFieldKey, number][]) {
     const trimmed = (values[key] ?? '').trim();
@@ -345,7 +378,7 @@ export function buildListingDraftPatch(
     return { ok: false, error: 'invalid' };
   }
 
-  const config = getCategoryConfig(category);
+  const config = getCategoryConfig(effectiveCategory);
   const shoeSize = config.hasShoeSize
     ? parseShoeSizeEuInput(values.shoe_size_eu ?? '')
     : { ok: true as const, value: null };
@@ -391,31 +424,57 @@ export function buildListingDraftPatch(
     normalizedNegotiable = false;
   }
 
-  return {
-    ok: true,
-    patch: {
-      title: textValues.title,
-      brand_slug: brand.value,
-      brand_custom: brand.value === 'other' ? textValues.brand_custom : null,
-      model: textValues.model,
-      description: textValues.description,
-      governorate_slug: governorate.value,
-      district_text: textValues.district_text,
-      condition: condition.value,
-      condition_disclosure: textValues.condition_disclosure,
-      offer_type: normalizedOfferType,
-      price_egp: normalizedPrice,
-      is_negotiable: normalizedNegotiable,
-      swap_preference: normalizedSwapPreference,
-      racket_damage_repair_disclosure: textValues.racket_damage_repair_disclosure,
-      racket_year: racketYear.value,
-      racket_weight_grams: racketWeight.value,
-      racket_shape: racketShape.value,
-      shoe_size_eu: shoeSize.value,
-      balls_quantity_packaging: textValues.balls_quantity_packaging,
-      balls_availability_note: textValues.balls_availability_note,
-    },
+  const patch: ListingDraftPatch = {
+    ...(effectiveCategory !== category ? { category: effectiveCategory } : {}),
+    title: textValues.title,
+    brand_slug: brand.value,
+    brand_custom: brand.value === 'other' ? textValues.brand_custom : null,
+    model: textValues.model,
+    description: textValues.description,
+    governorate_slug: governorate.value,
+    district_text: textValues.district_text,
+    condition: condition.value,
+    condition_disclosure: textValues.condition_disclosure,
+    offer_type: normalizedOfferType,
+    price_egp: normalizedPrice,
+    is_negotiable: normalizedNegotiable,
+    swap_preference: normalizedSwapPreference,
+    racket_damage_repair_disclosure: textValues.racket_damage_repair_disclosure,
+    racket_year: racketYear.value,
+    racket_weight_grams: racketWeight.value,
+    racket_shape: racketShape.value,
+    shoe_size_eu: shoeSize.value,
+    balls_quantity_packaging: textValues.balls_quantity_packaging,
+    balls_availability_note: textValues.balls_availability_note,
   };
+
+  return { ok: true, patch };
+}
+
+export function isDraftPatchUnchanged(listing: Listing, patch: ListingDraftPatch): boolean {
+  if (patch.category !== undefined && patch.category !== listing.category) return false;
+  return (
+    listing.title === patch.title &&
+    listing.brand_slug === patch.brand_slug &&
+    listing.brand_custom === patch.brand_custom &&
+    listing.model === patch.model &&
+    listing.description === patch.description &&
+    listing.governorate_slug === patch.governorate_slug &&
+    listing.district_text === patch.district_text &&
+    listing.condition === patch.condition &&
+    listing.condition_disclosure === patch.condition_disclosure &&
+    listing.offer_type === patch.offer_type &&
+    listing.price_egp === patch.price_egp &&
+    listing.is_negotiable === patch.is_negotiable &&
+    listing.swap_preference === patch.swap_preference &&
+    listing.racket_damage_repair_disclosure === patch.racket_damage_repair_disclosure &&
+    listing.racket_year === patch.racket_year &&
+    listing.racket_weight_grams === patch.racket_weight_grams &&
+    listing.racket_shape === patch.racket_shape &&
+    listing.shoe_size_eu === patch.shoe_size_eu &&
+    listing.balls_quantity_packaging === patch.balls_quantity_packaging &&
+    listing.balls_availability_note === patch.balls_availability_note
+  );
 }
 
 export function mapListingRpcError(

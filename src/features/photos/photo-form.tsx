@@ -46,6 +46,10 @@ import { PHOTO_LIMITS } from './types';
 
 export function PhotoForm({
   listing,
+  embedded = false,
+  readOnly = false,
+  clearBannerToken = 0,
+  onListingSync,
 }: {
   listing: {
     id: string;
@@ -53,6 +57,10 @@ export function PhotoForm({
     media_ids: string[];
     title?: string | null;
   };
+  embedded?: boolean;
+  readOnly?: boolean;
+  clearBannerToken?: number;
+  onListingSync?: (next: { version: number; media_ids: string[] }) => void;
 }) {
   const t = useTranslations('photos');
   const locale = useLocale();
@@ -80,6 +88,19 @@ export function PhotoForm({
   const activeAbortRef = useRef<Map<string, AbortController>>(new Map());
   const previewUrlsRef = useRef<Set<string>>(new Set());
   const prepSchedulerRef = useRef<PreparationScheduler | null>(null);
+  const onListingSyncRef = useRef(onListingSync);
+  const prevClearBannerTokenRef = useRef(clearBannerToken);
+
+  useEffect(() => {
+    onListingSyncRef.current = onListingSync;
+  }, [onListingSync]);
+
+  useEffect(() => {
+    if (prevClearBannerTokenRef.current !== clearBannerToken) {
+      prevClearBannerTokenRef.current = clearBannerToken;
+      setBanner(null);
+    }
+  }, [clearBannerToken]);
 
   const effective =
     localSnapshot && localSnapshot.version >= listing.version
@@ -286,6 +307,7 @@ export function PhotoForm({
         if (next.version < latestSnapshotRef.current.version) return;
         latestSnapshotRef.current = next;
         setLocalSnapshot(next);
+        onListingSyncRef.current?.(next);
       },
       getQueue: () => queueRef.current,
       updateQueue,
@@ -499,8 +521,10 @@ export function PhotoForm({
           updateQueue((prev) => prev.filter((item) => item.status !== 'saved'));
           if (fileInput.current) fileInput.current.value = '';
         }
-        // Single server refresh after the sequential batch settles (no per-photo refresh).
-        router.refresh();
+          // Single server refresh after the sequential batch settles on standalone photo page.
+          if (!embedded) {
+            router.refresh();
+          }
       }
     } finally {
       uploadRunningRef.current = false;
@@ -514,7 +538,7 @@ export function PhotoForm({
     if (uploadRunningRef.current || detachingId !== null) return;
     const controller = buildQueueController();
     const rec = await controller.reloadAfterConflict();
-    if (rec.ok) {
+    if (rec.ok && !embedded) {
       router.refresh();
     }
   }
@@ -530,9 +554,12 @@ export function PhotoForm({
         const next = { version: result.version, media_ids: result.media_ids };
         latestSnapshotRef.current = next;
         setLocalSnapshot(next);
+        onListingSyncRef.current?.(next);
         if (replace === mediaId) setReplace(null);
         setBanner({ kind: 'success', key: 'detached' });
-        router.refresh();
+        if (!embedded) {
+          router.refresh();
+        }
       } else {
         if (result.error === 'conflict') updateHasConflict(true);
         setBanner({ kind: 'error', key: result.error });
@@ -576,7 +603,10 @@ export function PhotoForm({
       : t('upload');
 
   return (
-    <section aria-label={t('gallery')} className="photo-manager-workspace">
+    <section
+      aria-label={t('gallery')}
+      className={`photo-manager-workspace${embedded ? ' is-embedded' : ''}`}
+    >
       {/* Photo Counter & Requirement Progress Banner */}
       <div className="seller-card photo-status-card">
         <div className="photo-status-top">
@@ -683,6 +713,26 @@ export function PhotoForm({
         {Array.from({ length: emptySlotsCount }, (_, offset) => {
           const slotNumber = count + offset + 1;
           const isRequiredSlot = slotNumber <= minPhotos;
+          if (embedded && !readOnly) {
+            return (
+              <button
+                key={`empty-${slotNumber}`}
+                type="button"
+                disabled={busy || atMaximum}
+                onClick={() => fileInput.current?.click()}
+                aria-label={`${t('choose')} — ${t('slotNumber', { number: slotNumber })}`}
+                className="photo-empty-slot is-interactive"
+              >
+                <span className="photo-empty-slot-icon" aria-hidden="true">
+                  <ImagePlus size={20} />
+                </span>
+                <strong>{t('slotNumber', { number: slotNumber })}</strong>
+                <span className={`field-badge ${isRequiredSlot ? 'is-required' : 'is-optional'}`}>
+                  {t(isRequiredSlot ? 'slotRequired' : 'slotOptional')}
+                </span>
+              </button>
+            );
+          }
           return (
             <div key={`empty-${slotNumber}`} className="photo-empty-slot" aria-hidden="true">
               <span className="photo-empty-slot-icon">
@@ -982,10 +1032,12 @@ export function PhotoForm({
             <span>{primaryButtonLabel}</span>
           </button>
 
-          <Link href={`/account/listings/${listing.id}`} className="button secondary">
-            <span>{t('returnToEditor')}</span>
-            <ArrowRight size={16} className="icon-directional" aria-hidden />
-          </Link>
+          {!embedded && (
+            <Link href={`/account/listings/${listing.id}`} className="button secondary">
+              <span>{t('returnToEditor')}</span>
+              <ArrowRight size={16} className="icon-directional" aria-hidden />
+            </Link>
+          )}
         </div>
       </div>
     </section>

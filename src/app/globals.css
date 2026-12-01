@@ -4475,16 +4475,17 @@ nav a:hover,
 }
 
 .seller-hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-  gap: 28px;
-  align-items: start;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
 }
 
 .seller-hero-identity {
   display: flex;
-  flex-direction: column;
-  gap: 16px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
   min-width: 0;
 }
 
@@ -4533,8 +4534,7 @@ nav a:hover,
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding-top: 14px;
-  border-top: 1px solid var(--border);
+  min-width: 0;
 }
 
 .seller-identity-row {
@@ -4620,18 +4620,139 @@ nav a:hover,
 .seller-create-card {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 20px;
+  gap: 14px;
+  padding: 18px 20px;
   border-radius: var(--radius-card);
   background: var(--canvas);
   border: 1px solid var(--border);
   min-width: 0;
 }
 
+.seller-create-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 16px;
+}
+
 .seller-create-title {
   font-size: 16px;
   font-weight: 720;
   color: var(--text);
+}
+
+.seller-launcher-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.seller-launcher-card {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 94px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--text);
+  text-align: start;
+  cursor: pointer;
+  overflow: hidden;
+  transition: border-color 180ms ease, transform 140ms ease;
+}
+
+.seller-launcher-card:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--surface-soft);
+}
+
+.seller-launcher-card:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.seller-launcher-card:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.seller-launcher-card:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.seller-launcher-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  z-index: 1;
+}
+
+.seller-launcher-plus {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: var(--accent-text);
+  flex-shrink: 0;
+}
+
+.seller-launcher-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.seller-launcher-label {
+  font-size: 14.5px;
+  font-weight: 720;
+  line-height: 1.22;
+  color: var(--text);
+  overflow-wrap: break-word;
+}
+
+.seller-launcher-sub {
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--muted);
+}
+
+.seller-launcher-art {
+  position: relative;
+  width: 58px;
+  height: 74px;
+  flex-shrink: 0;
+  overflow: hidden;
+  pointer-events: none;
+  transition: transform 200ms ease;
+}
+
+.seller-launcher-card:hover:not(:disabled) .seller-launcher-art {
+  transform: scale(1.06);
+}
+
+/* Sprite sheet holds resting angle in physical left 50% across both LTR and RTL. */
+.seller-launcher-art img {
+  position: absolute;
+  inset-block-start: 0;
+  left: 0;
+  width: 200%;
+  max-width: none;
+  height: 100%;
+  object-fit: fill;
 }
 
 .seller-create-controls {
@@ -5532,6 +5653,236 @@ nav a:hover,
   border-block-start: 1px solid var(--border);
 }
 
+.form-columns[hidden] {
+  display: none !important;
+}
+
+.form-label-text {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.segmented-pills {
+  display: grid;
+  gap: 8px;
+}
+
+.segmented-pills.is-two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.segmented-pills.is-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.segmented-pills.is-four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.segmented-pill {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--canvas);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 680;
+  text-align: center;
+  cursor: pointer;
+  user-select: none;
+  transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
+}
+
+.segmented-pill input[type="radio"] {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+.segmented-pill:hover {
+  border-color: var(--accent);
+}
+
+.segmented-pill.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.segmented-pill:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.seller-inline-hint.is-positive {
+  color: var(--status-new-text);
+  font-weight: 600;
+}
+
+.seller-inline-hint.is-positive svg {
+  color: var(--status-new-text);
+}
+
+.editor-disclosure-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.editor-quick-chips {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.editor-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.editor-quick-chip {
+  min-height: 36px;
+  padding: 5px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--canvas);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.editor-quick-chip:hover {
+  border-color: var(--accent);
+  background: var(--surface-soft);
+}
+
+.editor-quick-chip.is-selected {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.editor-Quick-chip:focus-visible,
+.editor-quick-chip:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.editor-location-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--canvas);
+}
+
+.editor-location-summary-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  font-size: 14.5px;
+  color: var(--text);
+  min-width: 0;
+}
+
+.editor-location-summary-text svg {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.editor-location-district {
+  color: var(--muted);
+}
+
+.editor-location-done-row {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.editor-inline-consent {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  border-color: var(--status-warn-text);
+}
+
+.editor-inline-consent-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.editor-inline-consent-head svg {
+  color: var(--status-warn-text);
+  flex-shrink: 0;
+  margin-block-start: 2px;
+}
+
+.editor-inline-consent-head h3 {
+  margin: 0 0 2px;
+  font-size: 15px;
+  font-weight: 720;
+  color: var(--text);
+}
+
+.editor-inline-consent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.photo-manager-workspace.is-embedded {
+  margin-block-end: 18px;
+}
+
+.photo-manager-workspace.is-embedded .photo-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-block: 14px;
+}
+
+.photo-manager-workspace.is-embedded .photo-slot-stage img {
+  height: 132px;
+}
+
+.photo-manager-workspace.is-embedded .photo-empty-slot {
+  min-height: 148px;
+  padding: 14px 10px;
+}
+
+.photo-empty-slot.is-interactive {
+  width: 100%;
+  cursor: pointer;
+  font: inherit;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.photo-empty-slot.is-interactive:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--surface-soft);
+}
+
+.photo-empty-slot.is-interactive:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
 .editor-fieldset-legend {
   float: inline-start;
   width: 100%;
@@ -6248,7 +6599,10 @@ nav a:hover,
 /* UI-C Responsive Breakpoints */
 
 @media (max-width: 960px) {
-  .seller-hero,
+  .seller-launcher-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .profile-workspace-grid,
   .profile-create-layout,
   .editor-workspace-grid {
@@ -6267,6 +6621,50 @@ nav a:hover,
 }
 
 @media (max-width: 700px) {
+  .seller-launcher-grid {
+    gap: 10px;
+  }
+
+  .seller-launcher-card {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: space-between;
+    min-height: 112px;
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .seller-launcher-copy {
+    width: 100%;
+    flex: 1;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  .seller-launcher-text {
+    width: 100%;
+  }
+
+  .seller-launcher-art {
+    position: absolute;
+    inset-block-start: 8px;
+    inset-inline-end: 8px;
+    width: 48px;
+    height: 60px;
+  }
+
+  .segmented-pills.is-four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .segmented-pills.is-three {
+    grid-template-columns: 1fr;
+  }
+
+  .photo-manager-workspace.is-embedded .photo-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
   .seller-page {
     padding-block: 16px 56px;
     gap: 18px;
@@ -6342,12 +6740,42 @@ nav a:hover,
 }
 
 @media (max-width: 380px) {
+  .seller-launcher-card {
+    min-height: 108px;
+    padding: 10px;
+  }
+
+  .seller-launcher-art {
+    inset-block-start: 7px;
+    inset-inline-end: 7px;
+    width: 40px;
+    height: 50px;
+  }
+
+  .seller-launcher-label {
+    font-size: 13.5px;
+  }
+
+  .seller-launcher-sub {
+    font-size: 11.5px;
+  }
+
   .seller-listing-actions .button {
     flex: 1 1 100%;
   }
 
   .editor-thumb-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seller-launcher-card,
+  .seller-launcher-art,
+  .segmented-pill,
+  .editor-quick-chip,
+  .photo-empty-slot.is-interactive {
+    transition: none;
   }
 }
 /* Admin B: compact inventory with readable stacked rows on narrow screens. */

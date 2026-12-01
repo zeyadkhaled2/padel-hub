@@ -557,7 +557,48 @@
       "teardrop": "Teardrop",
       "diamond": "Diamond",
       "hybrid": "Hybrid"
-    }
+    },
+    "launcherHeading": "What are you listing?",
+    "launcherHint": "Tap a category to start — add {min}–{max} photos and core details on one screen.",
+    "launcherTitle": {
+      "rackets": "Racket",
+      "balls": "Balls",
+      "shoes": "Padel shoes",
+      "accessories": "Accessories"
+    },
+    "launcherSub": {
+      "rackets": "Sale or swap",
+      "balls": "Cans & cases",
+      "shoes": "EU size filter",
+      "accessories": "Bags, grips & gear"
+    },
+    "launcherAria": {
+      "rackets": "Create racket listing",
+      "balls": "Create balls listing",
+      "shoes": "Create padel shoes listing",
+      "accessories": "Create accessories listing"
+    },
+    "draftCategoryLabel": "Category",
+    "draftCategoryHint": "Picked the wrong category? Switch it while in draft.",
+    "autoTitleHint": "Auto-filled from brand and model — edit anytime.",
+    "newConditionZeroHint": "New item — no wear or damage disclosures needed.",
+    "wearQuickChipsLabel": "Quick-add common notes:",
+    "wearChip1": "No frame cracks or repairs",
+    "wearChip2": "Light bumper scuffs only",
+    "wearChip3": "Fresh overgrip installed",
+    "quickShoeSizesLabel": "Quick EU sizes:",
+    "locationFromProfile": "From your profile",
+    "changeLocation": "Change",
+    "doneLocation": "Done",
+    "saveAndSubmitHint": "Submitting saves your latest edits and sends the listing for manual review in one step.",
+    "inlineConsentTitle": "One-time seller setup needed before publishing",
+    "inlineConsentBody": "Your profile is private by default. Turn on your public storefront and WhatsApp contact here without leaving your draft.",
+    "inlineConsentCheckbox": "Make my seller profile public and allow buyers to contact me on WhatsApp",
+    "inlineConsentWhatsappLabel": "WhatsApp number",
+    "inlineConsentButton": "Enable storefront & WhatsApp",
+    "inlineConsentSaving": "Enabling…",
+    "inlineConsentSaved": "Public storefront and WhatsApp contact enabled.",
+    "inlineConsentError": "Enter a valid international WhatsApp number (for example +201001234567) and check the consent box."
   },
   "buyer": {
     "approvedOnly": "Approved listings only",

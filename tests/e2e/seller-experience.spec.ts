@@ -207,10 +207,9 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       await page.getByRole('button', { name: 'Hide QR code', exact: true }).click();
       await expect(profileQr).toHaveCount(0);
 
-      // 4. Create Racket Draft, test field-level validation preserving entered values, conditional fields & save incomplete draft
+      // 4. Create Racket Draft via 1-tap Compact Rectangle '+' Launcher, test field-level validation preserving entered values, conditional fields & save incomplete draft
       await page.goto('/en/account/listings');
-      await page.getByLabel('Equipment category', { exact: true }).selectOption('rackets');
-      await page.getByRole('button', { name: 'Create listing', exact: true }).click();
+      await page.getByRole('button', { name: 'Create racket listing', exact: true }).click();
       await expect(page).toHaveURL(/\/en\/account\/listings\/([0-9a-f-]+)$/);
       const racketId = page.url().split('/').pop()!;
       createdListingIds.push(racketId);
@@ -221,17 +220,17 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       await page.getByLabel('Brand', { exact: true }).selectOption('bullpadel');
       await expect(page.getByLabel('Other brand name (only for Other)')).toHaveCount(0);
 
-      // Offer type defaults to 'sale' and toggles price & swap preference dynamically
-      await expect(page.getByLabel('Offer type')).toHaveValue('sale');
-      await page.getByLabel('Offer type').selectOption('swap');
+      // Offer type defaults to 'sale' and toggles price & swap preference dynamically via 1-tap radio pills
+      await expect(page.locator('input[name="offer_type"][value="sale"]')).toBeChecked();
+      await page.locator('.segmented-pill', { has: page.locator('input[name="offer_type"][value="swap"]') }).click();
       await expect(page.getByLabel('Price in EGP (whole offer)')).toHaveCount(0);
       await expect(page.getByLabel('What would you swap for?')).toBeVisible();
-      await page.getByLabel('Offer type').selectOption('both');
+      await page.locator('.segmented-pill', { has: page.locator('input[name="offer_type"][value="both"]') }).click();
       await expect(page.getByLabel('Price in EGP (whole offer)')).toBeVisible();
       await expect(page.getByLabel('What would you swap for?')).toBeVisible();
 
       // Condition = New hides wear/damage disclosures; Used reveals a single unified disclosure box
-      await page.getByLabel('Condition', { exact: true }).selectOption('new');
+      await page.locator('.segmented-pill', { has: page.locator('input[name="condition"][value="new"]') }).click();
       await expect(page.getByLabel('Condition details and wear')).toHaveCount(0);
 
       // Fill complete racket fields + deliberately invalid weight to verify inline field validation & retained input
@@ -239,10 +238,13 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       await page.getByLabel('Listing title', { exact: true }).fill(racketTitle);
       await page.getByLabel('Model', { exact: true }).fill('Vertex 04 Hybrid');
       await page.getByLabel('Description', { exact: true }).fill('Played 6 matches indoors. Sharp rough finish, clean grip.');
-      await page.getByLabel('Condition', { exact: true }).selectOption('used');
+      await page.locator('.segmented-pill', { has: page.locator('input[name="condition"][value="used"]') }).click();
       await page.getByLabel('Condition details and wear').fill('Light court scuffs on top protector; zero cracks or repairs.');
       await page.getByLabel('Price in EGP (whole offer)').fill('7900');
       await page.getByLabel('What would you swap for?').fill('Open to Nox AT10 18K 2025 in clean condition.');
+      // Pickup location is pre-filled from seller profile (Cairo · New Cairo) and editable via Change
+      await expect(page.locator('.editor-location-summary')).toContainText('Cairo');
+      await page.getByRole('button', { name: 'Change', exact: true }).click();
       await page.getByLabel('Governorate', { exact: true }).selectOption('cairo');
       await page.getByLabel('District (optional)').fill('New Cairo');
       await expect(page.locator('.editor-optional-specs')).not.toHaveAttribute('open');

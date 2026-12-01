@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import { getTranslations } from 'next-intl/server';
 import { redirect } from 'next/navigation';
 import {
@@ -16,11 +17,25 @@ import { localeValue } from '@/features/auth/types';
 import { MutationNotice } from '@/features/profile/mutation-notice';
 import { fetchMyAccountDeletionRequest, fetchMyProfileBundle } from '@/features/profile/server';
 import { Link } from '@/i18n/navigation';
-import { EQUIPMENT_CATEGORIES, MAX_LISTING_PHOTOS, MIN_LISTING_PHOTOS } from '@/lib/domain/equipment';
+import {
+  MAX_LISTING_PHOTOS,
+  MIN_LISTING_PHOTOS,
+  type EquipmentCategory,
+} from '@/lib/domain/equipment';
 import { verifiedClient } from '@/server/supabase/server';
 import { createListing } from './actions';
 import { SellerListingsBoard } from './seller-listings-board';
 import { fetchOwnerListings } from './server';
+
+const CATEGORY_LAUNCHER_ITEMS: readonly {
+  category: EquipmentCategory;
+  image: string;
+}[] = [
+  { category: 'rackets', image: '/images/category-preview/racket.webp' },
+  { category: 'balls', image: '/images/category-preview/balls.webp' },
+  { category: 'shoes', image: '/images/category-preview/shoes.webp' },
+  { category: 'accessories', image: '/images/category-preview/bags.webp' },
+];
 
 export default async function ListingIndex({
   params,
@@ -165,31 +180,57 @@ export default async function ListingIndex({
           ) : null}
         </div>
 
-        {!readOnly && <form action={createListing.bind(null, locale)} className="seller-create-card">
-          <p className="seller-create-title">{t('dashboardCreateHeading')}</p>
-          <p className="field-hint">
-            {t('dashboardCreateHint', {
-              min: MIN_LISTING_PHOTOS,
-              max: MAX_LISTING_PHOTOS,
-            })}
-          </p>
-          <div className="seller-create-controls">
-            <div className="form-field seller-create-select">
-              <label htmlFor="category">{photos('category')}</label>
-              <select id="category" name="category">
-                {EQUIPMENT_CATEGORIES.map((category) => (
-                  <option key={category} value={category}>
-                    {photos(category)}
-                  </option>
-                ))}
-              </select>
+        {!readOnly && (
+          <form action={createListing.bind(null, locale)} className="seller-create-card">
+            <div className="seller-create-head">
+              <p className="seller-create-title">{t('launcherHeading')}</p>
+              <p className="field-hint">
+                {t('launcherHint', {
+                  min: MIN_LISTING_PHOTOS,
+                  max: MAX_LISTING_PHOTOS,
+                })}
+              </p>
             </div>
-            <button className="button primary seller-create-submit" disabled={!profile}>
-              <Plus size={17} aria-hidden />
-              <span>{t('create')}</span>
-            </button>
-          </div>
-        </form>}
+            <div className="seller-launcher-grid">
+              {CATEGORY_LAUNCHER_ITEMS.map((item) => (
+                <button
+                  key={item.category}
+                  type="submit"
+                  name="category"
+                  value={item.category}
+                  disabled={!profile}
+                  aria-label={t(`launcherAria.${item.category}`)}
+                  data-category={item.category}
+                  className="seller-launcher-card"
+                >
+                  <span className="seller-launcher-copy">
+                    <span className="seller-launcher-plus" aria-hidden="true">
+                      <Plus size={16} strokeWidth={2.6} />
+                    </span>
+                    <span className="seller-launcher-text">
+                      <strong className="seller-launcher-label">
+                        {t(`launcherTitle.${item.category}`)}
+                      </strong>
+                      <span className="seller-launcher-sub">
+                        {t(`launcherSub.${item.category}`)}
+                      </span>
+                    </span>
+                  </span>
+                  <span className="seller-launcher-art" aria-hidden="true">
+                    <Image
+                      src={item.image}
+                      alt=""
+                      width={1200}
+                      height={800}
+                      unoptimized
+                      draggable={false}
+                    />
+                  </span>
+                </button>
+              ))}
+            </div>
+          </form>
+        )}
       </div>
 
       {query.error === 'createFailed' && (

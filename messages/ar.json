@@ -557,7 +557,48 @@
       "teardrop": "دمعة",
       "diamond": "ماسي",
       "hybrid": "هجين"
-    }
+    },
+    "launcherHeading": "عايز تعرض إيه للبيع؟",
+    "launcherHint": "اضغط على الفئة للبدء فورًا — أضف {min}–{max} صور والتفاصيل الأساسية في صفحة واحدة.",
+    "launcherTitle": {
+      "rackets": "راكت",
+      "balls": "كور",
+      "shoes": "حذاء بادل",
+      "accessories": "إكسسوارات"
+    },
+    "launcherSub": {
+      "rackets": "بيع أو تبديل",
+      "balls": "علب وكراتين",
+      "shoes": "بالمقاس الأوروبي",
+      "accessories": "شنط وجريبات وغيرها"
+    },
+    "launcherAria": {
+      "rackets": "إنشاء إعلان راكت",
+      "balls": "إنشاء إعلان كور",
+      "shoes": "إنشاء إعلان حذاء بادل",
+      "accessories": "إنشاء إعلان إكسسوارات"
+    },
+    "draftCategoryLabel": "الفئة",
+    "draftCategoryHint": "اخترت فئة بالغلط؟ غيّرها وهي لسه مسودة.",
+    "autoTitleHint": "يُملأ تلقائيًا من الماركة والموديل — عدّله في أي وقت.",
+    "newConditionZeroHint": "المنتج جديد — لا حاجة لكتابة تفاصيل استعمال أو خدوش.",
+    "wearQuickChipsLabel": "إضافة سريعة:",
+    "wearChip1": "بدون أي شروخ أو تصليح",
+    "wearChip2": "خدوش خفيفة في الإطار العلوي فقط",
+    "wearChip3": "أوفر جريب جديد",
+    "quickShoeSizesLabel": "اختر المقاس سريعًا:",
+    "locationFromProfile": "من ملفك الشخصي",
+    "changeLocation": "تغيير",
+    "doneLocation": "تم",
+    "saveAndSubmitHint": "الإرسال يحفظ آخر تعديلاتك ويرسل الإعلان للمراجعة اليدوية في خطوة واحدة.",
+    "inlineConsentTitle": "خطوة واحدة لتفعيل التواصل قبل النشر",
+    "inlineConsentBody": "ملفك خاص افتراضيًا. فعّل ظهور صفحتك ورقم واتساب من هنا مباشرة بدون مغادرة المسودة.",
+    "inlineConsentCheckbox": "تفعيل ظهور ملفي العام والسماح للمشترين بالتواصل معي عبر واتساب",
+    "inlineConsentWhatsappLabel": "رقم واتساب",
+    "inlineConsentButton": "تفعيل الصفحة وواتساب",
+    "inlineConsentSaving": "جارٍ التفعيل…",
+    "inlineConsentSaved": "تم تفعيل صفحتك العامة والتواصل عبر واتساب.",
+    "inlineConsentError": "أدخل رقم واتساب صحيح بالصيغة الدولية (مثل +201001234567) وحدد مربع الموافقة."
   },
   "buyer": {
     "approvedOnly": "الإعلانات المعتمدة فقط",

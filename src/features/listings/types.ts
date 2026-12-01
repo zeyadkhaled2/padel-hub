@@ -138,8 +138,11 @@ export type ListingEditorMessage =
   | 'conflictOrLimit'
   | 'requirements';
 
+import type { Profile } from '@/features/profile/types';
+
 export type ListingFormFieldKey =
   | ListingTextFieldKey
+  | 'category'
   | 'brand_slug'
   | 'governorate_slug'
   | 'condition'
@@ -161,6 +164,7 @@ export type ListingFieldErrorKey =
 export type ListingFieldErrors = Partial<Record<ListingFormFieldKey, ListingFieldErrorKey>>;
 
 export type ListingDraftPatch = {
+  category?: EquipmentCategory;
   title: string | null;
   brand_slug: BrandSlug | null;
   brand_custom: string | null;
@@ -182,6 +186,10 @@ export type ListingDraftPatch = {
   balls_quantity_packaging: string | null;
   balls_availability_note: string | null;
 };
+
+export type InlineSellerVisibilityResult =
+  | { ok: true; profile: Profile }
+  | { ok: false; reason: 'invalid' | 'session' | 'conflict' | 'unavailable' };
 
 export type ListingState = {
   listing: Listing;

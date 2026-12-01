@@ -4,6 +4,7 @@ import {
   buildListingDraftPatch,
   getListingFieldErrors,
   getListingSubmissionReadiness,
+  isDraftPatchUnchanged,
   mapListingRpcError,
   parseCreateListingCategory,
   parseListingActionHeader,
@@ -549,4 +550,123 @@ test('parseOwnerListingSummaries and parsePhotoDraftSummaries parse enriched das
   assert.ok(drafts);
   assert.equal(drafts[0].photo_count, 2);
   assert.equal(drafts[0].status, 'draft');
+});
+
+test('buildListingDraftPatch supports safe category switching in drafts and blocks category changes when disallowed', () => {
+  // Switching a draft from rackets -> shoes normalizes offer_type to sale, keeps shoe_size_eu, and clears racket specs
+  const switchedToShoes = buildListingDraftPatch(
+    'rackets',
+    {
+      category: 'shoes',
+      title: 'Adidas Barricade Padel',
+      brand_slug: 'adidas',
+      model: 'Barricade Padel',
+      condition: 'new',
+      offer_type: 'swap',
+      price_egp: '5400',
+      shoe_size_eu: '43.5',
+      racket_year: '2024',
+      racket_weight_grams: '365',
+      racket_shape: 'diamond',
+    },
+    { allowCategoryChange: true },
+  );
+  assert.equal(switchedToShoes.ok, true);
+  if (switchedToShoes.ok) {
+    assert.equal(switchedToShoes.patch.category, 'shoes');
+    assert.equal(switchedToShoes.patch.offer_type, 'sale');
+    assert.equal(switchedToShoes.patch.shoe_size_eu, 43.5);
+    assert.equal(switchedToShoes.patch.racket_year, null);
+    assert.equal(switchedToShoes.patch.racket_weight_grams, null);
+    assert.equal(switchedToShoes.patch.racket_shape, null);
+  }
+
+  // Same category omits redundant category field in patch
+  const unchangedCategory = buildListingDraftPatch(
+    'rackets',
+    { category: 'rackets', title: 'Bullpadel Vertex 04' },
+    { allowCategoryChange: true },
+  );
+  assert.equal(unchangedCategory.ok, true);
+  if (unchangedCategory.ok) {
+    assert.equal('category' in unchangedCategory.patch, false);
+  }
+
+  // Rejected listings disallow changing category
+  const disallowedSwitch = buildListingDraftPatch(
+    'rackets',
+    { category: 'balls', title: 'Head Pro S+' },
+    { allowCategoryChange: false },
+  );
+  assert.deepEqual(disallowedSwitch, { ok: false, error: 'invalid' });
+  assert.equal(
+    getListingFieldErrors('rackets', { category: 'balls' }, { allowCategoryChange: false }).category,
+    'fieldInvalidChoice',
+  );
+
+  // Field-level errors validate against the newly selected draft category
+  const shoeErrorOnSwitchedDraft = getListingFieldErrors(
+    'rackets',
+    { category: 'shoes', shoe_size_eu: '99' },
+    { allowCategoryChange: true },
+  );
+  assert.equal(shoeErrorOnSwitchedDraft.shoe_size_eu, 'fieldInvalidShoeSize');
+});
+
+test('isDraftPatchUnchanged detects identical vs modified draft patches for 1-tap submit', () => {
+  const sampleListing = parseOwnerListing({
+    id: VALID_ID,
+    status: 'draft',
+    category: 'rackets',
+    title: 'Bullpadel Vertex 04',
+    brand_slug: 'bullpadel',
+    brand_custom: null,
+    model: 'Vertex 04',
+    description: null,
+    governorate_slug: 'cairo',
+    district_text: 'New Cairo',
+    condition: 'new',
+    condition_disclosure: null,
+    offer_type: 'sale',
+    price_egp: 7500,
+    is_negotiable: true,
+    swap_preference: null,
+    racket_damage_repair_disclosure: null,
+    racket_year: null,
+    racket_shape: null,
+    racket_weight_grams: null,
+    racket_purchase_date: null,
+    shoe_size_eu: null,
+    balls_quantity_packaging: null,
+    balls_availability_note: null,
+    version: 2,
+    content_version: 2,
+    last_approved_content_version: null,
+    media_ids: [],
+  });
+  assert.ok(sampleListing);
+
+  const matching = buildListingDraftPatch('rackets', {
+    title: 'Bullpadel Vertex 04',
+    brand_slug: 'bullpadel',
+    model: 'Vertex 04',
+    governorate_slug: 'cairo',
+    district_text: 'New Cairo',
+    condition: 'new',
+    offer_type: 'sale',
+    price_egp: '7500',
+    is_negotiable: 'on',
+  });
+  assert.equal(matching.ok, true);
+  if (matching.ok) {
+    assert.equal(isDraftPatchUnchanged(sampleListing, matching.patch), true);
+    assert.equal(
+      isDraftPatchUnchanged(sampleListing, { ...matching.patch, price_egp: 7200 }),
+      false,
+    );
+    assert.equal(
+      isDraftPatchUnchanged(sampleListing, { ...matching.patch, category: 'accessories' }),
+      false,
+    );
+  }
 });

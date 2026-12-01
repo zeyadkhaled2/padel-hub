@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
 import { chromium, devices, expect } from '@playwright/test';
 
-const origin = 'http://127.0.0.1:3198';
+const origin = 'http://127.0.0.1:3196';
 const listingId = '11111111-1111-4111-8111-111111111111';
 const mediaIds = [
   '22222222-2222-4222-8222-222222222221',
@@ -54,6 +54,23 @@ let draftState = {
   content_version: 1,
   last_approved_content_version: null,
   media_ids: mediaIds,
+};
+
+let profileState = {
+  public_id: '55555555-5555-4555-8555-555555555555',
+  username: 'omar_padel',
+  display_name: 'Omar Padel',
+  account_type: 'individual',
+  account_status: 'active',
+  governorate_slug: 'cairo',
+  district_text: 'Maadi',
+  bio: null,
+  favorite_racket: null,
+  is_public: true,
+  public_contact_consent: true,
+  whatsapp_e164: '+201012345678',
+  version: 1,
+  contact_version: 1,
 };
 
 const readBody = (req) =>
@@ -108,30 +125,61 @@ const mock = http.createServer(async (req, res) => {
     return;
   }
   if (req.url === '/rest/v1/rpc/get_my_profile_bundle') {
-    res.end(
-      JSON.stringify({
-        profile: {
-          public_id: '55555555-5555-4555-8555-555555555555',
-          username: 'omar_padel',
-          display_name: 'Omar Padel',
-          account_type: 'individual',
-          account_status: 'active',
-          governorate_slug: 'cairo',
-          district_text: 'Maadi',
-          bio: null,
-          favorite_racket: null,
-          is_public: true,
-          public_contact_consent: true,
-          whatsapp_e164: '+201012345678',
-          version: 1,
-          contact_version: 1,
-        },
-      }),
-    );
+    // get_my_profile_bundle returns flat profile bundle fields directly
+    res.end(JSON.stringify(profileState));
     return;
   }
   if (req.url === '/rest/v1/rpc/get_my_account_deletion_request') {
     res.end('null');
+    return;
+  }
+  if (req.url === '/rest/v1/rpc/get_my_listings') {
+    res.end(
+      JSON.stringify([
+        {
+          id: listingId,
+          category: draftState.category,
+          title: draftState.title || 'Bullpadel Vertex 04',
+          status: draftState.status,
+          offer_type: draftState.offer_type,
+          price_egp: draftState.price_egp ?? 7200,
+          is_negotiable: draftState.is_negotiable,
+          condition: draftState.condition ?? 'new',
+          version: draftState.version,
+          updated_at: new Date().toISOString(),
+          cover_media_id: mediaIds[0],
+          photo_count: draftState.media_ids.length,
+          rejection_reason: null,
+        },
+      ]),
+    );
+    return;
+  }
+  if (req.url === '/rest/v1/rpc/get_my_listing_decision') {
+    res.end('null');
+    return;
+  }
+  if (req.url === '/rest/v1/rpc/get_my_listing_metrics') {
+    res.end(JSON.stringify({ total_views: 12, items: [] }));
+    return;
+  }
+  if (req.url === '/rest/v1/rpc/create_listing_draft') {
+    draftState = {
+      ...draftState,
+      category: body.p_category,
+      status: 'draft',
+      title: null,
+      brand_slug: null,
+      model: null,
+      governorate_slug: null,
+      district_text: null,
+      condition: null,
+      condition_disclosure: null,
+      price_egp: null,
+      version: 1,
+      content_version: 1,
+    };
+    res.end(JSON.stringify(draftState));
     return;
   }
   if (req.url === '/rest/v1/rpc/get_my_listing') {
@@ -148,11 +196,29 @@ const mock = http.createServer(async (req, res) => {
     res.end(JSON.stringify(draftState));
     return;
   }
+  if (req.url === '/rest/v1/rpc/submit_listing') {
+    draftState = {
+      ...draftState,
+      status: 'pending',
+      version: draftState.version + 1,
+    };
+    res.end(JSON.stringify(draftState));
+    return;
+  }
+  if (req.url === '/rest/v1/rpc/withdraw_listing') {
+    draftState = {
+      ...draftState,
+      status: 'draft',
+      version: draftState.version + 1,
+    };
+    res.end(JSON.stringify(draftState));
+    return;
+  }
   if (req.url === '/rest/v1/rpc/get_public_listing') {
     res.end(
       JSON.stringify({
         id: listingId,
-        title: 'Babolat Technical Viper 2026',
+        title: 'Babolat Technical Viper',
         category: 'rackets',
         status: 'active',
         brand_slug: 'babolat',
@@ -160,7 +226,7 @@ const mock = http.createServer(async (req, res) => {
         model: 'Technical Viper',
         description: null,
         governorate_slug: 'cairo',
-        district_text: 'New Cairo',
+        district_text: 'Maadi',
         condition: 'new',
         condition_disclosure: null,
         offer_type: 'sale',
@@ -195,17 +261,17 @@ const mock = http.createServer(async (req, res) => {
   res.end('{}');
 });
 
-await new Promise((resolve) => mock.listen(3197, '127.0.0.1', resolve));
+await new Promise((resolve) => mock.listen(3195, '127.0.0.1', resolve));
 const app = spawn(
   process.execPath,
-  ['node_modules/next/dist/bin/next', 'start', '--port', '3198', '--hostname', '127.0.0.1'],
+  ['node_modules/next/dist/bin/next', 'start', '--port', '3196', '--hostname', '127.0.0.1'],
   {
     windowsHide: true,
-    stdio: 'ignore',
+    stdio: 'inherit',
     env: {
       ...process.env,
       PADELHUB_APP_ORIGIN: origin,
-      PADELHUB_SUPABASE_URL: 'http://127.0.0.1:3197',
+      PADELHUB_SUPABASE_URL: 'http://127.0.0.1:3195',
       PADELHUB_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_synthetic_only',
       PADELHUB_SUPABASE_SERVICE_ROLE_KEY: '',
     },
@@ -227,8 +293,13 @@ try {
     )
     .toBe(200);
 
+  const signinHtml = await (await fetch(`${origin}/en/auth/signin`)).text();
+  if (!signinHtml.includes('name="email"')) {
+    console.error('SIGNIN HTML MISSING EMAIL INPUT:', signinHtml.slice(0, 1200));
+    process.exit(1);
+  }
   browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || 'chrome' });
-  await mkdir('.cache/streamlined-editor', { recursive: true });
+  await mkdir('.cache/express-listing-screenshots', { recursive: true });
 
   const ctx = await browser.newContext({ ...devices['iPhone 14'] });
   const page = await ctx.newPage();
@@ -237,7 +308,7 @@ try {
   await page.route('**/api/media/**', (route) =>
     route.fulfill({
       contentType: 'image/svg+xml',
-      body: '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480"/>',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480"><rect width="640" height="480" fill="#dbeafe"/></svg>',
     }),
   );
 
@@ -248,71 +319,91 @@ try {
   await page.locator('form button.button.primary').click();
   await page.waitForURL(/\/en\/account/);
 
-  // 1. Open streamlined racket editor on iPhone 14 (EN)
-  await page.goto(`${origin}/en/account/listings/${listingId}`);
+  // 1. Verify 4-card Compact Rectangle '+' Launcher on Desktop (1440px) & Mobile (390px & 320px) in EN & AR
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${origin}/en/account/listings`);
   await page.locator('.theme-switch input[value="light"]').check();
+  await expect(page.locator('.seller-launcher-card')).toHaveCount(4);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: '.cache/express-listing-screenshots/launcher-desktop-en-light.png', fullPage: true });
 
-  // Verify default Offer type = 'sale', collapsed optional specs, and no disclosures before selecting Used
-  await expect(page.getByLabel('Offer type')).toHaveValue('sale');
-  await expect(page.getByLabel('Condition details and wear')).toHaveCount(0);
-  await expect(page.getByLabel(/Racket damage or repairs/)).toHaveCount(0);
-  await expect(page.locator('.editor-optional-specs')).not.toHaveAttribute('open');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${origin}/ar/account/listings`);
+  await page.locator('.theme-switch input[value="dark"]').check();
+  await expect(page.locator('.seller-launcher-card')).toHaveCount(4);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: '.cache/express-listing-screenshots/launcher-mobile-ar-dark.png', fullPage: true });
 
-  // Selecting New keeps disclosures hidden
-  await page.getByLabel('Condition', { exact: true }).selectOption('new');
-  await expect(page.getByLabel('Condition details and wear')).toHaveCount(0);
-
-  // Selecting Used reveals single unified disclosure with racket hint, then switching back to New hides & clears it on save
-  await page.getByLabel('Condition', { exact: true }).selectOption('used');
-  await expect(page.getByLabel('Condition details and wear')).toBeVisible();
-  await expect(page.getByText(/whether the frame has any cracks or repairs/)).toBeVisible();
-  await page.getByLabel('Condition details and wear').fill('Temporary draft note');
-  await page.getByLabel('Condition', { exact: true }).selectOption('new');
-  await expect(page.getByLabel('Condition details and wear')).toHaveCount(0);
-
-  // Expand optional specs and ensure typing does not collapse <details>
-  await page.locator('.editor-optional-specs > summary').click();
-  await expect(page.locator('.editor-optional-specs')).toHaveAttribute('open', '');
-  await page.getByLabel('Weight (grams)', { exact: true }).fill('365');
-  await expect(page.locator('.editor-optional-specs')).toHaveAttribute('open', '');
-  await page.getByLabel('Weight (grams)', { exact: true }).fill('');
-  await page.locator('.editor-optional-specs > summary').click();
-  await expect(page.locator('.editor-optional-specs')).not.toHaveAttribute('open');
-
-  // Fill minimal New racket (blank Description!) and save -> readyToSubmit becomes enabled!
-  await page.getByLabel('Listing title', { exact: true }).fill('Babolat Technical Viper 2026');
-  await page.getByLabel('Brand', { exact: true }).selectOption('babolat');
-  await page.getByLabel('Model', { exact: true }).fill('Technical Viper');
-  await page.getByLabel('Price in EGP (whole offer)').fill('11800');
-  await page.getByLabel('Governorate', { exact: true }).selectOption('cairo');
-  await page.screenshot({ path: '.cache/streamlined-editor/editor-en-mobile-new.png', fullPage: true });
+  await page.setViewportSize({ width: 320, height: 780 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
-  await page.getByRole('button', { name: 'Save draft', exact: true }).click();
-  await expect(page.getByRole('status')).toHaveText('Draft saved.');
-  await expect(page.getByRole('button', { name: 'Submit for approval', exact: true })).toBeEnabled();
-  expect(draftState.description).toBeNull();
-  expect(draftState.condition_disclosure).toBeNull();
-  expect(draftState.racket_damage_repair_disclosure).toBeNull();
+  // 2. Tap the Racket '+' Compact Rectangle on mobile EN -> lands directly in editor!
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${origin}/en/account/listings`);
+  await page.locator('.theme-switch input[value="light"]').check();
+  await page.screenshot({ path: '.cache/express-listing-screenshots/launcher-mobile-en-light.png', fullPage: true });
 
-  // 2. Check Arabic RTL dark mobile editor
+  await page.getByRole('button', { name: 'Create racket listing', exact: true }).click();
+  await page.waitForURL(new RegExp(`/en/account/listings/${listingId}$`));
+
+  // Verify inline 4-slot photo uploader is rendered at the top of the editor
+  await expect(page.locator('.photo-manager-workspace.is-embedded')).toBeVisible();
+  await expect(page.locator('.photo-empty-slot.is-interactive')).toHaveCount(1); // 3 photos + 1 interactive empty slot
+
+  // Verify pre-filled Pickup Location from profile (Cairo · Maadi · From your profile)
+  await expect(page.locator('.editor-location-summary')).toContainText('Cairo');
+  await expect(page.locator('.editor-location-summary')).toContainText('Maadi');
+  await expect(page.locator('.editor-location-summary')).toContainText('From your profile');
+
+  // Verify Draft Category Switcher works live (Rackets -> Padel shoes -> Rackets)
+  await page.locator('.segmented-pill', { has: page.locator('input[name="category"][value="shoes"]') }).click();
+  await expect(page.getByLabel('Shoe size (EU)')).toBeVisible();
+  await page.locator('.segmented-pill', { has: page.locator('input[name="category"][value="rackets"]') }).click();
+  await expect(page.getByLabel('Shoe size (EU)')).toHaveCount(0);
+
+  // Verify Smart Auto-Title from Brand + Model
+  await page.getByLabel('Brand', { exact: true }).selectOption('babolat');
+  await page.getByLabel('Model', { exact: true }).fill('Technical Viper');
+  await expect(page.getByLabel('Listing title', { exact: true })).toHaveValue('Babolat Technical Viper');
+
+  // Verify 1-Tap Condition Pills + Quick Wear Chips when Used, then zero-disclosure when New
+  await page.locator('.segmented-pill', { has: page.locator('input[name="condition"][value="used"]') }).click();
+  await expect(page.getByLabel('Condition details and wear')).toBeVisible();
+  await page.getByRole('button', { name: '+ No frame cracks or repairs', exact: true }).click();
+  await expect(page.getByLabel('Condition details and wear')).toHaveValue('No frame cracks or repairs');
+
+  await page.locator('.segmented-pill', { has: page.locator('input[name="condition"][value="new"]') }).click();
+  await expect(page.getByLabel('Condition details and wear')).toHaveCount(0);
+  await expect(page.getByText('New item — no wear or damage disclosures needed.')).toBeVisible();
+
+  await page.getByLabel('Price in EGP (whole offer)').fill('11800');
+  await expect(page.locator('.editor-checklist li.is-done')).toHaveCount(5);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: '.cache/express-listing-screenshots/editor-mobile-en-light.png', fullPage: true });
+
+  // Verify 1-Tap Save & Submit (without clicking Save draft first!)
+  await expect(page.getByRole('button', { name: 'Submit for approval', exact: true })).toBeEnabled();
+  await page.getByRole('button', { name: 'Submit for approval', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('Submitted.');
+  await expect(page.getByText('Status: Waiting for approval', { exact: true })).toBeVisible();
+  expect(draftState.status).toBe('pending');
+  expect(draftState.title).toBe('Babolat Technical Viper');
+  expect(draftState.governorate_slug).toBe('cairo');
+  expect(draftState.district_text).toBe('Maadi');
+  expect(draftState.condition_disclosure).toBeNull();
+
+  // Withdraw back to draft and check Arabic RTL dark editor
+  await page.getByRole('button', { name: 'Withdraw to edit', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('Returned to draft');
+
   await page.goto(`${origin}/ar/account/listings/${listingId}`);
   await page.locator('.theme-switch input[value="dark"]').check();
   await expect(page.getByRole('button', { name: 'إرسال للمراجعة', exact: true })).toBeEnabled();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.screenshot({ path: '.cache/streamlined-editor/editor-ar-mobile-dark.png', fullPage: true });
-
-  // 3. Check PublicDetail (/en/equipment/[id]) with null description & null disclosures
-  await page.goto(`${origin}/en/equipment/${listingId}`);
-  await page.locator('.theme-switch input[value="light"]').check();
-  await expect(page.getByRole('heading', { level: 1, name: 'Babolat Technical Viper 2026' })).toBeVisible();
-  await expect(page.locator('#disclosures-heading')).toHaveCount(0);
-  await expect(page.locator('#description-heading')).toHaveCount(0);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.screenshot({ path: '.cache/streamlined-editor/public-detail-new-mobile.png', fullPage: true });
+  await page.screenshot({ path: '.cache/express-listing-screenshots/editor-mobile-ar-dark.png', fullPage: true });
 
   expect(pageErrors).toEqual([]);
-  console.log('PASS streamlined editor & public detail across EN/AR mobile');
+  console.log('PASS 4-card compact launcher + express single-sheet editor across EN/AR desktop & mobile');
 } finally {
   await browser?.close();
   app.kill();
