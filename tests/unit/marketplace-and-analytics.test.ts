@@ -4,6 +4,7 @@ import {
   buildCategoryPillQuery,
   buildWhatsAppDestination,
   extractSearchValues,
+  getPublicListingDetailSections,
   getPublicRacketSpecRows,
   parseMarketplaceSearch,
   parsePublicListing,
@@ -209,6 +210,19 @@ test('parsePublicListing validates discriminated category payloads', () => {
   // Out-of-bounds racket specs fail boundary parsing.
   assert.equal(parsePublicListing({ ...racket, racket_weight_grams: 299 }), null);
   assert.equal(parsePublicListing({ ...racket, racket_year: 2036 }), null);
+
+  // Brand-new racket with null description and null disclosures parses cleanly and omits empty sections.
+  const brandNewRacket = parsePublicListing({
+    ...racket,
+    condition: 'new',
+    description: null,
+    condition_disclosure: null,
+    racket_damage_repair_disclosure: null,
+  });
+  assert.ok(brandNewRacket);
+  assert.deepEqual(getPublicListingDetailSections(brandNewRacket), [
+    { key: 'model', value: 'Extreme Pro' },
+  ]);
 });
 
 test('parseListingMetrics keeps WhatsApp contacts strictly admin-only', () => {

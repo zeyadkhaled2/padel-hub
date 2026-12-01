@@ -8,6 +8,7 @@ import {
   Archive,
   Camera,
   CheckCircle2,
+  ChevronDown,
   Circle,
   ClipboardCheck,
   ExternalLink,
@@ -71,9 +72,14 @@ function readListingFieldValue(listing: Listing, key: ListingFormFieldKey): stri
     case 'condition':
       return listing.condition ?? '';
     case 'condition_disclosure':
+      if (listing.category === 'rackets' && listing.racket_damage_repair_disclosure) {
+        return listing.condition_disclosure
+          ? `${listing.condition_disclosure}\n${listing.racket_damage_repair_disclosure}`
+          : listing.racket_damage_repair_disclosure;
+      }
       return listing.condition_disclosure ?? '';
     case 'offer_type':
-      return listing.offer_type ?? '';
+      return listing.offer_type ?? getCategoryConfig(listing.category).defaultOfferType;
     case 'swap_preference':
       return listing.swap_preference ?? '';
     case 'racket_damage_repair_disclosure':
@@ -119,23 +125,35 @@ export function ListingForm({
   const categoryConfig = getCategoryConfig(listing.category);
   const [dirty, setDirty] = useState(false);
 
-  // Track interactive conditional fields locally so selecting "Other" brand or "Swap"
-  // offer updates the form layout immediately while preserving uncontrolled FormData values.
+  // Track interactive conditional fields locally so selecting "Other" brand, "Used"
+  // condition, or "Swap" offer updates the form layout immediately while preserving uncontrolled FormData values.
   const [brandOverride, setBrandOverride] = useState<string | null>(null);
+  const [conditionOverride, setConditionOverride] = useState<string | null>(null);
   const [offerOverride, setOfferOverride] = useState<string | null>(null);
+  const [specsOpen, setSpecsOpen] = useState(false);
 
   const editable = isListingEditable(listing.status);
   const value = (key: ListingFormFieldKey) => state.values?.[key] ?? readListingFieldValue(listing, key);
 
   const currentBrand = brandOverride ?? value('brand_slug');
+  const currentCondition = conditionOverride ?? value('condition');
   const currentOffer = categoryConfig.supportsSwap
     ? (offerOverride ?? value('offer_type'))
     : 'sale';
   const showCustomBrand = currentBrand === 'other' || value('brand_custom').trim().length > 0;
+  const showConditionDisclosure = currentCondition === 'used';
   const showPriceField = !categoryConfig.supportsSwap || currentOffer !== 'swap';
   const showSwapField =
     categoryConfig.supportsSwap &&
     (currentOffer === 'swap' || currentOffer === 'both' || value('swap_preference').trim().length > 0);
+  const hasRacketSpecsOpen = Boolean(
+    value('racket_year').trim() ||
+      value('racket_weight_grams').trim() ||
+      value('racket_shape').trim() ||
+      state.fieldErrors?.racket_year ||
+      state.fieldErrors?.racket_weight_grams ||
+      state.fieldErrors?.racket_shape,
+  );
 
   const readiness = getListingSubmissionReadiness(listing, profile);
   const isSuccess = Boolean(state.message && SUCCESS_MESSAGES.has(state.message));
@@ -336,6 +354,7 @@ export function ListingForm({
               await action(form);
               setDirty(false);
               setBrandOverride(null);
+              setConditionOverride(null);
               setOfferOverride(null);
             }}
             className="account-form editor-form"
@@ -368,7 +387,7 @@ export function ListingForm({
                       {renderTextField('model', { required: categoryConfig.requiresModel })}
                     </div>
                     {showCustomBrand && renderTextField('brand_custom', { required: true })}
-                    {renderTextField('description', { multiline: true, required: true, rows: 4 })}
+                    {renderTextField('description', { multiline: true, required: false, rows: 3 })}
                   </div>
 
                   {/* Section 2: Condition & disclosures */}
@@ -383,15 +402,23 @@ export function ListingForm({
                       </div>
                     </div>
 
-                    {renderSelectField('condition', LISTING_CONDITIONS)}
-                    {renderTextField('condition_disclosure', { multiline: true, required: true })}
+                    {renderSelectField('condition', LISTING_CONDITIONS, setConditionOverride)}
+                    {showConditionDisclosure &&
+                      renderTextField('condition_disclosure', {
+                        multiline: true,
+                        required: true,
+                        hint:
+                          listing.category === 'rackets' ? t('racketConditionHint') : undefined,
+                      })}
 
-                    {categoryConfig.extraTextFields.map((spec) =>
-                      renderTextField(spec.key, {
-                        multiline: spec.multiline,
-                        required: spec.key !== 'balls_availability_note',
-                      }),
-                    )}
+                    {categoryConfig.extraTextFields
+                      .filter((spec) => spec.key !== 'racket_damage_repair_disclosure')
+                      .map((spec) =>
+                        renderTextField(spec.key, {
+                          multiline: spec.multiline,
+                          required: spec.key !== 'balls_availability_note',
+                        }),
+                      )}
 
                     {categoryConfig.hasShoeSize && (
                       <div className="form-field">
@@ -519,90 +546,100 @@ export function ListingForm({
                     </div>
                   </div>
 
-                  {/* Section 5: Optional Racket Specifications (kept as last <fieldset>) */}
+                  {/* Section 5: Optional Racket Specifications (collapsed by default unless populated/errored; kept as last <fieldset>) */}
                   {categoryConfig.hasRacketSpecs && (
-                    <fieldset className="seller-card editor-section editor-racket-specs">
-                      <legend className="editor-fieldset-legend">{t('racketSpecs')}</legend>
-                      <p className="field-hint">{t('racketSpecsHint')}</p>
-                      <div className="form-columns">
+                    <details
+                      className="seller-card editor-optional-specs"
+                      open={specsOpen || hasRacketSpecsOpen || undefined}
+                      onToggle={(event) => setSpecsOpen(event.currentTarget.open)}
+                    >
+                      <summary className="editor-optional-summary">
+                        <span>{t('racketSpecsSummary')}</span>
+                        <ChevronDown size={18} aria-hidden />
+                      </summary>
+                      <fieldset className="editor-section editor-racket-specs">
+                        <legend className="sr-only">{t('racketSpecs')}</legend>
+                        <p className="field-hint">{t('racketSpecsHint')}</p>
+                        <div className="form-columns">
+                          <div className="form-field">
+                            <div className="field-header">
+                              <label htmlFor="listing-field-racket_year">{t('racket_year')}</label>
+                              <span className="field-badge is-optional">{t('optionalTag')}</span>
+                            </div>
+                            <input
+                              id="listing-field-racket_year"
+                              aria-label={t('racket_year')}
+                              name="racket_year"
+                              type="number"
+                              min={RACKET_YEAR_BOUNDS.min}
+                              max={RACKET_YEAR_BOUNDS.max}
+                              step="1"
+                              defaultValue={value('racket_year')}
+                              aria-invalid={!!fieldError('racket_year')}
+                              aria-describedby={
+                                fieldError('racket_year')
+                                  ? 'listing-field-racket_year-desc'
+                                  : undefined
+                              }
+                            />
+                            {fieldError('racket_year') && (
+                              <p id="listing-field-racket_year-desc" className="field-error">
+                                {t(fieldError('racket_year')!)}
+                              </p>
+                            )}
+                          </div>
+                          <div className="form-field">
+                            <div className="field-header">
+                              <label htmlFor="listing-field-racket_weight_grams">
+                                {t('racket_weight_grams')}
+                              </label>
+                              <span className="field-badge is-optional">{t('optionalTag')}</span>
+                            </div>
+                            <input
+                              id="listing-field-racket_weight_grams"
+                              aria-label={t('racket_weight_grams')}
+                              name="racket_weight_grams"
+                              type="number"
+                              min={RACKET_WEIGHT_BOUNDS.min}
+                              max={RACKET_WEIGHT_BOUNDS.max}
+                              step="1"
+                              defaultValue={value('racket_weight_grams')}
+                              aria-invalid={!!fieldError('racket_weight_grams')}
+                              aria-describedby={
+                                fieldError('racket_weight_grams')
+                                  ? 'listing-field-racket_weight_grams-desc'
+                                  : undefined
+                              }
+                            />
+                            {fieldError('racket_weight_grams') && (
+                              <p id="listing-field-racket_weight_grams-desc" className="field-error">
+                                {t(fieldError('racket_weight_grams')!)}
+                              </p>
+                            )}
+                          </div>
+                        </div>
                         <div className="form-field">
                           <div className="field-header">
-                            <label htmlFor="listing-field-racket_year">{t('racket_year')}</label>
+                            <label htmlFor="listing-field-racket_shape">{t('racket_shape')}</label>
                             <span className="field-badge is-optional">{t('optionalTag')}</span>
                           </div>
-                          <input
-                            id="listing-field-racket_year"
-                            aria-label={t('racket_year')}
-                            name="racket_year"
-                            type="number"
-                            min={RACKET_YEAR_BOUNDS.min}
-                            max={RACKET_YEAR_BOUNDS.max}
-                            step="1"
-                            defaultValue={value('racket_year')}
-                            aria-invalid={!!fieldError('racket_year')}
-                            aria-describedby={
-                              fieldError('racket_year')
-                                ? 'listing-field-racket_year-desc'
-                                : undefined
-                            }
-                          />
-                          {fieldError('racket_year') && (
-                            <p id="listing-field-racket_year-desc" className="field-error">
-                              {t(fieldError('racket_year')!)}
-                            </p>
-                          )}
+                          <select
+                            id="listing-field-racket_shape"
+                            aria-label={t('racket_shape')}
+                            name="racket_shape"
+                            defaultValue={value('racket_shape')}
+                            aria-invalid={!!fieldError('racket_shape')}
+                          >
+                            <option value="">{t('unknown')}</option>
+                            {RACKET_SHAPES.map((shape) => (
+                              <option key={shape} value={shape}>
+                                {t(`shapes.${shape}`)}
+                              </option>
+                            ))}
+                          </select>
                         </div>
-                        <div className="form-field">
-                          <div className="field-header">
-                            <label htmlFor="listing-field-racket_weight_grams">
-                              {t('racket_weight_grams')}
-                            </label>
-                            <span className="field-badge is-optional">{t('optionalTag')}</span>
-                          </div>
-                          <input
-                            id="listing-field-racket_weight_grams"
-                            aria-label={t('racket_weight_grams')}
-                            name="racket_weight_grams"
-                            type="number"
-                            min={RACKET_WEIGHT_BOUNDS.min}
-                            max={RACKET_WEIGHT_BOUNDS.max}
-                            step="1"
-                            defaultValue={value('racket_weight_grams')}
-                            aria-invalid={!!fieldError('racket_weight_grams')}
-                            aria-describedby={
-                              fieldError('racket_weight_grams')
-                                ? 'listing-field-racket_weight_grams-desc'
-                                : undefined
-                            }
-                          />
-                          {fieldError('racket_weight_grams') && (
-                            <p id="listing-field-racket_weight_grams-desc" className="field-error">
-                              {t(fieldError('racket_weight_grams')!)}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                      <div className="form-field">
-                        <div className="field-header">
-                          <label htmlFor="listing-field-racket_shape">{t('racket_shape')}</label>
-                          <span className="field-badge is-optional">{t('optionalTag')}</span>
-                        </div>
-                        <select
-                          id="listing-field-racket_shape"
-                          aria-label={t('racket_shape')}
-                          name="racket_shape"
-                          defaultValue={value('racket_shape')}
-                          aria-invalid={!!fieldError('racket_shape')}
-                        >
-                          <option value="">{t('unknown')}</option>
-                          {RACKET_SHAPES.map((shape) => (
-                            <option key={shape} value={shape}>
-                              {t(`shapes.${shape}`)}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    </fieldset>
+                      </fieldset>
+                    </details>
                   )}
 
                   {/* Save & Submit Actions Card */}

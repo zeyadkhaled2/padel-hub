@@ -89,6 +89,24 @@ test('buildListingDraftPatch enforces racket swap vs sale normalization and clea
   assert.equal(saleResult.patch.price_egp, 3200);
   assert.equal(saleResult.patch.is_negotiable, true);
   assert.equal(saleResult.patch.swap_preference, null);
+
+  // Condition = 'new' clears wear/damage disclosures automatically and allows blank optional description
+  const newRacketResult = buildListingDraftPatch('rackets', {
+    title: 'Brand New Viper',
+    brand_slug: 'babolat',
+    model: 'Technical Viper',
+    description: '   ',
+    condition: 'new',
+    condition_disclosure: 'Stale wear note from earlier draft',
+    racket_damage_repair_disclosure: 'Stale repair note',
+    offer_type: 'sale',
+    price_egp: '11500',
+  });
+  assert.equal(newRacketResult.ok, true);
+  if (!newRacketResult.ok) return;
+  assert.equal(newRacketResult.patch.description, null);
+  assert.equal(newRacketResult.patch.condition_disclosure, null);
+  assert.equal(newRacketResult.patch.racket_damage_repair_disclosure, null);
 });
 
 test('buildListingDraftPatch enforces shoe half-sizes, balls fields, and sale-only accessories', () => {
@@ -407,11 +425,11 @@ test('getListingSubmissionReadiness enforces 3-4 photos across all equipment cat
     brand_slug: 'head' as const,
     brand_custom: null,
     model: 'Pro Model',
-    description: 'Detailed complete equipment description.',
+    description: null,
     governorate_slug: 'cairo' as const,
     district_text: null,
     condition: 'new' as const,
-    condition_disclosure: 'Unused in box',
+    condition_disclosure: null,
     offer_type: 'sale' as const,
     price_egp: 2500,
     is_negotiable: false,
@@ -430,11 +448,34 @@ test('getListingSubmissionReadiness enforces 3-4 photos across all equipment cat
   };
 
   const categoryListings = [
-    { ...baseComplete, category: 'rackets' as const, racket_damage_repair_disclosure: 'No cracks' },
+    { ...baseComplete, category: 'rackets' as const },
     { ...baseComplete, category: 'balls' as const, balls_quantity_packaging: '3 pressurized balls' },
     { ...baseComplete, category: 'shoes' as const, shoe_size_eu: 42.5 },
     { ...baseComplete, category: 'accessories' as const, model: null },
   ];
+
+  // Used items require condition_disclosure >= 3 chars, while unified used rackets do NOT require racket_damage_repair_disclosure
+  assert.equal(
+    getListingSubmissionReadiness(
+      { ...baseComplete, category: 'rackets', condition: 'used', condition_disclosure: null, media_ids: makePhotoIds(3) },
+      readyProfile,
+    ).readyToSubmit,
+    false,
+  );
+  assert.equal(
+    getListingSubmissionReadiness(
+      {
+        ...baseComplete,
+        category: 'rackets',
+        condition: 'used',
+        condition_disclosure: 'Minor scuffs, zero cracks',
+        racket_damage_repair_disclosure: null,
+        media_ids: makePhotoIds(3),
+      },
+      readyProfile,
+    ).readyToSubmit,
+    true,
+  );
 
   // Rackets/balls/shoes still require model, while accessories allows null model
   assert.equal(

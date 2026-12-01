@@ -23,11 +23,11 @@ type BasePublicListing = {
   brand_slug: BrandSlug;
   brand_custom: string | null;
   model: string | null;
-  description: string;
+  description: string | null;
   governorate_slug: GovernorateSlug;
   district_text: string | null;
   condition: ListingCondition;
-  condition_disclosure: string;
+  condition_disclosure: string | null;
   price_egp: number | null;
   is_negotiable: boolean;
   last_confirmed_available_at: string | null;
@@ -41,7 +41,7 @@ export type PublicRacketListing = BasePublicListing & {
   model: string;
   offer_type: OfferType;
   swap_preference: string | null;
-  racket_damage_repair_disclosure: string;
+  racket_damage_repair_disclosure: string | null;
   racket_year: number | null;
   racket_shape: RacketShape | null;
   racket_weight_grams: number | null;

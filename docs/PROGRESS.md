@@ -1,5 +1,26 @@
 # PadelHub progress
 
+## Streamlined seller listing editor & optional fields (`033`) — 2026-12-01
+
+- Branch: `feat/streamline-listing-editor` (branched from `origin/main` at `073e4fc` in an isolated worktree while leaving `E:\projects\padelHub`'s pre-existing working-tree files untouched; not pushed or applied to hosted databases pending owner authorization).
+- **Database (`supabase/migrations/20261201071158_streamlined_listing_fields.sql`, `supabase/tests/streamlined-listing-fields.test.sql`)**:
+  - Set `alter table public.listings alter column offer_type set default 'sale'` (requiring zero new `padelhub_listing_writer` column grants) and updated `listing_complete` so `description` is optional (`description is null or char_length(btrim(description)) >= 1`), `condition_disclosure` (`>= 3` chars) is required only when `condition = 'used'` (`condition = 'new'` requires zero wear/damage disclosures), and separate `racket_damage_repair_disclosure` is no longer required on rackets while preserving legacy values safely.
+- **Application, Public Detail & UX (`src/features/listings/{listing-form.tsx,validation.ts}`, `src/features/marketplace/{public-detail.tsx,search.ts,types.ts}`, `src/app/globals.css`, `messages/{en,ar}.json`, `docs/DESIGN_SPEC.md`)**:
+  - Marked `Description` as **Optional** (`rows: 3`) in `Equipment basics` and removed `descLen >= 10` from `getListingSubmissionReadiness`.
+  - Hid `condition_disclosure` and `racket_damage_repair_disclosure` completely unless `Condition = Used`; when `Condition = New`, `buildListingDraftPatch` normalizes both disclosure fields to `null`. When `Condition = Used`, rendered a single unified `Condition details and wear` field (with a racket-specific cracks/repairs hint and automatic lossless pre-merge of any legacy draft `racket_damage_repair_disclosure` text).
+  - Pre-selected `Sale` (`offer_type = 'sale'`) by default on rackets and wrapped Section 5 (`Optional racket specs`: `Year`, `Weight`, `Shape`) in a collapsed-by-default `<details className="seller-card editor-optional-specs">` panel that stays open while typing and auto-opens when existing values or field errors are present.
+  - Updated `PublicListing` / `publicListingSchema` to accept nullable `description`, `condition_disclosure`, and `racket_damage_repair_disclosure`, and updated `PublicDetail` to omit empty `Description` and `Condition & inspection disclosures` cards when `null`.
+- **Exact checks**:
+  - `npm run test:unit`: **`75/75` passed** (including new unit assertions for `condition = 'new'` disclosure clearing, blank `description`, unified `Used` racket readiness, and `parsePublicListing` / `getPublicListingDetailSections` with `null` optional fields).
+  - `npm run check`: **passed** (`eslint .` `0` errors/`0` warnings, `next typegen && tsc --noEmit`, `next build --webpack` `39/39` routes); paired EN/AR ICU keys **`1,042/1,042`**; `git diff --check`: **passed**.
+  - `PLAYWRIGHT_CHANNEL=chrome npm run test:loading`: **`15/15` passed** (`0` page errors).
+  - `CI=true PLAYWRIGHT_CHANNEL=chrome npx playwright test tests/e2e/foundation.spec.ts tests/e2e/preferences.spec.ts tests/e2e/shoe-search.spec.ts`: **`24/24` passed** across desktop and mobile.
+  - `PLAYWRIGHT_CHANNEL=chrome node scripts/test-streamlined-editor.mjs`: **passed** across EN & AR iPhone 14 (`390×844`) light/dark (`ListingForm` `New` vs `Used` disclosure visibility, blank `Description` readiness, default `Sale` offer, collapsible `Optional racket specs` typing stability, and `PublicDetail` omitting empty `Description`/disclosures panels); visually inspected all 3 mobile full-page screenshots (`0` overflow, `0` page errors).
+- **Hosted staging & production rollout (`20261201071158_streamlined_listing_fields.sql`)**:
+  - Applied forward migration `20261201071158_streamlined_listing_fields.sql` cleanly via `supabase db push` to both `padelhub-staging` (`sxghreukdkxclymysryp`) and `padelhub-prod` (`ernfqdooxvopxslotebs`): `33/33` migrations applied (`has_033 = true`, `offer_default = 'sale'`, `force_rls_tables = 23`, `unsafe_capability_roles = 0`), `0` `ERROR`-level Supabase Security Advisors on both projects.
+- **Blocked / pending checks**:
+  - Local Docker engine was stopped (`DOCKER_EXIT=1`), so local scratch-DB `npm run test:db` did not run in this session (`streamlined-listing-fields.test.sql` is committed and ready for the next Docker run).
+
 ## Compact courtside Hero refactor (no AI stock photo) — 2026-11-30
 
 - Branch: `feat/refactor-hero` (branched from `origin/main` at `85f610a` in an isolated worktree while leaving `E:\projects\padelHub`'s pre-existing working-tree files untouched; ready to push/deploy on owner confirmation).

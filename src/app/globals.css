@@ -5494,8 +5494,42 @@ nav a:hover,
   gap: 14px;
 }
 
+.editor-optional-specs {
+  padding-block: 14px;
+}
+
+.editor-optional-summary {
+  min-block-size: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.editor-optional-summary::-webkit-details-marker {
+  display: none;
+}
+
+.editor-optional-summary svg {
+  color: var(--muted);
+  flex-shrink: 0;
+  transition: transform 180ms var(--ease-calm);
+}
+
+.editor-optional-specs[open] .editor-optional-summary svg {
+  transform: rotate(180deg);
+}
+
 .editor-racket-specs {
-  margin: 0;
+  border: 0;
+  padding: 14px 0 4px;
+  margin: 10px 0 0;
+  border-block-start: 1px solid var(--border);
 }
 
 .editor-fieldset-legend {

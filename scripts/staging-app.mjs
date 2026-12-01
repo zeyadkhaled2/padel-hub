@@ -439,12 +439,12 @@ if (mode === 'migrate' || mode === 'migrate-dry-run' || mode === 'repair-006') {
       await editorForm.locator('[name="brand_slug"]').selectOption('bullpadel');
       await editorForm.locator('[name="model"]').fill('Vertex 04 Staging');
       await editorForm.locator('[name="condition"]').selectOption('used');
-      await editorForm.locator('[name="condition_disclosure"]').fill('Light court wear on frame');
-      await editorForm.locator('[name="racket_damage_repair_disclosure"]').fill('No cracks or repairs');
+      await editorForm.locator('[name="condition_disclosure"]').fill('Light court wear on frame, no cracks or repairs');
       await editorForm.locator('[name="offer_type"]').selectOption('sale');
       await editorForm.locator('[name="price_egp"]').fill('6800');
       await editorForm.locator('[name="governorate_slug"]').selectOption('cairo');
       await editorForm.locator('[name="description"]').fill('Synthetic hosted staging verification racket listing.');
+      await editorForm.locator('.editor-optional-specs > summary').click();
       await editorForm.locator('[name="racket_year"]').fill('2026');
       await editorForm.locator('[name="racket_weight_grams"]').fill('365');
       await editorForm.locator('[name="racket_shape"]').selectOption('teardrop');

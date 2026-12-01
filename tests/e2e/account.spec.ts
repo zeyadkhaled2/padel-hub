@@ -240,11 +240,14 @@ test.describe('local verified accounts', () => {
     await page.getByLabel('Model', { exact: true }).fill('Test model');
     await page.getByLabel('Description', { exact: true }).fill('Synthetic equipment for local tests only.');
     await page.getByLabel('Governorate', { exact: true }).selectOption('cairo');
+    // Condition = New hides condition disclosure; switching to Used reveals unified disclosure box
+    await page.getByLabel('Condition', { exact: true }).selectOption('new');
+    await expect(page.getByLabel('Condition details and wear')).toHaveCount(0);
     await page.getByLabel('Condition', { exact: true }).selectOption('used');
-    await page.getByLabel('Condition details and wear').fill('Light wear');
-    await page.getByLabel('Racket damage or repairs').fill('No repairs');
-    await page.getByLabel('Offer type').selectOption('sale');
+    await page.getByLabel('Condition details and wear').fill('Light wear, no cracks or repairs');
+    await expect(page.getByLabel('Offer type')).toHaveValue('sale');
     await page.getByLabel('Price in EGP').fill('2500');
+    await page.locator('.editor-optional-specs > summary').click();
     await page.getByLabel('Model year', { exact: true }).fill('2026');
     await page.getByLabel('Weight (grams)', { exact: true }).fill('365');
     await page.getByLabel('Racket shape', { exact: true }).selectOption('teardrop');

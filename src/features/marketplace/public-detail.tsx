@@ -231,45 +231,50 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
 
       <div className="detail-body-grid">
         <div className="detail-main-column">
-          <section
-            className={`detail-panel detail-disclosures-panel${
-              listing.category === 'rackets' ? ' is-racket' : ''
-            }`}
-            aria-labelledby="disclosures-heading"
-          >
-            <div className="detail-panel-head">
-              <span className="detail-panel-icon" aria-hidden>
-                <ClipboardCheck size={18} />
-              </span>
-              <div>
-                <h2 id="disclosures-heading">{t('disclosuresHeading')}</h2>
-                {listing.category === 'rackets' && (
-                  <p className="detail-panel-subtitle">{t('racketDisclosureNotice')}</p>
+          {(listing.condition_disclosure ||
+            (listing.category === 'rackets' && listing.racket_damage_repair_disclosure)) && (
+            <section
+              className={`detail-panel detail-disclosures-panel${
+                listing.category === 'rackets' ? ' is-racket' : ''
+              }`}
+              aria-labelledby="disclosures-heading"
+            >
+              <div className="detail-panel-head">
+                <span className="detail-panel-icon" aria-hidden>
+                  <ClipboardCheck size={18} />
+                </span>
+                <div>
+                  <h2 id="disclosures-heading">{t('disclosuresHeading')}</h2>
+                  {listing.category === 'rackets' && (
+                    <p className="detail-panel-subtitle">{t('racketDisclosureNotice')}</p>
+                  )}
+                </div>
+              </div>
+
+              <div className="detail-disclosure-stack">
+                {listing.condition_disclosure && (
+                  <div className="detail-disclosure-item">
+                    <h3>{e('condition_disclosure')}</h3>
+                    <p className="user-copy">
+                      <bdi>{listing.condition_disclosure}</bdi>
+                    </p>
+                  </div>
+                )}
+
+                {listing.category === 'rackets' && listing.racket_damage_repair_disclosure && (
+                  <div className="detail-disclosure-item is-racket-damage">
+                    <div className="detail-disclosure-label">
+                      <AlertTriangle size={16} aria-hidden />
+                      <h3>{t('racketDamageDisclosure')}</h3>
+                    </div>
+                    <p className="user-copy">
+                      <bdi>{listing.racket_damage_repair_disclosure}</bdi>
+                    </p>
+                  </div>
                 )}
               </div>
-            </div>
-
-            <div className="detail-disclosure-stack">
-              <div className="detail-disclosure-item">
-                <h3>{e('condition_disclosure')}</h3>
-                <p className="user-copy">
-                  <bdi>{listing.condition_disclosure}</bdi>
-                </p>
-              </div>
-
-              {listing.category === 'rackets' && listing.racket_damage_repair_disclosure && (
-                <div className="detail-disclosure-item is-racket-damage">
-                  <div className="detail-disclosure-label">
-                    <AlertTriangle size={16} aria-hidden />
-                    <h3>{t('racketDamageDisclosure')}</h3>
-                  </div>
-                  <p className="user-copy">
-                    <bdi>{listing.racket_damage_repair_disclosure}</bdi>
-                  </p>
-                </div>
-              )}
-            </div>
-          </section>
+            </section>
+          )}
 
           {listing.category === 'rackets' && listing.swap_preference && (
             <section className="detail-panel detail-swap-panel" aria-labelledby="swap-heading">
@@ -373,12 +378,14 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
             </div>
           </section>
 
-          <section className="detail-panel" aria-labelledby="description-heading">
-            <h2 id="description-heading">{e('description')}</h2>
-            <p className="user-copy detail-description">
-              <bdi>{listing.description}</bdi>
-            </p>
-          </section>
+          {listing.description && (
+            <section className="detail-panel" aria-labelledby="description-heading">
+              <h2 id="description-heading">{e('description')}</h2>
+              <p className="user-copy detail-description">
+                <bdi>{listing.description}</bdi>
+              </p>
+            </section>
+          )}
         </div>
 
         <aside className="detail-side-column">

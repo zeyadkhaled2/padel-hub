@@ -266,22 +266,19 @@ export function getListingSubmissionReadiness(
   const titleLen = (listing.title ?? '').trim().length;
   const modelLen = (listing.model ?? '').trim().length;
   const modelOk = !getCategoryConfig(listing.category).requiresModel || modelLen >= 1;
-  const descLen = (listing.description ?? '').trim().length;
   const brandOk =
     listing.brand_slug !== null &&
     (listing.brand_slug !== 'other' || (listing.brand_custom ?? '').trim().length >= 1);
   const basicsDone =
     titleLen >= 3 &&
     modelOk &&
-    descLen >= 10 &&
     brandOk &&
     listing.governorate_slug !== null;
 
-  const condDisclosureOk = (listing.condition_disclosure ?? '').trim().length >= 3;
+  const condDisclosureOk =
+    listing.condition === 'new' || (listing.condition_disclosure ?? '').trim().length >= 3;
   let categorySpecificOk = true;
-  if (listing.category === 'rackets') {
-    categorySpecificOk = (listing.racket_damage_repair_disclosure ?? '').trim().length >= 3;
-  } else if (listing.category === 'balls') {
+  if (listing.category === 'balls') {
     categorySpecificOk = (listing.balls_quantity_packaging ?? '').trim().length >= 2;
   } else if (listing.category === 'shoes') {
     categorySpecificOk = listing.shoe_size_eu !== null;
@@ -371,6 +368,11 @@ export function buildListingDraftPatch(
     if (!allowedCategoryFields.has(fieldKey)) {
       textValues[fieldKey] = null;
     }
+  }
+
+  if (condition.value === 'new') {
+    textValues.condition_disclosure = null;
+    textValues.racket_damage_repair_disclosure = null;
   }
 
   const normalizedOfferType: OfferType | null = config.supportsSwap

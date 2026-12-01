@@ -221,7 +221,8 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       await page.getByLabel('Brand', { exact: true }).selectOption('bullpadel');
       await expect(page.getByLabel('Other brand name (only for Other)')).toHaveCount(0);
 
-      // Offer type toggles price & swap preference dynamically
+      // Offer type defaults to 'sale' and toggles price & swap preference dynamically
+      await expect(page.getByLabel('Offer type')).toHaveValue('sale');
       await page.getByLabel('Offer type').selectOption('swap');
       await expect(page.getByLabel('Price in EGP (whole offer)')).toHaveCount(0);
       await expect(page.getByLabel('What would you swap for?')).toBeVisible();
@@ -229,18 +230,23 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       await expect(page.getByLabel('Price in EGP (whole offer)')).toBeVisible();
       await expect(page.getByLabel('What would you swap for?')).toBeVisible();
 
+      // Condition = New hides wear/damage disclosures; Used reveals a single unified disclosure box
+      await page.getByLabel('Condition', { exact: true }).selectOption('new');
+      await expect(page.getByLabel('Condition details and wear')).toHaveCount(0);
+
       // Fill complete racket fields + deliberately invalid weight to verify inline field validation & retained input
       const racketTitle = `Bullpadel Vertex 04 Hybrid ${suffix}`;
       await page.getByLabel('Listing title', { exact: true }).fill(racketTitle);
       await page.getByLabel('Model', { exact: true }).fill('Vertex 04 Hybrid');
       await page.getByLabel('Description', { exact: true }).fill('Played 6 matches indoors. Sharp rough finish, clean grip.');
       await page.getByLabel('Condition', { exact: true }).selectOption('used');
-      await page.getByLabel('Condition details and wear').fill('Light court scuffs on the top protector only.');
-      await page.getByLabel('Racket damage or repairs (write none if none)').fill('Zero structural cracks, zero core rattle, no prior repairs.');
+      await page.getByLabel('Condition details and wear').fill('Light court scuffs on top protector; zero cracks or repairs.');
       await page.getByLabel('Price in EGP (whole offer)').fill('7900');
       await page.getByLabel('What would you swap for?').fill('Open to Nox AT10 18K 2025 in clean condition.');
       await page.getByLabel('Governorate', { exact: true }).selectOption('cairo');
       await page.getByLabel('District (optional)').fill('New Cairo');
+      await expect(page.locator('.editor-optional-specs')).not.toHaveAttribute('open');
+      await page.locator('.editor-optional-specs > summary').click();
       await page.getByLabel('Model year', { exact: true }).fill('2025');
       await page.getByLabel('Weight (grams)', { exact: true }).fill('250'); // invalid (< 300)
       await page.getByLabel('Racket shape', { exact: true }).selectOption('teardrop');
