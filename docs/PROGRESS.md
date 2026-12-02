@@ -1,5 +1,12 @@
 # PadelHub progress
 
+## README refresh with Goals section — 2026-12-02
+
+- Updated `README.md` on clean `main` (`2b3cc63`) from the early local-demo-only placeholder to reflect the current Raketna (`https://raketna.com`) implementation (bilingual EN/AR RTL, 4 categories including Accessories & exact EU shoe-size search, `/@username` storefronts with profile likes & branded QR cards, express single-sheet listing editor with inline photo uploads & confirmed deletion, pulsing photo-icon skeletons, direct WhatsApp handoff, privacy-safe analytics, and TOTP MFA admin moderation), product boundaries, tech stack, local development/verification commands, canonical documentation links, and a new **Goals** section at the end. Preserved `E:\projects\padelHub`'s pre-existing working-tree files untouched.
+- Exact checks:
+  - `git diff --check` in `.cache/readme-main`: **passed**.
+  - Documentation-only change (`README.md`, `docs/PROGRESS.md`); application code, routes, migrations, and dependencies unchanged from `2b3cc63`.
+
 ## Pulsing photo-icon skeletons for marketplace grid & product detail gallery — 2026-12-02
 
 - Branch: `feat/profile-likes-and-category-basics` (worktree `E:\projects\padelHub\.cache\profile-and-editor-updates` off `main` at `4ae2f0b`; primary repo `E:\projects\padelHub` left untouched; not pushed or deployed).
