@@ -12,7 +12,11 @@ import {
   parseOwnerListingSummaries,
   parsePhotoDraftSummaries,
 } from '@/features/listings/validation';
-import { RACKET_SHAPES } from '@/lib/domain/equipment';
+import {
+  RACKET_SHAPES,
+  isListingArchivable,
+  isListingDeletable,
+} from '@/lib/domain/equipment';
 
 const VALID_ID = '11111111-1111-4111-8111-111111111111';
 
@@ -35,6 +39,18 @@ test('parseListingActionHeader validates UUID, positive version and known intent
     parseListingActionHeader({ id: VALID_ID, version: '4', intent: 'reopen' }),
     { ok: true, id: VALID_ID, version: 4, intent: 'reopen' },
   );
+  assert.deepEqual(
+    parseListingActionHeader({ id: VALID_ID, version: '2', intent: 'delete' }),
+    { ok: true, id: VALID_ID, version: 2, intent: 'delete' },
+  );
+  assert.equal(isListingDeletable('draft'), true);
+  assert.equal(isListingDeletable('pending'), true);
+  assert.equal(isListingDeletable('rejected'), true);
+  assert.equal(isListingDeletable('active'), true);
+  assert.equal(isListingDeletable('archived'), true);
+  assert.equal(isListingDeletable('removed'), false);
+  assert.equal(isListingArchivable('active'), true);
+  assert.equal(isListingArchivable('pending'), false);
   assert.deepEqual(
     parseListingActionHeader({ id: 'not-a-uuid', version: '1', intent: 'save' }),
     { ok: false },

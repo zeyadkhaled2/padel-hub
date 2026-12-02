@@ -2,7 +2,6 @@ import { getTranslations } from 'next-intl/server';
 import { redirect } from 'next/navigation';
 import {
   AlertTriangle,
-  ImagePlus,
   LayoutGrid,
   LogOut,
   ShieldCheck,
@@ -23,9 +22,8 @@ export async function ProfilePage({ locale }: { locale: string }) {
   const client = await verifiedClient();
   if (!client) redirect(`/${safeLocale}/auth/signin`);
 
-  const [t, photos, listings, admin, accessResponse, bundle, deletion] = await Promise.all([
+  const [t, listings, admin, accessResponse, bundle, deletion] = await Promise.all([
     getTranslations('account'),
-    getTranslations('photos'),
     getTranslations('listingEditor'),
     getTranslations('admin'),
     client.rpc('get_my_admin_access'),
@@ -66,12 +64,6 @@ export async function ProfilePage({ locale }: { locale: string }) {
             <Link className="button primary seller-compact-btn" href="/account/listings">
               <LayoutGrid size={16} aria-hidden />
               <span>{listings('myListings')}</span>
-            </Link>
-          )}
-          {profile && (
-            <Link className="button secondary seller-compact-btn" href="/account/photos">
-              <ImagePlus size={16} aria-hidden />
-              <span>{photos('title')}</span>
             </Link>
           )}
           {adminAccess?.is_admin && (

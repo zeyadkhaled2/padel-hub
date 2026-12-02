@@ -129,6 +129,7 @@ export type ListingEditorMessage =
   | 'saved'
   | 'submitted'
   | 'withdrawn'
+  | 'deleted'
   | 'reopened'
   | 'statusUpdated'
   | 'session'
@@ -200,6 +201,7 @@ export type ListingState = {
 
 export type DashboardActionResult =
   | { ok: true; listing: Listing; message: ListingEditorMessage }
+  | { ok: true; deletedId: string; message: 'deleted' }
   | { ok: false; message: ListingEditorMessage };
 
 export type ListingReadinessItem = {

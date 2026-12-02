@@ -17,6 +17,7 @@ import {
   PackageOpen,
   RotateCcw,
   Tag,
+  Trash2,
 } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import {
@@ -25,9 +26,9 @@ import {
   canMarkListingSold,
   canMarkListingTraded,
   isListingArchivable,
+  isListingDeletable,
   isListingEditable,
   isListingRelistable,
-  isListingWithdrawable,
   meetsListingPhotoRules,
   type ListingStatus,
 } from '@/lib/domain/equipment';
@@ -73,6 +74,7 @@ export function SellerListingsBoard({
   const [items, setItems] = useState<OwnerListingSummary[]>(initialItems);
   const [filter, setFilter] = useState<StatusFilter>('all');
   const [busyListingId, setBusyListingId] = useState<string | null>(null);
+  const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{
     kind: 'success' | 'error';
     message: ListingEditorMessage;
@@ -116,10 +118,11 @@ export function SellerListingsBoard({
 
   function triggerLifecycleAction(
     item: OwnerListingSummary,
-    intent: 'withdraw' | 'sold' | 'traded' | 'archive' | 'relist' | 'reopen',
+    intent: 'delete' | 'sold' | 'traded' | 'archive' | 'relist' | 'reopen',
   ) {
     if (readOnly) return;
     setBusyListingId(item.id);
+    setConfirmingDeleteId(null);
     setFeedback(null);
     const form = new FormData();
     form.set('id', item.id);
@@ -130,6 +133,12 @@ export function SellerListingsBoard({
       try {
         const result = await runDashboardListingAction(locale, form);
         if (result.ok) {
+          if ('deletedId' in result) {
+            setItems((previous) => previous.filter((entry) => entry.id !== result.deletedId));
+            setFeedback({ kind: 'success', message: 'deleted' });
+            router.refresh();
+            return;
+          }
           setItems((previous) =>
             previous.map((entry) =>
               entry.id === item.id
@@ -464,16 +473,6 @@ export function SellerListingsBoard({
                           </span>
                         </Link>
 
-                        {editable && (
-                          <Link
-                            href={`/account/photos?listing=${item.id}`}
-                            className="button secondary seller-card-btn"
-                          >
-                            <ImagePlus size={15} aria-hidden />
-                            <span>{t('photos')}</span>
-                          </Link>
-                        )}
-
                         {canPreview && (
                           <Link
                             href={`/equipment/${item.id}`}
@@ -506,17 +505,6 @@ export function SellerListingsBoard({
                           >
                             <RotateCcw size={15} aria-hidden />
                             <span>{t('markTraded')}</span>
-                          </button>
-                        )}
-
-                        {isListingWithdrawable(item.status) && item.status === 'pending' && (
-                          <button
-                            type="button"
-                            className="button secondary seller-card-btn"
-                            disabled={busy || readOnly}
-                            onClick={() => triggerLifecycleAction(item, 'withdraw')}
-                          >
-                            <span>{t('withdraw')}</span>
                           </button>
                         )}
 
@@ -565,6 +553,40 @@ export function SellerListingsBoard({
                             <RotateCcw size={15} aria-hidden />
                             <span>{t('reopen')}</span>
                           </button>
+                        )}
+
+                        {isListingDeletable(item.status) && !readOnly && (
+                          confirmingDeleteId === item.id ? (
+                            <div className="seller-delete-confirm-inline">
+                              <button
+                                type="button"
+                                className="button seller-danger-button seller-card-btn"
+                                disabled={busy}
+                                onClick={() => triggerLifecycleAction(item, 'delete')}
+                              >
+                                <Trash2 size={15} aria-hidden />
+                                <span>{t('deleteConfirm')}</span>
+                              </button>
+                              <button
+                                type="button"
+                                className="button secondary seller-card-btn"
+                                disabled={busy}
+                                onClick={() => setConfirmingDeleteId(null)}
+                              >
+                                <span>{t('deleteCancel')}</span>
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              className="button secondary seller-card-btn seller-delete-trigger"
+                              disabled={busy}
+                              onClick={() => setConfirmingDeleteId(item.id)}
+                            >
+                              <Trash2 size={15} aria-hidden />
+                              <span>{t('delete')}</span>
+                            </button>
+                          )
                         )}
                       </div>
                     </div>

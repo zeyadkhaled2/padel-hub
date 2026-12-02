@@ -139,3 +139,24 @@ export async function detachOwnerListingPhoto(
   if (!listing) return { ok: false, error: null };
   return { ok: true, listing };
 }
+
+export async function deleteOwnerListing(
+  client: SupabaseClient,
+  listingId: string,
+  expectedVersion: number,
+): Promise<{ ok: true; id: string } | { ok: false; error: RpcErrorLike }> {
+  const { data, error } = await client.rpc('delete_listing', {
+    p_listing_id: listingId,
+    p_expected_version: expectedVersion,
+  });
+  if (error) return { ok: false, error };
+  if (
+    !data ||
+    typeof data !== 'object' ||
+    !('deleted' in data) ||
+    (data as { deleted?: unknown }).deleted !== true
+  ) {
+    return { ok: false, error: null };
+  }
+  return { ok: true, id: listingId };
+}

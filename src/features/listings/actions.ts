@@ -30,6 +30,7 @@ import {
 import {
   changeOwnerListingStatus,
   createOwnerListingDraft,
+  deleteOwnerListing,
   fetchOwnerListing,
   saveOwnerListingDraft,
   submitOrWithdrawOwnerListing,
@@ -91,6 +92,15 @@ export async function saveListing(
   const current = await fetchOwnerListing(client, header.id);
   if (current.error || !current.listing) return fail('unavailable');
   if (current.listing.version !== header.version) return fail('conflict');
+
+  if (header.intent === 'delete') {
+    const safeLocale = localeValue(values.locale);
+    const deleted = await deleteOwnerListing(client, header.id, header.version);
+    if (!deleted.ok) return fail(mapListingRpcError(deleted.error, 'transition'));
+    revalidatePath('/', 'layout');
+    revalidatePath(`/${safeLocale}/account/listings`);
+    redirect(`/${safeLocale}/account/listings?deleted=1`);
+  }
 
   if (isLifecycleAction(header.intent)) {
     const result = await changeOwnerListingStatus(
@@ -242,6 +252,16 @@ export async function runDashboardListingAction(
   const current = await fetchOwnerListing(client, header.id);
   if (current.error || !current.listing) return { ok: false, message: 'unavailable' };
   if (current.listing.version !== header.version) return { ok: false, message: 'conflict' };
+
+  if (header.intent === 'delete') {
+    const deleted = await deleteOwnerListing(client, header.id, header.version);
+    if (!deleted.ok) {
+      return { ok: false, message: mapListingRpcError(deleted.error, 'transition') };
+    }
+    revalidatePath('/', 'layout');
+    revalidatePath(`/${safeLocale}/account/listings`);
+    return { ok: true, deletedId: header.id, message: 'deleted' };
+  }
 
   if (isLifecycleAction(header.intent)) {
     const result = await changeOwnerListingStatus(

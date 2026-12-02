@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   ExternalLink,
   EyeOff,
-  ImagePlus,
   Info,
   Plus,
   UserRound,
@@ -42,16 +41,15 @@ export default async function ListingIndex({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; deleted?: string }>;
 }) {
   const { locale } = await params;
   const query = await searchParams;
   const client = await verifiedClient();
   if (!client) redirect(`/${localeValue(locale)}/auth/signin`);
 
-  const [t, photos, account, publicProfile, listingsResult, profileBundle, deletion] = await Promise.all([
+  const [t, account, publicProfile, listingsResult, profileBundle, deletion] = await Promise.all([
     getTranslations('listingEditor'),
-    getTranslations('photos'),
     getTranslations('account'),
     getTranslations('publicProfile'),
     fetchOwnerListings(client),
@@ -79,12 +77,6 @@ export default async function ListingIndex({
           <span>{t('account')}</span>
         </Link>
         <div className="seller-top-links">
-          {profile && (
-            <Link href="/account/photos" className="button secondary seller-compact-btn">
-              <ImagePlus size={15} aria-hidden />
-              <span>{photos('title')}</span>
-            </Link>
-          )}
           {profile && profile.is_public && profile.account_status === 'active' && (
             <Link
               href={`/@${profile.username}`}
@@ -232,6 +224,13 @@ export default async function ListingIndex({
           </form>
         )}
       </div>
+
+      {query.deleted === '1' && (
+        <div role="status" className="seller-feedback-banner is-success">
+          <CheckCircle2 size={16} aria-hidden />
+          <span>{t('deleted')}</span>
+        </div>
+      )}
 
       {query.error === 'createFailed' && (
         <div role="alert" className="seller-feedback-banner is-error">

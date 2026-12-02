@@ -1,11 +1,10 @@
 import { getTranslations } from 'next-intl/server';
 import { notFound, redirect } from 'next/navigation';
-import { AlertTriangle, ArrowLeft, ExternalLink, ImagePlus } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ExternalLink } from 'lucide-react';
 import { localeValue } from '@/features/auth/types';
 import { MutationNotice } from '@/features/profile/mutation-notice';
 import { fetchMyAccountDeletionRequest, fetchMyProfileBundle } from '@/features/profile/server';
 import { Link } from '@/i18n/navigation';
-import { isListingEditable } from '@/lib/domain/equipment';
 import { uuidSchema } from '@/lib/validation/shared';
 import { verifiedClient } from '@/server/supabase/server';
 import { ListingForm } from './listing-form';
@@ -49,7 +48,6 @@ export default async function EditorPage({
   const decisionResult =
     listing.status === 'rejected' ? await fetchOwnerListingDecision(client, id) : null;
 
-  const editable = !readOnly && isListingEditable(listing.status);
   const canViewPublic =
     ['active', 'reserved', 'sold', 'traded'].includes(listing.status) &&
     Boolean(
@@ -65,17 +63,8 @@ export default async function EditorPage({
           <ArrowLeft size={16} className="icon-directional" aria-hidden />
           <span>{t('myListings')}</span>
         </Link>
-        <div className="seller-top-links">
-          {editable && (
-            <Link
-              href={`/account/photos?listing=${listing.id}`}
-              className="button secondary seller-compact-btn"
-            >
-              <ImagePlus size={15} aria-hidden />
-              <span>{photos('title')}</span>
-            </Link>
-          )}
-          {canViewPublic && (
+        {canViewPublic && (
+          <div className="seller-top-links">
             <Link
               href={`/equipment/${listing.id}`}
               prefetch={false}
@@ -84,8 +73,8 @@ export default async function EditorPage({
               <ExternalLink size={15} aria-hidden />
               <span>{t('dashboardViewPublic')}</span>
             </Link>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       <div className="editor-page-header">

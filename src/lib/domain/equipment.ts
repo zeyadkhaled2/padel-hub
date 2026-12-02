@@ -20,8 +20,18 @@ export type ListingStatus = (typeof LISTING_STATUSES)[number];
 
 export const EDITABLE_LISTING_STATUSES: readonly ListingStatus[] = ['draft', 'rejected'];
 export const WITHDRAWABLE_LISTING_STATUSES: readonly ListingStatus[] = ['pending', 'active', 'reserved'];
-export const ARCHIVABLE_LISTING_STATUSES: readonly ListingStatus[] = ['pending', 'active'];
+export const ARCHIVABLE_LISTING_STATUSES: readonly ListingStatus[] = ['active'];
 export const RELISTABLE_LISTING_STATUSES: readonly ListingStatus[] = ['sold', 'traded', 'archived'];
+export const DELETABLE_LISTING_STATUSES: readonly ListingStatus[] = [
+  'draft',
+  'pending',
+  'rejected',
+  'active',
+  'reserved',
+  'sold',
+  'traded',
+  'archived',
+];
 
 export const PUBLIC_LISTING_STATUSES = ['active', 'reserved', 'sold', 'traded'] as const;
 export type PublicListingStatus = (typeof PUBLIC_LISTING_STATUSES)[number];
@@ -42,6 +52,7 @@ export const LISTING_FORM_INTENTS = [
   'save',
   'submit',
   'withdraw',
+  'delete',
   ...LISTING_LIFECYCLE_ACTIONS,
 ] as const;
 export type ListingFormIntent = (typeof LISTING_FORM_INTENTS)[number];
@@ -258,6 +269,10 @@ export function isListingArchivable(status: ListingStatus): boolean {
 
 export function isListingRelistable(status: ListingStatus): boolean {
   return RELISTABLE_LISTING_STATUSES.includes(status);
+}
+
+export function isListingDeletable(status: ListingStatus): boolean {
+  return DELETABLE_LISTING_STATUSES.includes(status);
 }
 
 export function meetsListingPhotoRules(photoCount: number): boolean {

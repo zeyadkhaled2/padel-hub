@@ -44,6 +44,11 @@ import {
 } from './client/upload-transport';
 import { PHOTO_LIMITS } from './types';
 
+function isInstantPreviewSupported(file: File): boolean {
+  const mime = file.type.toLowerCase();
+  return mime === 'image/jpeg' || mime === 'image/png' || mime === 'image/webp';
+}
+
 export function PhotoForm({
   listing,
   embedded = false,
@@ -67,10 +72,15 @@ export function PhotoForm({
   const router = useRouter();
 
   const [queue, setQueue] = useState<PhotoQueueItem[]>([]);
-  const [replace, setReplace] = useState<string | null>(null);
+  const [replace, setReplaceState] = useState<string | null>(null);
   const [detachingId, setDetachingId] = useState<string | null>(null);
   const [isUploadingQueue, setIsUploadingQueue] = useState(false);
   const [banner, setBanner] = useState<QueueBanner>(null);
+  const [uploadToast, setUploadToast] = useState<{
+    count: number;
+    max: number;
+    remaining: number;
+  } | null>(null);
   const [hasConflict, setHasConflict] = useState(false);
   const [rateLimitUntilMs, setRateLimitUntilMs] = useState<number | null>(null);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
@@ -81,6 +91,7 @@ export function PhotoForm({
 
   const fileInput = useRef<HTMLInputElement>(null);
   const queueRef = useRef<PhotoQueueItem[]>([]);
+  const replaceRef = useRef<string | null>(null);
   const mountedRef = useRef(true);
   const uploadRunningRef = useRef(false);
   const hasConflictRef = useRef(false);
@@ -91,6 +102,11 @@ export function PhotoForm({
   const onListingSyncRef = useRef(onListingSync);
   const prevClearBannerTokenRef = useRef(clearBannerToken);
 
+  const setReplace = useCallback((next: string | null) => {
+    replaceRef.current = next;
+    setReplaceState(next);
+  }, []);
+
   useEffect(() => {
     onListingSyncRef.current = onListingSync;
   }, [onListingSync]);
@@ -99,8 +115,15 @@ export function PhotoForm({
     if (prevClearBannerTokenRef.current !== clearBannerToken) {
       prevClearBannerTokenRef.current = clearBannerToken;
       setBanner(null);
+      setUploadToast(null);
     }
   }, [clearBannerToken]);
+
+  useEffect(() => {
+    if (!uploadToast) return;
+    const timer = window.setTimeout(() => setUploadToast(null), 3800);
+    return () => window.clearTimeout(timer);
+  }, [uploadToast]);
 
   const effective =
     localSnapshot && localSnapshot.version >= listing.version
@@ -396,8 +419,9 @@ export function PhotoForm({
     if (!files || files.length === 0) return;
     const picked = Array.from(files);
     const scheduler = getPreparationScheduler();
+    const activeReplaceId = replaceRef.current;
 
-    if (replace) {
+    if (activeReplaceId) {
       // Replacement targets one slot without consuming an additional photo slot.
       scheduler.cancelAll();
       for (const existing of queueRef.current) {
@@ -408,13 +432,13 @@ export function PhotoForm({
       const item: PhotoQueueItem = {
         localId: generateUploadKey(),
         uploadKey: generateUploadKey(),
-        replaceTargetId: replace,
+        replaceTargetId: activeReplaceId,
         file: single,
         fileName: single.name,
         originalBytes: single.size,
         status: 'selected',
         progress: 0,
-        previewUrl: '',
+        previewUrl: isInstantPreviewSupported(single) ? trackPreviewUrl(single) : '',
         prepared: null,
         errorCode: null,
         retryAfterSeconds: null,
@@ -424,9 +448,13 @@ export function PhotoForm({
         lastSentVersion: null,
       };
       updateQueue(() => [item]);
+      setUploadToast(null);
       if (!hasConflictRef.current) setBanner(null);
       if (fileInput.current) fileInput.current.value = '';
       void scheduler.enqueue(item.localId, single);
+      if (embedded && !hasConflictRef.current) {
+        void runSequentialUpload(item.localId);
+      }
       return;
     }
 
@@ -456,7 +484,7 @@ export function PhotoForm({
       originalBytes: file.size,
       status: 'selected',
       progress: 0,
-      previewUrl: '',
+      previewUrl: isInstantPreviewSupported(file) ? trackPreviewUrl(file) : '',
       prepared: null,
       errorCode: null,
       retryAfterSeconds: null,
@@ -476,6 +504,7 @@ export function PhotoForm({
       return [...kept, ...newItems];
     });
 
+    setUploadToast(null);
     if (picked.length > accepted.length) {
       setBanner({
         kind: 'info',
@@ -494,6 +523,10 @@ export function PhotoForm({
         void scheduler.enqueue(item.localId, item.file);
       }
     }
+
+    if (embedded && !hasConflictRef.current) {
+      void runSequentialUpload();
+    }
   }
 
   async function runSequentialUpload(specificLocalId?: string) {
@@ -507,24 +540,41 @@ export function PhotoForm({
       const { savedInRun, encounteredError, cancelledInRun } =
         await controller.runSequentialUploadBatch({
           specificLocalId,
-          fallbackReplaceId: replace,
+          fallbackReplaceId: replaceRef.current,
         });
 
       if (mountedRef.current && savedInRun > 0) {
         if (!encounteredError && !cancelledInRun) {
-          setBanner(
-            savedInRun === 1
-              ? { kind: 'success', key: 'saved' }
-              : { kind: 'success', key: 'savedBatch', values: { count: savedInRun } },
-          );
+          if (embedded) {
+            const totalAfter = latestSnapshotRef.current.media_ids.length;
+            setBanner(null);
+            setUploadToast({
+              count: totalAfter,
+              max: maxPhotos,
+              remaining: Math.max(0, minPhotos - totalAfter),
+            });
+          } else {
+            setBanner(
+              savedInRun === 1
+                ? { kind: 'success', key: 'saved' }
+                : { kind: 'success', key: 'savedBatch', values: { count: savedInRun } },
+            );
+          }
           // Clear saved rows from the working queue once the batch completes cleanly.
-          updateQueue((prev) => prev.filter((item) => item.status !== 'saved'));
+          updateQueue((prev) => {
+            for (const done of prev) {
+              if (done.status === 'saved' && done.previewUrl) {
+                revokeUrl(done.previewUrl);
+              }
+            }
+            return prev.filter((item) => item.status !== 'saved');
+          });
           if (fileInput.current) fileInput.current.value = '';
         }
-          // Single server refresh after the sequential batch settles on standalone photo page.
-          if (!embedded) {
-            router.refresh();
-          }
+        // Single server refresh after the sequential batch settles on standalone photo page.
+        if (!embedded) {
+          router.refresh();
+        }
       }
     } finally {
       uploadRunningRef.current = false;
@@ -555,8 +605,9 @@ export function PhotoForm({
         latestSnapshotRef.current = next;
         setLocalSnapshot(next);
         onListingSyncRef.current?.(next);
-        if (replace === mediaId) setReplace(null);
-        setBanner({ kind: 'success', key: 'detached' });
+        if (replaceRef.current === mediaId) setReplace(null);
+        setUploadToast(null);
+        setBanner(embedded ? null : { kind: 'success', key: 'detached' });
         if (!embedded) {
           router.refresh();
         }
@@ -601,6 +652,398 @@ export function PhotoForm({
     : uploadableCount > 1
       ? t('uploadBatch', { count: uploadableCount })
       : t('upload');
+
+  if (embedded) {
+    const pendingAddItems = queue.filter(
+      (item) => !item.replaceTargetId && item.status !== 'saved' && item.status !== 'cancelled',
+    );
+    const remainingInteractiveSlots = Math.max(0, maxPhotos - count - pendingAddItems.length);
+
+    const renderSlotProgress = (item: PhotoQueueItem) => {
+      if (item.status === 'failed' || item.status === 'saved' || item.status === 'cancelled') {
+        return null;
+      }
+      const pct =
+        item.status === 'saving'
+          ? 100
+          : item.status === 'uploading'
+            ? Math.max(8, item.progress)
+            : item.status === 'ready'
+              ? 18
+              : 14;
+      return (
+        <div
+          className="photo-slot-progress-bar"
+          role="progressbar"
+          aria-label={t(item.status === 'saving' ? 'processing' : 'uploading')}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={pct}
+        >
+          <span
+            className={`photo-slot-progress-fill${
+              item.status === 'selected' || item.status === 'preparing' ? ' is-preparing' : ''
+            }`}
+            style={{ width: `${pct}%` }}
+          />
+        </div>
+      );
+    };
+
+    const renderSlotStatusPill = (item: PhotoQueueItem) => (
+      <span className={`photo-slot-status-pill is-${item.status}`}>
+        {item.status === 'uploading'
+          ? t('stateUploadingPct', { percent: item.progress })
+          : t(`state_${item.status}`)}
+      </span>
+    );
+
+    return (
+      <section aria-label={t('gallery')} className="photo-manager-workspace is-embedded">
+        <div className="seller-card photo-unified-card">
+          <input
+            ref={fileInput}
+            id="equipment-photo"
+            aria-label={replace ? t('chooseSingle') : t('choose')}
+            type="file"
+            accept={CLIENT_IMAGE_LIMITS.acceptAttribute}
+            multiple={!replace}
+            disabled={busy || readOnly || (!replace && atMaximum)}
+            onChange={(event) => handleFileSelection(event.target.files)}
+            className="photo-hidden-input"
+          />
+
+          <div className="photo-status-top">
+            <div>
+              <p className="photo-counter-heading">{t('counter', { count, max: maxPhotos })}</p>
+              <p className="field-hint">
+                {exceedsMax
+                  ? t('legacyOverLimit', { count, max: maxPhotos, excess: excessPhotos })
+                  : remainingRequired > 0
+                    ? t('needMore', {
+                        remaining: remainingRequired,
+                        min: minPhotos,
+                        max: maxPhotos,
+                      })
+                    : atMaximum
+                      ? t('maxReached', { max: maxPhotos })
+                      : t('readyToSubmit', { count, max: maxPhotos })}
+              </p>
+            </div>
+            <span
+              className={`seller-pill ${
+                count >= minPhotos && count <= maxPhotos ? 'is-ready' : 'is-warn'
+              }`}
+            >
+              {count >= minPhotos && count <= maxPhotos ? (
+                <CheckCircle2 size={14} aria-hidden />
+              ) : (
+                <Camera size={14} aria-hidden />
+              )}
+              <span>{t('requirementSummary', { min: minPhotos, max: maxPhotos })}</span>
+            </span>
+          </div>
+
+          <div className="photo-slot-meter" aria-hidden="true">
+            {Array.from({ length: maxPhotos }, (_, slotIndex) => (
+              <span
+                key={slotIndex}
+                className={`photo-slot-segment${slotIndex < count ? ' is-filled' : ''}${
+                  slotIndex < minPhotos ? ' is-required-slot' : ''
+                }`}
+              />
+            ))}
+          </div>
+
+          {/* Unified 4-Slot Grid: saved photos + in-flight uploads with progress bars + empty '+' slots */}
+          <div className="photo-grid">
+            {mediaIds.map((id, index) => {
+              const replacingItem = queue.find(
+                (q) =>
+                  q.replaceTargetId === id && q.status !== 'saved' && q.status !== 'cancelled',
+              );
+              const retryBlock = replacingItem
+                ? getRetryBlockReason({
+                    item: replacingItem,
+                    hasConflict,
+                    rateLimitUntilMs,
+                    nowMs,
+                  })
+                : null;
+
+              return (
+                <figure
+                  key={id}
+                  className={`photo-slot-card${replacingItem ? ' is-replacing' : ''}`}
+                >
+                  <div className="photo-slot-stage">
+                    <img
+                      src={replacingItem?.previewUrl || `/api/media/${id}?variant=card`}
+                      alt={t('photoAlt', { number: index + 1 })}
+                      width={320}
+                      height={240}
+                      decoding="async"
+                    />
+                    <div className="photo-slot-badges">
+                      <span className="photo-slot-index" dir="ltr">
+                        {index + 1} / {Math.max(maxPhotos, count)}
+                      </span>
+                      {replacingItem
+                        ? renderSlotStatusPill(replacingItem)
+                        : index === 0 && (
+                            <span className="photo-cover-badge">{t('coverLabel')}</span>
+                          )}
+                    </div>
+                    {replacingItem && renderSlotProgress(replacingItem)}
+                  </div>
+
+                  <figcaption className="photo-slot-footer is-compact">
+                    {replacingItem ? (
+                      <>
+                        {replacingItem.status === 'failed' && replacingItem.errorCode && (
+                          <p className="field-error photo-slot-inline-error">
+                            {t(replacingItem.errorCode)}
+                          </p>
+                        )}
+                        <div className="photo-slot-actions">
+                          {replacingItem.status === 'failed' && replacingItem.canRetry && (
+                            <button
+                              type="button"
+                              className="button secondary photo-slot-action"
+                              disabled={busy || Boolean(retryBlock?.blocked)}
+                              onClick={() => void runSequentialUpload(replacingItem.localId)}
+                            >
+                              <RotateCcw size={13} aria-hidden />
+                              <span>{t('retry')}</span>
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="button secondary photo-slot-action"
+                            onClick={() => {
+                              removeOrCancelItem(replacingItem.localId);
+                              setReplace(null);
+                            }}
+                          >
+                            <X size={13} aria-hidden />
+                            <span>{t('cancelItem')}</span>
+                          </button>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="photo-slot-actions is-full">
+                        <button
+                          type="button"
+                          className="button secondary photo-slot-action"
+                          disabled={busy || readOnly}
+                          aria-label={`${t('replace')} — ${t('photoAlt', { number: index + 1 })}`}
+                          onClick={() => {
+                            if (queueRef.current.length > 0) {
+                              clearQueue();
+                            }
+                            setReplace(id);
+                            if (!hasConflictRef.current) setBanner(null);
+                            fileInput.current?.click();
+                          }}
+                        >
+                          <RefreshCw size={13} aria-hidden />
+                          <span>{t('replace')}</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="button secondary photo-slot-action photo-detach-btn"
+                          disabled={busy || readOnly}
+                          aria-label={t('detachAria', { number: index + 1 })}
+                          onClick={() => void handleDetach(id)}
+                        >
+                          <Trash2 size={13} aria-hidden />
+                          <span>{detachingId === id ? t('detaching') : t('detach')}</span>
+                        </button>
+                      </div>
+                    )}
+                  </figcaption>
+                </figure>
+              );
+            })}
+
+            {pendingAddItems.map((item, offset) => {
+              const slotNumber = count + offset + 1;
+              const isActive =
+                item.status === 'preparing' ||
+                item.status === 'uploading' ||
+                item.status === 'saving';
+              const retryBlock = getRetryBlockReason({
+                item,
+                hasConflict,
+                rateLimitUntilMs,
+                nowMs,
+              });
+              const liveRetryAfterSeconds =
+                retryBlock.blocked && retryBlock.reason === 'cooldown'
+                  ? retryBlock.remainingSeconds
+                  : item.retryAvailableAtMs && item.retryAvailableAtMs > nowMs
+                    ? Math.max(1, Math.ceil((item.retryAvailableAtMs - nowMs) / 1000))
+                    : null;
+
+              return (
+                <figure
+                  key={item.localId}
+                  className={`photo-slot-card is-uploading-slot is-${item.status}`}
+                >
+                  <div className="photo-slot-stage">
+                    {item.previewUrl ? (
+                      <img
+                        src={item.previewUrl}
+                        alt={t('unsaved')}
+                        width={320}
+                        height={240}
+                      />
+                    ) : (
+                      <div className="photo-slot-placeholder" aria-hidden="true">
+                        {item.status === 'failed' ? (
+                          <AlertTriangle size={22} />
+                        ) : (
+                          <Loader2 size={22} className="photo-spin" />
+                        )}
+                      </div>
+                    )}
+                    <div className="photo-slot-badges">
+                      <span className="photo-slot-index" dir="ltr">
+                        {slotNumber} / {maxPhotos}
+                      </span>
+                      {renderSlotStatusPill(item)}
+                    </div>
+                    {renderSlotProgress(item)}
+                  </div>
+
+                  <figcaption className="photo-slot-footer is-compact">
+                    {item.status === 'failed' && item.errorCode ? (
+                      <p className="field-error photo-slot-inline-error">
+                        {t(item.errorCode)}
+                        {liveRetryAfterSeconds !== null
+                          ? ` (${t('retryAfterHint', { seconds: liveRetryAfterSeconds })})`
+                          : ''}
+                      </p>
+                    ) : (
+                      <span className="photo-slot-filename" dir="ltr">
+                        {item.fileName}
+                      </span>
+                    )}
+                    <div className="photo-slot-actions">
+                      {item.status === 'failed' && item.canRetry && (
+                        <button
+                          type="button"
+                          className="button secondary photo-slot-action"
+                          disabled={busy || retryBlock.blocked}
+                          onClick={() => void runSequentialUpload(item.localId)}
+                        >
+                          <RotateCcw size={13} aria-hidden />
+                          <span>{t('retry')}</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="button secondary photo-slot-action"
+                        aria-label={
+                          isActive
+                            ? t('cancelItemAria', { name: item.fileName })
+                            : t('removeItemAria', { name: item.fileName })
+                        }
+                        onClick={() => removeOrCancelItem(item.localId)}
+                      >
+                        <X size={13} aria-hidden />
+                        <span>{isActive ? t('cancelItem') : t('removeItem')}</span>
+                      </button>
+                    </div>
+                  </figcaption>
+                </figure>
+              );
+            })}
+
+            {Array.from({ length: remainingInteractiveSlots }, (_, offset) => {
+              const slotNumber = count + pendingAddItems.length + offset + 1;
+              const isRequiredSlot = slotNumber <= minPhotos;
+              return (
+                <button
+                  key={`empty-${slotNumber}`}
+                  type="button"
+                  disabled={busy || readOnly || atMaximum}
+                  onClick={() => {
+                    setReplace(null);
+                    fileInput.current?.click();
+                  }}
+                  aria-label={t('addSlotLabel', { number: slotNumber })}
+                  className="photo-empty-slot is-interactive"
+                >
+                  <span className="photo-empty-slot-icon" aria-hidden="true">
+                    <ImagePlus size={20} />
+                  </span>
+                  <strong>{t('addSlotLabel', { number: slotNumber })}</strong>
+                  <span className={`field-badge ${isRequiredSlot ? 'is-required' : 'is-optional'}`}>
+                    {t(isRequiredSlot ? 'slotRequired' : 'slotOptional')}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {!isUploadingQueue && banner && banner.kind !== 'success' && (
+            <div
+              role="status"
+              aria-live="polite"
+              className={`seller-feedback-banner ${banner.kind === 'info' ? 'is-info' : 'is-error'}`}
+            >
+              {banner.kind === 'info' ? (
+                <ShieldCheck size={16} aria-hidden />
+              ) : (
+                <AlertTriangle size={16} aria-hidden />
+              )}
+              <span>{t(banner.key, banner.values)}</span>
+            </div>
+          )}
+
+          {hasConflict && (
+            <button
+              type="button"
+              className="button secondary seller-compact-btn"
+              disabled={busy}
+              onClick={() => void handleReloadAfterConflict()}
+            >
+              {t('reload')}
+            </button>
+          )}
+
+          <p className="field-hint photo-privacy-note photo-compact-privacy">
+            <ShieldCheck size={14} aria-hidden />
+            <span>{t('compactPrivacyHint')}</span>
+          </p>
+        </div>
+
+        {uploadToast && (
+          <div role="status" aria-live="polite" className="photo-upload-toast">
+            <CheckCircle2 size={17} aria-hidden />
+            <span>
+              {uploadToast.remaining === 0
+                ? t('toastReady', { count: uploadToast.count, max: uploadToast.max })
+                : t('toastPartial', {
+                    count: uploadToast.count,
+                    max: uploadToast.max,
+                    remaining: uploadToast.remaining,
+                  })}
+            </span>
+            <button
+              type="button"
+              className="photo-upload-toast-close"
+              aria-label={t('dismissToast')}
+              onClick={() => setUploadToast(null)}
+            >
+              <X size={14} aria-hidden />
+            </button>
+          </div>
+        )}
+      </section>
+    );
+  }
 
   return (
     <section

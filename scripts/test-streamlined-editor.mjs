@@ -1,6 +1,7 @@
 import http from 'node:http';
 import { spawn } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
+import sharp from 'sharp';
 import { chromium, devices, expect } from '@playwright/test';
 
 const origin = 'http://127.0.0.1:3196';
@@ -54,6 +55,7 @@ let draftState = {
   content_version: 1,
   last_approved_content_version: null,
   media_ids: mediaIds,
+  deleted: false,
 };
 
 let profileState = {
@@ -134,6 +136,10 @@ const mock = http.createServer(async (req, res) => {
     return;
   }
   if (req.url === '/rest/v1/rpc/get_my_listings') {
+    if (draftState.deleted) {
+      res.end('[]');
+      return;
+    }
     res.end(
       JSON.stringify([
         {
@@ -147,7 +153,7 @@ const mock = http.createServer(async (req, res) => {
           condition: draftState.condition ?? 'new',
           version: draftState.version,
           updated_at: new Date().toISOString(),
-          cover_media_id: mediaIds[0],
+          cover_media_id: draftState.media_ids[0] ?? null,
           photo_count: draftState.media_ids.length,
           rejection_reason: null,
         },
@@ -157,6 +163,10 @@ const mock = http.createServer(async (req, res) => {
   }
   if (req.url === '/rest/v1/rpc/get_my_listing_decision') {
     res.end('null');
+    return;
+  }
+  if (req.url === '/rest/v1/rpc/get_listing_metrics') {
+    res.end(JSON.stringify({ views: 14, contacts: 0 }));
     return;
   }
   if (req.url === '/rest/v1/rpc/get_my_listing_metrics') {
@@ -178,12 +188,24 @@ const mock = http.createServer(async (req, res) => {
       price_egp: null,
       version: 1,
       content_version: 1,
+      media_ids: [],
+      deleted: false,
     };
     res.end(JSON.stringify(draftState));
     return;
   }
   if (req.url === '/rest/v1/rpc/get_my_listing') {
-    res.end(JSON.stringify(draftState));
+    res.end(draftState.deleted ? 'null' : JSON.stringify(draftState));
+    return;
+  }
+  if (req.url === '/rest/v1/rpc/delete_listing') {
+    draftState = {
+      ...draftState,
+      status: draftState.status === 'draft' ? 'draft' : 'archived',
+      version: draftState.version + 1,
+      deleted: true,
+    };
+    res.end(JSON.stringify({ id: listingId, deleted: true, version: draftState.version }));
     return;
   }
   if (req.url === '/rest/v1/rpc/update_listing_draft') {
@@ -312,6 +334,37 @@ try {
     }),
   );
 
+  const samplePhotos = await Promise.all(
+    ['#1d4ed8', '#0f766e', '#b45309'].map((bg) =>
+      sharp({ create: { width: 320, height: 240, channels: 3, background: bg } }).jpeg().toBuffer(),
+    ),
+  );
+
+  let uploadCounter = 0;
+  await page.route('**/api/listings/*/photos', async (route) => {
+    if (route.request().method() !== 'POST') {
+      await route.continue();
+      return;
+    }
+    await new Promise((r) => setTimeout(r, 280));
+    const addedId = mediaIds[uploadCounter % mediaIds.length];
+    uploadCounter++;
+    draftState = {
+      ...draftState,
+      version: draftState.version + 1,
+      media_ids: [...draftState.media_ids, addedId],
+    };
+    await route.fulfill({
+      status: 201,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        id: addedId,
+        version: draftState.version,
+        media_ids: draftState.media_ids,
+      }),
+    });
+  });
+
   // Sign in to establish cookie session
   await page.goto(`${origin}/en/auth/signin`);
   await page.locator('input[name="email"]').fill('seller@example.test');
@@ -346,9 +399,25 @@ try {
   await page.getByRole('button', { name: 'Create racket listing', exact: true }).click();
   await page.waitForURL(new RegExp(`/en/account/listings/${listingId}$`));
 
-  // Verify inline 4-slot photo uploader is rendered at the top of the editor
-  await expect(page.locator('.photo-manager-workspace.is-embedded')).toBeVisible();
-  await expect(page.locator('.photo-empty-slot.is-interactive')).toHaveCount(1); // 3 photos + 1 interactive empty slot
+  // Verify SINGLE unified 4-slot photo card (zero duplicate Add card, zero bottom Saved photos card, zero Equipment photos links)
+  await expect(page.locator('.photo-unified-card')).toHaveCount(1);
+  await expect(page.locator('.photo-upload-card')).toHaveCount(0);
+  await expect(page.getByText('Saved photos:', { exact: false })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Equipment photos' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Manage photos' })).toHaveCount(0);
+  await expect(page.locator('.photo-empty-slot.is-interactive')).toHaveCount(4);
+
+  // Select 3 photos -> verify auto-upload with per-slot progress bar inside the slot + floating upload confirmation toast!
+  await page.getByLabel('Choose equipment photos').setInputFiles([
+    { name: 'racket-1.jpg', mimeType: 'image/jpeg', buffer: samplePhotos[0] },
+    { name: 'racket-2.jpg', mimeType: 'image/jpeg', buffer: samplePhotos[1] },
+    { name: 'racket-3.jpg', mimeType: 'image/jpeg', buffer: samplePhotos[2] },
+  ]);
+  await expect(page.locator('.photo-slot-progress-bar').first()).toBeVisible();
+  await page.screenshot({ path: '.cache/express-listing-screenshots/editor-uploading-mobile-en.png' });
+
+  await expect(page.locator('.photo-upload-toast')).toContainText('Photos uploaded (3/4) — ready to submit.');
+  await expect(page.locator('.photo-empty-slot.is-interactive')).toHaveCount(1);
 
   // Verify pre-filled Pickup Location from profile (Cairo · Maadi · From your profile)
   await expect(page.locator('.editor-location-summary')).toContainText('Cairo');
@@ -392,15 +461,26 @@ try {
   expect(draftState.district_text).toBe('Maadi');
   expect(draftState.condition_disclosure).toBeNull();
 
-  // Withdraw back to draft and check Arabic RTL dark editor
-  await page.getByRole('button', { name: 'Withdraw to edit', exact: true }).click();
-  await expect(page.getByRole('status')).toContainText('Returned to draft');
+  // Verify Withdraw is gone and replaced by confirmed Delete listing (in both AR dark and EN light!)
+  await expect(page.getByRole('button', { name: 'Withdraw to edit', exact: true })).toHaveCount(0);
 
   await page.goto(`${origin}/ar/account/listings/${listingId}`);
   await page.locator('.theme-switch input[value="dark"]').check();
-  await expect(page.getByRole('button', { name: 'إرسال للمراجعة', exact: true })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'مسح الإعلان', exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: '.cache/express-listing-screenshots/editor-mobile-ar-dark.png', fullPage: true });
+
+  await page.goto(`${origin}/en/account/listings/${listingId}`);
+  await page.locator('.theme-switch input[value="light"]').check();
+  await page.getByRole('button', { name: 'Delete listing', exact: true }).click();
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(page.getByText('Status: Waiting for approval', { exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Delete listing', exact: true }).click();
+  await page.getByRole('button', { name: 'Confirm delete', exact: true }).click();
+  await page.waitForURL(/\/en\/account\/listings\?deleted=1$/);
+  await expect(page.locator('.seller-feedback-banner[role="status"]')).toContainText('Listing deleted.');
+  expect(draftState.deleted).toBe(true);
 
   expect(pageErrors).toEqual([]);
   console.log('PASS 4-card compact launcher + express single-sheet editor across EN/AR desktop & mobile');

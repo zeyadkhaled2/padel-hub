@@ -12,7 +12,6 @@ import {
   Circle,
   ClipboardCheck,
   ExternalLink,
-  ImagePlus,
   Info,
   MapPin,
   RotateCcw,
@@ -21,6 +20,7 @@ import {
   ShieldAlert,
   SlidersHorizontal,
   Tag,
+  Trash2,
 } from 'lucide-react';
 import { PhotoForm } from '@/features/photos/photo-form';
 import type { Profile } from '@/features/profile/types';
@@ -43,9 +43,9 @@ import {
   formatBrandLabel,
   getCategoryConfig,
   isListingArchivable,
+  isListingDeletable,
   isListingEditable,
   isListingRelistable,
-  isListingWithdrawable,
   meetsListingPhotoRules,
   type BrandSlug,
   type EquipmentCategory,
@@ -141,7 +141,14 @@ function readListingFieldValue(
   }
 }
 
-const SUCCESS_MESSAGES = new Set(['saved', 'submitted', 'withdrawn', 'reopened', 'statusUpdated']);
+const SUCCESS_MESSAGES = new Set([
+  'saved',
+  'submitted',
+  'withdrawn',
+  'deleted',
+  'reopened',
+  'statusUpdated',
+]);
 
 export function ListingForm({
   initial,
@@ -185,6 +192,7 @@ export function ListingForm({
   const [editingLocation, setEditingLocation] = useState(false);
   const [shoeSizeQuick, setShoeSizeQuick] = useState<string | null>(null);
   const [specsOpen, setSpecsOpen] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   // Inline storefront & WhatsApp consent state for first-time private sellers
   const [whatsappInput, setWhatsappInput] = useState(() => effectiveProfile?.whatsapp_e164 ?? '');
@@ -569,6 +577,7 @@ export function ListingForm({
             action={async (form) => {
               setClearPhotoBannerToken((n) => n + 1);
               setConsentFeedback(null);
+              setConfirmingDelete(false);
               await action(form);
               setDirty(false);
               setLivePatch(null);
@@ -585,6 +594,7 @@ export function ListingForm({
           >
             <input type="hidden" name="id" value={listing.id} />
             <input type="hidden" name="version" value={effectiveVersion} />
+            <input type="hidden" name="locale" value={locale} />
 
             <fieldset
               disabled={readOnly || busy || state.message === 'conflict'}
@@ -1139,17 +1149,53 @@ export function ListingForm({
                     </div>
                   )}
 
-                  {/* 1-Tap Save & Submit Actions Card */}
+                  {/* 1-Tap Save, Submit & Delete Actions Card */}
                   <div className="seller-card editor-actions-card">
                     <div className="editor-actions-buttons">
                       <button name="intent" value="submit" className="button primary">
                         <Send size={16} aria-hidden />
                         <span>{t('submit')}</span>
                       </button>
-                      <button name="intent" value="save" className="button secondary">
+                      <button
+                        name="intent"
+                        value="save"
+                        formNoValidate
+                        className="button secondary"
+                      >
                         <Save size={16} aria-hidden />
                         <span>{t('save')}</span>
                       </button>
+                      {isListingDeletable(listing.status) && !readOnly && (
+                        confirmingDelete ? (
+                          <div className="seller-delete-confirm-inline">
+                            <button
+                              name="intent"
+                              value="delete"
+                              formNoValidate
+                              className="button seller-danger-button"
+                            >
+                              <Trash2 size={16} aria-hidden />
+                              <span>{t('deleteConfirm')}</span>
+                            </button>
+                            <button
+                              type="button"
+                              className="button secondary"
+                              onClick={() => setConfirmingDelete(false)}
+                            >
+                              <span>{t('deleteCancel')}</span>
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            className="button secondary seller-delete-trigger"
+                            onClick={() => setConfirmingDelete(true)}
+                          >
+                            <Trash2 size={16} aria-hidden />
+                            <span>{t('delete')}</span>
+                          </button>
+                        )
+                      )}
                     </div>
                     <p className="field-hint">{t('saveAndSubmitHint')}</p>
                   </div>
@@ -1159,17 +1205,6 @@ export function ListingForm({
               {/* Lifecycle Controls for Non-Editable Listings */}
               {!editable && (
                 <div className="editor-lifecycle-grid">
-                  {isListingWithdrawable(listing.status) && (
-                    <div className="seller-card editor-lifecycle-card">
-                      <h3>{t('withdraw')}</h3>
-                      <p className="field-hint">{t('withdrawHint')}</p>
-                      <button name="intent" value="withdraw" className="button secondary">
-                        <RotateCcw size={15} aria-hidden />
-                        <span>{t('withdraw')}</span>
-                      </button>
-                    </div>
-                  )}
-
                   {listing.status === 'active' && (
                     <div className="seller-card editor-lifecycle-card">
                       <h3>{t('lifecycleCompletedTitle')}</h3>
@@ -1256,81 +1291,109 @@ export function ListingForm({
                         </div>
                       );
                     })()}
+
+                  {isListingDeletable(listing.status) && !readOnly && (
+                    <div className="seller-card editor-lifecycle-card">
+                      <h3>{t('delete')}</h3>
+                      <p className="field-hint">{t('deleteHint')}</p>
+                      {confirmingDelete ? (
+                        <div className="seller-delete-confirm-inline">
+                          <button
+                            name="intent"
+                            value="delete"
+                            formNoValidate
+                            className="button seller-danger-button"
+                          >
+                            <Trash2 size={15} aria-hidden />
+                            <span>{t('deleteConfirm')}</span>
+                          </button>
+                          <button
+                            type="button"
+                            className="button secondary"
+                            onClick={() => setConfirmingDelete(false)}
+                          >
+                            <span>{t('deleteCancel')}</span>
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          className="button secondary seller-delete-trigger"
+                          onClick={() => setConfirmingDelete(true)}
+                        >
+                          <Trash2 size={15} aria-hidden />
+                          <span>{t('delete')}</span>
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
             </fieldset>
           </form>
         </div>
 
-        {/* Sticky Side Column: Photos Summary & Live Submission Readiness */}
+        {/* Sticky Side Column: Read-Only Photos Summary (only when !editable) & Live Submission Readiness */}
         <aside className="editor-side-column">
-          <div className="seller-card editor-side-card">
-            <div className="editor-side-head">
-              <h2>{t('sectionPhotos')}</h2>
-              <span
-                dir="ltr"
-                className={`seller-pill ${
-                  effectiveMediaIds.length >= MIN_LISTING_PHOTOS &&
-                  effectiveMediaIds.length <= MAX_LISTING_PHOTOS
-                    ? 'is-ready'
-                    : 'is-warn'
-                }`}
-              >
-                {t('photoRatio', {
-                  count: effectiveMediaIds.length,
-                  max: MAX_LISTING_PHOTOS,
-                })}
-              </span>
-            </div>
-
-            <div className="photo-progress-track" aria-hidden="true">
-              <span className="photo-progress-fill" style={{ width: `${photoProgressPct}%` }} />
-            </div>
-
-            <p className="field-hint">
-              {t('photoCount', { count: effectiveMediaIds.length })} ·{' '}
-              {t('photoRuleShort', {
-                min: MIN_LISTING_PHOTOS,
-                max: MAX_LISTING_PHOTOS,
-              })}
-            </p>
-
-            {effectiveMediaIds.length > 0 ? (
-              <div className="editor-thumb-strip">
-                {effectiveMediaIds.map((mediaId, index) => (
-                  <div key={mediaId} className="editor-thumb-item">
-                    <img
-                      src={`/api/media/${mediaId}?variant=thumb`}
-                      alt={photos('photoAlt', { number: index + 1 })}
-                      width={120}
-                      height={90}
-                    />
-                  </div>
-                ))}
+          {!editable && (
+            <div className="seller-card editor-side-card">
+              <div className="editor-side-head">
+                <h2>{t('sectionPhotos')}</h2>
+                <span
+                  dir="ltr"
+                  className={`seller-pill ${
+                    effectiveMediaIds.length >= MIN_LISTING_PHOTOS &&
+                    effectiveMediaIds.length <= MAX_LISTING_PHOTOS
+                      ? 'is-ready'
+                      : 'is-warn'
+                  }`}
+                >
+                  {t('photoRatio', {
+                    count: effectiveMediaIds.length,
+                    max: MAX_LISTING_PHOTOS,
+                  })}
+                </span>
               </div>
-            ) : (
-              <p className="editor-no-photos-note">{photos('empty')}</p>
-            )}
 
-            {readiness.exceedsMaxPhotos && (
-              <p className="field-hint editor-legacy-note">
-                {t('legacyPhotoLimitNote', {
-                  count: effectiveMediaIds.length,
+              <div className="photo-progress-track" aria-hidden="true">
+                <span className="photo-progress-fill" style={{ width: `${photoProgressPct}%` }} />
+              </div>
+
+              <p className="field-hint">
+                {t('photoCount', { count: effectiveMediaIds.length })} ·{' '}
+                {t('photoRuleShort', {
+                  min: MIN_LISTING_PHOTOS,
                   max: MAX_LISTING_PHOTOS,
                 })}
               </p>
-            )}
 
-            {editable && !dirty && (
-              <Link
-                className="button secondary editor-photos-cta"
-                href={`/account/photos?listing=${listing.id}`}
-              >
-                <ImagePlus size={16} aria-hidden />
-                <span>{t('photos')}</span>
-              </Link>
-            )}
-          </div>
+              {effectiveMediaIds.length > 0 ? (
+                <div className="editor-thumb-strip">
+                  {effectiveMediaIds.map((mediaId, index) => (
+                    <div key={mediaId} className="editor-thumb-item">
+                      <img
+                        src={`/api/media/${mediaId}?variant=thumb`}
+                        alt={photos('photoAlt', { number: index + 1 })}
+                        width={120}
+                        height={90}
+                      />
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="editor-no-photos-note">{photos('empty')}</p>
+              )}
+
+              {readiness.exceedsMaxPhotos && (
+                <p className="field-hint editor-legacy-note">
+                  {t('legacyPhotoLimitNote', {
+                    count: effectiveMediaIds.length,
+                    max: MAX_LISTING_PHOTOS,
+                  })}
+                </p>
+              )}
+            </div>
+          )}
 
           {editable && (
             <div className="seller-card editor-side-card">

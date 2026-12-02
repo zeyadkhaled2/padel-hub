@@ -268,13 +268,13 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       await expect(page.getByRole('status')).toHaveText('Draft saved.');
 
       // 0 photos: clicking Submit for approval is rejected by server/DB and stays in Draft
-      await expect(page.getByText('Saved photos: 0', { exact: false })).toBeVisible();
+      await expect(page.getByText('0 of 4 photos')).toBeVisible();
       await page.getByRole('button', { name: 'Submit for approval', exact: true }).click();
       await expect(page.getByRole('status')).toContainText('Submission needs');
       await expect(page.getByText('Status: Draft', { exact: true })).toBeVisible();
 
       // 5. Photo Manager Redesign: preview before upload, 0 -> 1 -> 2 (blocked) -> 3 (submit OK) -> 4 -> 5th rejected -> replace at 4
-      await page.getByRole('link', { name: 'Manage photos', exact: true }).click();
+      await page.goto(`/en/account/photos?listing=${racketId}`);
       await expect(page).toHaveURL(new RegExp(`/en/account/photos\\?listing=${racketId}$`));
       await expect(page.getByText('0 of 4 photos')).toBeVisible();
       await expect(page.getByText('3 required · 4 maximum photos')).toBeVisible();
@@ -308,13 +308,13 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       // Navigate back to Listing Editor and verify 2 photos still cannot submit
       await page.getByRole('link', { name: 'Listing details', exact: true }).click();
       await expect(page).toHaveURL(new RegExp(`/en/account/listings/${racketId}$`));
-      await expect(page.getByText('Saved photos: 2', { exact: false })).toBeVisible();
+      await expect(page.getByText('2 of 4 photos')).toBeVisible();
       await page.getByRole('button', { name: 'Submit for approval', exact: true }).click();
       await expect(page.getByRole('status')).toContainText('Submission needs');
       await expect(page.getByText('Status: Draft', { exact: true })).toBeVisible();
 
       // Upload 3rd photo -> submit succeeds
-      await page.getByRole('link', { name: 'Manage photos', exact: true }).click();
+      await page.goto(`/en/account/photos?listing=${racketId}`);
       await page.getByLabel('Choose equipment photo').setInputFiles({
         name: 'racket-3.jpg',
         mimeType: 'image/jpeg',
@@ -330,11 +330,11 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       await expect(page.getByRole('status')).toContainText('Submitted.');
       await expect(page.getByText('Status: Waiting for approval', { exact: true })).toBeVisible();
 
-      // Withdraw back to draft, upload 4th photo, verify 5th rejected & replacement at 4 works without consuming extra slot
-      await page.getByRole('button', { name: 'Withdraw to edit', exact: true }).click();
-      await expect(page.getByRole('status')).toContainText('Returned to draft');
+      // Return to draft via RPC to test 4th photo, 5th rejected & replacement at 4 without consuming extra slot
+      const currentSubmitted = await rpc('get_my_listing', { p_listing_id: racketId });
+      await rpc('withdraw_listing', { p_listing_id: racketId, p_expected_version: currentSubmitted.version });
 
-      await page.getByRole('link', { name: 'Manage photos', exact: true }).click();
+      await page.goto(`/en/account/photos?listing=${racketId}`);
       const fourthRespPromise = page.waitForResponse(
         (res) => res.request().method() === 'POST' && res.url().includes(`/api/listings/${racketId}/photos`),
       );

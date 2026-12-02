@@ -553,6 +553,7 @@ test('admin overview parser, activity action mapping and daily engagement series
   assert.equal(getActivityActionTranslationKey('listing.edit'), 'listingUpdated');
   assert.equal(getActivityActionTranslationKey('listing.submit'), 'listingSubmitted');
   assert.equal(getActivityActionTranslationKey('listing.withdraw'), 'listingWithdrawn');
+  assert.equal(getActivityActionTranslationKey('listing.delete'), 'listingDeleted');
   assert.equal(getActivityActionTranslationKey('listing.archive'), 'listingArchived');
   assert.equal(getActivityActionTranslationKey('listing.approved'), 'listingApproved');
   assert.equal(getActivityActionTranslationKey('report.suspend'), 'reportSuspended');

@@ -185,6 +185,7 @@ const KNOWN_ACTIVITY_ACTIONS = {
   'listing.edit': 'listingUpdated',
   'listing.submit': 'listingSubmitted',
   'listing.withdraw': 'listingWithdrawn',
+  'listing.delete': 'listingDeleted',
   'listing.approved': 'listingApproved',
   'listing.rejected': 'listingRejected',
   'listing.removed': 'listingRemoved',
