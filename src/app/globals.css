@@ -952,23 +952,48 @@ nav a:hover,
   gap: 20px;
 }
 
+@keyframes skeleton-pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.48;
+  }
+}
+
+.skeleton-photo-icon {
+  color: var(--muted);
+  opacity: 0.36;
+  pointer-events: none;
+}
+
 .product-skeleton {
   min-width: 0;
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   background: var(--surface);
+  box-shadow: var(--shadow-subtle);
 }
 .product-skeleton-image {
+  display: grid;
+  place-items: center;
   aspect-ratio: 4 / 3;
   background: var(--surface-soft);
   border-block-end: 1px solid var(--border);
+  animation: skeleton-pulse 1.8s ease-in-out infinite;
 }
-.product-skeleton-content { gap: 14px; }
-.product-skeleton-line { height: 14px; border-radius: 4px; background: var(--surface-soft); }
-.product-skeleton-tag { width: 30%; height: 22px; }
-.product-skeleton-title { width: 85%; height: 22px; }
-.product-skeleton-price { width: 50%; height: 28px; }
+.product-skeleton-content { gap: 12px; }
+.product-skeleton-line {
+  height: 12px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-soft);
+  animation: skeleton-pulse 1.8s ease-in-out infinite;
+}
+.product-skeleton-tag { width: 32%; height: 20px; }
+.product-skeleton-title { width: 84%; height: 18px; }
+.product-skeleton-subtitle { width: 58%; height: 13px; }
+.product-skeleton-price { width: 46%; height: 24px; margin-block-start: 2px; }
 .product-skeleton-footer {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -976,6 +1001,19 @@ nav a:hover,
   margin-block-start: 4px;
   padding-block-start: 14px;
   border-block-start: 1px solid var(--border);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .product-skeleton-image,
+  .product-skeleton-line,
+  .gallery-skeleton-overlay,
+  .gallery-thumb.is-loading {
+    animation: none;
+  }
+  .gallery-main-image,
+  .gallery-thumb img {
+    transition: none;
+  }
 }
 
 .listing-card {
@@ -3084,11 +3122,30 @@ nav a:hover,
   place-items: center;
 }
 
+.gallery-skeleton-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--surface-soft);
+  pointer-events: none;
+  animation: skeleton-pulse 1.8s ease-in-out infinite;
+}
+
 .gallery-main-image {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: contain;
+  transition: opacity 0.2s var(--ease-calm);
+}
+
+.gallery-main-image.is-loading {
+  opacity: 0;
+}
+
+.gallery-main-image.is-loaded {
+  opacity: 1;
 }
 
 .gallery-fallback {
@@ -3182,11 +3239,24 @@ nav a:hover,
   transition: border-color 0.18s var(--ease-calm), opacity 0.18s var(--ease-calm);
 }
 
+.gallery-thumb.is-loading {
+  animation: skeleton-pulse 1.8s ease-in-out infinite;
+}
+
 .gallery-thumb img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transition: opacity 0.2s var(--ease-calm);
+}
+
+.gallery-thumb img.is-loading {
+  opacity: 0;
+}
+
+.gallery-thumb img.is-loaded {
+  opacity: 1;
 }
 
 .gallery-thumb:hover {

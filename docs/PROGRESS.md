@@ -1,5 +1,23 @@
 # PadelHub progress
 
+## Pulsing photo-icon skeletons for marketplace grid & product detail gallery — 2026-12-02
+
+- Branch: `feat/profile-likes-and-category-basics` (worktree `E:\projects\padelHub\.cache\profile-and-editor-updates` off `main` at `4ae2f0b`; primary repo `E:\projects\padelHub` left untouched; not pushed or deployed).
+- **Changes (`src/components/ui/skeleton-photo-icon.tsx`, `src/features/marketplace/product-grid-skeleton.tsx`, `src/features/marketplace/product-gallery.tsx`, `src/app/globals.css`, `docs/DESIGN_SPEC.md`)**:
+  - Added shared `SkeletonPhotoIcon` SVG (`aria-hidden="true"`, `var(--muted)` at subtle `0.36` opacity) inspired by `uiverse.io/bundui/fat-jellyfish-70` and adapted to Raketna's semantic Light/Dark tokens (`--surface`, `--surface-soft`, `--border`, `--radius-card`, `--radius-pill`).
+  - Upgraded `ProductGridSkeleton` (pure Server Component) with the centered photo icon inside the `4:3` `.product-skeleton-image`, pill-rounded `.product-skeleton-line` bars (tag, title, subtitle, price, 2-column footer), and a gentle GPU-composited `opacity` pulse (`@keyframes skeleton-pulse`) while preserving `role="group"`, `aria-busy="true"`, `aria-hidden="true"` on shapes, and localized `role="status"`.
+  - Added the matching pulsing `SkeletonPhotoIcon` overlay inside `ProductGallery`'s `4:3` `.gallery-stage` (`aria-busy` while loading) and subtle loading pulse on `.gallery-thumb` while protected `/api/media/...` photos load (clearing on `onLoad` or cached `img.complete` and keeping prev/next/counter controls above the overlay). Intentionally did **not** add a top-level `src/app/[locale]/equipment/[id]/loading.tsx` so direct HTTP `GET /equipment/[id]` requests for missing/hidden listings continue returning real HTTP `404` per `docs/DESIGN_SPEC.md`.
+  - Disabled `@keyframes skeleton-pulse` and gallery image opacity transitions under `@media (prefers-reduced-motion: reduce)`.
+- **Exact checks**:
+  - `npm run test:unit`: **`78/78` passed**.
+  - `npm run check`: **passed** (`eslint .` `0` errors/`0` warnings, `next typegen && tsc --noEmit` clean, `next build --webpack` `39/39` routes).
+  - `PLAYWRIGHT_CHANNEL=chrome npm run test:loading`: **`15/15` passed** across EN/AR × light/dark × `390`/`768`/`1440px`, empty/error transitions, and category navigation (`0` page errors).
+  - Product detail gallery skeleton & HTTP 404 verification (Playwright + synthetic loopback backend): **passed** across EN/AR × light/dark × `390`/`1440px` (`gallery-skeleton-overlay` visible while `/api/media/**` pending, clears cleanly on load, `aria-busy` toggles `true → false`, `0` horizontal overflow, `0` page errors, real HTTP `404` preserved for unknown listing UUID).
+  - `CI=true PLAYWRIGHT_CHANNEL=chrome npx playwright test tests/e2e/foundation.spec.ts tests/e2e/preferences.spec.ts tests/e2e/shoe-search.spec.ts`: **`24/24` passed** across desktop and mobile.
+  - Visually inspected desktop (`1440px`) and mobile (`390px`) EN light & AR dark screenshots of both the marketplace grid skeleton and product detail gallery skeleton in `.cache/skeletons/`.
+- **Limitations & next steps**:
+  - Local changes only; not committed, pushed, or deployed yet. Real-device Safari and screen-reader checks remain manual. Next: commit and push to `main` / deploy on owner authorization.
+
 ## Profile likes (`035`), summarized `/account` with unified edit, and category-matched `Equipment basics` (`036`) — 2026-12-02
 
 - Branch: `feat/profile-likes-and-category-basics` (branched from `main` at `fbb4fc2` in isolated worktree `E:\projects\padelHub\.cache\profile-and-editor-updates` while leaving `E:\projects\padelHub`'s pre-existing working-tree files untouched; not pushed or applied to hosted databases pending owner authorization).

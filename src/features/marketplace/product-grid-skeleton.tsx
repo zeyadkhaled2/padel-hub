@@ -1,3 +1,5 @@
+import { SkeletonPhotoIcon } from '@/components/ui/skeleton-photo-icon';
+
 interface ProductGridSkeletonProps {
   heading: string;
   description: string;
@@ -19,10 +21,13 @@ export function ProductGridSkeleton({ heading, description, note, loadingLabel }
         <div className="listing-grid" aria-hidden="true">
           {Array.from({ length: 6 }, (_, index) => (
             <div className="product-skeleton" key={index}>
-              <div className="product-skeleton-image" />
+              <div className="product-skeleton-image">
+                <SkeletonPhotoIcon size={40} />
+              </div>
               <div className="listing-content product-skeleton-content">
                 <div className="product-skeleton-line product-skeleton-tag" />
                 <div className="product-skeleton-line product-skeleton-title" />
+                <div className="product-skeleton-line product-skeleton-subtitle" />
                 <div className="product-skeleton-line product-skeleton-price" />
                 <div className="product-skeleton-footer">
                   <div className="product-skeleton-line" />
