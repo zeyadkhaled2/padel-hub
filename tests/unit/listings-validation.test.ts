@@ -13,7 +13,10 @@ import {
   parsePhotoDraftSummaries,
 } from '@/features/listings/validation';
 import {
+  EQUIPMENT_CATEGORIES,
   RACKET_SHAPES,
+  getBrandsForCategory,
+  isBrandSupportedForCategory,
   isListingArchivable,
   isListingDeletable,
 } from '@/lib/domain/equipment';
@@ -684,5 +687,41 @@ test('isDraftPatchUnchanged detects identical vs modified draft patches for 1-ta
       isDraftPatchUnchanged(sampleListing, { ...matching.patch, category: 'accessories' }),
       false,
     );
+  }
+});
+
+test('category-curated brand lists preserve other in every category and enforce category-brand alignment', () => {
+  for (const cat of EQUIPMENT_CATEGORIES) {
+    const brands = getBrandsForCategory(cat);
+    assert.equal(brands.at(-1), 'other', `${cat} must keep 'other' as final brand option`);
+    assert.equal(isBrandSupportedForCategory(cat, 'other'), true);
+  }
+
+  assert.equal(isBrandSupportedForCategory('shoes', 'asics'), true);
+  assert.equal(isBrandSupportedForCategory('shoes', 'joma'), true);
+  assert.equal(isBrandSupportedForCategory('shoes', 'mizuno'), true);
+  assert.equal(isBrandSupportedForCategory('rackets', 'mizuno'), false);
+  assert.equal(isBrandSupportedForCategory('balls', 'starvie'), false);
+
+  // Unsupported brand for category reports field error and rejects direct non-switching patch
+  assert.equal(
+    getListingFieldErrors('balls', { brand_slug: 'starvie' }).brand_slug,
+    'fieldInvalidChoice',
+  );
+  assert.deepEqual(
+    buildListingDraftPatch('balls', { brand_slug: 'starvie' }),
+    { ok: false, error: 'invalid' },
+  );
+
+  // Switching draft category clears an incompatible brand cleanly instead of failing draft save
+  const switched = buildListingDraftPatch(
+    'rackets',
+    { category: 'balls', brand_slug: 'starvie', title: 'Switched Draft' },
+    { allowCategoryChange: true },
+  );
+  assert.equal(switched.ok, true);
+  if (switched.ok) {
+    assert.equal(switched.patch.category, 'balls');
+    assert.equal(switched.patch.brand_slug, null);
   }
 });

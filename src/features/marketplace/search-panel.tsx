@@ -2,7 +2,6 @@ import { getTranslations } from 'next-intl/server';
 import { Search, SlidersHorizontal } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import {
-  CURATED_BRANDS,
   EGYPT_GOVERNORATES,
   EQUIPMENT_CATEGORIES,
   LISTING_CONDITIONS,
@@ -11,6 +10,7 @@ import {
   OFFER_TYPES,
   SHOE_SIZES_EU,
   formatBrandLabel,
+  getBrandsForCategory,
   type BrandSlug,
 } from '@/lib/domain/equipment';
 import type { MarketplaceSearchValues } from './types';
@@ -23,13 +23,6 @@ interface SearchPanelProps {
   base?: '/' | '/demo';
 }
 
-const SELECT_FILTERS = [
-  { key: 'governorate', options: EGYPT_GOVERNORATES },
-  { key: 'brand', options: CURATED_BRANDS },
-  { key: 'condition', options: LISTING_CONDITIONS },
-  { key: 'offer', options: OFFER_TYPES },
-] as const;
-
 export async function SearchPanel({
   query,
   category,
@@ -41,6 +34,13 @@ export async function SearchPanel({
   const b = await getTranslations('buyer');
   const e = await getTranslations('listingEditor');
   const a = await getTranslations('account');
+
+  const selectFilters = [
+    { key: 'governorate' as const, options: EGYPT_GOVERNORATES },
+    { key: 'brand' as const, options: getBrandsForCategory(category) },
+    { key: 'condition' as const, options: LISTING_CONDITIONS },
+    { key: 'offer' as const, options: OFFER_TYPES },
+  ];
 
   const activeFilterCount = [
     category,
@@ -132,7 +132,7 @@ export async function SearchPanel({
                 </select>
               </label>
 
-              {SELECT_FILTERS.map(({ key, options }) => (
+              {selectFilters.map(({ key, options }) => (
                 <label key={key}>
                   {b(key)}
                   <select aria-label={b(key)} name={key} defaultValue={values[key]}>

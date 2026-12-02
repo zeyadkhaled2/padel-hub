@@ -1,21 +1,28 @@
 'use client';
 
 import { useActionState, useEffect, useRef, useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import {
   AlertTriangle,
   CheckCircle2,
+  ChevronDown,
+  CircleDot,
   ExternalLink,
   Eye,
   Globe,
+  Heart,
   Info,
   Lock,
+  MapPin,
   MessageCircle,
+  Pencil,
   Shield,
   UserCheck,
+  X,
 } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import { EGYPT_GOVERNORATES } from '@/lib/domain/equipment';
+import { formatAmount } from '@/lib/format';
 import { saveProfile } from './actions';
 import { ShareProfile } from './share-profile';
 import {
@@ -29,11 +36,13 @@ import {
 export function ProfileForm({ initial }: { initial: Profile | null }) {
   const t = useTranslations('account');
   const publicText = useTranslations('publicProfile');
+  const locale = useLocale();
   const [state, action, pending] = useActionState<ProfileState, FormData>(saveProfile, {
     profile: initial,
   });
-  // Controlled drafts survive action resets and saves in a different section.
+  // Controlled drafts survive validation/conflict errors while editing.
   const [draft, setDraft] = useState<Partial<Record<ProfileFormField, string>>>({});
+  const [editingTargetSavedAt, setEditingTargetSavedAt] = useState<number | null>(null);
   const change = (name: ProfileFormField, value: string) =>
     setDraft((previous) => ({ ...previous, [name]: value }));
   const status = useRef<HTMLDivElement>(null);
@@ -43,9 +52,21 @@ export function ProfileForm({ initial }: { initial: Profile | null }) {
   }, [state]);
 
   const p = state.profile;
+  const currentSavedToken = state.savedAt ?? 0;
+  const isEditing = editingTargetSavedAt !== null && editingTargetSavedAt === currentSavedToken;
   const isErrorMessage = Boolean(state.message && state.message !== 'saved');
   const bioValue = draft.bio ?? p?.bio ?? '';
   const selectedAccountType = draft.account_type ?? p?.account_type ?? 'individual';
+
+  function openEditor() {
+    setDraft({});
+    setEditingTargetSavedAt(currentSavedToken);
+  }
+
+  function cancelEditor() {
+    setDraft({});
+    setEditingTargetSavedAt(null);
+  }
 
   const field = (
     name: ProfileFormField,
@@ -141,7 +162,6 @@ export function ProfileForm({ initial }: { initial: Profile | null }) {
     </>
   );
 
-  const hidden = <input type="hidden" name="version" value={p?.version ?? ''} />;
   const button = (intent: ProfileIntent, label: string) => (
     <button
       className="button primary"
@@ -255,115 +275,235 @@ export function ProfileForm({ initial }: { initial: Profile | null }) {
               </div>
             )}
 
-            <form
-              action={action}
-              className="account-form seller-card"
-              key={`details-${p.version}-${state.message}`}
-            >
-              <div className="detail-panel-head">
-                <span className="detail-panel-icon" aria-hidden>
-                  <UserCheck size={18} />
-                </span>
-                <div>
-                  <h2>{t('profileDetails')}</h2>
-                  <p className="detail-panel-subtitle">{t('profileDetailsSubtitle')}</p>
+            {!isEditing ? (
+              <section className="seller-card profile-summary-card" aria-labelledby="profile-summary-heading">
+                <div className="profile-summary-head">
+                  <div className="detail-panel-head">
+                    <span className="detail-panel-icon" aria-hidden>
+                      <UserCheck size={18} />
+                    </span>
+                    <div>
+                      <h2 id="profile-summary-heading">{t('profileDetails')}</h2>
+                      <p className="detail-panel-subtitle">{t('usernameFixed')}</p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="button secondary seller-compact-btn profile-edit-trigger"
+                    onClick={openEditor}
+                  >
+                    <Pencil size={15} aria-hidden />
+                    <span>{t('editProfile')}</span>
+                  </button>
                 </div>
-              </div>
 
-              {hidden}
-              {basics}
+                <div className="profile-summary-body">
+                  <div className="profile-summary-identity">
+                    <p className="profile-summary-name">
+                      <bdi>{p.display_name}</bdi>
+                    </p>
+                    <div className="storefront-meta-row profile-summary-meta">
+                      <span className="storefront-meta-item">
+                        <MapPin size={15} aria-hidden />
+                        <span>
+                          {t(`governorates.${p.governorate_slug}`)}
+                          {p.district_text && (
+                            <>
+                              {' · '}
+                              <bdi>{p.district_text}</bdi>
+                            </>
+                          )}
+                        </span>
+                      </span>
 
-              <div className="form-columns">
-                {field('district_text', p.district_text ?? '', {
-                  maxLength: PROFILE_TEXT_LIMITS.district_text,
-                })}
-                {field('favorite_racket', p.favorite_racket ?? '', {
-                  maxLength: PROFILE_TEXT_LIMITS.favorite_racket,
-                })}
-              </div>
+                      <span className="storefront-meta-item profile-summary-likes">
+                        <Heart size={15} aria-hidden />
+                        <span>
+                          {publicText('likesCount', {
+                            count: p.likes_count,
+                            formatted: formatAmount(p.likes_count, locale),
+                          })}
+                        </span>
+                      </span>
 
-              <div className="form-field">
-                <div className="field-header">
-                  <label htmlFor="bio">{t('bio')}</label>
-                  <span className="report-char-count" dir="ltr">
-                    {bioValue.length} / {PROFILE_TEXT_LIMITS.bio}
-                  </span>
+                      {p.favorite_racket && (
+                        <span className="storefront-meta-item">
+                          <CircleDot size={15} aria-hidden />
+                          <span>
+                            {publicText('favoriteRacket')}: <bdi>{p.favorite_racket}</bdi>
+                          </span>
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {p.bio && (
+                    <p className="user-copy profile-summary-bio">
+                      <bdi>{p.bio}</bdi>
+                    </p>
+                  )}
+
+                  <div className="profile-summary-statuses">
+                    <span className={`seller-pill ${p.is_public ? 'is-ready' : 'is-muted'}`}>
+                      {p.is_public ? <Globe size={14} aria-hidden /> : <Lock size={14} aria-hidden />}
+                      <span>{t(p.is_public ? 'publicSelected' : 'privateSelected')}</span>
+                    </span>
+
+                    <span
+                      className={`seller-pill ${
+                        p.public_contact_consent && p.whatsapp_e164 ? 'is-ready' : 'is-muted'
+                      }`}
+                    >
+                      <MessageCircle size={14} aria-hidden />
+                      <span>
+                        {p.public_contact_consent && p.whatsapp_e164 ? (
+                          <>
+                            {t('whatsappActiveSummary')} · <bdi dir="ltr">{p.whatsapp_e164}</bdi>
+                          </>
+                        ) : p.whatsapp_e164 ? (
+                          <>
+                            {t('whatsappSavedOffSummary')} · <bdi dir="ltr">{p.whatsapp_e164}</bdi>
+                          </>
+                        ) : (
+                          t('whatsappOffSummary')
+                        )}
+                      </span>
+                    </span>
+                  </div>
                 </div>
-                <textarea
-                  id="bio"
-                  name="bio"
-                  maxLength={PROFILE_TEXT_LIMITS.bio}
-                  rows={4}
-                  value={bioValue}
-                  onChange={(event) => change('bio', event.target.value)}
-                />
-              </div>
+              </section>
+            ) : (
+              <form
+                action={action}
+                className="account-form seller-card profile-unified-edit"
+                key={`unified-${p.version}-${p.contact_version}-${state.message ?? 'open'}`}
+              >
+                <div className="profile-summary-head">
+                  <div className="detail-panel-head">
+                    <span className="detail-panel-icon" aria-hidden>
+                      <UserCheck size={18} />
+                    </span>
+                    <div>
+                      <h2>{t('profileDetails')}</h2>
+                      <p className="detail-panel-subtitle">{t('profileDetailsSubtitle')}</p>
+                    </div>
+                  </div>
 
-              <div className="seller-consent-box">
-                <label className="check-field">
-                  <input
-                    type="checkbox"
-                    name="is_public"
-                    checked={draft.is_public === undefined ? p.is_public : draft.is_public === 'on'}
-                    onChange={(event) => change('is_public', event.target.checked ? 'on' : '')}
+                  <button
+                    type="button"
+                    className="button secondary seller-compact-btn"
+                    disabled={pending}
+                    onClick={cancelEditor}
+                  >
+                    <X size={15} aria-hidden />
+                    <span>{t('cancelEdit')}</span>
+                  </button>
+                </div>
+
+                <input type="hidden" name="version" value={p.version} />
+                <input type="hidden" name="contact_version" value={p.contact_version} />
+
+                <p className="field-hint">{t('usernameFixed')}</p>
+
+                {basics}
+
+                <div className="form-columns">
+                  {field('district_text', p.district_text ?? '', {
+                    maxLength: PROFILE_TEXT_LIMITS.district_text,
+                  })}
+                  {field('favorite_racket', p.favorite_racket ?? '', {
+                    maxLength: PROFILE_TEXT_LIMITS.favorite_racket,
+                  })}
+                </div>
+
+                <div className="form-field">
+                  <div className="field-header">
+                    <label htmlFor="bio">{t('bio')}</label>
+                    <span className="report-char-count" dir="ltr">
+                      {bioValue.length} / {PROFILE_TEXT_LIMITS.bio}
+                    </span>
+                  </div>
+                  <textarea
+                    id="bio"
+                    name="bio"
+                    maxLength={PROFILE_TEXT_LIMITS.bio}
+                    rows={4}
+                    value={bioValue}
+                    onChange={(event) => change('bio', event.target.value)}
                   />
-                  <span className="seller-consent-copy">
-                    <strong>{t('is_public')}</strong>
-                    <span className="field-hint">{t('visibilityHint')}</span>
-                  </span>
-                </label>
-              </div>
-
-              <div className="seller-form-footer">{button('details', 'saveDetails')}</div>
-            </form>
-
-            <form
-              action={action}
-              className="account-form seller-card"
-              key={`contact-${p.version}-${state.message}`}
-            >
-              <div className="detail-panel-head">
-                <span className="detail-panel-icon" aria-hidden>
-                  <MessageCircle size={18} />
-                </span>
-                <div>
-                  <h2>{t('contactTitle')}</h2>
-                  <p className="detail-panel-subtitle">{t('contactSubtitle')}</p>
                 </div>
-              </div>
 
-              {hidden}
-              <input type="hidden" name="contact_version" value={p.contact_version} />
-              {field('whatsapp_e164', p.whatsapp_e164 ?? '', {
-                dir: 'ltr',
-                maxLength: PROFILE_TEXT_LIMITS.whatsapp_e164,
-                hint: 'phoneHint',
-                placeholder: '+2010XXXXXXXX',
-              })}
+                <div className="seller-consent-box">
+                  <label className="check-field">
+                    <input
+                      type="checkbox"
+                      name="is_public"
+                      checked={draft.is_public === undefined ? p.is_public : draft.is_public === 'on'}
+                      onChange={(event) => change('is_public', event.target.checked ? 'on' : '')}
+                    />
+                    <span className="seller-consent-copy">
+                      <strong>{t('is_public')}</strong>
+                      <span className="field-hint">{t('visibilityHint')}</span>
+                    </span>
+                  </label>
+                </div>
 
-              <div className="seller-consent-box">
-                <label className="check-field">
-                  <input
-                    type="checkbox"
-                    name="public_contact_consent"
-                    checked={
-                      draft.public_contact_consent === undefined
-                        ? p.public_contact_consent
-                        : draft.public_contact_consent === 'on'
-                    }
-                    onChange={(event) =>
-                      change('public_contact_consent', event.target.checked ? 'on' : '')
-                    }
-                  />
-                  <span className="seller-consent-copy">
-                    <strong>{t('public_contact_consent')}</strong>
-                    <span className="field-hint">{t('contactHint')}</span>
-                  </span>
-                </label>
-              </div>
+                <div className="profile-edit-divider" role="separator" />
 
-              <div className="seller-form-footer">{button('contact', 'saveContact')}</div>
-            </form>
+                <div className="profile-contact-subsection">
+                  <div className="detail-panel-head">
+                    <span className="detail-panel-icon" aria-hidden>
+                      <MessageCircle size={18} />
+                    </span>
+                    <div>
+                      <h3>{t('contactTitle')}</h3>
+                      <p className="detail-panel-subtitle">{t('contactSubtitle')}</p>
+                    </div>
+                  </div>
+
+                  {field('whatsapp_e164', p.whatsapp_e164 ?? '', {
+                    dir: 'ltr',
+                    maxLength: PROFILE_TEXT_LIMITS.whatsapp_e164,
+                    hint: 'phoneHint',
+                    placeholder: '+2010XXXXXXXX',
+                  })}
+
+                  <div className="seller-consent-box">
+                    <label className="check-field">
+                      <input
+                        type="checkbox"
+                        name="public_contact_consent"
+                        checked={
+                          draft.public_contact_consent === undefined
+                            ? p.public_contact_consent
+                            : draft.public_contact_consent === 'on'
+                        }
+                        onChange={(event) =>
+                          change('public_contact_consent', event.target.checked ? 'on' : '')
+                        }
+                      />
+                      <span className="seller-consent-copy">
+                        <strong>{t('public_contact_consent')}</strong>
+                        <span className="field-hint">{t('contactHint')}</span>
+                      </span>
+                    </label>
+                  </div>
+                </div>
+
+                <div className="seller-form-footer profile-edit-actions">
+                  {button('save', 'saveDetails')}
+                  <button
+                    type="button"
+                    className="button secondary"
+                    disabled={pending}
+                    onClick={cancelEditor}
+                  >
+                    <span>{t('cancelEdit')}</span>
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
 
           <aside className="profile-side-column">
@@ -379,11 +519,6 @@ export function ProfileForm({ initial }: { initial: Profile | null }) {
                   </p>
                 </div>
               </div>
-
-              <p className="profile-visibility-pill">
-                {t(p.is_public ? 'publicSelected' : 'privateSelected')} · <bdi>@{p.username}</bdi>
-              </p>
-              <p className="field-hint">{t('usernameFixed')}</p>
 
               {p.is_public && p.account_status === 'active' ? (
                 <div className="seller-storefront-share">
@@ -408,17 +543,15 @@ export function ProfileForm({ initial }: { initial: Profile | null }) {
               )}
             </section>
 
-            <section className="seller-card seller-privacy-guide">
-              <div className="detail-panel-head">
-                <span className="detail-panel-icon" aria-hidden>
-                  <Shield size={18} />
+            <details className="seller-card seller-privacy-guide profile-privacy-disclosure">
+              <summary className="editor-optional-summary profile-privacy-summary">
+                <span className="profile-privacy-summary-title">
+                  <Shield size={16} aria-hidden />
+                  <span>{t('privacyGuideTitle')}</span>
                 </span>
-                <div>
-                  <h2>{t('privacyGuideTitle')}</h2>
-                  <p className="detail-panel-subtitle">{t('privacyGuideSubtitle')}</p>
-                </div>
-              </div>
-              <div className="seller-privacy-columns">
+                <ChevronDown size={18} aria-hidden />
+              </summary>
+              <div className="seller-privacy-columns profile-privacy-body">
                 <div className="seller-privacy-block">
                   <h3>
                     <Eye size={15} aria-hidden />
@@ -434,7 +567,7 @@ export function ProfileForm({ initial }: { initial: Profile | null }) {
                   <p>{t('privacyPrivateBody')}</p>
                 </div>
               </div>
-            </section>
+            </details>
           </aside>
         </div>
       )}

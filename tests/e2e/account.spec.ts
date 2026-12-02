@@ -15,8 +15,7 @@ test.describe('local verified accounts', () => {
       page.waitForResponse(response => response.request().method() === 'POST' && response.url().includes('/account')),
       page.getByRole('button', { name, exact: true }).click(),
     ]);
-    if (name === 'Create profile') await expect(page.getByRole('heading', { name: 'Profile details' })).toBeVisible();
-    else await expect(page.getByRole('button', { name, exact: true })).toBeEnabled();
+    await expect(page.getByRole('heading', { name: 'Profile details' })).toBeVisible();
   }
 
   async function confirmation(request: APIRequestContext, email: string) {
@@ -80,30 +79,39 @@ test.describe('local verified accounts', () => {
       page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Synthetic T03 Player', exact: true }),
     ).toBeVisible();
     await expect(page.getByText('Private profile', { exact: false })).toBeVisible();
-    await expect(page.getByLabel('Allow my seller profile to be public')).not.toBeChecked();
-    await expect(page.getByLabel(/I agree to let buyers/)).not.toBeChecked();
+    await expect(page.getByText('0 likes', { exact: true })).toBeVisible();
+    await expect(page.getByLabel('Display name')).toHaveCount(0);
 
     await expect(page.getByLabel('Username', { exact: true })).toHaveCount(0);
     await expect(page.getByText('Your username is fixed after profile creation.', { exact: true })).toBeVisible();
     expect((await request.get(`/en/@${username}`)).status()).toBe(404);
 
+    await page.getByRole('button', { name: 'Edit profile details', exact: true }).click();
+    await expect(page.getByLabel('Allow my seller profile to be public')).not.toBeChecked();
+    await expect(page.getByLabel(/I agree to let buyers/)).not.toBeChecked();
+
     await page.getByLabel('WhatsApp number (optional)').fill('not-a-number');
-    await page.getByLabel('About you (optional)').fill('Unsaved biography remains across contact saves.');
+    await page.getByLabel('About you (optional)').fill('Unsaved biography remains across validation errors.');
     await page.getByLabel(/I agree to let buyers/).check();
-    await save(page, 'Save contact preferences');
+    await save(page, 'Save profile details');
     await expect(page.getByRole('status')).toContainText('Check the highlighted fields');
     await expect(page.getByLabel('WhatsApp number (optional)')).toHaveValue('not-a-number');
+    await expect(page.getByLabel('About you (optional)')).toHaveValue('Unsaved biography remains across validation errors.');
     await expect(page.getByLabel(/I agree to let buyers/)).toBeChecked();
     await page.getByLabel('WhatsApp number (optional)').fill('+201000000000');
-    await save(page, 'Save contact preferences');
+    await save(page, 'Save profile details');
     await expect(page.getByRole('status')).toContainText('Saved successfully');
-    await expect(page.getByLabel('About you (optional)')).toHaveValue('Unsaved biography remains across contact saves.');
+    // Collapses back to summarized profile card automatically on save.
+    await expect(page.getByLabel('WhatsApp number (optional)')).toHaveCount(0);
+    await expect(page.getByText('WhatsApp active', { exact: false })).toBeVisible();
     await page.reload();
+    await page.getByRole('button', { name: 'Edit profile details', exact: true }).click();
     await expect(page.getByLabel(/I agree to let buyers/)).toBeChecked();
     await expect(page.getByLabel('Allow my seller profile to be public')).not.toBeChecked();
 
     const stale = await context.newPage();
     await stale.goto('/en/account');
+    await stale.getByRole('button', { name: 'Edit profile details', exact: true }).click();
     await stale.getByLabel('Display name').fill('Stale edit must remain');
     await page.getByLabel('Display name').fill('Latest saved player');
     await save(page, 'Save profile details');
@@ -116,22 +124,24 @@ test.describe('local verified accounts', () => {
     await expect(stale.getByLabel('Display name')).toHaveValue('Stale edit must remain');
     await expect(stale.getByRole('button', { name: 'Save profile details' })).toBeDisabled();
     await stale.getByRole('link', { name: 'Reload saved profile' }).click();
+    await stale.getByRole('button', { name: 'Edit profile details', exact: true }).click();
     await expect(stale.getByLabel('Display name')).toHaveValue('Latest saved player');
     await stale.close();
 
     await page.reload();
+    await page.getByRole('button', { name: 'Edit profile details', exact: true }).click();
     await page.getByLabel('Allow my seller profile to be public').check();
     await save(page, 'Save profile details');
     await expect(page.getByRole('status')).toContainText('Saved successfully');
     await page.reload();
+    await page.getByRole('button', { name: 'Edit profile details', exact: true }).click();
     await expect(page.getByLabel('Allow my seller profile to be public')).toBeChecked();
     await page.getByLabel('Allow my seller profile to be public').uncheck();
+    await page.getByLabel(/I agree to let buyers/).uncheck();
     await save(page, 'Save profile details');
     await expect(page.getByRole('status')).toContainText('Saved successfully');
-    await page.getByLabel(/I agree to let buyers/).uncheck();
-    await save(page, 'Save contact preferences');
-    await expect(page.getByRole('status')).toContainText('Saved successfully');
     await page.reload();
+    await page.getByRole('button', { name: 'Edit profile details', exact: true }).click();
     await expect(page.getByLabel(/I agree to let buyers/)).not.toBeChecked();
     await expect(page.getByLabel('Allow my seller profile to be public')).not.toBeChecked();
 
@@ -322,10 +332,10 @@ test.describe('local verified accounts', () => {
     await page.getByRole('button', { name: 'Submit for approval', exact: true }).click();
     await expect(page.getByRole('status')).toContainText('Submission needs');
     await page.goto('/en/account');
+    await page.getByRole('button', { name: 'Edit profile details', exact: true }).click();
     await page.getByLabel('Allow my seller profile to be public').check();
-    await save(page, 'Save profile details');
     await page.getByLabel(/I agree to let buyers/).check();
-    await save(page, 'Save contact preferences');
+    await save(page, 'Save profile details');
     await page.goto(editorUrl);
     await page.getByRole('button', { name: 'Submit for approval', exact: true }).click();
     await expect(page.getByRole('status')).toContainText('Submitted.');

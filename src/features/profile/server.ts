@@ -56,11 +56,15 @@ export async function fetchPublicProfile(
   username: string,
   page: number,
 ): Promise<
-  | { status: 'ok'; profile: PublicProfile }
+  | { status: 'ok'; profile: PublicProfile; isAuthenticated: boolean }
   | { status: 'not_found' }
   | { status: 'unavailable' }
 > {
-  const client = anonClient();
+  const store = await cookies();
+  const authedClient = hasSupabaseAuthCookie(store.getAll())
+    ? await verifiedClient()
+    : null;
+  const client = authedClient ?? anonClient();
   if (!client) return { status: 'unavailable' };
 
   const { data, error } = await client.rpc('get_public_profile', {
@@ -72,7 +76,7 @@ export async function fetchPublicProfile(
 
   const profile = parsePublicProfile(data);
   if (!profile) return { status: 'unavailable' };
-  return { status: 'ok', profile };
+  return { status: 'ok', profile, isAuthenticated: authedClient !== null };
 }
 
 export async function resolvePublicProfileUsername(

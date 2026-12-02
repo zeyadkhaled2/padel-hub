@@ -403,19 +403,14 @@ if (mode === 'migrate' || mode === 'migrate-dry-run' || mode === 'repair-006') {
       const privateProfileRes = await fetch(`${appOrigin}/en/@${s1Username}`);
       assert(privateProfileRes.status === 404, `Private profile must return 404 publicly (got ${privateProfileRes.status})`);
 
-      // Enable public profile + WhatsApp consent
+      // Enable public profile + WhatsApp consent in unified editor
+      await page.getByRole('button', { name: 'Edit profile details', exact: true }).click();
       await page.getByLabel('Allow my seller profile to be public').check();
-      await Promise.all([
-        page.waitForResponse((r) => r.request().method() === 'POST' && r.url().includes('/account')),
-        page.getByRole('button', { name: 'Save profile details', exact: true }).click(),
-      ]);
-      await page.getByRole('status').filter({ hasText: 'Saved successfully' }).waitFor({ timeout: 15_000 });
-
       await page.getByLabel('WhatsApp number (optional)').fill('+201000000051');
       await page.getByLabel(/I agree to let buyers/).check();
       await Promise.all([
         page.waitForResponse((r) => r.request().method() === 'POST' && r.url().includes('/account')),
-        page.getByRole('button', { name: 'Save contact preferences', exact: true }).click(),
+        page.getByRole('button', { name: 'Save profile details', exact: true }).click(),
       ]);
       await page.getByRole('status').filter({ hasText: 'Saved successfully' }).waitFor({ timeout: 15_000 });
       pass('Seller profile private-by-default isolation, public opt-in, and WhatsApp consent verified');
@@ -1250,12 +1245,11 @@ if (mode === 'migrate' || mode === 'migrate-dry-run' || mode === 'repair-006') {
 
       // Enable public profile + WhatsApp consent (for pending listing submission used in admin review photo test)
       await userPage.goto(`${appOrigin}/en/account`);
+      await userPage.getByRole('button', { name: 'Edit profile details', exact: true }).click();
       await userPage.getByLabel('Allow my seller profile to be public').check();
-      await userPage.getByRole('button', { name: 'Save profile details', exact: true }).click();
-      await userPage.getByRole('status').filter({ hasText: 'Saved successfully' }).waitFor({ timeout: 15_000 });
       await userPage.getByLabel('WhatsApp number (optional)').fill('+201000000099');
       await userPage.getByLabel(/I agree to let buyers/).check();
-      await userPage.getByRole('button', { name: 'Save contact preferences', exact: true }).click();
+      await userPage.getByRole('button', { name: 'Save profile details', exact: true }).click();
       await userPage.getByRole('status').filter({ hasText: 'Saved successfully' }).waitFor({ timeout: 15_000 });
 
       // Create private draft listing + upload 1 private draft photo

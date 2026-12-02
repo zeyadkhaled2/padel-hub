@@ -1,11 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  hasProfileContactDiff,
+  hasProfileDetailsDiff,
   mapProfileRpcError,
+  mapToggleLikeRpcError,
   parseAccountDeletionInput,
   parseAccountDeletionRequest,
   parseProfileBundle,
   parseProfileMutation,
+  parsePublicProfile,
+  parseToggleProfileLikeResponse,
   resolveViewerDisplayName,
 } from '@/features/profile/validation';
 import {
@@ -171,7 +176,98 @@ test('parseProfileBundle strips private user_id while preserving owner DTO field
   assert.ok(parsed);
   assert.equal(parsed.username, 'omar_padel');
   assert.equal(parsed.public_id, '22222222-2222-4222-8222-222222222222');
+  assert.equal(parsed.likes_count, 0);
   assert.equal('user_id' in parsed, false);
+
+  const unified = parseProfileMutation(
+    {
+      intent: 'save',
+      version: '3',
+      contact_version: '2',
+      display_name: '  Omar Updated  ',
+      governorate_slug: 'giza',
+      account_type: 'business',
+      bio: '  Padel club pro shop  ',
+      district_text: 'Sheikh Zayed',
+      favorite_racket: 'Nox AT10',
+      is_public: 'on',
+      whatsapp_e164: ' +201012345678 ',
+      public_contact_consent: 'on',
+    },
+    true,
+  );
+  assert.equal(unified.ok, true);
+  if (unified.ok && unified.rpc === 'save_profile_and_contact') {
+    assert.equal(unified.detailsArgs.p_expected_version, 3);
+    assert.equal(unified.detailsArgs.p_patch.display_name, 'Omar Updated');
+    assert.equal(unified.detailsArgs.p_patch.is_public, true);
+    assert.equal(unified.contactArgs.p_expected_contact_version, 2);
+    assert.equal(unified.contactArgs.p_whatsapp_e164, '+201012345678');
+    assert.equal(unified.contactArgs.p_public_contact_consent, true);
+    assert.equal(hasProfileDetailsDiff(parsed, unified.detailsArgs.p_patch), true);
+    assert.equal(
+      hasProfileContactDiff(
+        parsed,
+        unified.contactArgs.p_whatsapp_e164,
+        unified.contactArgs.p_public_contact_consent,
+      ),
+      true,
+    );
+  }
+
+  const unifiedInvalid = parseProfileMutation(
+    {
+      intent: 'save',
+      version: '3',
+      contact_version: '2',
+      display_name: '   ',
+      governorate_slug: 'cairo',
+      account_type: 'individual',
+      whatsapp_e164: 'bad-phone',
+      public_contact_consent: 'on',
+    },
+    true,
+  );
+  assert.deepEqual(unifiedInvalid, {
+    ok: false,
+    message: 'invalidFields',
+    errors: {
+      display_name: 'invalidField',
+      whatsapp_e164: 'phoneHint',
+    },
+  });
+
+  const pubProfile = parsePublicProfile({
+    public_id: '22222222-2222-4222-8222-222222222222',
+    username: 'omar_padel',
+    display_name: 'Omar',
+    account_type: 'individual',
+    bio: 'Player',
+    governorate_slug: 'cairo',
+    district_text: null,
+    favorite_racket: null,
+    likes_count: 7,
+    viewer_has_liked: true,
+    is_own_profile: false,
+    items: [],
+    total: 0,
+  });
+  assert.ok(pubProfile);
+  assert.equal(pubProfile.likes_count, 7);
+  assert.equal(pubProfile.viewer_has_liked, true);
+  assert.equal(pubProfile.is_own_profile, false);
+
+  assert.deepEqual(
+    parseToggleProfileLikeResponse({
+      public_id: '22222222-2222-4222-8222-222222222222',
+      liked: true,
+      likes_count: 8,
+    }),
+    { liked: true, likesCount: 8 },
+  );
+  assert.equal(mapToggleLikeRpcError({ code: 'PT429' }), 'rateLimited');
+  assert.equal(mapToggleLikeRpcError({ code: '22023' }), 'self');
+  assert.equal(mapToggleLikeRpcError({ code: '42501' }), 'unavailable');
 });
 
 test('mapProfileRpcError maps conflicts, duplicate usernames and suspension cleanly', () => {

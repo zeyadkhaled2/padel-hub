@@ -35,9 +35,15 @@ const createProfileSchema = baseProfileDetailsSchema.extend({
 });
 
 const updateProfileDetailsSchema = baseProfileDetailsSchema.extend({
-  bio: optionalTrimmedText(PROFILE_TEXT_LIMITS.bio),
-  district_text: optionalTrimmedText(PROFILE_TEXT_LIMITS.district_text),
-  favorite_racket: optionalTrimmedText(PROFILE_TEXT_LIMITS.favorite_racket),
+  bio: z.preprocess((v) => v ?? '', optionalTrimmedText(PROFILE_TEXT_LIMITS.bio)),
+  district_text: z.preprocess(
+    (v) => v ?? '',
+    optionalTrimmedText(PROFILE_TEXT_LIMITS.district_text),
+  ),
+  favorite_racket: z.preprocess(
+    (v) => v ?? '',
+    optionalTrimmedText(PROFILE_TEXT_LIMITS.favorite_racket),
+  ),
 });
 
 const profileBundleSchema = z.object({
@@ -49,6 +55,7 @@ const profileBundleSchema = z.object({
   bio: z.string().nullable(),
   district_text: z.string().nullable(),
   favorite_racket: z.string().nullable(),
+  likes_count: nonNegativeIntSchema.default(0),
   is_public: z.boolean(),
   account_status: accountStatusSchema,
   version: strictPositiveIntSchema,
@@ -66,9 +73,28 @@ const publicProfileSchema = z.object({
   governorate_slug: governorateSlugSchema,
   district_text: z.string().nullable(),
   favorite_racket: z.string().nullable(),
+  likes_count: nonNegativeIntSchema.default(0),
+  viewer_has_liked: z.boolean().default(false),
+  is_own_profile: z.boolean().default(false),
   items: z.array(publicListingSchema),
   total: nonNegativeIntSchema,
 });
+
+const toggleProfileLikeSchema = z.object({
+  public_id: uuidSchema,
+  liked: z.boolean(),
+  likes_count: nonNegativeIntSchema,
+});
+
+export type ProfileDetailsPatch = {
+  display_name: string;
+  governorate_slug: Profile['governorate_slug'];
+  account_type: Profile['account_type'];
+  bio: string | null;
+  district_text: string | null;
+  favorite_racket: string | null;
+  is_public: boolean;
+};
 
 export type ProfileMutationCommand =
   | {
@@ -86,21 +112,27 @@ export type ProfileMutationCommand =
       rpc: 'update_seller_profile';
       args: {
         p_expected_version: number;
-        p_patch: {
-          display_name: string;
-          governorate_slug: Profile['governorate_slug'];
-          account_type: Profile['account_type'];
-          bio: string | null;
-          district_text: string | null;
-          favorite_racket: string | null;
-          is_public: boolean;
-        };
+        p_patch: ProfileDetailsPatch;
       };
     }
   | {
       ok: true;
       rpc: 'update_my_contact';
       args: {
+        p_expected_profile_version: number;
+        p_expected_contact_version: number;
+        p_whatsapp_e164: string | null;
+        p_public_contact_consent: boolean;
+      };
+    }
+  | {
+      ok: true;
+      rpc: 'save_profile_and_contact';
+      detailsArgs: {
+        p_expected_version: number;
+        p_patch: ProfileDetailsPatch;
+      };
+      contactArgs: {
         p_expected_profile_version: number;
         p_expected_contact_version: number;
         p_whatsapp_e164: string | null;
@@ -123,6 +155,45 @@ function mapIssuesToFieldErrors(
     errors[field] = override?.[field] ?? 'invalidField';
   }
   return errors;
+}
+
+function parseContactFields(values: Record<string, string>):
+  | { ok: true; phone: string | null; consent: boolean }
+  | { ok: false; errors: ProfileFieldErrors } {
+  const phone = (values.whatsapp_e164 ?? '').trim();
+  const consent = values.public_contact_consent === 'on';
+  const phoneInvalid = phone !== '' && !whatsappE164Schema.safeParse(phone).success;
+  if (phoneInvalid || (!phone && consent)) {
+    return {
+      ok: false,
+      errors: { whatsapp_e164: 'phoneHint' },
+    };
+  }
+  return { ok: true, phone: phone || null, consent };
+}
+
+export function hasProfileDetailsDiff(current: Profile, next: ProfileDetailsPatch): boolean {
+  return (
+    current.display_name !== next.display_name ||
+    current.governorate_slug !== next.governorate_slug ||
+    current.account_type !== next.account_type ||
+    current.bio !== next.bio ||
+    current.district_text !== next.district_text ||
+    current.favorite_racket !== next.favorite_racket ||
+    current.is_public !== next.is_public
+  );
+}
+
+export function hasProfileContactDiff(
+  current: Profile,
+  nextPhone: string | null,
+  nextConsent: boolean,
+): boolean {
+  const effectiveConsent = Boolean(nextPhone && nextConsent);
+  return (
+    current.whatsapp_e164 !== nextPhone ||
+    current.public_contact_consent !== effectiveConsent
+  );
 }
 
 export function parseProfileMutation(
@@ -157,6 +228,42 @@ export function parseProfileMutation(
     return { ok: false, message: 'conflict' };
   }
 
+  if (intent === 'save') {
+    const contactVersion = positiveVersionSchema.safeParse(values.contact_version);
+    if (!contactVersion.success) {
+      return { ok: false, message: 'conflict' };
+    }
+    const parsedDetails = updateProfileDetailsSchema.safeParse(values);
+    const parsedContact = parseContactFields(values);
+    if (!parsedDetails.success || !parsedContact.ok) {
+      return {
+        ok: false,
+        message: 'invalidFields',
+        errors: {
+          ...(parsedDetails.success ? {} : mapIssuesToFieldErrors(parsedDetails.error.issues)),
+          ...(parsedContact.ok ? {} : parsedContact.errors),
+        },
+      };
+    }
+    return {
+      ok: true,
+      rpc: 'save_profile_and_contact',
+      detailsArgs: {
+        p_expected_version: expectedVersion.data,
+        p_patch: {
+          ...parsedDetails.data,
+          is_public: values.is_public === 'on',
+        },
+      },
+      contactArgs: {
+        p_expected_profile_version: expectedVersion.data,
+        p_expected_contact_version: contactVersion.data,
+        p_whatsapp_e164: parsedContact.phone,
+        p_public_contact_consent: parsedContact.consent,
+      },
+    };
+  }
+
   if (intent === 'details') {
     const parsed = updateProfileDetailsSchema.safeParse(values);
     if (!parsed.success) {
@@ -184,14 +291,12 @@ export function parseProfileMutation(
     if (!contactVersion.success) {
       return { ok: false, message: 'conflict' };
     }
-    const phone = (values.whatsapp_e164 ?? '').trim();
-    const consent = values.public_contact_consent === 'on';
-    const phoneInvalid = phone !== '' && !whatsappE164Schema.safeParse(phone).success;
-    if (phoneInvalid || (!phone && consent)) {
+    const parsedContact = parseContactFields(values);
+    if (!parsedContact.ok) {
       return {
         ok: false,
         message: 'invalidFields',
-        errors: { whatsapp_e164: 'phoneHint' },
+        errors: parsedContact.errors,
       };
     }
     return {
@@ -200,8 +305,8 @@ export function parseProfileMutation(
       args: {
         p_expected_profile_version: expectedVersion.data,
         p_expected_contact_version: contactVersion.data,
-        p_whatsapp_e164: phone || null,
-        p_public_contact_consent: consent,
+        p_whatsapp_e164: parsedContact.phone,
+        p_public_contact_consent: parsedContact.consent,
       },
     };
   }
@@ -226,6 +331,31 @@ export function mapProfileRpcError(error: RpcErrorLike): {
     default:
       return { message: 'saveFailed' };
   }
+}
+
+export function mapToggleLikeRpcError(
+  error: RpcErrorLike,
+): 'rateLimited' | 'self' | 'unavailable' {
+  switch (classifyRpcError(error)) {
+    case 'rate_limited':
+      return 'rateLimited';
+    case 'invalid_input':
+      return 'self';
+    default:
+      return 'unavailable';
+  }
+}
+
+export function parseToggleProfileLikeResponse(
+  raw: unknown,
+): { liked: boolean; likesCount: number } | null {
+  if (raw === null || raw === undefined) return null;
+  const parsed = toggleProfileLikeSchema.safeParse(raw);
+  if (!parsed.success) return null;
+  return {
+    liked: parsed.data.liked,
+    likesCount: parsed.data.likes_count,
+  };
 }
 
 export function parseProfileBundle(raw: unknown): Profile | null {

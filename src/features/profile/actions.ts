@@ -2,21 +2,26 @@
 
 import { revalidatePath } from 'next/cache';
 import { localeValue } from '@/features/auth/types';
-import { readFormStrings } from '@/lib/validation/shared';
+import { readFormStrings, usernameSchema, uuidSchema } from '@/lib/validation/shared';
 import { verifiedClient } from '@/server/supabase/server';
 import type {
   AccountDeletionState,
   ProfileFieldErrors,
   ProfileMessage,
   ProfileState,
+  ToggleProfileLikeResult,
 } from './types';
 import { fetchMyProfileBundle } from './server';
 import {
+  hasProfileContactDiff,
+  hasProfileDetailsDiff,
   mapProfileRpcError,
+  mapToggleLikeRpcError,
   parseAccountDeletionInput,
   parseAccountDeletionRequest,
   parseProfileBundle,
   parseProfileMutation,
+  parseToggleProfileLikeResponse,
 } from './validation';
 
 export async function saveProfile(
@@ -33,16 +38,90 @@ export async function saveProfile(
   const profile = current.profile;
   const values = readFormStrings(form);
   const intent = values.intent ?? '';
+  const nextSavedAt = Math.max(Date.now(), (_previous.savedAt ?? 0) + 1);
   const fail = (message: ProfileMessage, errors?: ProfileFieldErrors): ProfileState => ({
     profile,
     message,
     errors,
     values,
     intent,
+    savedAt: _previous.savedAt,
   });
 
   const command = parseProfileMutation(values, profile !== null);
   if (!command.ok) return fail(command.message, command.errors);
+
+  if (command.rpc === 'save_profile_and_contact') {
+    if (!profile) return fail('conflict');
+    if (
+      profile.version !== command.detailsArgs.p_expected_version ||
+      profile.contact_version !== command.contactArgs.p_expected_contact_version
+    ) {
+      return fail('conflict');
+    }
+
+    const detailsChanged = hasProfileDetailsDiff(profile, command.detailsArgs.p_patch);
+    const contactChanged = hasProfileContactDiff(
+      profile,
+      command.contactArgs.p_whatsapp_e164,
+      command.contactArgs.p_public_contact_consent,
+    );
+
+    let latestProfile = profile;
+
+    if (detailsChanged || !contactChanged) {
+      const { data: detailsData, error: detailsError } = await client.rpc(
+        'update_seller_profile',
+        command.detailsArgs,
+      );
+      if (detailsError) {
+        const mapped = mapProfileRpcError(detailsError);
+        return fail(mapped.message, mapped.errors);
+      }
+      const parsedDetailsProfile = parseProfileBundle(detailsData);
+      if (!parsedDetailsProfile) return fail('saveFailed');
+      latestProfile = parsedDetailsProfile;
+    }
+
+    if (contactChanged) {
+      const { data: contactData, error: contactError } = await client.rpc('update_my_contact', {
+        p_expected_profile_version: latestProfile.version,
+        p_expected_contact_version: command.contactArgs.p_expected_contact_version,
+        p_whatsapp_e164: command.contactArgs.p_whatsapp_e164,
+        p_public_contact_consent: command.contactArgs.p_public_contact_consent,
+      });
+      if (contactError) {
+        const mapped = mapProfileRpcError(contactError);
+        return {
+          profile: latestProfile,
+          message: mapped.message,
+          errors: mapped.errors,
+          values,
+          intent,
+          savedAt: _previous.savedAt,
+        };
+      }
+      const parsedContactProfile = parseProfileBundle(contactData);
+      if (!parsedContactProfile) {
+        return {
+          profile: latestProfile,
+          message: 'saveFailed',
+          values,
+          intent,
+          savedAt: _previous.savedAt,
+        };
+      }
+      latestProfile = parsedContactProfile;
+    }
+
+    revalidatePath('/', 'layout');
+    return {
+      profile: latestProfile,
+      message: 'saved',
+      intent,
+      savedAt: nextSavedAt,
+    };
+  }
 
   const { data, error } = await client.rpc(command.rpc, command.args);
   if (error) {
@@ -55,7 +134,50 @@ export async function saveProfile(
   if (command.rpc === 'create_seller_profile' || command.rpc === 'update_seller_profile') {
     revalidatePath('/', 'layout');
   }
-  return { profile: savedProfile, message: 'saved', intent };
+  return {
+    profile: savedProfile,
+    message: 'saved',
+    intent,
+    savedAt: nextSavedAt,
+  };
+}
+
+export async function toggleProfileLike(
+  locale: string,
+  publicId: string,
+  username: string,
+): Promise<ToggleProfileLikeResult> {
+  const safeLocale = localeValue(locale);
+  const parsedId = uuidSchema.safeParse(publicId);
+  const parsedUsername = usernameSchema.safeParse(username);
+  if (!parsedId.success || !parsedUsername.success) {
+    return { ok: false, reason: 'unavailable' };
+  }
+
+  const client = await verifiedClient();
+  if (!client) {
+    return { ok: false, reason: 'session' };
+  }
+
+  const { data, error } = await client.rpc('toggle_profile_like', {
+    p_public_id: parsedId.data,
+  });
+  if (error) {
+    return { ok: false, reason: mapToggleLikeRpcError(error) };
+  }
+
+  const parsed = parseToggleProfileLikeResponse(data);
+  if (!parsed) {
+    return { ok: false, reason: 'unavailable' };
+  }
+
+  revalidatePath(`/${safeLocale}/@${parsedUsername.data}`);
+  revalidatePath(`/${safeLocale}/account`);
+  return {
+    ok: true,
+    liked: parsed.liked,
+    likesCount: parsed.likesCount,
+  };
 }
 
 export async function requestAccountDeletion(

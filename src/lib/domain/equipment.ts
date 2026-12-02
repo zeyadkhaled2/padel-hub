@@ -71,9 +71,76 @@ export const CURATED_BRANDS = [
   'drop_shot',
   'royal_padel',
   'technical',
+  'asics',
+  'joma',
+  'mizuno',
+  'nike',
   'other',
 ] as const;
 export type BrandSlug = (typeof CURATED_BRANDS)[number];
+
+export const RACKET_BRANDS: readonly BrandSlug[] = [
+  'adidas',
+  'babolat',
+  'bullpadel',
+  'head',
+  'nox',
+  'siux',
+  'starvie',
+  'wilson',
+  'varlion',
+  'kuikma',
+  'drop_shot',
+  'royal_padel',
+  'technical',
+  'other',
+];
+
+export const BALL_BRANDS: readonly BrandSlug[] = [
+  'adidas',
+  'babolat',
+  'bullpadel',
+  'head',
+  'nox',
+  'siux',
+  'wilson',
+  'kuikma',
+  'other',
+];
+
+export const SHOE_BRANDS: readonly BrandSlug[] = [
+  'asics',
+  'adidas',
+  'babolat',
+  'bullpadel',
+  'head',
+  'wilson',
+  'nox',
+  'joma',
+  'mizuno',
+  'nike',
+  'kuikma',
+  'drop_shot',
+  'other',
+];
+
+export const ACCESSORY_BRANDS: readonly BrandSlug[] = [
+  'adidas',
+  'babolat',
+  'bullpadel',
+  'head',
+  'nox',
+  'siux',
+  'starvie',
+  'wilson',
+  'varlion',
+  'kuikma',
+  'drop_shot',
+  'asics',
+  'joma',
+  'nike',
+  'other',
+];
 
 export const EGYPT_GOVERNORATES = [
   'cairo',
@@ -180,6 +247,7 @@ export type CategoryConfig = {
   readonly minPhotos: number;
   readonly maxPhotos: number;
   readonly requiresModel: boolean;
+  readonly curatedBrands: readonly BrandSlug[];
   readonly supportedOfferTypes: readonly OfferType[];
   readonly defaultOfferType: OfferType;
   readonly supportsSwap: boolean;
@@ -195,6 +263,7 @@ export const CATEGORY_CONFIG: Readonly<Record<EquipmentCategory, CategoryConfig>
     minPhotos: MIN_LISTING_PHOTOS,
     maxPhotos: MAX_LISTING_PHOTOS,
     requiresModel: true,
+    curatedBrands: RACKET_BRANDS,
     supportedOfferTypes: ['sale', 'swap', 'both'],
     defaultOfferType: 'sale',
     supportsSwap: true,
@@ -208,6 +277,7 @@ export const CATEGORY_CONFIG: Readonly<Record<EquipmentCategory, CategoryConfig>
     minPhotos: MIN_LISTING_PHOTOS,
     maxPhotos: MAX_LISTING_PHOTOS,
     requiresModel: true,
+    curatedBrands: BALL_BRANDS,
     supportedOfferTypes: ['sale'],
     defaultOfferType: 'sale',
     supportsSwap: false,
@@ -224,6 +294,7 @@ export const CATEGORY_CONFIG: Readonly<Record<EquipmentCategory, CategoryConfig>
     minPhotos: MIN_LISTING_PHOTOS,
     maxPhotos: MAX_LISTING_PHOTOS,
     requiresModel: true,
+    curatedBrands: SHOE_BRANDS,
     supportedOfferTypes: ['sale'],
     defaultOfferType: 'sale',
     supportsSwap: false,
@@ -237,6 +308,7 @@ export const CATEGORY_CONFIG: Readonly<Record<EquipmentCategory, CategoryConfig>
     minPhotos: MIN_LISTING_PHOTOS,
     maxPhotos: MAX_LISTING_PHOTOS,
     requiresModel: false,
+    curatedBrands: ACCESSORY_BRANDS,
     supportedOfferTypes: ['sale'],
     defaultOfferType: 'sale',
     supportsSwap: false,
@@ -253,6 +325,20 @@ export function isEquipmentCategory(value: string): value is EquipmentCategory {
 
 export function getCategoryConfig(category: EquipmentCategory): CategoryConfig {
   return CATEGORY_CONFIG[category];
+}
+
+export function getBrandsForCategory(category?: string): readonly BrandSlug[] {
+  if (category && isEquipmentCategory(category)) {
+    return CATEGORY_CONFIG[category].curatedBrands;
+  }
+  return CURATED_BRANDS;
+}
+
+export function isBrandSupportedForCategory(
+  category: EquipmentCategory,
+  brand: BrandSlug,
+): boolean {
+  return CATEGORY_CONFIG[category].curatedBrands.includes(brand);
 }
 
 export function isListingEditable(status: ListingStatus): boolean {

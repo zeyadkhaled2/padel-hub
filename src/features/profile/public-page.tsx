@@ -6,6 +6,7 @@ import { ReportForm } from '@/features/reports/forms';
 import { Link } from '@/i18n/navigation';
 import { PAGE_SIZE } from '@/lib/domain/equipment';
 import { parsePageParam, parseProfileHandle } from '@/lib/validation/shared';
+import { LikeProfileButton } from './like-profile-button';
 import { fetchPublicProfile } from './server';
 import { ShareProfile } from './share-profile';
 
@@ -44,7 +45,7 @@ export async function PublicProfilePage({
   }
   if (lookup.status === 'not_found') notFound();
 
-  const { profile } = lookup;
+  const { profile, isAuthenticated } = lookup;
   const href = `/@${profile.username}`;
   const initial = profile.display_name.trim().charAt(0).toUpperCase() || '@';
   const totalPages = Math.max(1, Math.ceil(profile.total / PAGE_SIZE));
@@ -117,6 +118,14 @@ export async function PublicProfilePage({
         </div>
 
         <div className="storefront-controls">
+          <LikeProfileButton
+            publicId={profile.public_id}
+            username={profile.username}
+            initialLikesCount={profile.likes_count}
+            initialLiked={profile.viewer_has_liked}
+            isOwnProfile={profile.is_own_profile}
+            isAuthenticated={isAuthenticated}
+          />
           <ShareProfile username={profile.username} publicId={profile.public_id} />
           <div className="storefront-report-wrap">
             <ReportForm type="profile" target={profile.public_id} />

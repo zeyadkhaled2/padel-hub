@@ -68,11 +68,25 @@ let profileState = {
   district_text: 'Maadi',
   bio: null,
   favorite_racket: null,
+  likes_count: 5,
   is_public: true,
   public_contact_consent: true,
   whatsapp_e164: '+201012345678',
   version: 1,
   contact_version: 1,
+};
+
+let otherProfileState = {
+  public_id: '66666666-6666-4666-8666-666666666666',
+  username: 'ali_court',
+  display_name: 'Ali Court',
+  account_type: 'business',
+  bio: 'Court gear specialist in Heliopolis.',
+  governorate_slug: 'cairo',
+  district_text: 'Heliopolis',
+  favorite_racket: 'HEAD Extreme Pro',
+  likes_count: 5,
+  liked_by_viewer: false,
 };
 
 const readBody = (req) =>
@@ -129,6 +143,85 @@ const mock = http.createServer(async (req, res) => {
   if (req.url === '/rest/v1/rpc/get_my_profile_bundle') {
     // get_my_profile_bundle returns flat profile bundle fields directly
     res.end(JSON.stringify(profileState));
+    return;
+  }
+  if (req.url === '/rest/v1/rpc/update_seller_profile') {
+    profileState = {
+      ...profileState,
+      ...body.p_patch,
+      version: profileState.version + 1,
+    };
+    res.end(JSON.stringify(profileState));
+    return;
+  }
+  if (req.url === '/rest/v1/rpc/update_my_contact') {
+    profileState = {
+      ...profileState,
+      whatsapp_e164: body.p_whatsapp_e164,
+      public_contact_consent: Boolean(body.p_whatsapp_e164 && body.p_public_contact_consent),
+      version: profileState.version + 1,
+      contact_version: profileState.contact_version + 1,
+    };
+    res.end(JSON.stringify(profileState));
+    return;
+  }
+  if (req.url === '/rest/v1/rpc/get_public_profile') {
+    const authHeader = req.headers.authorization || '';
+    const isAuthed = authHeader.includes(syntheticJwt);
+    const uname = String(body.p_username || '').toLowerCase();
+    if (uname === 'omar_padel') {
+      res.end(
+        JSON.stringify({
+          public_id: profileState.public_id,
+          username: profileState.username,
+          display_name: profileState.display_name,
+          account_type: profileState.account_type,
+          bio: profileState.bio,
+          governorate_slug: profileState.governorate_slug,
+          district_text: profileState.district_text,
+          favorite_racket: profileState.favorite_racket,
+          likes_count: profileState.likes_count,
+          viewer_has_liked: false,
+          is_own_profile: isAuthed,
+          items: [],
+          total: 0,
+        }),
+      );
+      return;
+    }
+    if (uname === 'ali_court') {
+      res.end(
+        JSON.stringify({
+          public_id: otherProfileState.public_id,
+          username: otherProfileState.username,
+          display_name: otherProfileState.display_name,
+          account_type: otherProfileState.account_type,
+          bio: otherProfileState.bio,
+          governorate_slug: otherProfileState.governorate_slug,
+          district_text: otherProfileState.district_text,
+          favorite_racket: otherProfileState.favorite_racket,
+          likes_count: otherProfileState.likes_count,
+          viewer_has_liked: isAuthed ? otherProfileState.liked_by_viewer : false,
+          is_own_profile: false,
+          items: [],
+          total: 0,
+        }),
+      );
+      return;
+    }
+    res.end('null');
+    return;
+  }
+  if (req.url === '/rest/v1/rpc/toggle_profile_like') {
+    otherProfileState.liked_by_viewer = !otherProfileState.liked_by_viewer;
+    otherProfileState.likes_count += otherProfileState.liked_by_viewer ? 1 : -1;
+    res.end(
+      JSON.stringify({
+        public_id: otherProfileState.public_id,
+        liked: otherProfileState.liked_by_viewer,
+        likes_count: otherProfileState.likes_count,
+      }),
+    );
     return;
   }
   if (req.url === '/rest/v1/rpc/get_my_account_deletion_request') {
@@ -365,12 +458,69 @@ try {
     });
   });
 
+  // 0. Anonymous visitor on /en/@ali_court sees Like link -> /en/auth/signin with 0 extra auth overhead
+  const anonCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const anonPage = await anonCtx.newPage();
+  anonPage.on('pageerror', (e) => pageErrors.push(e.message));
+  await anonPage.goto(`${origin}/en/@ali_court`);
+  await expect(anonPage.locator('a.profile-like-btn')).toHaveAttribute('href', '/en/auth/signin');
+  await expect(anonPage.locator('.profile-like-count-badge')).toHaveText('5');
+  expect(await anonPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await anonCtx.close();
+
   // Sign in to establish cookie session
   await page.goto(`${origin}/en/auth/signin`);
   await page.locator('input[name="email"]').fill('seller@example.test');
   await page.locator('input[name="password"]').fill('SyntheticPassword123!');
   await page.locator('form button.button.primary').click();
   await page.waitForURL(/\/en\/account/);
+
+  // 0b. Verify Summarized /account view by default + Unified Edit Profile (with WhatsApp consent) + Auto-Collapse
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.locator('.theme-switch input[value="light"]').check();
+  await expect(page.locator('.profile-summary-card')).toBeVisible();
+  await expect(page.getByText('5 likes', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('Display name')).toHaveCount(0);
+  await expect(page.getByLabel('WhatsApp number (optional)')).toHaveCount(0);
+  await page.screenshot({ path: '.cache/express-listing-screenshots/account-summary-desktop-en-light.png', fullPage: true });
+
+  await page.getByRole('button', { name: 'Edit profile details', exact: true }).click();
+  await expect(page.getByLabel('Display name')).toHaveValue('Omar Padel');
+  await expect(page.getByLabel('WhatsApp number (optional)')).toHaveValue('+201012345678');
+  await page.getByLabel('About you (optional)').fill('Weekend tournament player in Maadi.');
+  await page.getByLabel('WhatsApp number (optional)').fill('+201099998888');
+  await page.getByRole('button', { name: 'Save profile details', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('Saved successfully');
+  await expect(page.locator('.profile-summary-card')).toBeVisible();
+  await expect(page.getByLabel('Display name')).toHaveCount(0);
+  await expect(page.getByText('Weekend tournament player in Maadi.')).toBeVisible();
+  await expect(page.getByText('+201099998888')).toBeVisible();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${origin}/ar/account`);
+  await page.locator('.theme-switch input[value="dark"]').check();
+  await expect(page.locator('.profile-summary-card')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: '.cache/express-listing-screenshots/account-summary-mobile-ar-dark.png', fullPage: true });
+
+  // 0c. Signed-in Profile Likes: toggle Like/Unlike on @ali_court, read-only badge on own @omar_padel
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${origin}/en/@ali_court`);
+  await page.locator('.theme-switch input[value="light"]').check();
+  const likeBtn = page.locator('button.profile-like-btn');
+  await expect(likeBtn).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('.profile-like-count-badge')).toHaveText('5');
+  await likeBtn.click();
+  await expect(likeBtn).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.profile-like-count-badge')).toHaveText('6');
+  await page.screenshot({ path: '.cache/express-listing-screenshots/public-profile-liked-mobile-en.png', fullPage: true });
+  await likeBtn.click();
+  await expect(likeBtn).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('.profile-like-count-badge')).toHaveText('5');
+
+  await page.goto(`${origin}/en/@omar_padel`);
+  await expect(page.locator('.profile-like-pill.is-readonly')).toContainText('5 likes');
+  await expect(page.locator('button.profile-like-btn')).toHaveCount(0);
 
   // 1. Verify 4-card Compact Rectangle '+' Launcher on Desktop (1440px) & Mobile (390px & 320px) in EN & AR
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -424,10 +574,43 @@ try {
   await expect(page.locator('.editor-location-summary')).toContainText('Maadi');
   await expect(page.locator('.editor-location-summary')).toContainText('From your profile');
 
-  // Verify Draft Category Switcher works live (Rackets -> Padel shoes -> Rackets)
+  // Verify Draft Category Switcher + Category-Adaptive Basics + Category-Curated Brands (preserving Other!)
   await page.locator('.segmented-pill', { has: page.locator('input[name="category"][value="shoes"]') }).click();
+  await expect(page.getByRole('heading', { name: 'Padel shoe basics' })).toBeVisible();
   await expect(page.getByLabel('Shoe size (EU)')).toBeVisible();
+  const shoeBrandValues = await page
+    .locator('#listing-field-brand_slug option')
+    .evaluateAll((opts) => opts.map((o) => o.value).filter(Boolean));
+  expect(shoeBrandValues.includes('asics')).toBe(true);
+  expect(shoeBrandValues.includes('joma')).toBe(true);
+  expect(shoeBrandValues.at(-1)).toBe('other');
+  expect(shoeBrandValues.includes('royal_padel')).toBe(false);
+  await page.getByLabel('Brand', { exact: true }).selectOption('asics');
+  await page.getByLabel('Model', { exact: true }).fill('Gel Resolution 9');
+  await page.getByRole('button', { name: '42.5', exact: true }).click();
+  await expect(page.getByLabel('Listing title', { exact: true })).toHaveValue(
+    'Asics Gel Resolution 9 · EU 42.5',
+  );
+  await page.screenshot({ path: '.cache/express-listing-screenshots/editor-shoes-basics-mobile-en.png' });
+
+  // Switch to Balls -> incompatible 'asics' clears automatically, 'other' remains preserved, Ball pack field is in Basics!
+  await page.locator('.segmented-pill', { has: page.locator('input[name="category"][value="balls"]') }).click();
+  await expect(page.getByRole('heading', { name: 'Ball pack basics' })).toBeVisible();
+  await expect(page.getByLabel('Ball quantity and packaging')).toBeVisible();
+  await expect(page.getByLabel('Brand', { exact: true })).toHaveValue('');
+  const ballBrandValues = await page
+    .locator('#listing-field-brand_slug option')
+    .evaluateAll((opts) => opts.map((o) => o.value).filter(Boolean));
+  expect(ballBrandValues.at(-1)).toBe('other');
+  expect(ballBrandValues.includes('starvie')).toBe(false);
+
+  // Switch to Accessories -> Accessory basics + optional Model + 'other' preserved
+  await page.locator('.segmented-pill', { has: page.locator('input[name="category"][value="accessories"]') }).click();
+  await expect(page.getByRole('heading', { name: 'Accessory basics' })).toBeVisible();
+
+  // Switch back to Rackets -> Racket basics + optional specs inside Section 1
   await page.locator('.segmented-pill', { has: page.locator('input[name="category"][value="rackets"]') }).click();
+  await expect(page.getByRole('heading', { name: 'Racket basics' })).toBeVisible();
   await expect(page.getByLabel('Shoe size (EU)')).toHaveCount(0);
 
   // Verify Smart Auto-Title from Brand + Model
@@ -435,11 +618,11 @@ try {
   await page.getByLabel('Model', { exact: true }).fill('Technical Viper');
   await expect(page.getByLabel('Listing title', { exact: true })).toHaveValue('Babolat Technical Viper');
 
-  // Verify 1-Tap Condition Pills + Quick Wear Chips when Used, then zero-disclosure when New
+  // Verify 1-Tap Condition Pills (NO quick-comment wear chips when Used!) + zero-disclosure when New
   await page.locator('.segmented-pill', { has: page.locator('input[name="condition"][value="used"]') }).click();
   await expect(page.getByLabel('Condition details and wear')).toBeVisible();
-  await page.getByRole('button', { name: '+ No frame cracks or repairs', exact: true }).click();
-  await expect(page.getByLabel('Condition details and wear')).toHaveValue('No frame cracks or repairs');
+  await expect(page.locator('.editor-disclosure-block .editor-quick-chip')).toHaveCount(0);
+  await page.getByLabel('Condition details and wear').fill('Light bumper scuffs only, zero frame cracks.');
 
   await page.locator('.segmented-pill', { has: page.locator('input[name="condition"][value="new"]') }).click();
   await expect(page.getByLabel('Condition details and wear')).toHaveCount(0);

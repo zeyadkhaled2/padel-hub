@@ -171,8 +171,10 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       await expect(page.getByText('Got gear you no longer use?')).toBeVisible();
       await expect(page.getByText('WhatsApp clicks', { exact: true })).toHaveCount(0);
 
-      // 3. Seller Profile Management: edit Business/Personal, bio, district, favorite racket, public visibility, WhatsApp consent & QR
+      // 3. Seller Profile Management: summarized view -> Edit profile details (unified details + WhatsApp consent) & QR
       await page.goto('/en/account');
+      await expect(page.getByText('0 likes', { exact: true })).toBeVisible();
+      await page.getByRole('button', { name: 'Edit profile details', exact: true }).click();
       await page.getByLabel('Account type').selectOption('business');
       await expect(page.getByText('Business describes the account type. It does not mean verified.')).toBeVisible();
       await page.getByLabel('Account type').selectOption('individual');
@@ -181,12 +183,9 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       await page.getByLabel('About you (optional)').fill('Regular player in New Cairo selling well-kept court gear.');
       await expect(page.getByText(/57\s*\/\s*500/)).toBeVisible();
       await page.getByLabel('Allow my seller profile to be public').check();
-      await page.getByRole('button', { name: 'Save profile details', exact: true }).click();
-      await expect(page.getByRole('status')).toContainText('Saved successfully');
-
       await page.getByLabel('WhatsApp number (optional)').fill('+201012345678');
       await page.getByLabel(/I agree to let buyers/).check();
-      await page.getByRole('button', { name: 'Save contact preferences', exact: true }).click();
+      await page.getByRole('button', { name: 'Save profile details', exact: true }).click();
       await expect(page.getByRole('status')).toContainText('Saved successfully');
 
       // Storefront sharing + QR code directly on /account

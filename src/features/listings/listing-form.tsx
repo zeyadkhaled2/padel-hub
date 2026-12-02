@@ -26,7 +26,6 @@ import { PhotoForm } from '@/features/photos/photo-form';
 import type { Profile } from '@/features/profile/types';
 import { Link } from '@/i18n/navigation';
 import {
-  CURATED_BRANDS,
   EGYPT_GOVERNORATES,
   EQUIPMENT_CATEGORIES,
   LISTING_CONDITIONS,
@@ -42,6 +41,7 @@ import {
   canMarkListingTraded,
   formatBrandLabel,
   getCategoryConfig,
+  isBrandSupportedForCategory,
   isListingArchivable,
   isListingDeletable,
   isListingEditable,
@@ -73,7 +73,13 @@ function formatBrandTitleWord(slug: string): string {
   return formatBrandLabel(slug as BrandSlug).replace(/\b\w/g, (ch) => ch.toUpperCase());
 }
 
-function computeAutoTitle(brandSlug: string, brandCustom: string, modelStr: string): string {
+function computeAutoTitle(
+  category: EquipmentCategory,
+  brandSlug: string,
+  brandCustom: string,
+  modelStr: string,
+  shoeSizeStr = '',
+): string {
   const brandPart =
     brandSlug === 'other'
       ? brandCustom.trim()
@@ -81,7 +87,12 @@ function computeAutoTitle(brandSlug: string, brandCustom: string, modelStr: stri
         ? formatBrandTitleWord(brandSlug)
         : '';
   const modelPart = modelStr.trim();
-  return [brandPart, modelPart].filter(Boolean).join(' ').trim();
+  const base = [brandPart, modelPart].filter(Boolean).join(' ').trim();
+  const cleanSize = shoeSizeStr.trim();
+  if (category === 'shoes' && base && cleanSize) {
+    return `${base} · EU ${cleanSize}`;
+  }
+  return base;
 }
 
 function readListingFieldValue(
@@ -207,9 +218,11 @@ export function ListingForm({
   const [lastAutoTitle, setLastAutoTitle] = useState<string | null>(() => {
     const initialTitle = readListingFieldValue(initial, 'title', profile).trim();
     const initialAuto = computeAutoTitle(
+      initial.category,
       readListingFieldValue(initial, 'brand_slug', profile),
       readListingFieldValue(initial, 'brand_custom', profile),
       readListingFieldValue(initial, 'model', profile),
+      readListingFieldValue(initial, 'shoe_size_eu', profile),
     );
     return initialTitle === '' || initialTitle === initialAuto ? initialTitle : null;
   });
@@ -308,38 +321,65 @@ export function ListingForm({
       return;
     }
 
-    if (fieldName === 'brand_slug' || fieldName === 'brand_custom' || fieldName === 'model') {
-      const titleItem = formEl.elements.namedItem('title');
-      if (titleItem instanceof HTMLInputElement) {
-        const currentTrimmed = titleItem.value.trim();
-        if (lastAutoTitle !== null || currentTrimmed === '') {
-          const brandItem = formEl.elements.namedItem('brand_slug');
-          const customItem = formEl.elements.namedItem('brand_custom');
-          const modelItem = formEl.elements.namedItem('model');
-          const nextAuto = computeAutoTitle(
-            brandItem instanceof HTMLSelectElement ? brandItem.value : currentBrand,
-            customItem instanceof HTMLInputElement ? customItem.value : '',
-            modelItem instanceof HTMLInputElement ? modelItem.value : '',
-          );
-          titleItem.value = nextAuto;
-          setLastAutoTitle(nextAuto);
-        }
-      }
+    if (
+      fieldName === 'brand_slug' ||
+      fieldName === 'brand_custom' ||
+      fieldName === 'model' ||
+      fieldName === 'shoe_size_eu'
+    ) {
+      refreshAutoTitle(formEl, currentCategory, currentBrand);
     }
 
     syncLiveReadiness(formEl);
   }
 
-  function handleAppendWearChip(event: React.MouseEvent<HTMLButtonElement>, phrase: string) {
+  function refreshAutoTitle(
+    formEl: HTMLFormElement,
+    effectiveCat: EquipmentCategory,
+    fallbackBrand: string,
+  ) {
+    const titleItem = formEl.elements.namedItem('title');
+    if (!(titleItem instanceof HTMLInputElement)) return;
+    const currentTrimmed = titleItem.value.trim();
+    if (lastAutoTitle !== null || currentTrimmed === '') {
+      const brandItem = formEl.elements.namedItem('brand_slug');
+      const customItem = formEl.elements.namedItem('brand_custom');
+      const modelItem = formEl.elements.namedItem('model');
+      const shoeItem = formEl.elements.namedItem('shoe_size_eu');
+      const nextAuto = computeAutoTitle(
+        effectiveCat,
+        brandItem instanceof HTMLSelectElement ? brandItem.value : fallbackBrand,
+        customItem instanceof HTMLInputElement ? customItem.value : '',
+        modelItem instanceof HTMLInputElement ? modelItem.value : '',
+        shoeItem instanceof HTMLInputElement ? shoeItem.value : '',
+      );
+      titleItem.value = nextAuto;
+      setLastAutoTitle(nextAuto);
+    }
+  }
+
+  function handleDraftCategoryChange(
+    event: React.ChangeEvent<HTMLInputElement>,
+    nextCat: EquipmentCategory,
+  ) {
+    setCategoryOverride(nextCat);
     const formEl = event.currentTarget.closest('form');
-    const item = formEl?.elements.namedItem('condition_disclosure');
-    if (!(item instanceof HTMLTextAreaElement)) return;
-    const existing = item.value.trim();
-    if (existing.includes(phrase)) return;
-    item.value = existing ? `${existing} · ${phrase}` : phrase;
-    setDirty(true);
-    syncLiveReadiness(formEl);
-    item.focus();
+    let nextBrand = currentBrand;
+    if (
+      nextBrand &&
+      !isBrandSupportedForCategory(nextCat, nextBrand as BrandSlug)
+    ) {
+      nextBrand = '';
+      setBrandOverride('');
+      const brandEl = formEl?.elements.namedItem('brand_slug');
+      if (brandEl instanceof HTMLSelectElement) {
+        brandEl.value = '';
+      }
+    }
+    if (formEl) {
+      refreshAutoTitle(formEl, nextCat, nextBrand);
+      syncLiveReadiness(formEl);
+    }
   }
 
   function handleEnableInlineConsent() {
@@ -370,6 +410,7 @@ export function ListingForm({
       multiline?: boolean;
       required?: boolean;
       hint?: string;
+      placeholder?: string;
       rows?: number;
       onInput?: (value: string) => void;
     } = {},
@@ -391,6 +432,7 @@ export function ListingForm({
             name={key}
             defaultValue={value(key)}
             maxLength={LISTING_TEXT_LIMITS[key]}
+            placeholder={options.placeholder}
             rows={options.rows ?? 3}
             aria-invalid={!!err}
             aria-describedby={descId}
@@ -402,6 +444,7 @@ export function ListingForm({
             name={key}
             defaultValue={value(key)}
             maxLength={LISTING_TEXT_LIMITS[key]}
+            placeholder={options.placeholder}
             aria-invalid={!!err}
             aria-describedby={descId}
             onInput={(e) => options.onInput?.(e.currentTarget.value)}
@@ -428,6 +471,12 @@ export function ListingForm({
     const err = fieldError(key);
     const id = `listing-field-${key}`;
     const descId = err ? `${id}-desc` : undefined;
+    const selectDefault =
+      key === 'brand_slug' && !options.includes(currentBrand)
+        ? ''
+        : key === 'brand_slug'
+          ? currentBrand
+          : value(key);
     return (
       <div className="form-field" key={key}>
         <div className="field-header">
@@ -435,10 +484,11 @@ export function ListingForm({
           <span className="field-badge is-required">{t('requiredTag')}</span>
         </div>
         <select
+          key={key === 'brand_slug' ? `brand-${currentCategory}` : key}
           id={id}
           aria-label={t(key)}
           name={key}
-          defaultValue={value(key)}
+          defaultValue={selectDefault}
           aria-invalid={!!err}
           aria-describedby={descId}
           onChange={(event) => onSelectChange?.(event.target.value)}
@@ -607,15 +657,17 @@ export function ListingForm({
                   onInput={handleSectionsInputOrChange}
                   className="editor-sections-stack"
                 >
-                  {/* Section 1: Equipment basics (Draft Category Pills + Brand & Model -> Auto-Title + Optional Description) */}
+                  {/* Section 1: Category-matched Equipment basics */}
                   <div className="seller-card editor-section">
                     <div className="detail-panel-head">
                       <span className="detail-panel-icon" aria-hidden>
                         <Tag size={18} />
                       </span>
                       <div>
-                        <h2>{t('sectionBasics')}</h2>
-                        <p className="detail-panel-subtitle">{t('sectionBasicsHint')}</p>
+                        <h2>{t(`sectionBasicsByCategory.${currentCategory}`)}</h2>
+                        <p className="detail-panel-subtitle">
+                          {t(`sectionBasicsHintByCategory.${currentCategory}`)}
+                        </p>
                       </div>
                     </div>
 
@@ -642,7 +694,7 @@ export function ListingForm({
                                 name="category"
                                 value={cat}
                                 checked={currentCategory === cat}
-                                onChange={() => setCategoryOverride(cat)}
+                                onChange={(e) => handleDraftCategoryChange(e, cat)}
                               />
                               <span>{photos(cat)}</span>
                             </label>
@@ -651,12 +703,20 @@ export function ListingForm({
                       </div>
                     )}
 
+                    {currentCategory === 'accessories' && (
+                      <p className="seller-inline-hint">
+                        <Info size={14} aria-hidden />
+                        <span>{t('accessoriesCategoryHint')}</span>
+                      </p>
+                    )}
+
                     <div className="form-columns">
-                      {renderSelectField('brand_slug', CURATED_BRANDS, (next) =>
+                      {renderSelectField('brand_slug', categoryConfig.curatedBrands, (next) =>
                         setBrandOverride(next),
                       )}
                       {renderTextField('model', {
                         required: categoryConfig.requiresModel,
+                        placeholder: t(`modelPlaceholder.${currentCategory}`),
                       })}
                     </div>
 
@@ -665,9 +725,79 @@ export function ListingForm({
                         required: true,
                       })}
 
+                    {categoryConfig.hasShoeSize && (
+                      <div className="form-field">
+                        <div className="field-header">
+                          <label htmlFor="listing-field-shoe_size_eu">{t('shoe_size_eu')}</label>
+                          <span className="field-badge is-required">{t('requiredTag')}</span>
+                        </div>
+                        <div className="editor-quick-chips">
+                          <span className="field-hint">{t('quickShoeSizesLabel')}</span>
+                          <div className="editor-chip-row" dir="ltr">
+                            {QUICK_SHOE_SIZES.map((sz) => (
+                              <button
+                                key={sz}
+                                type="button"
+                                className={`editor-quick-chip ${currentShoeSize === sz ? 'is-selected' : ''}`}
+                                onClick={(e) => {
+                                  const formEl = e.currentTarget.closest('form');
+                                  const shoeEl = formEl?.elements.namedItem('shoe_size_eu');
+                                  if (shoeEl instanceof HTMLInputElement) {
+                                    shoeEl.value = sz;
+                                  }
+                                  setShoeSizeQuick(sz);
+                                  setDirty(true);
+                                  if (formEl) {
+                                    refreshAutoTitle(formEl, currentCategory, currentBrand);
+                                    syncLiveReadiness(formEl);
+                                  }
+                                }}
+                              >
+                                {sz}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                        <input
+                          id="listing-field-shoe_size_eu"
+                          name="shoe_size_eu"
+                          type="number"
+                          min={SHOE_SIZE_BOUNDS.min}
+                          max={SHOE_SIZE_BOUNDS.max}
+                          step={SHOE_SIZE_BOUNDS.step}
+                          defaultValue={value('shoe_size_eu')}
+                          onInput={(e) => setShoeSizeQuick(e.currentTarget.value)}
+                          aria-invalid={!!fieldError('shoe_size_eu')}
+                          aria-describedby="listing-field-shoe_size_eu-desc"
+                        />
+                        <p
+                          id="listing-field-shoe_size_eu-desc"
+                          className={fieldError('shoe_size_eu') ? 'field-error' : 'field-hint'}
+                        >
+                          {fieldError('shoe_size_eu')
+                            ? t(fieldError('shoe_size_eu')!)
+                            : t('shoeSizeHint')}
+                        </p>
+                      </div>
+                    )}
+
+                    {categoryConfig.extraTextFields
+                      .filter((spec) => spec.key !== 'racket_damage_repair_disclosure')
+                      .map((spec) =>
+                        renderTextField(spec.key, {
+                          multiline: spec.multiline,
+                          required: spec.key !== 'balls_availability_note',
+                          placeholder:
+                            spec.key === 'balls_quantity_packaging'
+                              ? t('ballsPackagingPlaceholder')
+                              : t('ballsAvailabilityPlaceholder'),
+                        }),
+                      )}
+
                     {renderTextField('title', {
                       required: true,
                       hint: t('autoTitleHint'),
+                      placeholder: t(`titlePlaceholder.${currentCategory}`),
                     })}
 
                     {renderTextField('description', {
@@ -675,9 +805,107 @@ export function ListingForm({
                       required: false,
                       rows: 3,
                     })}
+
+                    {categoryConfig.hasRacketSpecs && (
+                      <details
+                        className="editor-optional-specs editor-basics-specs"
+                        open={specsOpen || hasRacketSpecsOpen || undefined}
+                        onToggle={(event) => setSpecsOpen(event.currentTarget.open)}
+                      >
+                        <summary className="editor-optional-summary">
+                          <span>{t('racketSpecsSummary')}</span>
+                          <ChevronDown size={18} aria-hidden />
+                        </summary>
+                        <fieldset className="editor-section editor-racket-specs">
+                          <legend className="sr-only">{t('racketSpecs')}</legend>
+                          <p className="field-hint">{t('racketSpecsHint')}</p>
+                          <div className="form-columns">
+                            <div className="form-field">
+                              <div className="field-header">
+                                <label htmlFor="listing-field-racket_year">{t('racket_year')}</label>
+                                <span className="field-badge is-optional">{t('optionalTag')}</span>
+                              </div>
+                              <input
+                                id="listing-field-racket_year"
+                                aria-label={t('racket_year')}
+                                name="racket_year"
+                                type="number"
+                                min={RACKET_YEAR_BOUNDS.min}
+                                max={RACKET_YEAR_BOUNDS.max}
+                                step="1"
+                                defaultValue={value('racket_year')}
+                                aria-invalid={!!fieldError('racket_year')}
+                                aria-describedby={
+                                  fieldError('racket_year')
+                                    ? 'listing-field-racket_year-desc'
+                                    : undefined
+                                }
+                              />
+                              {fieldError('racket_year') && (
+                                <p id="listing-field-racket_year-desc" className="field-error">
+                                  {t(fieldError('racket_year')!)}
+                                </p>
+                              )}
+                            </div>
+                            <div className="form-field">
+                              <div className="field-header">
+                                <label htmlFor="listing-field-racket_weight_grams">
+                                  {t('racket_weight_grams')}
+                                </label>
+                                <span className="field-badge is-optional">{t('optionalTag')}</span>
+                              </div>
+                              <input
+                                id="listing-field-racket_weight_grams"
+                                aria-label={t('racket_weight_grams')}
+                                name="racket_weight_grams"
+                                type="number"
+                                min={RACKET_WEIGHT_BOUNDS.min}
+                                max={RACKET_WEIGHT_BOUNDS.max}
+                                step="1"
+                                defaultValue={value('racket_weight_grams')}
+                                aria-invalid={!!fieldError('racket_weight_grams')}
+                                aria-describedby={
+                                  fieldError('racket_weight_grams')
+                                    ? 'listing-field-racket_weight_grams-desc'
+                                    : undefined
+                                }
+                              />
+                              {fieldError('racket_weight_grams') && (
+                                <p
+                                  id="listing-field-racket_weight_grams-desc"
+                                  className="field-error"
+                                >
+                                  {t(fieldError('racket_weight_grams')!)}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                          <div className="form-field">
+                            <div className="field-header">
+                              <label htmlFor="listing-field-racket_shape">{t('racket_shape')}</label>
+                              <span className="field-badge is-optional">{t('optionalTag')}</span>
+                            </div>
+                            <select
+                              id="listing-field-racket_shape"
+                              aria-label={t('racket_shape')}
+                              name="racket_shape"
+                              defaultValue={value('racket_shape')}
+                              aria-invalid={!!fieldError('racket_shape')}
+                            >
+                              <option value="">{t('unknown')}</option>
+                              {RACKET_SHAPES.map((shape) => (
+                                <option key={shape} value={shape}>
+                                  {t(`shapes.${shape}`)}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        </fieldset>
+                      </details>
+                    )}
                   </div>
 
-                  {/* Section 2: Condition & category details */}
+                  {/* Section 2: Condition (strictly New / Used + disclosure when Used; no quick-comment chips) */}
                   <div className="seller-card editor-section">
                     <div className="detail-panel-head">
                       <span className="detail-panel-icon" aria-hidden>
@@ -732,23 +960,6 @@ export function ListingForm({
 
                     {showConditionDisclosure && (
                       <div className="editor-disclosure-block">
-                        {currentCategory === 'rackets' && (
-                          <div className="editor-quick-chips">
-                            <span className="field-hint">{t('wearQuickChipsLabel')}</span>
-                            <div className="editor-chip-row">
-                              {(['wearChip1', 'wearChip2', 'wearChip3'] as const).map((chipKey) => (
-                                <button
-                                  key={chipKey}
-                                  type="button"
-                                  className="editor-quick-chip"
-                                  onClick={(e) => handleAppendWearChip(e, t(chipKey))}
-                                >
-                                  + {t(chipKey)}
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-                        )}
                         {renderTextField('condition_disclosure', {
                           multiline: true,
                           required: true,
@@ -756,75 +967,6 @@ export function ListingForm({
                             currentCategory === 'rackets' ? t('racketConditionHint') : undefined,
                         })}
                       </div>
-                    )}
-
-                    {categoryConfig.extraTextFields
-                      .filter((spec) => spec.key !== 'racket_damage_repair_disclosure')
-                      .map((spec) =>
-                        renderTextField(spec.key, {
-                          multiline: spec.multiline,
-                          required: spec.key !== 'balls_availability_note',
-                        }),
-                      )}
-
-                    {categoryConfig.hasShoeSize && (
-                      <div className="form-field">
-                        <div className="field-header">
-                          <label htmlFor="listing-field-shoe_size_eu">{t('shoe_size_eu')}</label>
-                          <span className="field-badge is-required">{t('requiredTag')}</span>
-                        </div>
-                        <div className="editor-quick-chips">
-                          <span className="field-hint">{t('quickShoeSizesLabel')}</span>
-                          <div className="editor-chip-row" dir="ltr">
-                            {QUICK_SHOE_SIZES.map((sz) => (
-                              <button
-                                key={sz}
-                                type="button"
-                                className={`editor-quick-chip ${currentShoeSize === sz ? 'is-selected' : ''}`}
-                                onClick={(e) => {
-                                  const formEl = e.currentTarget.closest('form');
-                                  const shoeEl = formEl?.elements.namedItem('shoe_size_eu');
-                                  if (shoeEl instanceof HTMLInputElement) {
-                                    shoeEl.value = sz;
-                                  }
-                                  setShoeSizeQuick(sz);
-                                  setDirty(true);
-                                  syncLiveReadiness(formEl);
-                                }}
-                              >
-                                {sz}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                        <input
-                          id="listing-field-shoe_size_eu"
-                          name="shoe_size_eu"
-                          type="number"
-                          min={SHOE_SIZE_BOUNDS.min}
-                          max={SHOE_SIZE_BOUNDS.max}
-                          step={SHOE_SIZE_BOUNDS.step}
-                          defaultValue={value('shoe_size_eu')}
-                          onInput={(e) => setShoeSizeQuick(e.currentTarget.value)}
-                          aria-invalid={!!fieldError('shoe_size_eu')}
-                          aria-describedby="listing-field-shoe_size_eu-desc"
-                        />
-                        <p
-                          id="listing-field-shoe_size_eu-desc"
-                          className={fieldError('shoe_size_eu') ? 'field-error' : 'field-hint'}
-                        >
-                          {fieldError('shoe_size_eu')
-                            ? t(fieldError('shoe_size_eu')!)
-                            : t('shoeSizeHint')}
-                        </p>
-                      </div>
-                    )}
-
-                    {currentCategory === 'accessories' && (
-                      <p className="seller-inline-hint">
-                        <Info size={14} aria-hidden />
-                        <span>{t('accessoriesCategoryHint')}</span>
-                      </p>
                     )}
                   </div>
 
@@ -990,102 +1132,6 @@ export function ListingForm({
                       </div>
                     )}
                   </div>
-
-                  {/* Section 5: Optional Racket Specifications (collapsed by default unless populated/errored; kept as last <fieldset>) */}
-                  {categoryConfig.hasRacketSpecs && (
-                    <details
-                      className="seller-card editor-optional-specs"
-                      open={specsOpen || hasRacketSpecsOpen || undefined}
-                      onToggle={(event) => setSpecsOpen(event.currentTarget.open)}
-                    >
-                      <summary className="editor-optional-summary">
-                        <span>{t('racketSpecsSummary')}</span>
-                        <ChevronDown size={18} aria-hidden />
-                      </summary>
-                      <fieldset className="editor-section editor-racket-specs">
-                        <legend className="sr-only">{t('racketSpecs')}</legend>
-                        <p className="field-hint">{t('racketSpecsHint')}</p>
-                        <div className="form-columns">
-                          <div className="form-field">
-                            <div className="field-header">
-                              <label htmlFor="listing-field-racket_year">{t('racket_year')}</label>
-                              <span className="field-badge is-optional">{t('optionalTag')}</span>
-                            </div>
-                            <input
-                              id="listing-field-racket_year"
-                              aria-label={t('racket_year')}
-                              name="racket_year"
-                              type="number"
-                              min={RACKET_YEAR_BOUNDS.min}
-                              max={RACKET_YEAR_BOUNDS.max}
-                              step="1"
-                              defaultValue={value('racket_year')}
-                              aria-invalid={!!fieldError('racket_year')}
-                              aria-describedby={
-                                fieldError('racket_year')
-                                  ? 'listing-field-racket_year-desc'
-                                  : undefined
-                              }
-                            />
-                            {fieldError('racket_year') && (
-                              <p id="listing-field-racket_year-desc" className="field-error">
-                                {t(fieldError('racket_year')!)}
-                              </p>
-                            )}
-                          </div>
-                          <div className="form-field">
-                            <div className="field-header">
-                              <label htmlFor="listing-field-racket_weight_grams">
-                                {t('racket_weight_grams')}
-                              </label>
-                              <span className="field-badge is-optional">{t('optionalTag')}</span>
-                            </div>
-                            <input
-                              id="listing-field-racket_weight_grams"
-                              aria-label={t('racket_weight_grams')}
-                              name="racket_weight_grams"
-                              type="number"
-                              min={RACKET_WEIGHT_BOUNDS.min}
-                              max={RACKET_WEIGHT_BOUNDS.max}
-                              step="1"
-                              defaultValue={value('racket_weight_grams')}
-                              aria-invalid={!!fieldError('racket_weight_grams')}
-                              aria-describedby={
-                                fieldError('racket_weight_grams')
-                                  ? 'listing-field-racket_weight_grams-desc'
-                                  : undefined
-                              }
-                            />
-                            {fieldError('racket_weight_grams') && (
-                              <p id="listing-field-racket_weight_grams-desc" className="field-error">
-                                {t(fieldError('racket_weight_grams')!)}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                        <div className="form-field">
-                          <div className="field-header">
-                            <label htmlFor="listing-field-racket_shape">{t('racket_shape')}</label>
-                            <span className="field-badge is-optional">{t('optionalTag')}</span>
-                          </div>
-                          <select
-                            id="listing-field-racket_shape"
-                            aria-label={t('racket_shape')}
-                            name="racket_shape"
-                            defaultValue={value('racket_shape')}
-                            aria-invalid={!!fieldError('racket_shape')}
-                          >
-                            <option value="">{t('unknown')}</option>
-                            {RACKET_SHAPES.map((shape) => (
-                              <option key={shape} value={shape}>
-                                {t(`shapes.${shape}`)}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                      </fieldset>
-                    </details>
-                  )}
 
                   {/* Inline First-Time Seller Storefront & WhatsApp Consent Banner */}
                   {effectiveProfile && !accountDone && (

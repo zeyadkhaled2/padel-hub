@@ -24,6 +24,7 @@ export type Profile = {
   bio: string | null;
   district_text: string | null;
   favorite_racket: string | null;
+  likes_count: number;
   is_public: boolean;
   account_status: AccountStatus;
   version: number;
@@ -41,11 +42,14 @@ export type PublicProfile = {
   governorate_slug: GovernorateSlug;
   district_text: string | null;
   favorite_racket: string | null;
+  likes_count: number;
+  viewer_has_liked: boolean;
+  is_own_profile: boolean;
   items: PublicListing[];
   total: number;
 };
 
-export type ProfileIntent = 'create' | 'details' | 'contact';
+export type ProfileIntent = 'create' | 'save' | 'details' | 'contact';
 
 export type ProfileMessage =
   | 'saved'
@@ -83,7 +87,12 @@ export type ProfileState = {
   errors?: ProfileFieldErrors;
   values?: Record<string, string>;
   intent?: string;
+  savedAt?: number;
 };
+
+export type ToggleProfileLikeResult =
+  | { ok: true; liked: boolean; likesCount: number }
+  | { ok: false; reason: 'session' | 'self' | 'rateLimited' | 'unavailable' };
 
 export type AccountDeletionRequest = {
   status: 'pending' | 'completed' | 'cancelled';

@@ -7,6 +7,7 @@ import {
   MAX_LISTING_PHOTOS,
   MIN_LISTING_PHOTOS,
   getCategoryConfig,
+  isBrandSupportedForCategory,
   type EquipmentCategory,
   type ListingFormIntent,
   type ListingLifecycleAction,
@@ -236,7 +237,11 @@ export function getListingFieldErrors(
     }
   }
 
-  if (!parseOptionalChoice(brandSlugSchema, values.brand_slug).ok) {
+  const parsedBrand = parseOptionalChoice(brandSlugSchema, values.brand_slug);
+  if (
+    !parsedBrand.ok ||
+    (parsedBrand.value !== null && !isBrandSupportedForCategory(effectiveCategory, parsedBrand.value))
+  ) {
     errors.brand_slug = 'fieldInvalidChoice';
   }
   if (!parseOptionalChoice(governorateSlugSchema, values.governorate_slug).ok) {
@@ -284,23 +289,27 @@ export function getListingSubmissionReadiness(
   const modelLen = (listing.model ?? '').trim().length;
   const modelOk = !getCategoryConfig(listing.category).requiresModel || modelLen >= 1;
   const brandOk =
-    listing.brand_slug !== null &&
+    listing.brand_slug != null &&
+    isBrandSupportedForCategory(listing.category, listing.brand_slug) &&
     (listing.brand_slug !== 'other' || (listing.brand_custom ?? '').trim().length >= 1);
-  const basicsDone =
-    titleLen >= 3 &&
-    modelOk &&
-    brandOk &&
-    listing.governorate_slug !== null;
 
-  const condDisclosureOk =
-    listing.condition === 'new' || (listing.condition_disclosure ?? '').trim().length >= 3;
   let categorySpecificOk = true;
   if (listing.category === 'balls') {
     categorySpecificOk = (listing.balls_quantity_packaging ?? '').trim().length >= 2;
   } else if (listing.category === 'shoes') {
     categorySpecificOk = listing.shoe_size_eu !== null;
   }
-  const conditionDone = listing.condition !== null && condDisclosureOk && categorySpecificOk;
+
+  const basicsDone =
+    titleLen >= 3 &&
+    modelOk &&
+    brandOk &&
+    categorySpecificOk &&
+    listing.governorate_slug !== null;
+
+  const condDisclosureOk =
+    listing.condition === 'new' || (listing.condition_disclosure ?? '').trim().length >= 3;
+  const conditionDone = listing.condition !== null && condDisclosureOk;
 
   const effectiveOffer = listing.category === 'rackets' ? listing.offer_type : 'sale';
   const priceNeeded = effectiveOffer === 'sale' || effectiveOffer === 'both';
@@ -379,6 +388,14 @@ export function buildListingDraftPatch(
   }
 
   const config = getCategoryConfig(effectiveCategory);
+  let normalizedBrand = brand.value;
+  if (normalizedBrand !== null && !isBrandSupportedForCategory(effectiveCategory, normalizedBrand)) {
+    if (effectiveCategory !== category) {
+      normalizedBrand = null;
+    } else {
+      return { ok: false, error: 'invalid' };
+    }
+  }
   const shoeSize = config.hasShoeSize
     ? parseShoeSizeEuInput(values.shoe_size_eu ?? '')
     : { ok: true as const, value: null };
@@ -427,8 +444,8 @@ export function buildListingDraftPatch(
   const patch: ListingDraftPatch = {
     ...(effectiveCategory !== category ? { category: effectiveCategory } : {}),
     title: textValues.title,
-    brand_slug: brand.value,
-    brand_custom: brand.value === 'other' ? textValues.brand_custom : null,
+    brand_slug: normalizedBrand,
+    brand_custom: normalizedBrand === 'other' ? textValues.brand_custom : null,
     model: textValues.model,
     description: textValues.description,
     governorate_slug: governorate.value,
