@@ -66,6 +66,22 @@
   box-shadow: inset 0 0 0 1px var(--accent);
 }
 
+.card:has([data-link-pending]) .surface {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  animation: showcase-card-pending 1.2s ease-in-out infinite;
+}
+
+@keyframes showcase-card-pending {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.62;
+  }
+}
+
 .art {
   position: absolute;
   inline-size: 225px;
@@ -262,6 +278,10 @@
   .view,
   .surface {
     transition: none;
+  }
+
+  .card:has([data-link-pending]) .surface {
+    animation: none;
   }
 
   .card[data-active] {

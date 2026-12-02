@@ -1,1 +1,1 @@
-export { PageLoading as default } from '@/components/ui/page-loading';
+export { AuthCardSkeleton as default } from '@/components/ui/route-skeletons';

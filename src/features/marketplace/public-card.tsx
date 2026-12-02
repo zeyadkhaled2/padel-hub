@@ -1,8 +1,8 @@
-/* eslint-disable @next/next/no-img-element -- Authorization-checked photos bypass the shared optimizer. */
 import { getLocale, getTranslations } from 'next-intl/server';
 import { MapPin } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import { formatAmount } from '@/lib/format';
+import { ListingCardPhoto } from './listing-card-photo';
 import type { PublicListing } from './public-data';
 
 export async function PublicCard({ listing }: { listing: PublicListing }) {
@@ -21,13 +21,9 @@ export async function PublicCard({ listing }: { listing: PublicListing }) {
         prefetch={false}
         className="listing-visual public-photo"
       >
-        <img
+        <ListingCardPhoto
           src={`/api/media/${listing.media_ids[0]}?listing=${listing.id}&variant=card`}
           alt={listing.title}
-          width={640}
-          height={480}
-          loading="lazy"
-          decoding="async"
         />
       </Link>
 

@@ -1,1 +1,1 @@
-export { PageLoading as default } from '@/components/ui/page-loading';
+export { EditorialSkeleton as default } from '@/components/ui/route-skeletons';

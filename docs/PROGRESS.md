@@ -1,5 +1,24 @@
 # PadelHub progress
 
+## App-wide live loading skeletons, card photo placeholders & tap feedback — 2026-12-02
+
+- Branch: `feat/profile-likes-and-category-basics` (worktree `E:\projects\padelHub\.cache\profile-and-editor-updates` rebased onto `main` at `9be4485`; primary repo `E:\projects\padelHub` left untouched).
+- **Batch 1 — Buyer-facing responsiveness (`src/features/marketplace/listing-card-photo.tsx`, `public-card.tsx`, `src/components/navigation/navigation-link.tsx`, `category-showcase.module.css`, `src/app/globals.css`)**:
+  - Added `ListingCardPhoto` leaf client component inside `PublicCard` so every live listing card on `/` and `/@username` shows a pulsing `SkeletonPhotoIcon` inside its `4:3` frame until `onLoad` or cached `img.complete`, then fades the photo in (`0.2s`, instant under `prefers-reduced-motion`).
+  - Extended `NavigationLink`'s `useLinkStatus()` indicator to also emit a hidden `[data-link-pending]` marker while navigation is pending, powering zero-JS `:has([data-link-pending])` cobalt border/ring + gentle pulse feedback on tapped `.listing-card`s and `CategoryShowcase` cards without breaking real HTTP `404` on `/equipment/[id]` or `/@username`.
+- **Batch 2 — Seller-facing route skeletons (`src/components/ui/route-skeletons.tsx`, `src/app/[locale]/account/{,listings/,listings/[id]/,photos/}loading.tsx`)**:
+  - Replaced the generic centered spinner across `/account`, `/account/listings`, `/account/listings/[id]`, and `/account/photos` with layout-matched pulsing skeletons (`AccountProfileSkeleton`, `AccountListingsSkeleton`, `ListingEditorSkeleton`, `AccountPhotosSkeleton`) using Raketna's semantic tokens, `SkeletonPhotoIcon`, and a compact localized `role="status"` pill.
+- **Batch 3 — Auth, Editorial & Admin polish (`src/app/[locale]/{auth,about,privacy,terms,admin}/loading.tsx`, `src/app/globals.css`)**:
+  - Replaced generic spinners on `/auth/*`, `/about`, `/privacy`, `/terms`, and `/admin/*` with `AuthCardSkeleton`, `EditorialSkeleton`, and `AdminWorkspaceSkeleton` (4 pulsing KPI cards + 5 table-row skeletons), and upgraded `.admin-skeleton-card` to use `@keyframes skeleton-pulse` (disabled under `prefers-reduced-motion: reduce`).
+- **Exact checks**:
+  - `npm run test:unit`: **`78/78` passed**.
+  - `npm run check`: **passed** (`eslint .` `0` errors/`0` warnings, `next typegen && tsc --noEmit` clean, `next build --webpack` `39/39` routes).
+  - `PLAYWRIGHT_CHANNEL=chrome npm run test:loading`: **`15/15` passed** (`0` page errors).
+  - `PLAYWRIGHT_CHANNEL=chrome node scripts/test-page-loading.mjs`: **`14/14` passed** across EN/AR × Light/Dark × `390`/`768`/`1440px` (account redirect, signin/signup skeletons, direct signin streaming, interrupted navigation, reduced-motion static ring, `0` overflow, `0` page errors); visually inspected EN Light (`1440px`) and AR Dark (`390px`) screenshots in `.cache/page-loading/`.
+  - `CI=true PLAYWRIGHT_CHANNEL=chrome npx playwright test tests/e2e/foundation.spec.ts tests/e2e/preferences.spec.ts tests/e2e/shoe-search.spec.ts`: **`24/24` passed** (desktop + mobile).
+- **Limitations & next steps**:
+  - Real-device Safari and screen-reader checks remain manual.
+
 ## README refresh with Goals section — 2026-12-02
 
 - Updated `README.md` on clean `main` (`2b3cc63`) from the early local-demo-only placeholder to reflect the current Raketna (`https://raketna.com`) implementation (bilingual EN/AR RTL, 4 categories including Accessories & exact EU shoe-size search, `/@username` storefronts with profile likes & branded QR cards, express single-sheet listing editor with inline photo uploads & confirmed deletion, pulsing photo-icon skeletons, direct WhatsApp handoff, privacy-safe analytics, and TOTP MFA admin moderation), product boundaries, tech stack, local development/verification commands, canonical documentation links, and a new **Goals** section at the end. Preserved `E:\projects\padelHub`'s pre-existing working-tree files untouched.
