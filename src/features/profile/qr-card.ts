@@ -1,8 +1,7 @@
 import {
-  R_BOWL_PATH,
-  R_LEG_PATH,
-  R_STEM_PATH,
-  WORDMARK_PATH,
+  AKETNA_WORDMARK_PATH,
+  R_BODY_PATH,
+  R_KICK_PATH,
 } from '@/components/layout/brand-logo';
 
 export interface QrCardBrandPalette {
@@ -142,21 +141,29 @@ export async function buildRaketnaQrCardDataUrl({
   ctx.strokeStyle = palette.border;
   ctx.stroke();
 
-  // 2. Top official Raketna horizontal lockup (viewBox 154x39 scaled cleanly)
-  const logoScale = 1.34;
-  const logoWidth = 154 * logoScale;
+  // 2. Top official Raketna Direction B horizontal lockup (viewBox 114x32 scaled cleanly)
+  const logoScale = 1.85;
+  const logoWidth = 114 * logoScale;
   const logoX = (cardWidth - logoWidth) / 2;
-  const logoY = 68;
+  const logoY = 64;
 
   ctx.save();
   ctx.translate(logoX, logoY);
   ctx.scale(logoScale, logoScale);
-  ctx.fillStyle = palette.accent;
-  ctx.fill(new Path2D(R_STEM_PATH));
-  ctx.fill(new Path2D(R_BOWL_PATH));
-  ctx.fill(new Path2D(R_LEG_PATH));
+  ctx.translate(2, 1.8);
+  ctx.save();
+  ctx.translate(-4.55, 0);
+  ctx.scale(0.455, 0.455);
   ctx.fillStyle = palette.brandInk;
-  ctx.fill(new Path2D(WORDMARK_PATH));
+  ctx.fill(new Path2D(R_BODY_PATH), 'evenodd');
+  ctx.fillStyle = palette.accent;
+  ctx.fill(new Path2D(R_KICK_PATH));
+  ctx.restore();
+  ctx.save();
+  ctx.translate(-37.3, -3.76);
+  ctx.fillStyle = palette.brandInk;
+  ctx.fill(new Path2D(AKETNA_WORDMARK_PATH));
+  ctx.restore();
   ctx.restore();
 
   // 3. Crisp 620x620 QR code with full white quiet zone

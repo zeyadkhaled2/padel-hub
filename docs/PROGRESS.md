@@ -1,5 +1,18 @@
 # PadelHub progress
 
+## Direction B single-R Raketna logo & bilingual OG banners PR — 2026-12-04
+
+- Branch: `feat/direction-b-logo-and-og-banners` (clean worktree from `origin/main` at `b6e0736`, leaving primary repo `E:\projects\padelHub` untouched).
+- Replaced the legacy double-`R` (`R raketna.`) mark with the finalized **Direction B (Rebound `R`) single-`R` `Raketna`** identity matched to live `raketna.com` tokens (`#14234B` + `#2455D6` light; `#F3F6FF` + `#94B0FF` dark/on-cobalt):
+  - Updated `src/components/layout/brand-logo.tsx` (`viewBox="0 0 114 32"` horizontal and `64×64` icon with theme-aware `.brand-wordmark` / `.brand-monogram` fills), `src/features/profile/qr-card.ts` (top QR card lockup), `src/app/globals.css` (`.brand-logo-tone-light .brand-monogram` luminous cobalt `#94b0ff`), `public/brand/{raketna-logo.svg,raketna-logo-light.svg,raketna-icon.svg,raketna-logo.png,raketna-avatar-512.png}`, `public/apple-touch-icon.png`, `src/app/apple-icon.png`, and `src/app/icon.svg`.
+  - Added bilingual `1200×630` Open Graph / WhatsApp link preview banners `public/images/og/raketna-og-en.jpg` (`120 KB`) and `public/images/og/raketna-og-ar.jpg` (`125 KB`) featuring the Nox AT10 Luxury Genius 18K on `#0E1629` midnight-navy slate, and wired `metadataBase`, `openGraph.images`, and `twitter` (`summary_large_image`) in `src/app/[locale]/layout.tsx`.
+- Exact checks:
+  - `npm run test:unit`: **`78/78` passed**.
+  - `npm run check`: **passed** (`0` lint errors/warnings, clean TypeScript, `39/39` routes built, zero `metadataBase` warnings).
+  - `git diff --check`: **passed**.
+  - Local `origin/main` dev preview (`http://localhost:3000/en` & `/ar`): visually verified Light mode (`#14234B` + `#2455D6`), Dark mode (`#F3F6FF` + `#94B0FF`), 4-category showcase, and `<meta property="og:image">` resolution.
+- Next: review Vercel Preview & GitHub Actions checks on the PR, then merge onto `main` when ready (`src/app/favicon.ico` can be regenerated separately if desired).
+
 ## App-wide live loading skeletons, card photo placeholders & tap feedback — 2026-12-02
 
 - Branch: `feat/profile-likes-and-category-basics` (worktree `E:\projects\padelHub\.cache\profile-and-editor-updates` rebased onto `main` at `9be4485`; primary repo `E:\projects\padelHub` left untouched).

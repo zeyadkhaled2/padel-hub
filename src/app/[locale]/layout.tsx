@@ -23,7 +23,14 @@ export async function generateMetadata({
   const description = t('metaDescription');
   const brandName = t('brandName');
 
+  const appOrigin = process.env.PADELHUB_APP_ORIGIN?.trim() || 'https://raketna.com';
+  const ogImagePath =
+    resolvedLocale === 'ar'
+      ? '/images/og/raketna-og-ar.jpg'
+      : '/images/og/raketna-og-en.jpg';
+
   return {
+    metadataBase: new URL(appOrigin),
     title,
     description,
     applicationName: brandName,
@@ -33,11 +40,20 @@ export async function generateMetadata({
       siteName: brandName,
       type: 'website',
       locale: resolvedLocale === 'ar' ? 'ar_EG' : 'en_EG',
+      images: [
+        {
+          url: ogImagePath,
+          width: 1200,
+          height: 630,
+          alt: title,
+        },
+      ],
     },
     twitter: {
-      card: 'summary',
+      card: 'summary_large_image',
       title,
       description,
+      images: [ogImagePath],
     },
     robots: { index: false, follow: false },
   };

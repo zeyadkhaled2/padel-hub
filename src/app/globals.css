@@ -363,7 +363,10 @@ h3 {
   fill: #14234b;
 }
 
-.brand-logo-tone-light .brand-monogram,
+.brand-logo-tone-light .brand-monogram {
+  fill: #94b0ff;
+}
+
 .brand-logo-tone-light .brand-wordmark {
   fill: #f3f6ff;
 }
