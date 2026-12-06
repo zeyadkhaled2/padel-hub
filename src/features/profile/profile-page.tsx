@@ -32,6 +32,8 @@ export async function ProfilePage({ locale }: { locale: string }) {
   ]);
   const adminAccess = accessResponse.error ? null : parseAdminAccess(accessResponse.data);
   const profile = bundle.profile;
+  const isPendingDeletion = deletion.request?.status === 'pending';
+  const showHeroSignOut = Boolean(profile || isPendingDeletion);
   const initial = profile?.display_name.trim().charAt(0).toUpperCase() || '@';
 
   return (
@@ -72,12 +74,14 @@ export async function ProfilePage({ locale }: { locale: string }) {
               <span>{admin('queue')}</span>
             </Link>
           )}
-          <form action={signOut.bind(null, locale)}>
-            <button className="button secondary seller-compact-btn">
-              <LogOut size={15} aria-hidden />
-              <span>{t('signout')}</span>
-            </button>
-          </form>
+          {showHeroSignOut && (
+            <form action={signOut.bind(null, locale)}>
+              <button className="button secondary seller-compact-btn">
+                <LogOut size={15} aria-hidden />
+                <span>{t('signout')}</span>
+              </button>
+            </form>
+          )}
         </div>
       </div>
 
@@ -91,12 +95,26 @@ export async function ProfilePage({ locale }: { locale: string }) {
             </a>
           </div>
         </div>
-      ) : deletion.request?.status !== 'pending' ? (
-        <ProfileForm initial={bundle.profile} />
+      ) : !isPendingDeletion ? (
+        <>
+          <ProfileForm initial={bundle.profile} />
+          {!profile && (
+            <div className="profile-create-signout">
+              <span>{t('wrongEmailSignOutPrompt')}</span>
+              <form action={signOut.bind(null, locale)} className="inline-signout-form">
+                <button type="submit" className="text-link inline-signout-button">
+                  {t('signout')}
+                </button>
+              </form>
+            </div>
+          )}
+        </>
       ) : null}
 
-      {deletion.request?.status === 'pending' && <MutationNotice showLink={false} />}
-      <AccountDeletionCard initial={deletion.request} loadError={deletion.error} />
+      {isPendingDeletion && <MutationNotice showLink={false} />}
+      {(profile || isPendingDeletion) && (
+        <AccountDeletionCard initial={deletion.request} loadError={deletion.error} />
+      )}
     </main>
   );
 }

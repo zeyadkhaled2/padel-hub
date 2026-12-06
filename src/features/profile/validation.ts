@@ -27,7 +27,6 @@ import {
 const baseProfileDetailsSchema = z.object({
   display_name: z.string().trim().min(1).max(PROFILE_TEXT_LIMITS.display_name),
   governorate_slug: governorateSlugSchema,
-  account_type: accountTypeSchema,
 });
 
 const createProfileSchema = baseProfileDetailsSchema.extend({
@@ -104,7 +103,11 @@ export type ProfileMutationCommand =
         p_username: string;
         p_display_name: string;
         p_governorate_slug: Profile['governorate_slug'];
-        p_account_type: Profile['account_type'];
+        p_account_type: 'individual';
+      };
+      contact: {
+        p_whatsapp_e164: string | null;
+        p_public_contact_consent: boolean;
       };
     }
   | {
@@ -199,16 +202,23 @@ export function hasProfileContactDiff(
 export function parseProfileMutation(
   values: Record<string, string>,
   hasProfile: boolean,
+  currentAccountType: Profile['account_type'] = 'individual',
 ): ProfileMutationCommand {
   const intent = values.intent ?? '';
 
   if (intent === 'create') {
     const parsed = createProfileSchema.safeParse(values);
-    if (!parsed.success) {
+    const parsedContact = parseContactFields(values);
+    if (!parsed.success || !parsedContact.ok) {
       return {
         ok: false,
         message: 'invalidFields',
-        errors: mapIssuesToFieldErrors(parsed.error.issues, { username: 'usernameHint' }),
+        errors: {
+          ...(parsed.success
+            ? {}
+            : mapIssuesToFieldErrors(parsed.error.issues, { username: 'usernameHint' })),
+          ...(parsedContact.ok ? {} : parsedContact.errors),
+        },
       };
     }
     return {
@@ -218,7 +228,11 @@ export function parseProfileMutation(
         p_username: parsed.data.username,
         p_display_name: parsed.data.display_name,
         p_governorate_slug: parsed.data.governorate_slug,
-        p_account_type: parsed.data.account_type,
+        p_account_type: 'individual',
+      },
+      contact: {
+        p_whatsapp_e164: parsedContact.phone,
+        p_public_contact_consent: parsedContact.consent,
       },
     };
   }
@@ -252,6 +266,7 @@ export function parseProfileMutation(
         p_expected_version: expectedVersion.data,
         p_patch: {
           ...parsedDetails.data,
+          account_type: currentAccountType,
           is_public: values.is_public === 'on',
         },
       },
@@ -280,6 +295,7 @@ export function parseProfileMutation(
         p_expected_version: expectedVersion.data,
         p_patch: {
           ...parsed.data,
+          account_type: currentAccountType,
           is_public: values.is_public === 'on',
         },
       },

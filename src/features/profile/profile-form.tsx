@@ -56,7 +56,6 @@ export function ProfileForm({ initial }: { initial: Profile | null }) {
   const isEditing = editingTargetSavedAt !== null && editingTargetSavedAt === currentSavedToken;
   const isErrorMessage = Boolean(state.message && state.message !== 'saved');
   const bioValue = draft.bio ?? p?.bio ?? '';
-  const selectedAccountType = draft.account_type ?? p?.account_type ?? 'individual';
 
   function openEditor() {
     setDraft({});
@@ -118,48 +117,88 @@ export function ProfileForm({ initial }: { initial: Profile | null }) {
         required: true,
         maxLength: PROFILE_TEXT_LIMITS.display_name,
       })}
-      <div className="form-columns">
-        <div className="form-field">
-          <div className="field-header">
-            <label htmlFor="governorate_slug">{t('governorate_slug')}</label>
-            <span className="field-badge is-required">{t('requiredTag')}</span>
-          </div>
-          <select
-            id="governorate_slug"
-            name="governorate_slug"
-            value={draft.governorate_slug ?? p?.governorate_slug ?? ''}
-            onChange={(event) => change('governorate_slug', event.target.value)}
-            required
-          >
-            <option value="">{t('chooseLocation')}</option>
-            {EGYPT_GOVERNORATES.map((slug) => (
-              <option key={slug} value={slug}>
-                {t(`governorates.${slug}`)}
-              </option>
-            ))}
-          </select>
+      <div className="form-field">
+        <div className="field-header">
+          <label htmlFor="governorate_slug">{t('governorate_slug')}</label>
+          <span className="field-badge is-required">{t('requiredTag')}</span>
         </div>
-        <div className="form-field">
-          <div className="field-header">
-            <label htmlFor="account_type">{t('account_type')}</label>
-            <span className="field-badge is-required">{t('requiredTag')}</span>
+        <select
+          id="governorate_slug"
+          name="governorate_slug"
+          value={draft.governorate_slug ?? p?.governorate_slug ?? ''}
+          onChange={(event) => change('governorate_slug', event.target.value)}
+          required
+        >
+          <option value="">{t('chooseLocation')}</option>
+          {EGYPT_GOVERNORATES.map((slug) => (
+            <option key={slug} value={slug}>
+              {t(`governorates.${slug}`)}
+            </option>
+          ))}
+        </select>
+      </div>
+      {(!p || p.account_type === 'individual') && (
+        <p className="seller-inline-hint">
+          <Info size={14} aria-hidden />
+          <span>
+            {t.rich('businessUpgradeHint', {
+              email: (chunks) => (
+                <a href="mailto:support@raketna.com" className="text-link">
+                  {chunks}
+                </a>
+              ),
+            })}
+          </span>
+        </p>
+      )}
+    </>
+  );
+
+  const contactFields = (defaultPhone: string, defaultConsent: boolean, showOptionalBadge = false) => (
+    <div className="profile-contact-subsection">
+      <div className="detail-panel-head">
+        <span className="detail-panel-icon" aria-hidden>
+          <MessageCircle size={18} />
+        </span>
+        <div>
+          <div className="profile-contact-title-row">
+            <h3>{t('contactTitle')}</h3>
+            {showOptionalBadge && (
+              <span className="field-badge is-optional">{t('optionalTag')}</span>
+            )}
           </div>
-          <select
-            id="account_type"
-            name="account_type"
-            value={selectedAccountType}
-            onChange={(event) => change('account_type', event.target.value)}
-          >
-            <option value="individual">{t('individual')}</option>
-            <option value="business">{t('business')}</option>
-          </select>
+          <p className="detail-panel-subtitle">{t('contactSubtitle')}</p>
         </div>
       </div>
-      <p className="seller-inline-hint">
-        <Info size={14} aria-hidden />
-        <span>{t('businessHint')}</span>
-      </p>
-    </>
+
+      {field('whatsapp_e164', defaultPhone, {
+        dir: 'ltr',
+        maxLength: PROFILE_TEXT_LIMITS.whatsapp_e164,
+        hint: 'phoneHint',
+        placeholder: '+2010XXXXXXXX',
+      })}
+
+      <div className="seller-consent-box">
+        <label className="check-field">
+          <input
+            type="checkbox"
+            name="public_contact_consent"
+            checked={
+              draft.public_contact_consent === undefined
+                ? state.values?.public_contact_consent === 'on' || defaultConsent
+                : draft.public_contact_consent === 'on'
+            }
+            onChange={(event) =>
+              change('public_contact_consent', event.target.checked ? 'on' : '')
+            }
+          />
+          <span className="seller-consent-copy">
+            <strong>{t('public_contact_consent')}</strong>
+            <span className="field-hint">{t('contactHint')}</span>
+          </span>
+        </label>
+      </div>
+    </div>
   );
 
   const button = (intent: ProfileIntent, label: string) => (
@@ -234,6 +273,8 @@ export function ProfileForm({ initial }: { initial: Profile | null }) {
               hint: 'usernameHint',
             })}
             {basics}
+            <div className="profile-edit-divider" role="separator" />
+            {contactFields('', false, true)}
             <div className="seller-form-footer">{button('create', 'createProfile')}</div>
           </form>
 
@@ -451,45 +492,7 @@ export function ProfileForm({ initial }: { initial: Profile | null }) {
 
                 <div className="profile-edit-divider" role="separator" />
 
-                <div className="profile-contact-subsection">
-                  <div className="detail-panel-head">
-                    <span className="detail-panel-icon" aria-hidden>
-                      <MessageCircle size={18} />
-                    </span>
-                    <div>
-                      <h3>{t('contactTitle')}</h3>
-                      <p className="detail-panel-subtitle">{t('contactSubtitle')}</p>
-                    </div>
-                  </div>
-
-                  {field('whatsapp_e164', p.whatsapp_e164 ?? '', {
-                    dir: 'ltr',
-                    maxLength: PROFILE_TEXT_LIMITS.whatsapp_e164,
-                    hint: 'phoneHint',
-                    placeholder: '+2010XXXXXXXX',
-                  })}
-
-                  <div className="seller-consent-box">
-                    <label className="check-field">
-                      <input
-                        type="checkbox"
-                        name="public_contact_consent"
-                        checked={
-                          draft.public_contact_consent === undefined
-                            ? p.public_contact_consent
-                            : draft.public_contact_consent === 'on'
-                        }
-                        onChange={(event) =>
-                          change('public_contact_consent', event.target.checked ? 'on' : '')
-                        }
-                      />
-                      <span className="seller-consent-copy">
-                        <strong>{t('public_contact_consent')}</strong>
-                        <span className="field-hint">{t('contactHint')}</span>
-                      </span>
-                    </label>
-                  </div>
-                </div>
+                {contactFields(p.whatsapp_e164 ?? '', p.public_contact_consent)}
 
                 <div className="seller-form-footer profile-edit-actions">
                   {button('save', 'saveDetails')}

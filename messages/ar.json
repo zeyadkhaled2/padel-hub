@@ -242,6 +242,8 @@
     "individual": "شخصي",
     "business": "نشاط تجاري",
     "businessHint": "نشاط تجاري بيوضح نوع الحساب، مش علامة توثيق.",
+    "businessUpgradeHint": "عندك متجر أو أكاديمية بادل؟ تواصل معنا على <email>support@raketna.com</email> لحساب تجاري.",
+    "wrongEmailSignOutPrompt": "سجّلت الدخول ببريد إلكتروني آخر؟",
     "district_text": "الحي أو المنطقة (اختياري)",
     "bio": "نبذة عنك (اختياري)",
     "favorite_racket": "راكتك المفضّل (اختياري)",

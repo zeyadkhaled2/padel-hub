@@ -48,7 +48,11 @@ export async function saveProfile(
     savedAt: _previous.savedAt,
   });
 
-  const command = parseProfileMutation(values, profile !== null);
+  const command = parseProfileMutation(
+    values,
+    profile !== null,
+    profile?.account_type ?? 'individual',
+  );
   if (!command.ok) return fail(command.message, command.errors);
 
   if (command.rpc === 'save_profile_and_contact') {
@@ -129,8 +133,45 @@ export async function saveProfile(
     return fail(mapped.message, mapped.errors);
   }
 
-  const savedProfile = parseProfileBundle(data);
+  let savedProfile = parseProfileBundle(data);
   if (!savedProfile) return fail('saveFailed');
+
+  if (
+    command.rpc === 'create_seller_profile' &&
+    (command.contact.p_whatsapp_e164 !== null || command.contact.p_public_contact_consent)
+  ) {
+    const { data: contactData, error: contactError } = await client.rpc('update_my_contact', {
+      p_expected_profile_version: savedProfile.version,
+      p_expected_contact_version: savedProfile.contact_version,
+      p_whatsapp_e164: command.contact.p_whatsapp_e164,
+      p_public_contact_consent: command.contact.p_public_contact_consent,
+    });
+    if (contactError) {
+      revalidatePath('/', 'layout');
+      const mapped = mapProfileRpcError(contactError);
+      return {
+        profile: savedProfile,
+        message: mapped.message,
+        errors: mapped.errors,
+        values,
+        intent,
+        savedAt: _previous.savedAt,
+      };
+    }
+    const parsedContactProfile = parseProfileBundle(contactData);
+    if (!parsedContactProfile) {
+      revalidatePath('/', 'layout');
+      return {
+        profile: savedProfile,
+        message: 'saveFailed',
+        values,
+        intent,
+        savedAt: _previous.savedAt,
+      };
+    }
+    savedProfile = parsedContactProfile;
+  }
+
   if (command.rpc === 'create_seller_profile' || command.rpc === 'update_seller_profile') {
     revalidatePath('/', 'layout');
   }

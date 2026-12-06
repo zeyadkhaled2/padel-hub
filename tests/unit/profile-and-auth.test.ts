@@ -59,7 +59,7 @@ test('parseProfileMutation validates profile creation, details and contact updat
       username: 'Player_01',
       display_name: '  Ziad  ',
       governorate_slug: 'cairo',
-      account_type: 'individual',
+      account_type: 'business',
     },
     false,
   );
@@ -71,6 +71,47 @@ test('parseProfileMutation validates profile creation, details and contact updat
     p_governorate_slug: 'cairo',
     p_account_type: 'individual',
   });
+  assert.deepEqual(created.contact, {
+    p_whatsapp_e164: null,
+    p_public_contact_consent: false,
+  });
+
+  const createdWithContact = parseProfileMutation(
+    {
+      intent: 'create',
+      username: 'Player_02',
+      display_name: '  Ziad  ',
+      governorate_slug: 'cairo',
+      whatsapp_e164: ' +201000000000 ',
+      public_contact_consent: 'on',
+    },
+    false,
+  );
+  assert.equal(createdWithContact.ok, true);
+  if (!createdWithContact.ok || createdWithContact.rpc !== 'create_seller_profile') return;
+  assert.deepEqual(createdWithContact.contact, {
+    p_whatsapp_e164: '+201000000000',
+    p_public_contact_consent: true,
+  });
+
+  assert.deepEqual(
+    parseProfileMutation(
+      {
+        intent: 'create',
+        username: 'Player_03',
+        display_name: 'Ziad',
+        governorate_slug: 'cairo',
+        whatsapp_e164: '',
+        public_contact_consent: 'on',
+      },
+      false,
+    ),
+    {
+      ok: false,
+      message: 'invalidFields',
+      errors: { whatsapp_e164: 'phoneHint' },
+    },
+  );
 
   const badUsername = parseProfileMutation(
     {
@@ -78,7 +119,6 @@ test('parseProfileMutation validates profile creation, details and contact updat
       username: 'bad-name',
       display_name: 'Ziad',
       governorate_slug: 'cairo',
-      account_type: 'individual',
     },
     false,
   );
@@ -107,13 +147,30 @@ test('parseProfileMutation validates profile creation, details and contact updat
       is_public: 'on',
     },
     true,
+    'individual',
   );
   assert.equal(details.ok, true);
   if (!details.ok || details.rpc !== 'update_seller_profile') return;
   assert.equal(details.args.p_expected_version, 2);
+  assert.equal(details.args.p_patch.account_type, 'individual');
   assert.equal(details.args.p_patch.bio, 'Club shop');
   assert.equal(details.args.p_patch.district_text, null);
   assert.equal(details.args.p_patch.is_public, true);
+
+  const businessDetails = parseProfileMutation(
+    {
+      intent: 'details',
+      version: '2',
+      display_name: 'Pro Shop',
+      governorate_slug: 'cairo',
+      account_type: 'individual',
+    },
+    true,
+    'business',
+  );
+  assert.equal(businessDetails.ok, true);
+  if (!businessDetails.ok || businessDetails.rpc !== 'update_seller_profile') return;
+  assert.equal(businessDetails.args.p_patch.account_type, 'business');
 
   // Contact rejects consent without a phone number and malformed E.164 numbers.
   assert.deepEqual(
@@ -195,11 +252,13 @@ test('parseProfileBundle strips private user_id while preserving owner DTO field
       public_contact_consent: 'on',
     },
     true,
+    'business',
   );
   assert.equal(unified.ok, true);
   if (unified.ok && unified.rpc === 'save_profile_and_contact') {
     assert.equal(unified.detailsArgs.p_expected_version, 3);
     assert.equal(unified.detailsArgs.p_patch.display_name, 'Omar Updated');
+    assert.equal(unified.detailsArgs.p_patch.account_type, 'business');
     assert.equal(unified.detailsArgs.p_patch.is_public, true);
     assert.equal(unified.contactArgs.p_expected_contact_version, 2);
     assert.equal(unified.contactArgs.p_whatsapp_e164, '+201012345678');

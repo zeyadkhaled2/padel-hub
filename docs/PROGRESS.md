@@ -1,5 +1,27 @@
 # PadelHub progress
 
+## Profile onboarding UX & Auth email templates refresh — 2026-12-06
+
+- Branch: `feat/profile-onboarding-and-email-templates` → `main` (worktree `E:\projects\padelHub\.cache\latest-main-audit` off `origin/main` `9cf9528`; primary repo `E:\projects\padelHub` left untouched).
+- **Personal-only signup, optional WhatsApp on Create Profile & onboarding declutter (`src/features/profile/{validation,actions,profile-form,profile-page}.tsx`, `messages/{en,ar}.json`, `src/app/globals.css`, `tests/unit/profile-and-auth.test.ts`)**:
+  - Removed the self-serve `account_type` selector from both Create Profile and Edit Profile; `parseProfileMutation()` and `saveProfile()` now always assign `'individual'` on creation and preserve the server's `profile.account_type` on edits, with a localized `businessUpgradeHint` (`support@raketna.com`) shown to personal accounts.
+  - Added an optional WhatsApp contact section (`whatsapp_e164` + `public_contact_consent` checkbox) inside Create Profile; `saveProfile()` validates contact fields upfront and calls `update_my_contact` right after `create_seller_profile` when provided.
+  - Hid `AccountDeletionCard` (`#account-deletion`) when `!profile` unless a deletion request is already `pending`.
+  - Removed the top header `Sign out` button while `!profile && !isPendingDeletion`, replacing it with a subtle muted footer (`wrongEmailSignOutPrompt` + `inline-signout-button`).
+- **Email templates (`supabase/templates/{confirmation,recovery,password_changed}.html`)**:
+  - Replaced the legacy `raketna.` CSS/inline-`<svg>`/`data:image/png;base64` header with an email-safe `role="presentation"` table layout featuring the hosted Direction B single-`R` logo (`https://raketna.com/brand/raketna-logo.png`, `114×32`, styled bold navy `#14234B` `alt="Raketna"` fallback when images are blocked) and right-aligned `راكتنا`.
+  - Removed all `data:image/` URIs and inline `<svg>` tags, updated bilingual EN/AR copy (`raketna.com` + `support@raketna.com`), and preserved exact Supabase placeholders (`{{ .RedirectTo }}?token_hash={{ .TokenHash }}&amp;type=signup` / `recovery`).
+- **DNS deliverability check**:
+  - Verified live DNS for `auth.raketna.com` (`send.auth.raketna.com` CNAME → `send.forge.rmta.net` SPF/MX, `resend._domainkey.auth.raketna.com` DKIM, `_dmarc.raketna.com` = `v=DMARC1; p=none;`); confirmed `raketna.com` root currently has no `MX` records.
+- **Exact checks**:
+  - `npm run test:unit`: **`78/78` passed**.
+  - EN/AR `messages/{en,ar}.json` key parity: **`1,138/1,138` matched** (`0` missing).
+  - `npm run check`: **passed** (`0` lint errors/warnings, clean TypeScript, `39/39` routes built).
+  - Playwright Chrome E2E (`CI=true PLAYWRIGHT_CHANNEL=chrome npx playwright test tests/e2e/foundation.spec.ts tests/e2e/preferences.spec.ts tests/e2e/shoe-search.spec.ts`): **`24/24` passed** across desktop and mobile.
+- **Limitations & next steps**:
+  - Docker-backed `tests/e2e/account.spec.ts` (`PADELHUB_AUTH_E2E=1`) was not run; note that `pending deletion hides profile creation for accounts without a profile` in `account.spec.ts` previously assumed `#account-deletion` rendered before profile creation.
+  - Review changes locally on `feat/profile-onboarding-and-email-templates`, add `MX` / email forwarding on `raketna.com` for `support@raketna.com` + iCloud/Proofpoint reputation, and authorize commit/push to `main` when ready.
+
 ## Borderless hero/workflow, hidden founders slot & listing card pills/timestamps — 2026-12-06
 
 - Branch: `fix/ux-audit-improvements` → `main` (worktree `E:\projects\padelHub\.cache\latest-main-audit` off `82ec3ea`; primary repo `E:\projects\padelHub` left untouched).

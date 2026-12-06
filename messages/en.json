@@ -242,6 +242,8 @@
     "individual": "Personal",
     "business": "Business",
     "businessHint": "Business describes the account type. It does not mean verified.",
+    "businessUpgradeHint": "Running a padel shop or academy? Contact <email>support@raketna.com</email> for a Business account.",
+    "wrongEmailSignOutPrompt": "Signed in with the wrong email?",
     "district_text": "District or area (optional)",
     "bio": "About you (optional)",
     "favorite_racket": "Favourite racket (optional)",
