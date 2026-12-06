@@ -1,5 +1,25 @@
 # PadelHub progress
 
+## Borderless hero/workflow, hidden founders slot & listing card pills/timestamps — 2026-12-06
+
+- Branch: `fix/ux-audit-improvements` → `main` (worktree `E:\projects\padelHub\.cache\latest-main-audit` off `82ec3ea`; primary repo `E:\projects\padelHub` left untouched).
+- **Borderless upper fold & workflow (`src/app/globals.css`)**:
+  - Removed box backgrounds, drop shadows, and section dividers from `.site-header`, `.hero`, `.hero-highlights`, `.section-heading`, and `.step-card` (including mobile `.step-card` padding) so they blend seamlessly onto the canvas while keeping `Shop by category` untouched and preserving card elevation on `.listing-card` ("mockup samples").
+  - Updated `.header-sell-link.button` to selective stroke styling (`border-color: var(--text); color: var(--text);`).
+- **Hidden founders logo strip (`src/features/marketplace/marketplace-page.tsx`)**:
+  - Added `<section id="founders-strip" hidden aria-hidden="true" />` directly below `<CategoryShowcase ... />` as a placeholder for future founder logos.
+- **Listing card two-pill overlay & relative posted timestamps (`src/lib/format.ts`, `src/features/marketplace/demo-data.ts`, `listing-card.tsx`, `public-card.tsx`, `messages/en.json`, `messages/ar.json`)**:
+  - Added pure `formatRelativeHoursAgo()` and `formatRelativeTime()` helpers in `src/lib/format.ts` using `Intl.RelativeTimeFormat(locale, { numeric: 'always' })`.
+  - Shortened `market.sale` (`"For sale"` → `"Sale"` in EN; `"للبيع"` → `"بيع"` in AR) and added `buyer.postedAgo` (`"Posted {time}"` / `"نُشر {time}"`).
+  - Added stacked `.card-photo-badges` (`.is-primary` condition pill + `.is-secondary` offer-type pill) in `.listing-visual` and `.card-posted-time` below the photo on both `ListingCard` (`demoListings` with `postedHoursAgo`: `3`, `48`, `168`) and `PublicCard` (`listing.published_at`).
+- **Checks**:
+  - `npm run test:unit`: `78/78` passed.
+  - EN/AR message key parity: `1,136/1,136` matched (`0` missing).
+  - `npm run check`: passed (`0` lint errors/warnings, `39/39` routes built).
+  - Playwright Chrome E2E (`foundation.spec.ts`, `preferences.spec.ts`, `shoe-search.spec.ts` desktop + mobile): `24/24` passed.
+- **Next steps**:
+  - Populate `#founders-strip` when founder logos are ready.
+
 ## Category Showcase blend, minimalistic Search Bar & Filter Sheet — 2026-12-06
 
 - Branch: `fix/ux-audit-improvements` → `main` (worktree `E:\projects\padelHub\.cache\latest-main-audit` off `9b9d49b`; primary repo `E:\projects\padelHub` left untouched).

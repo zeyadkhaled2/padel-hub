@@ -1,18 +1,22 @@
 import { getLocale, getTranslations } from 'next-intl/server';
 import { MapPin } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
-import { formatAmount } from '@/lib/format';
+import { formatAmount, formatRelativeTime } from '@/lib/format';
 import { ListingCardPhoto } from './listing-card-photo';
 import type { PublicListing } from './public-data';
 
 export async function PublicCard({ listing }: { listing: PublicListing }) {
-  const t = await getTranslations('market');
-  const e = await getTranslations('listingEditor');
-  const a = await getTranslations('account');
-  const locale = await getLocale();
+  const [t, b, e, a, locale] = await Promise.all([
+    getTranslations('market'),
+    getTranslations('buyer'),
+    getTranslations('listingEditor'),
+    getTranslations('account'),
+    getLocale(),
+  ]);
 
   const sellerInitial =
     listing.seller.display_name.trim().charAt(0).toUpperCase() || '@';
+  const relativePosted = formatRelativeTime(listing.published_at, locale);
 
   return (
     <article className="listing-card">
@@ -21,6 +25,14 @@ export async function PublicCard({ listing }: { listing: PublicListing }) {
         prefetch={false}
         className="listing-visual public-photo"
       >
+        <div className="card-photo-badges">
+          <span className="card-overlay-pill is-primary">
+            {e(listing.condition)}
+          </span>
+          <span className="card-overlay-pill is-secondary">
+            {e(listing.offer_type)}
+          </span>
+        </div>
         <ListingCardPhoto
           src={`/api/media/${listing.media_ids[0]}?listing=${listing.id}&variant=card`}
           alt={listing.title}
@@ -28,11 +40,14 @@ export async function PublicCard({ listing }: { listing: PublicListing }) {
       </Link>
 
       <div className="listing-content">
+        {relativePosted ? (
+          <p className="card-posted-time">
+            {b('postedAgo', { time: relativePosted })}
+          </p>
+        ) : null}
+
         <div className="card-topline">
           <div className="card-tags">
-            <span className={`condition is-${listing.condition}`}>
-              {e(listing.condition)}
-            </span>
             <span className="card-meta-tag">{t(listing.category)}</span>
             {listing.category === 'shoes' ? (
               <span className="card-meta-tag is-spec">
@@ -44,7 +59,6 @@ export async function PublicCard({ listing }: { listing: PublicListing }) {
               </span>
             ) : null}
           </div>
-          <span className="card-offer-tag">{e(listing.offer_type)}</span>
         </div>
 
         <h3>

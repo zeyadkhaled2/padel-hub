@@ -71,7 +71,7 @@
     "count": "{count, plural, =0 {مفيش إعلانات} one {إعلان واحد} two {إعلانين} few {# إعلانات} many {# إعلان} other {# إعلان}}",
     "new": "جديد",
     "used": "مستعمل",
-    "sale": "للبيع",
+    "sale": "بيع",
     "price": "{amount} ج.م",
     "location": "المعادي، القاهرة",
     "seller": "عمر حسن",
@@ -716,7 +716,8 @@
     "quickContactBar": "تواصل سريع",
     "shareListing": "مشاركة",
     "linkCopied": "اتنسخ الرابط",
-    "postedOn": "نُشر في {date}"
+    "postedOn": "نُشر في {date}",
+    "postedAgo": "نُشر {time}"
   },
   "admin": {
     "account": "العودة إلى حسابك",

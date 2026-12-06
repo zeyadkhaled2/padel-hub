@@ -43,6 +43,9 @@ export async function MarketplacePage({
         values={values}
       />
 
+      {/* Reserved placeholder for future Founding Business partner logos */}
+      <section id="founders-strip" hidden aria-hidden="true" />
+
       <Suspense
         key={JSON.stringify({ values, demo })}
         fallback={

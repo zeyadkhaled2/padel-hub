@@ -1,7 +1,7 @@
 import { getTranslations, getLocale } from 'next-intl/server';
 import { MapPin } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
-import { formatAmount } from '@/lib/format';
+import { formatAmount, formatRelativeHoursAgo } from '@/lib/format';
 import { EquipmentArt } from './equipment-art';
 import type { DemoListing } from './demo-data';
 
@@ -10,24 +10,37 @@ interface ListingCardProps {
 }
 
 export async function ListingCard({ listing }: ListingCardProps) {
-  const t = await getTranslations('market');
-  const locale = await getLocale();
+  const [t, b, locale] = await Promise.all([
+    getTranslations('market'),
+    getTranslations('buyer'),
+    getLocale(),
+  ]);
+
+  const relativePosted = formatRelativeHoursAgo(listing.postedHoursAgo, locale);
 
   return (
     <article className="listing-card">
       <div className="listing-visual">
+        <div className="card-photo-badges">
+          <span className="card-overlay-pill is-primary">
+            {t(listing.condition)}
+          </span>
+          <span className="card-overlay-pill is-secondary">{t('sale')}</span>
+        </div>
         <EquipmentArt listing={listing} label={t('illustration')} />
       </div>
 
       <div className="listing-content">
+        {relativePosted ? (
+          <p className="card-posted-time">
+            {b('postedAgo', { time: relativePosted })}
+          </p>
+        ) : null}
+
         <div className="card-topline">
           <div className="card-tags">
-            <span className={`condition is-${listing.condition.toLowerCase()}`}>
-              {t(listing.condition)}
-            </span>
             <span className="card-meta-tag">{t(listing.category)}</span>
           </div>
-          <span className="card-offer-tag">{t('sale')}</span>
         </div>
 
         <h3>

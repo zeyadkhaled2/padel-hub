@@ -71,7 +71,7 @@
     "count": "{count, plural, =0 {No listings} one {# listing} other {# listings}}",
     "new": "New",
     "used": "Used",
-    "sale": "For sale",
+    "sale": "Sale",
     "price": "{amount} EGP",
     "location": "Maadi, Cairo",
     "seller": "Omar Hassan",
@@ -716,7 +716,8 @@
     "quickContactBar": "Quick contact",
     "shareListing": "Share",
     "linkCopied": "Link copied",
-    "postedOn": "Posted {date}"
+    "postedOn": "Posted {date}",
+    "postedAgo": "Posted {time}"
   },
   "admin": {
     "account": "Back to your account",

@@ -12,6 +12,7 @@ export const demoListings = [
     category: 'rackets',
     condition: 'used',
     color: 'sage',
+    postedHoursAgo: 3,
   },
   {
     id: 'bullpadel-vertex-03',
@@ -21,6 +22,7 @@ export const demoListings = [
     category: 'rackets',
     condition: 'used',
     color: 'clay',
+    postedHoursAgo: 48,
   },
   {
     id: 'head-padel-pro',
@@ -30,6 +32,7 @@ export const demoListings = [
     category: 'balls',
     condition: 'new',
     color: 'lime',
+    postedHoursAgo: 168,
   },
 ] as const;
 
