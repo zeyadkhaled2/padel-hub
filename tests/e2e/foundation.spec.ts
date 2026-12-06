@@ -1,17 +1,30 @@
 import { test, expect } from '@playwright/test';
 
-test('category showcase filters, toggles off when re-clicked, and resets active filters', async ({ page }) => {
+test('search panel, category showcase filtering, and category-aware filters work cleanly', async ({ page }) => {
   await page.goto('/en/demo');
-  await expect(page.locator('.search-panel')).toHaveCount(0);
+  await expect(page.locator('.search-panel')).toBeVisible();
+  await expect(page.locator('.search-panel details.filters')).not.toHaveAttribute('open', '');
+  await expect(page.locator('.demo-banner')).toBeVisible();
+  await expect(page.locator('.demo-banner').getByRole('link', { name: 'Go to live marketplace' })).toBeVisible();
   await expect(page.getByRole('group', { name: 'Equipment' })).toHaveCount(0);
   await expect(page.locator('.listing-card')).toHaveCount(3);
   await expect(page.locator('.section-heading-meta').getByRole('link', { name: 'All equipment' })).toHaveCount(0);
+
+  // Search box filters demo listings directly.
+  await page.locator('#marketplace-search-input').fill('Head');
+  await page.locator('.search-panel .search-row button[type="submit"]').click();
+  await expect(page).toHaveURL(/\/en\/demo\?q=Head.*#equipment-heading$/);
+  await expect(page.locator('.listing-card')).toHaveCount(2);
+  await expect(page.locator('.search-panel details.filters')).not.toHaveAttribute('open', '');
+  await page.locator('.section-heading-meta').getByRole('link', { name: 'All equipment' }).click();
+  await expect(page.locator('.listing-card')).toHaveCount(3);
 
   const showcase = page.locator('section[aria-labelledby="shop-by-category-heading"]');
   const racketsCard = showcase.getByRole('link', { name: 'Rackets', exact: true });
   await racketsCard.click();
   await expect(page).toHaveURL(/\/en\/demo\?category=rackets#equipment-heading$/);
   await expect(racketsCard).toHaveAttribute('aria-current', 'true');
+  await expect(page.locator('.search-panel details.filters')).not.toHaveAttribute('open', '');
   await expect(page.locator('.listing-card')).toHaveCount(2);
   await expect(page.locator('.section-heading-meta').getByRole('link', { name: 'All equipment' })).toBeVisible();
 
@@ -27,13 +40,30 @@ test('category showcase filters, toggles off when re-clicked, and resets active 
   await page.locator('.section-heading-meta').getByRole('link', { name: 'All equipment' }).click();
   await expect(page).toHaveURL(/\/en\/demo#equipment-heading$/);
   await expect(page.locator('.listing-card')).toHaveCount(3);
+
+  // Category-aware filters: EU shoe size appears only for shoes; offer type hides for shoes.
+  await page.goto('/en?category=rackets');
+  await page.locator('.search-panel details.filters summary').click();
+  await expect(page.locator('.search-panel select[name="size"]')).toHaveCount(0);
+  await expect(page.locator('.search-panel select[name="offer"]')).toBeVisible();
+
+  await page.goto('/en?category=shoes');
+  await page.locator('.search-panel details.filters summary').click();
+  await expect(page.locator('.search-panel select[name="size"]')).toBeVisible();
+  await expect(page.locator('.search-panel select[name="offer"]')).toHaveCount(0);
 });
 
-test('category empty state, reset, detail and seller navigation', async ({ page }) => {
+test('category empty state, reset, detail and seller navigation', async ({ page }, info) => {
   await page.goto('/en/demo');
   await expect(
-    page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'My profile', exact: true }),
+    page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Sign in', exact: true }),
   ).toBeVisible();
+  await expect(
+    page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'My profile', exact: true }),
+  ).toHaveCount(0);
+  if (info.project.name === 'mobile') {
+    await expect(page.locator('.mobile-bottom-nav')).toBeVisible();
+  }
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'Buy, sell, and swap padel gear.',
   );
@@ -51,6 +81,9 @@ test('category empty state, reset, detail and seller navigation', async ({ page 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'Head Delta Motion',
   );
+  if (info.project.name === 'mobile') {
+    await expect(page.locator('.mobile-bottom-nav')).toHaveCount(0);
+  }
   await expect(
     page.getByText('Contact is not connected in this preview.'),
   ).toBeVisible();
@@ -225,6 +258,12 @@ test('streamlined homepage keeps 3-step workflow while How it works page hosts f
     .getByRole('link', { name: 'How it works', exact: true })
     .click();
   await expect(page).toHaveURL(/\/en\/about$/);
+  await expect(
+    page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'How it works', exact: true }),
+  ).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('How Raketna works');
+  await expect(page.locator('#safety-tips')).toBeVisible();
+  await expect(page.locator('#support')).toBeVisible();
   await expect(page.locator('.workflow-section')).toBeVisible();
   await expect(page.locator('.features-section')).toBeVisible();
   await expect(
@@ -233,8 +272,14 @@ test('streamlined homepage keeps 3-step workflow while How it works page hosts f
     }),
   ).toBeVisible();
 
+  const footer = page.locator('footer.site-footer');
+  await expect(footer.locator('.footer-links').getByRole('link', { name: 'Contact & support' })).toBeVisible();
+  await expect(footer.locator('.footer-links').getByRole('link', { name: 'Safety tips' })).toBeVisible();
+  await expect(footer.locator('.footer-legal-row').getByRole('link', { name: 'Open-source notices' })).toBeVisible();
+
   await page.getByRole('link', { name: 'العربية' }).click();
   await expect(page).toHaveURL(/\/ar\/about$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('إزاي راكتنا بتشتغل؟');
   await expect(page.locator('.workflow-section')).toBeVisible();
   await expect(page.locator('.features-section')).toBeVisible();
   await expect(

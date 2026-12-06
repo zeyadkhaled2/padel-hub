@@ -1,0 +1,100 @@
+'use client';
+
+import type { MouseEvent, ReactNode } from 'react';
+import { Home, PlusCircle, Search, User } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { Link, usePathname } from '@/i18n/navigation';
+
+interface MobileBottomNavProps {
+  accountTab: ReactNode;
+}
+
+export function MobileBottomAccountTab({
+  isAuthenticated,
+}: {
+  isAuthenticated: boolean;
+}) {
+  const t = useTranslations('shell');
+  const pathname = usePathname();
+  const isSellActive = pathname.startsWith('/account/listings');
+  const isAccountActive = isAuthenticated
+    ? pathname === '/account' ||
+      (pathname.startsWith('/account/') && !isSellActive)
+    : pathname.startsWith('/auth/');
+
+  return (
+    <Link
+      href={isAuthenticated ? '/account' : '/auth/signin'}
+      prefetch={false}
+      className={`mobile-bottom-tab${isAccountActive ? ' is-active' : ''}`}
+      aria-current={isAccountActive ? 'page' : undefined}
+    >
+      <User size={19} aria-hidden />
+      <span>{isAuthenticated ? t('account') : t('signIn')}</span>
+    </Link>
+  );
+}
+
+export function MobileBottomNav({ accountTab }: MobileBottomNavProps) {
+  const t = useTranslations('shell');
+  const pathname = usePathname();
+
+  if (
+    pathname.startsWith('/equipment/') ||
+    pathname.startsWith('/demo/equipment/')
+  ) {
+    return null;
+  }
+
+  const isHomeActive = pathname === '/';
+  const isSellActive = pathname.startsWith('/account/listings');
+
+  const handleSearchClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (pathname !== '/' && pathname !== '/demo') return;
+    const form = document.getElementById('marketplace-search');
+    if (!form) return;
+    event.preventDefault();
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    form.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+    const input = document.getElementById(
+      'marketplace-search-input',
+    ) as HTMLInputElement | null;
+    input?.focus({ preventScroll: true });
+  };
+
+  return (
+    <nav className="mobile-bottom-nav" aria-label={t('bottomNavLabel')}>
+      <Link
+        href="/"
+        className={`mobile-bottom-tab${isHomeActive ? ' is-active' : ''}`}
+        aria-current={isHomeActive ? 'page' : undefined}
+      >
+        <Home size={19} aria-hidden />
+        <span>{t('navHome')}</span>
+      </Link>
+
+      <Link
+        href="/#marketplace-search"
+        className="mobile-bottom-tab"
+        onClick={handleSearchClick}
+      >
+        <Search size={19} aria-hidden />
+        <span>{t('navSearch')}</span>
+      </Link>
+
+      <Link
+        href="/account/listings"
+        prefetch={false}
+        className={`mobile-bottom-tab is-sell${isSellActive ? ' is-active' : ''}`}
+        aria-current={isSellActive ? 'page' : undefined}
+      >
+        <PlusCircle size={19} aria-hidden />
+        <span>{t('navSell')}</span>
+      </Link>
+
+      {accountTab}
+    </nav>
+  );
+}

@@ -1,15 +1,34 @@
 import { Suspense } from 'react';
 import { getTranslations } from 'next-intl/server';
-import { fetchViewerDisplayName } from '@/features/profile/server';
+import { fetchViewerHeaderState } from '@/features/profile/server';
 import { Link } from '@/i18n/navigation';
 import { BrandLogo } from './brand-logo';
 import { Preferences } from './preferences';
+import { SiteNavLink } from './site-nav-link';
 
-async function HeaderAccountLink({ fallbackLabel }: { fallbackLabel: string }) {
-  const displayName = await fetchViewerDisplayName();
+async function HeaderAccountLink({
+  guestLabel,
+  accountLabel,
+}: {
+  guestLabel: string;
+  accountLabel: string;
+}) {
+  const { authenticated, displayName } = await fetchViewerHeaderState();
+
+  if (!authenticated) {
+    return (
+      <SiteNavLink
+        href="/auth/signin"
+        prefetch={false}
+        className="site-nav-account"
+      >
+        {guestLabel}
+      </SiteNavLink>
+    );
+  }
 
   return (
-    <Link
+    <SiteNavLink
       href="/account"
       prefetch={false}
       className="site-nav-account"
@@ -20,34 +39,44 @@ async function HeaderAccountLink({ fallbackLabel }: { fallbackLabel: string }) {
           <bdi>{displayName}</bdi>
         </span>
       ) : (
-        fallbackLabel
+        accountLabel
       )}
-    </Link>
+    </SiteNavLink>
   );
 }
 
 export async function SiteHeader() {
   const t = await getTranslations('shell');
+  const guestLabel = t('signIn');
   const accountLabel = t('account');
 
   return (
     <header className="site-header">
       <div className="container header-inner">
-        <Link className="brand-link" href="/" aria-label={t('brandName')}>
+        <Link className="brand-link" href="/" aria-label={t('brandHomeLabel')}>
           <BrandLogo decorative />
         </Link>
 
         <nav className="site-nav" aria-label={t('navigation')}>
-          <Link href="/">{t('explore')}</Link>
-          <Link href="/about">{t('how')}</Link>
+          <SiteNavLink href="/" exact>
+            {t('explore')}
+          </SiteNavLink>
+          <SiteNavLink href="/about">{t('how')}</SiteNavLink>
           <Suspense
             fallback={
-              <Link href="/account" prefetch={false} className="site-nav-account">
-                {accountLabel}
-              </Link>
+              <SiteNavLink
+                href="/auth/signin"
+                prefetch={false}
+                className="site-nav-account"
+              >
+                {guestLabel}
+              </SiteNavLink>
             }
           >
-            <HeaderAccountLink fallbackLabel={accountLabel} />
+            <HeaderAccountLink
+              guestLabel={guestLabel}
+              accountLabel={accountLabel}
+            />
           </Suspense>
         </nav>
 

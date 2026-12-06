@@ -7,6 +7,7 @@ import { CategoryShowcase } from './category-showcase';
 import { MarketplaceResults } from './marketplace-results';
 import { ProductGridSkeleton } from './product-grid-skeleton';
 import { searchValues, type Query } from './public-data';
+import { SearchPanel } from './search-panel';
 
 export async function MarketplacePage({
   searchParams,
@@ -25,6 +26,14 @@ export async function MarketplacePage({
   return (
     <main id="main" className="container">
       <HeroSection />
+
+      <SearchPanel
+        query={query}
+        category={category}
+        sort={sort}
+        values={demo ? undefined : values}
+        base={demo ? '/demo' : '/'}
+      />
 
       <CategoryShowcase
         query={query}

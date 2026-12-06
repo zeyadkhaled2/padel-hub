@@ -71,6 +71,10 @@ Add `src/server` for server-only integrations and `supabase/migrations` when dat
 ## Boundaries and deployment
 Server-render routes and filter data on the server. Theme selection (`Preferences`) and the interactive disclosure showcase (`InspectionShowcase`) are small client islands. next-intl owns locale routing and message lookup. Tailwind v4 (`@theme inline`) and semantic CSS tokens in `src/app/globals.css` provide the shared visual vocabulary.
 
+### Styling architecture (Hybrid Tailwind v4 + shadcn/ui)
+- `:root` and `[data-theme="dark"]` tokens in `src/app/globals.css` remain the single source of truth for colors, radii, and motion, with `@custom-variant dark` bound to `[data-theme="dark"]` and shadcn/ui semantic color tokens (`--color-background`, `--color-foreground`, `--color-primary`, `--color-secondary`, `--color-border`, `--color-ring`, etc.) mapped directly in `@theme inline`.
+- Bare-element resets live inside `@layer base` so Tailwind v4 logical utilities (`ms-*`, `me-*`, `ps-*`, `pe-*`, `start-*`, `end-*`) and shadcn/ui primitives under `src/components/ui/` (`Button`, `cn` in `src/lib/utils.ts`, configured via `components.json`) work cleanly for new and refactored components without breaking existing unlayered semantic classes. Existing `globals.css` rules are retired incrementally as sections are redesigned.
+
 Use the supported Webpack bundler (`next dev --webpack` / `next build --webpack`). TypeScript 6.0.3 is pinned for lint-tool compatibility.
 
 Frontend preview deployment is connected to GitHub `main` on Vercel (`padel-hub-beta.vercel.app`, `zeyadkhaled2s-projects` Hobby workspace) using `vercel.json` and `.vercelignore`. Keep `noindex` until demo inventory is replaced and the launch gates in `PRODUCT_PLAN.md` are met. No Supabase, Railway, or Resend resources are provisioned yet.

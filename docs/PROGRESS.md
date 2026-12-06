@@ -1,5 +1,29 @@
 # PadelHub progress
 
+## UX, discovery, navigation, listing-detail polish & hybrid Tailwind v4 + shadcn/ui foundation — 2026-12-06
+
+- Branch: `fix/ux-audit-improvements` → `main` (isolated worktree `E:\projects\padelHub\.cache\latest-main-audit` branched from `origin/main` at `dfeec81`; primary repo `E:\projects\padelHub` left untouched).
+- **Discovery & category-aware filters (`src/features/marketplace/marketplace-page.tsx`, `search-panel.tsx`)**:
+  - Restored `SearchPanel` between `HeroSection` and `CategoryShowcase` on both `/` and `/demo`, added `#marketplace-search` / `#marketplace-search-input`, kept `<details className="filters">` collapsed by default, and scoped EU shoe size (`size`) to `shoes` / active `size` and `offer` (`sale`/`swap`/`both`) to `""` / `rackets` / active `offer`.
+- **Navigation, guest sign-in label & mobile bottom bar (`src/features/profile/server.ts`, `src/components/layout/{site-header,site-nav-link,mobile-bottom-nav}.tsx`, `src/app/[locale]/layout.tsx`)**:
+  - Added `fetchViewerHeaderState()` (preserving zero Supabase calls for anonymous visitors without `sb-*-auth-token` cookies); `SiteHeader` now shows `Sign in` / `تسجيل الدخول` (`/auth/signin`) for guests while keeping `My profile` for authenticated users without a profile and `displayName` once created; updated logo `aria-label` to `Raketna – home` / `راكتنا — الرئيسية`.
+  - Added `SiteNavLink` active-route indicator (`aria-current="page"` + `.is-active`) and `MobileBottomNav` (`Home`, `Search`, `Sell`, `Account`/`Sign in` with only the account tab streamed inside `<Suspense>`, hidden on `/equipment/*` and `/demo/equipment/*` so it never collides with `MobileContactBar`).
+- **Demo banner, listing-detail back/share/date, About & Footer (`src/app/[locale]/demo/layout.tsx`, `src/features/marketplace/{detail-back-link,share-listing-button,public-detail}.tsx`, `src/app/[locale]/about/page.tsx`, `src/components/layout/site-footer.tsx`, `messages/{en,ar}.json`, `src/app/globals.css`)**:
+  - Added persistent `.demo-banner` on `/demo/*` with a link back to `/`.
+  - Added history-preserving `DetailBackLink` (uses `router.back()` when coming from `/` or `/demo`), `ShareListingButton` (`navigator.share` + clipboard fallback), and `published_at` display on `PublicDetail`.
+  - Aligned `/about` `<h1>` with `How Raketna works` / `إزاي راكتنا بتشتغل؟`, added `#safety-tips` and `#support` (`mailto:support@raketna.com`), separated footer links from `.footer-legal-row` + signoff, unified `gear` / `Sell gear` English wording, removed unbacked `"from players and shops"` hero copy, and smoothed `marketing.faq.q4` into Egyptian Arabic.
+- **Hybrid Tailwind v4 + shadcn/ui foundation (`components.json`, `package.json`, `package-lock.json`, `src/lib/utils.ts`, `src/components/ui/button.tsx`, `src/app/globals.css`, `docs/ARCHITECTURE.md`)**:
+  - Installed `clsx`, `tailwind-merge`, and `class-variance-authority`, added `cn()` and `Button` (`buttonVariants` with `44px` default touch height), configured `@custom-variant dark` for `[data-theme="dark"]`, mapped shadcn semantic tokens in `@theme inline` to existing Electric Cobalt variables, and wrapped bare-element resets in `@layer base` with zero cascade regressions.
+- Exact checks:
+  - `npm run test:unit`: **`78/78` passed**.
+  - EN/AR `messages/{en,ar}.json` key parity: **`1,128/1,128` matched** (`0` missing).
+  - `npm run check`: **passed** (`0` lint errors/warnings, clean TypeScript, `39/39` routes built).
+  - Playwright Chrome E2E (`CI=true PLAYWRIGHT_CHANNEL=chrome npx playwright test tests/e2e/foundation.spec.ts tests/e2e/preferences.spec.ts tests/e2e/shoe-search.spec.ts`): **`24/24` passed** across desktop and mobile.
+  - `git diff --check`: **passed**.
+- Limitations & next steps:
+  - Live Supabase authenticated/real-listing flows, physical mobile devices, and screen readers were not run in this pass, and `noindex` + seeding 15–30 real listings remain pre-launch gates.
+  - Next: build new interactive overlays (filter sheet/drawer, dialogs, future Business billing UI) using Tailwind v4 + shadcn/ui primitives under `src/components/ui/`.
+
 ## Direction B single-R Raketna logo & bilingual OG banners PR — 2026-12-04
 
 - Branch: `feat/direction-b-logo-and-og-banners` (clean worktree from `origin/main` at `b6e0736`, leaving primary repo `E:\projects\padelHub` untouched).

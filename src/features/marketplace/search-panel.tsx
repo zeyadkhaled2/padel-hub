@@ -35,11 +35,15 @@ export async function SearchPanel({
   const e = await getTranslations('listingEditor');
   const a = await getTranslations('account');
 
+  const showOfferFilter =
+    category === '' || category === 'rackets' || Boolean(values?.offer);
+  const showShoeSizeFilter = category === 'shoes' || Boolean(values?.size);
+
   const selectFilters = [
     { key: 'governorate' as const, options: EGYPT_GOVERNORATES },
     { key: 'brand' as const, options: getBrandsForCategory(category) },
     { key: 'condition' as const, options: LISTING_CONDITIONS },
-    { key: 'offer' as const, options: OFFER_TYPES },
+    ...(showOfferFilter ? [{ key: 'offer' as const, options: OFFER_TYPES }] : []),
   ];
 
   const activeFilterCount = [
@@ -56,17 +60,19 @@ export async function SearchPanel({
 
   return (
     <form
+      id="marketplace-search"
       key={JSON.stringify({ query, category, sort, values })}
       className="search-panel"
       role="search"
       action="#equipment-heading"
     >
       <div className="search-row">
-        <label className="search-field">
+        <label className="search-field" htmlFor="marketplace-search-input">
           <span>{t('search')}</span>
           <div>
             <Search size={19} aria-hidden />
             <input
+              id="marketplace-search-input"
               name="q"
               enterKeyHint="search"
               maxLength={MAX_SEARCH_QUERY_LENGTH}
@@ -81,10 +87,7 @@ export async function SearchPanel({
         </button>
       </div>
 
-      <details
-        className="filters"
-        open={Boolean(activeFilterCount > 0)}
-      >
+      <details className="filters">
         <summary>
           <SlidersHorizontal size={15} aria-hidden />
           <span>{t('filters')}</span>
@@ -120,17 +123,19 @@ export async function SearchPanel({
 
           {values && (
             <>
-              <label>
-                {e('shoe_size_eu')}
-                <select aria-label={e('shoe_size_eu')} name="size" defaultValue={values.size}>
-                  <option value="">{b('anySize')}</option>
-                  {SHOE_SIZES_EU.map((size) => (
-                    <option key={size} value={size}>
-                      {size}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              {showShoeSizeFilter && (
+                <label>
+                  {e('shoe_size_eu')}
+                  <select aria-label={e('shoe_size_eu')} name="size" defaultValue={values.size}>
+                    <option value="">{b('anySize')}</option>
+                    {SHOE_SIZES_EU.map((size) => (
+                      <option key={size} value={size}>
+                        {size}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
 
               {selectFilters.map(({ key, options }) => (
                 <label key={key}>

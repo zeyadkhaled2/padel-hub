@@ -3,7 +3,6 @@ import { notFound } from 'next/navigation';
 import {
   AlertCircle,
   AlertTriangle,
-  ArrowLeft,
   ArrowLeftRight,
   CalendarCheck,
   CheckCircle2,
@@ -18,10 +17,12 @@ import { ViewTracker } from '@/features/analytics/view-tracker';
 import { ReportForm } from '@/features/reports/forms';
 import { formatBrandLabel } from '@/lib/domain/equipment';
 import { formatAmount } from '@/lib/format';
+import { DetailBackLink } from './detail-back-link';
 import { MobileContactBar } from './mobile-contact-bar';
 import { ProductGallery } from './product-gallery';
 import { publicListing } from './public-data';
 import { getPublicRacketSpecRows } from './search';
+import { ShareListingButton } from './share-listing-button';
 
 export async function PublicDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -83,6 +84,15 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
       : t('confirmHint')
     : null;
 
+  const postedDateText = listing.published_at
+    ? t('postedOn', {
+        date: new Intl.DateTimeFormat(locale, {
+          dateStyle: 'medium',
+          timeZone: 'Africa/Cairo',
+        }).format(new Date(listing.published_at)),
+      })
+    : null;
+
   return (
     <main
       id="main"
@@ -91,10 +101,8 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
       <ViewTracker id={id} />
 
       <div className="detail-breadcrumb">
-        <Link href="/" className="detail-back-link">
-          <ArrowLeft size={16} className="icon-directional" aria-hidden />
-          <span>{market('back')}</span>
-        </Link>
+        <DetailBackLink fallbackHref="/" label={market('back')} />
+        <ShareListingButton title={listing.title} />
       </div>
 
       <div className="detail-hero-grid">
@@ -152,6 +160,9 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
                 )}
               </span>
             </span>
+            {postedDateText && (
+              <span className="detail-posted-date">{postedDateText}</span>
+            )}
           </div>
 
           {!isActive && (

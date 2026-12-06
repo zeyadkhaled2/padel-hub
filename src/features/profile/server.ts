@@ -13,21 +13,32 @@ import {
   resolveViewerDisplayName,
 } from './validation';
 
-export async function fetchViewerDisplayName(): Promise<string | null> {
+export async function fetchViewerHeaderState(): Promise<{
+  authenticated: boolean;
+  displayName: string | null;
+}> {
   const store = await cookies();
-  if (!hasSupabaseAuthCookie(store.getAll())) return null;
+  if (!hasSupabaseAuthCookie(store.getAll())) {
+    return { authenticated: false, displayName: null };
+  }
 
   try {
     const client = await verifiedClient();
-    if (!client) return null;
+    if (!client) return { authenticated: false, displayName: null };
 
     const { profile, error } = await fetchMyProfileBundle(client);
-    if (error) return null;
-
-    return resolveViewerDisplayName(profile);
+    return {
+      authenticated: true,
+      displayName: error ? null : resolveViewerDisplayName(profile),
+    };
   } catch {
-    return null;
+    return { authenticated: false, displayName: null };
   }
+}
+
+export async function fetchViewerDisplayName(): Promise<string | null> {
+  const { displayName } = await fetchViewerHeaderState();
+  return displayName;
 }
 
 export async function fetchMyAccountDeletionRequest(

@@ -1,13 +1,23 @@
+import { Suspense, type ReactNode } from 'react';
 import type { Metadata } from 'next';
-import type { ReactNode } from 'react';
 import { NextIntlClientProvider, hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { routing } from '@/i18n/routing';
+import { fetchViewerHeaderState } from '@/features/profile/server';
 import { ThemeProvider } from '@/components/providers/theme-provider';
 import { SiteHeader } from '@/components/layout/site-header';
 import { SiteFooter } from '@/components/layout/site-footer';
+import {
+  MobileBottomAccountTab,
+  MobileBottomNav,
+} from '@/components/layout/mobile-bottom-nav';
 import '../globals.css';
+
+async function MobileBottomAccountTabServer() {
+  const { authenticated } = await fetchViewerHeaderState();
+  return <MobileBottomAccountTab isAuthenticated={authenticated} />;
+}
 
 export async function generateMetadata({
   params,
@@ -94,6 +104,13 @@ export default async function LocaleLayout({
             <SiteHeader />
             {children}
             <SiteFooter />
+            <MobileBottomNav
+              accountTab={
+                <Suspense fallback={<MobileBottomAccountTab isAuthenticated={false} />}>
+                  <MobileBottomAccountTabServer />
+                </Suspense>
+              }
+            />
           </ThemeProvider>
         </NextIntlClientProvider>
       </body>

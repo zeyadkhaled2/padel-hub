@@ -6,6 +6,7 @@ import { FaqSection } from '@/components/sections/faq-section';
 
 export default async function AboutPage() {
   const t = await getTranslations('market');
+  const b = await getTranslations('buyer');
 
   return (
     <main id="main" className="container detail-page">
@@ -16,7 +17,35 @@ export default async function AboutPage() {
 
       <FeaturesSection />
 
+      <section
+        id="safety-tips"
+        aria-labelledby="about-safety-heading"
+        className="seller-card"
+      >
+        <h2 id="about-safety-heading">{b('safetyHeading')}</h2>
+        <ul className="detail-safety-list">
+          <li>{b('safetyTip1')}</li>
+          <li>{b('safetyTip2')}</li>
+          <li>{b('safetyTip3')}</li>
+        </ul>
+        <p className="field-hint">{b('safety')}</p>
+      </section>
+
       <FaqSection />
+
+      <section
+        id="support"
+        aria-labelledby="support-heading"
+        className="seller-card"
+      >
+        <h2 id="support-heading">{t('supportHeading')}</h2>
+        <p className="field-hint">{t('supportBody')}</p>
+        <div className="photo-upload-actions">
+          <a href="mailto:support@raketna.com" className="button secondary">
+            {t('supportEmailCta')}
+          </a>
+        </div>
+      </section>
 
       <p className="notice">{t('status')}</p>
 
