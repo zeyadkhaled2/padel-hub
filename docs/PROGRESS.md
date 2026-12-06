@@ -1,5 +1,41 @@
 # PadelHub progress
 
+## 1-step public seller opt-in, mobile nav name & borderless `/account/listings` launcher — 2026-12-06
+
+- Branch: `feat/profile-onboarding-and-email-templates` → `main` (worktree `E:\projects\padelHub\.cache\latest-main-audit` on top of `d8ded73`; primary repo `E:\projects\padelHub` left untouched).
+- **1-step public profile + WhatsApp opt-in during Create Profile (`src/features/profile/{actions,profile-form}.tsx`, `messages/{en,ar}.json`, `docs/PRODUCT_PLAN.md`)**:
+  - Updated Create Profile consent copy (`createPublicContactConsent` & `privateDefault`) so users who provide a WhatsApp number and check the box go public immediately in one submit (`saveProfile()` calls `update_seller_profile` with `is_public: true` followed by `update_my_contact`), while profiles without consent/phone stay private by default.
+  - Recorded the owner-approved `Personal`-only signup and 1-step public opt-in rules in `docs/PRODUCT_PLAN.md`.
+- **Mobile bottom nav account label (`src/app/[locale]/layout.tsx`, `src/components/layout/mobile-bottom-nav.tsx`)**:
+  - Updated `MobileBottomAccountTabServer()` and `MobileBottomAccountTab` so authenticated users with a profile see their `displayName` inside `<bdi>` instead of `"My profile"` on the mobile floating bottom bar.
+- **Borderless image-first `/account/listings` launcher (`src/features/listings/index-page.tsx`, `src/app/globals.css`)**:
+  - Removed `.seller-create-head` boilerplate text (`launcherHeading` / `launcherHint`) and `.seller-launcher-sub` copy, made `.seller-hero` and `.seller-create-card` borderless/transparent (preserving `.seller-profile-hero` and `.photo-manager-header`), and redesigned `.seller-launcher-card` to showcase the `3:4` category sprite artwork prominently with a frosted-glass bottom label pill and an unboxed top-left green `+` icon (`background: transparent; color: var(--status-new-text);`).
+- **Exact checks**:
+  - `npm run test:unit`: **`78/78` passed**.
+  - EN/AR `messages/{en,ar}.json` key parity: **`1,144/1,144` matched** (`0` missing).
+  - `npm run check`: **passed** (`0` lint errors/warnings, clean TypeScript, `39/39` routes built).
+  - Playwright Chrome E2E (`CI=true PLAYWRIGHT_CHANNEL=chrome npx playwright test tests/e2e/foundation.spec.ts tests/e2e/preferences.spec.ts tests/e2e/shoe-search.spec.ts`): **`24/24` passed** (`29.1s`) across desktop and mobile.
+  - `git diff --check`: **passed**.
+- **Next steps**:
+  - Verify authenticated onboarding, mobile bottom nav display name, and live `/account/listings` visual layout on `https://raketna.com`.
+
+## Egyptian WhatsApp normalization & red invalid-field highlighting — 2026-12-06
+
+- Branch: `feat/profile-onboarding-and-email-templates` (worktree `E:\projects\padelHub\.cache\latest-main-audit` on top of `d8ded73`; primary repo `E:\projects\padelHub` left untouched; not pushed).
+- **Egyptian WhatsApp phone normalization (`src/lib/validation/shared.ts`, `src/features/profile/validation.ts`, `src/features/listings/actions.ts`, `src/features/profile/profile-form.tsx`, `messages/{en,ar}.json`, `tests/unit/profile-and-auth.test.ts`)**:
+  - Added `normalizeEgyptWhatsappInput()` converting `01[0125]XXXXXXXX`, `1[0125]XXXXXXXX`, `201[0125]XXXXXXXX`, `0020...`, spaced/dashed/dotted inputs, and Arabic-Indic (`٠-٩`) / Extended Arabic-Indic (`۰-۹`) digits into E.164 `+20...` while still rejecting invalid numbers via `whatsappE164Schema`.
+  - Wired normalization into `parseContactFields()` (profile creation/update) and `enableSellerVisibilityFromEditor()`, updated WhatsApp placeholder to `010XXXXXXXX`, and updated `phoneHint` in EN and AR.
+- **Noticeable red/danger invalid-field highlighting (`src/app/globals.css`, `src/features/profile/profile-form.tsx`)**:
+  - Updated `.field-error` to `color: var(--status-danger-text)` and styled `[aria-invalid="true"]` (and `.account-form` `input`/`select`/`textarea`) with `border-color: var(--status-danger-text)`, tinted `--status-danger-bg` background, soft danger ring shadow, and danger focus-visible outline across Light and Dark themes.
+  - Added `aria-invalid` and inline `.field-error` rendering to `#governorate_slug` in `ProfileForm`.
+- **Exact checks**:
+  - `npm run test:unit`: **`78/78` passed**.
+  - EN/AR `messages/{en,ar}.json` key parity: **`1,143/1,143` matched** (`0` missing).
+  - `npm run check`: **passed** (`0` lint errors/warnings, clean TypeScript, `39/39` routes built).
+  - `git diff --check`: **passed**.
+- **Next steps**:
+  - Commit and push to `main` when authorized.
+
 ## Resend confirmation email button & Spam/Junk inbox reminders — 2026-12-06
 
 - Branch: `feat/profile-onboarding-and-email-templates` → `main` (worktree `E:\projects\padelHub\.cache\latest-main-audit` on top of `08e4e93`; primary repo `E:\projects\padelHub` left untouched).

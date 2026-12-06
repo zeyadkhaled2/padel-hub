@@ -106,3 +106,8 @@ Every account can buy and sell. There is no exclusive buyer/seller role selectio
 ## Accessories category replacement (`bags` → `accessories`) — approved 2026-11-30
 
 Replaces the narrow `bags` category with open-ended `accessories` (`Accessories` / `إكسسوارات`) covering bags, overgrips, replacement grips, wristbands, frame protectors, ball pressurizers, and any other genuine padel gear outside `rackets`, `balls`, and `shoes`. Sale-only, 3–4 photos, manual moderation, and optional `model` field (`brand_slug` including `other` remains required). Legacy `?category=bags` links and RPC parameters normalize to `accessories`.
+
+## Profile onboarding & business gating updates — approved 2026-12-06
+
+- Self-signup creates `Personal` (`individual`) accounts only; `Business` upgrades are granted manually by Admin via support/direct contact (`support@raketna.com`).
+- Profiles remain private by default when WhatsApp/consent is omitted; providing an Egyptian or international WhatsApp number (auto-normalizing local Egyptian numbers without requiring `+20`) and checking the explicit public-visibility + WhatsApp consent box during profile creation enables `is_public = true` and `public_contact_consent = true` in one step.

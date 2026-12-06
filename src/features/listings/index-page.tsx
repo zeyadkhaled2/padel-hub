@@ -16,11 +16,7 @@ import { localeValue } from '@/features/auth/types';
 import { MutationNotice } from '@/features/profile/mutation-notice';
 import { fetchMyAccountDeletionRequest, fetchMyProfileBundle } from '@/features/profile/server';
 import { Link } from '@/i18n/navigation';
-import {
-  MAX_LISTING_PHOTOS,
-  MIN_LISTING_PHOTOS,
-  type EquipmentCategory,
-} from '@/lib/domain/equipment';
+import { type EquipmentCategory } from '@/lib/domain/equipment';
 import { verifiedClient } from '@/server/supabase/server';
 import { createListing } from './actions';
 import { SellerListingsBoard } from './seller-listings-board';
@@ -174,15 +170,6 @@ export default async function ListingIndex({
 
         {!readOnly && (
           <form action={createListing.bind(null, locale)} className="seller-create-card">
-            <div className="seller-create-head">
-              <p className="seller-create-title">{t('launcherHeading')}</p>
-              <p className="field-hint">
-                {t('launcherHint', {
-                  min: MIN_LISTING_PHOTOS,
-                  max: MAX_LISTING_PHOTOS,
-                })}
-              </p>
-            </div>
             <div className="seller-launcher-grid">
               {CATEGORY_LAUNCHER_ITEMS.map((item) => (
                 <button
@@ -195,18 +182,8 @@ export default async function ListingIndex({
                   data-category={item.category}
                   className="seller-launcher-card"
                 >
-                  <span className="seller-launcher-copy">
-                    <span className="seller-launcher-plus" aria-hidden="true">
-                      <Plus size={16} strokeWidth={2.6} />
-                    </span>
-                    <span className="seller-launcher-text">
-                      <strong className="seller-launcher-label">
-                        {t(`launcherTitle.${item.category}`)}
-                      </strong>
-                      <span className="seller-launcher-sub">
-                        {t(`launcherSub.${item.category}`)}
-                      </span>
-                    </span>
+                  <span className="seller-launcher-plus" aria-hidden="true">
+                    <Plus size={20} strokeWidth={2.75} />
                   </span>
                   <span className="seller-launcher-art" aria-hidden="true">
                     <Image
@@ -217,6 +194,9 @@ export default async function ListingIndex({
                       unoptimized
                       draggable={false}
                     />
+                  </span>
+                  <span className="seller-launcher-label">
+                    {t(`launcherTitle.${item.category}`)}
                   </span>
                 </button>
               ))}

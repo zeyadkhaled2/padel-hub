@@ -15,8 +15,8 @@ import {
 import '../globals.css';
 
 async function MobileBottomAccountTabServer() {
-  const { authenticated } = await fetchViewerHeaderState();
-  return <MobileBottomAccountTab isAuthenticated={authenticated} />;
+  const { authenticated, displayName } = await fetchViewerHeaderState();
+  return <MobileBottomAccountTab isAuthenticated={authenticated} displayName={displayName} />;
 }
 
 export async function generateMetadata({

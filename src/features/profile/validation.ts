@@ -6,6 +6,7 @@ import {
   accountTypeSchema,
   governorateSlugSchema,
   nonNegativeIntSchema,
+  normalizeEgyptWhatsappInput,
   optionalTrimmedText,
   positiveVersionSchema,
   strictPositiveIntSchema,
@@ -163,7 +164,7 @@ function mapIssuesToFieldErrors(
 function parseContactFields(values: Record<string, string>):
   | { ok: true; phone: string | null; consent: boolean }
   | { ok: false; errors: ProfileFieldErrors } {
-  const phone = (values.whatsapp_e164 ?? '').trim();
+  const phone = normalizeEgyptWhatsappInput(values.whatsapp_e164 ?? '');
   const consent = values.public_contact_consent === 'on';
   const phoneInvalid = phone !== '' && !whatsappE164Schema.safeParse(phone).success;
   if (phoneInvalid || (!phone && consent)) {

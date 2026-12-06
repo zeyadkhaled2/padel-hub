@@ -11,8 +11,10 @@ interface MobileBottomNavProps {
 
 export function MobileBottomAccountTab({
   isAuthenticated,
+  displayName,
 }: {
   isAuthenticated: boolean;
+  displayName?: string | null;
 }) {
   const t = useTranslations('shell');
   const pathname = usePathname();
@@ -30,7 +32,9 @@ export function MobileBottomAccountTab({
       aria-current={isAccountActive ? 'page' : undefined}
     >
       <User size={19} aria-hidden />
-      <span>{isAuthenticated ? t('account') : t('signIn')}</span>
+      <span>
+        {isAuthenticated ? (displayName ? <bdi>{displayName}</bdi> : t('account')) : t('signIn')}
+      </span>
     </Link>
   );
 }

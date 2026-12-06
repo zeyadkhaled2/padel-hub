@@ -140,6 +140,45 @@ export async function saveProfile(
     command.rpc === 'create_seller_profile' &&
     (command.contact.p_whatsapp_e164 !== null || command.contact.p_public_contact_consent)
   ) {
+    if (command.contact.p_whatsapp_e164 !== null && command.contact.p_public_contact_consent) {
+      const { data: pubData, error: pubError } = await client.rpc('update_seller_profile', {
+        p_expected_version: savedProfile.version,
+        p_patch: {
+          display_name: savedProfile.display_name,
+          governorate_slug: savedProfile.governorate_slug,
+          account_type: savedProfile.account_type,
+          bio: savedProfile.bio,
+          district_text: savedProfile.district_text,
+          favorite_racket: savedProfile.favorite_racket,
+          is_public: true,
+        },
+      });
+      if (pubError) {
+        revalidatePath('/', 'layout');
+        const mapped = mapProfileRpcError(pubError);
+        return {
+          profile: savedProfile,
+          message: mapped.message,
+          errors: mapped.errors,
+          values,
+          intent,
+          savedAt: _previous.savedAt,
+        };
+      }
+      const parsedPubProfile = parseProfileBundle(pubData);
+      if (!parsedPubProfile) {
+        revalidatePath('/', 'layout');
+        return {
+          profile: savedProfile,
+          message: 'saveFailed',
+          values,
+          intent,
+          savedAt: _previous.savedAt,
+        };
+      }
+      savedProfile = parsedPubProfile;
+    }
+
     const { data: contactData, error: contactError } = await client.rpc('update_my_contact', {
       p_expected_profile_version: savedProfile.version,
       p_expected_contact_version: savedProfile.contact_version,

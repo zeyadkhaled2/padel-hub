@@ -8,7 +8,11 @@ import { fetchMyProfileBundle } from '@/features/profile/server';
 import { parseProfileBundle } from '@/features/profile/validation';
 import { isListingEditable } from '@/lib/domain/equipment';
 import { classifyRpcError } from '@/lib/errors/domain';
-import { readFormStrings, whatsappE164Schema } from '@/lib/validation/shared';
+import {
+  normalizeEgyptWhatsappInput,
+  readFormStrings,
+  whatsappE164Schema,
+} from '@/lib/validation/shared';
 import { verifiedClient } from '@/server/supabase/server';
 import type {
   DashboardActionResult,
@@ -178,7 +182,9 @@ export async function enableSellerVisibilityFromEditor(
     return { ok: false, reason: 'invalid' };
   }
 
-  const parsedWhatsapp = whatsappE164Schema.safeParse((values.whatsapp_e164 ?? '').trim());
+  const parsedWhatsapp = whatsappE164Schema.safeParse(
+    normalizeEgyptWhatsappInput(values.whatsapp_e164 ?? ''),
+  );
   if (!parsedWhatsapp.success) {
     return { ok: false, reason: 'invalid' };
   }

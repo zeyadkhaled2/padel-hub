@@ -35,6 +35,7 @@ import {
   parseResetPasswordInput,
 } from '@/features/auth/validation';
 import { getAuthNoticeTone } from '@/features/auth/auth-notice';
+import { normalizeEgyptWhatsappInput } from '@/lib/validation/shared';
 
 test('duplicate signup responses show a registered-email error without misclassifying new users', () => {
   assert.equal(mapAuthSignUpError({ code: 'user_already_exists', status: 422 }), 'emailAlreadyRegistered');
@@ -90,7 +91,7 @@ test('parseProfileMutation validates profile creation, details and contact updat
       username: 'Player_02',
       display_name: '  Ziad  ',
       governorate_slug: 'cairo',
-      whatsapp_e164: ' +201000000000 ',
+      whatsapp_e164: ' 01012345678 ',
       public_contact_consent: 'on',
     },
     false,
@@ -98,9 +99,38 @@ test('parseProfileMutation validates profile creation, details and contact updat
   assert.equal(createdWithContact.ok, true);
   if (!createdWithContact.ok || createdWithContact.rpc !== 'create_seller_profile') return;
   assert.deepEqual(createdWithContact.contact, {
-    p_whatsapp_e164: '+201000000000',
+    p_whatsapp_e164: '+201012345678',
     p_public_contact_consent: true,
   });
+
+  assert.equal(normalizeEgyptWhatsappInput('01012345678'), '+201012345678');
+  assert.equal(normalizeEgyptWhatsappInput('011 2345 6789'), '+201123456789');
+  assert.equal(normalizeEgyptWhatsappInput('012-3456-7890'), '+201234567890');
+  assert.equal(normalizeEgyptWhatsappInput('01512345678'), '+201512345678');
+  assert.equal(normalizeEgyptWhatsappInput('1012345678'), '+201012345678');
+  assert.equal(normalizeEgyptWhatsappInput('201012345678'), '+201012345678');
+  assert.equal(normalizeEgyptWhatsappInput('00201012345678'), '+201012345678');
+  assert.equal(normalizeEgyptWhatsappInput('٠١٠١٢٣٤٥٦٧٨'), '+201012345678');
+
+  for (const rawPhone of ['01012', '01312345678', 'not-a-number']) {
+    assert.deepEqual(
+      parseProfileMutation(
+        {
+          intent: 'create',
+          username: 'Player_04',
+          display_name: 'Ziad',
+          governorate_slug: 'cairo',
+          whatsapp_e164: rawPhone,
+        },
+        false,
+      ),
+      {
+        ok: false,
+        message: 'invalidFields',
+        errors: { whatsapp_e164: 'phoneHint' },
+      },
+    );
+  }
 
   assert.deepEqual(
     parseProfileMutation(

@@ -2514,8 +2514,19 @@ nav a:hover,
 .form-field { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .form-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .field-hint { color: var(--muted); font-size: 14px; line-height: 1.6; }
-.field-error { color: var(--text); font-size: 14px; font-weight: 650; }
-[aria-invalid="true"] { outline: 2px solid var(--focus); outline-offset: 2px; }
+.field-error { color: var(--status-danger-text); font-size: 14px; font-weight: 600; }
+.account-form input[aria-invalid="true"],
+.account-form select[aria-invalid="true"],
+.account-form textarea[aria-invalid="true"],
+[aria-invalid="true"] {
+  border-color: var(--status-danger-text);
+  background-color: color-mix(in srgb, var(--status-danger-bg) 55%, var(--surface));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--status-danger-text) 18%, transparent);
+}
+[aria-invalid="true"]:focus-visible {
+  outline: 2px solid var(--status-danger-text);
+  outline-offset: 2px;
+}
 .form-notice { background: var(--surface-soft); border-radius: 12px; padding: 16px; margin-block: 16px; overflow-wrap: anywhere; }
 .form-notice-rich {
   display: flex;
@@ -4881,7 +4892,6 @@ nav a:hover,
   margin: 0;
 }
 
-.seller-hero,
 .seller-profile-hero,
 .photo-manager-header {
   background: var(--surface);
@@ -4895,6 +4905,10 @@ nav a:hover,
   display: flex;
   flex-direction: column;
   gap: 22px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
 }
 
 .seller-hero-identity {
@@ -5038,25 +5052,10 @@ nav a:hover,
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 18px 20px;
-  border-radius: var(--radius-card);
-  background: var(--canvas);
-  border: 1px solid var(--border);
+  padding: 0;
+  background: transparent;
+  border: 0;
   min-width: 0;
-}
-
-.seller-create-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 6px 16px;
-}
-
-.seller-create-title {
-  font-size: 16px;
-  font-weight: 720;
-  color: var(--text);
 }
 
 .seller-launcher-grid {
@@ -5071,23 +5070,22 @@ nav a:hover,
   position: relative;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  min-height: 94px;
-  padding: 12px 14px;
-  border: 1px solid var(--border);
+  justify-content: center;
+  min-height: 176px;
+  padding: 14px 12px 38px;
+  border: 1px solid transparent;
   border-radius: var(--radius-card);
-  background: var(--surface);
+  background: transparent;
+  box-shadow: none;
   color: var(--text);
-  text-align: start;
   cursor: pointer;
   overflow: hidden;
-  transition: border-color 180ms ease, transform 140ms ease;
+  transition: background-color 180ms ease, transform 160ms ease;
 }
 
 .seller-launcher-card:hover:not(:disabled) {
-  border-color: var(--accent);
-  background: var(--surface-soft);
+  transform: translateY(-2px);
+  background: color-mix(in srgb, var(--surface) 60%, transparent);
 }
 
 .seller-launcher-card:active:not(:disabled) {
@@ -5104,53 +5102,25 @@ nav a:hover,
   cursor: not-allowed;
 }
 
-.seller-launcher-copy {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
-  min-width: 0;
-  z-index: 1;
-}
-
 .seller-launcher-plus {
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline-start: 10px;
+  z-index: 2;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 9px;
-  background: var(--accent);
-  color: var(--accent-text);
-  flex-shrink: 0;
-}
-
-.seller-launcher-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.seller-launcher-label {
-  font-size: 14.5px;
-  font-weight: 720;
-  line-height: 1.22;
-  color: var(--text);
-  overflow-wrap: break-word;
-}
-
-.seller-launcher-sub {
-  font-size: 12px;
-  line-height: 1.3;
-  color: var(--muted);
+  width: 24px;
+  height: 24px;
+  background: transparent;
+  color: var(--status-new-text);
+  pointer-events: none;
 }
 
 .seller-launcher-art {
   position: relative;
-  width: 58px;
-  height: 74px;
+  width: 96px;
+  height: 128px;
   flex-shrink: 0;
   overflow: hidden;
   pointer-events: none;
@@ -5170,6 +5140,27 @@ nav a:hover,
   max-width: none;
   height: 100%;
   object-fit: fill;
+}
+
+.seller-launcher-label {
+  position: absolute;
+  inset-block-end: 10px;
+  inset-inline: 10px;
+  margin-inline: auto;
+  width: fit-content;
+  max-width: calc(100% - 20px);
+  z-index: 2;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--surface) 78%, transparent);
+  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--text);
+  text-align: center;
+  overflow-wrap: break-word;
 }
 
 .seller-create-controls {
@@ -7248,31 +7239,13 @@ nav a:hover,
   }
 
   .seller-launcher-card {
-    flex-direction: column;
-    align-items: stretch;
-    justify-content: space-between;
-    min-height: 112px;
-    padding: 12px;
-    gap: 10px;
-  }
-
-  .seller-launcher-copy {
-    width: 100%;
-    flex: 1;
-    justify-content: space-between;
-    gap: 14px;
-  }
-
-  .seller-launcher-text {
-    width: 100%;
+    min-height: 156px;
+    padding: 12px 10px 36px;
   }
 
   .seller-launcher-art {
-    position: absolute;
-    inset-block-start: 8px;
-    inset-inline-end: 8px;
-    width: 48px;
-    height: 60px;
+    width: 84px;
+    height: 112px;
   }
 
   .segmented-pills.is-four {
@@ -7302,7 +7275,6 @@ nav a:hover,
     gap: 18px;
   }
 
-  .seller-hero,
   .seller-profile-hero,
   .photo-manager-header,
   .seller-card,
@@ -7382,23 +7354,23 @@ nav a:hover,
 
 @media (max-width: 380px) {
   .seller-launcher-card {
-    min-height: 108px;
-    padding: 10px;
+    min-height: 144px;
+    padding: 10px 8px 34px;
+  }
+
+  .seller-launcher-plus {
+    inset-block-start: 8px;
+    inset-inline-start: 8px;
   }
 
   .seller-launcher-art {
-    inset-block-start: 7px;
-    inset-inline-end: 7px;
-    width: 40px;
-    height: 50px;
+    width: 76px;
+    height: 102px;
   }
 
   .seller-launcher-label {
-    font-size: 13.5px;
-  }
-
-  .seller-launcher-sub {
-    font-size: 11.5px;
+    font-size: 12.5px;
+    padding: 4px 10px;
   }
 
   .seller-listing-actions .button {

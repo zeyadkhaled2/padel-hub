@@ -25,6 +25,27 @@ export const nonNegativeIntSchema = z.number().int().nonnegative();
 export const usernameSchema = z.string().regex(/^[A-Za-z0-9_]{3,24}$/);
 export const whatsappE164Schema = z.string().regex(/^\+[1-9][0-9]{7,14}$/);
 
+export function normalizeEgyptWhatsappInput(raw: string): string {
+  const normalizedDigits = raw
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u06f0-\u06f9]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+    .replace(/[\s\-().\u200e\u200f\u202a-\u202e]+/g, '');
+  if (!normalizedDigits) return '';
+  const cleaned = normalizedDigits.startsWith('00')
+    ? `+${normalizedDigits.slice(2)}`
+    : normalizedDigits;
+  if (/^01[0125]\d{8}$/.test(cleaned)) {
+    return `+20${cleaned.slice(1)}`;
+  }
+  if (/^1[0125]\d{8}$/.test(cleaned)) {
+    return `+20${cleaned}`;
+  }
+  if (/^201[0125]\d{8}$/.test(cleaned)) {
+    return `+${cleaned}`;
+  }
+  return cleaned;
+}
+
 export const equipmentCategorySchema = z.enum(EQUIPMENT_CATEGORIES);
 export const listingStatusSchema = z.enum(LISTING_STATUSES);
 export const publicListingStatusSchema = z.enum(PUBLIC_LISTING_STATUSES);

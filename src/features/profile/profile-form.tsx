@@ -128,6 +128,8 @@ export function ProfileForm({ initial }: { initial: Profile | null }) {
           value={draft.governorate_slug ?? p?.governorate_slug ?? ''}
           onChange={(event) => change('governorate_slug', event.target.value)}
           required
+          aria-invalid={!!state.errors?.governorate_slug}
+          aria-describedby={state.errors?.governorate_slug ? 'governorate_slug-error' : undefined}
         >
           <option value="">{t('chooseLocation')}</option>
           {EGYPT_GOVERNORATES.map((slug) => (
@@ -136,6 +138,11 @@ export function ProfileForm({ initial }: { initial: Profile | null }) {
             </option>
           ))}
         </select>
+        {state.errors?.governorate_slug && (
+          <p className="field-error" id="governorate_slug-error">
+            {t(state.errors.governorate_slug)}
+          </p>
+        )}
       </div>
       {(!p || p.account_type === 'individual') && (
         <p className="seller-inline-hint">
@@ -154,7 +161,7 @@ export function ProfileForm({ initial }: { initial: Profile | null }) {
     </>
   );
 
-  const contactFields = (defaultPhone: string, defaultConsent: boolean, showOptionalBadge = false) => (
+  const contactFields = (defaultPhone: string, defaultConsent: boolean, isCreate = false) => (
     <div className="profile-contact-subsection">
       <div className="detail-panel-head">
         <span className="detail-panel-icon" aria-hidden>
@@ -163,7 +170,7 @@ export function ProfileForm({ initial }: { initial: Profile | null }) {
         <div>
           <div className="profile-contact-title-row">
             <h3>{t('contactTitle')}</h3>
-            {showOptionalBadge && (
+            {isCreate && (
               <span className="field-badge is-optional">{t('optionalTag')}</span>
             )}
           </div>
@@ -175,7 +182,7 @@ export function ProfileForm({ initial }: { initial: Profile | null }) {
         dir: 'ltr',
         maxLength: PROFILE_TEXT_LIMITS.whatsapp_e164,
         hint: 'phoneHint',
-        placeholder: '+2010XXXXXXXX',
+        placeholder: '010XXXXXXXX',
       })}
 
       <div className="seller-consent-box">
@@ -193,7 +200,7 @@ export function ProfileForm({ initial }: { initial: Profile | null }) {
             }
           />
           <span className="seller-consent-copy">
-            <strong>{t('public_contact_consent')}</strong>
+            <strong>{t(isCreate ? 'createPublicContactConsent' : 'public_contact_consent')}</strong>
             <span className="field-hint">{t('contactHint')}</span>
           </span>
         </label>
