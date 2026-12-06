@@ -1,5 +1,21 @@
 # PadelHub progress
 
+## Resend confirmation email button & Spam/Junk inbox reminders — 2026-12-06
+
+- Branch: `feat/profile-onboarding-and-email-templates` → `main` (worktree `E:\projects\padelHub\.cache\latest-main-audit` on top of `08e4e93`; primary repo `E:\projects\padelHub` left untouched).
+- **Resend confirmation flow (`src/features/auth/{types,validation,actions,auth-notice,auth-form}.tsx`, `src/app/globals.css`, `messages/{en,ar}.json`, `tests/unit/profile-and-auth.test.ts`)**:
+  - Added `resendConfirmationEmail(locale, email)` Server Action (`client.auth.resend({ type: 'signup', ... })`) with `parseResendConfirmationEmail()` and `mapResendConfirmationError()` (`rateLimited` on `429` / `over_email_send_rate_limit`).
+  - Rendered the secondary **Resend confirmation email** control in `AuthForm` when `checkEmail` or `confirmFirst` is shown, with a 60-second client cooldown timer and localized success/error `AuthNotice` feedback (`confirmationResent` mapped to `'success'`).
+  - Updated `checkEmail`, `confirmFirst`, and `resetEmailSent` copy in both EN and AR to remind users to check Spam/Junk folders.
+- **Exact checks**:
+  - `npm run test:unit`: **`78/78` passed**.
+  - EN/AR `messages/{en,ar}.json` key parity: **`1,143/1,143` matched** (`0` missing).
+  - `npm run check`: **passed** (`0` lint errors/warnings, clean TypeScript, `39/39` routes built).
+  - Playwright Chrome E2E (`CI=true PLAYWRIGHT_CHANNEL=chrome npx playwright test tests/e2e/foundation.spec.ts tests/e2e/preferences.spec.ts tests/e2e/shoe-search.spec.ts`): **`24/24` passed** across desktop and mobile.
+  - `git diff --check`: **passed**.
+- **Next steps**:
+  - Verify live resend confirmation flow against a real unconfirmed inbox on `https://raketna.com`.
+
 ## Profile onboarding UX & Auth email templates refresh — 2026-12-06
 
 - Branch: `feat/profile-onboarding-and-email-templates` → `main` (worktree `E:\projects\padelHub\.cache\latest-main-audit` off `origin/main` `9cf9528`; primary repo `E:\projects\padelHub` left untouched).

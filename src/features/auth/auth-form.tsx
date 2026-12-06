@@ -1,12 +1,12 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useEffect, useState, useTransition } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
-import { authenticate } from './actions';
+import { authenticate, resendConfirmationEmail } from './actions';
 import { AuthNotice, AuthSpinner } from './auth-notice';
 import { GoogleAuthButton } from './google-auth-button';
-import type { AuthBannerNotice } from './types';
+import type { AuthBannerNotice, ResendConfirmationMessage } from './types';
 
 export function AuthForm({
   mode,
@@ -20,8 +20,44 @@ export function AuthForm({
   const t = useTranslations('account');
   const locale = useLocale();
   const [state, action, pending] = useActionState(authenticate.bind(null, locale, mode), {});
+  const [resendPending, startResendTransition] = useTransition();
+  const [resendFeedback, setResendFeedback] = useState<{
+    email: string;
+    message: ResendConfirmationMessage;
+  } | null>(null);
+  const [cooldownSeconds, setCooldownSeconds] = useState(0);
   const pendingKey = mode === 'signin' ? 'signingIn' : 'creatingAccount';
   const showBanner = Boolean(bannerNotice && !state.message && !state.errors);
+  const canResendConfirmation = Boolean(
+    state.email && (state.message === 'checkEmail' || state.message === 'confirmFirst'),
+  );
+  const visibleResendMessage =
+    resendFeedback && state.email && resendFeedback.email === state.email
+      ? resendFeedback.message
+      : null;
+  const hasCooldown = cooldownSeconds > 0;
+
+  useEffect(() => {
+    if (!hasCooldown) return;
+    const timer = window.setInterval(() => {
+      setCooldownSeconds((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [hasCooldown]);
+
+  function handleResendConfirmation() {
+    const email = state.email;
+    if (!email || resendPending || cooldownSeconds > 0) return;
+    startResendTransition(async () => {
+      const result = await resendConfirmationEmail(locale, email);
+      if (result.message) {
+        setResendFeedback({ email, message: result.message });
+        if (result.message === 'confirmationResent' || result.message === 'rateLimited') {
+          setCooldownSeconds(60);
+        }
+      }
+    });
+  }
   return (
     <>
       {showBanner && bannerNotice && (
@@ -82,6 +118,31 @@ export function AuthForm({
             </AuthNotice>
           )}
         </div>
+        {canResendConfirmation && (
+          <div className="auth-resend-box" aria-live="polite" aria-atomic="true">
+            {visibleResendMessage && (
+              <AuthNotice message={visibleResendMessage}>
+                {t(visibleResendMessage)}
+              </AuthNotice>
+            )}
+            <button
+              type="button"
+              className="button secondary auth-resend-button"
+              onClick={handleResendConfirmation}
+              disabled={resendPending || cooldownSeconds > 0}
+              aria-busy={resendPending}
+            >
+              {resendPending && <AuthSpinner />}
+              <span>
+                {resendPending
+                  ? t('resendingConfirmation')
+                  : cooldownSeconds > 0
+                    ? t('resendCooldown', { seconds: cooldownSeconds })
+                    : t('resendConfirmation')}
+              </span>
+            </button>
+          </div>
+        )}
         <button className="button primary" disabled={pending} aria-busy={pending}>
           {pending && <AuthSpinner />}
           <span>{t(pending ? pendingKey : mode)}</span>

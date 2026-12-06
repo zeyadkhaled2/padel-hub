@@ -4,6 +4,7 @@ export type AuthNoticeTone = 'success' | 'warning' | 'danger';
 
 const SUCCESS_MESSAGES = new Set([
   'checkEmail',
+  'confirmationResent',
   'resetEmailSent',
   'passwordUpdated',
 ]);

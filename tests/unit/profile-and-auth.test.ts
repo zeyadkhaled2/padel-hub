@@ -24,12 +24,14 @@ import {
   mapAuthSignUpError,
   mapAuthSignUpUser,
   mapOAuthCallbackErrorParam,
+  mapResendConfirmationError,
   mapResetPasswordError,
   parseAuthBannerNotice,
   parseAuthCredentials,
   parseCallbackCode,
   parseCallbackTokenParams,
   parseForgotPasswordEmail,
+  parseResendConfirmationEmail,
   parseResetPasswordInput,
 } from '@/features/auth/validation';
 import { getAuthNoticeTone } from '@/features/auth/auth-notice';
@@ -44,6 +46,12 @@ test('duplicate signup responses show a registered-email error without misclassi
   assert.equal(mapAuthSignUpUser({}), 'checkEmail');
   assert.equal(mapAuthSignUpUser(null), 'signupFailed');
   assert.equal(getAuthNoticeTone('emailAlreadyRegistered'), 'danger');
+  assert.equal(getAuthNoticeTone('confirmationResent'), 'success');
+  assert.equal(parseResendConfirmationEmail('  Player@Example.COM '), 'Player@Example.COM');
+  assert.equal(parseResendConfirmationEmail('not-an-email'), null);
+  assert.equal(mapResendConfirmationError({ status: 429 }), 'rateLimited');
+  assert.equal(mapResendConfirmationError({ code: 'over_email_send_rate_limit' }), 'rateLimited');
+  assert.equal(mapResendConfirmationError({ status: 500 }), 'resendFailed');
 });
 import {
   dataUrlToPngBytes,

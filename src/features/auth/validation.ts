@@ -4,6 +4,7 @@ import type {
   AuthFieldErrors,
   AuthMessage,
   AuthMode,
+  ResendConfirmationMessage,
   ResetPasswordFieldErrors,
   ResetPasswordMessage,
 } from './types';
@@ -238,6 +239,21 @@ export function isTrustedOAuthRedirectUrl(
   } catch {
     return false;
   }
+}
+
+export function parseResendConfirmationEmail(value: string): string | null {
+  const parsed = z.email().max(254).safeParse(value.trim());
+  return parsed.success ? parsed.data : null;
+}
+
+export function mapResendConfirmationError(error: {
+  status?: number;
+  code?: string;
+}): ResendConfirmationMessage {
+  if (error.status === 429 || error.code === 'over_email_send_rate_limit') {
+    return 'rateLimited';
+  }
+  return 'resendFailed';
 }
 
 export function hasSupabaseAuthCookie(

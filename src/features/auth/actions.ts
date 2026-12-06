@@ -14,6 +14,7 @@ import {
   type FormState,
   type GoogleAuthState,
   type RecoveryMfaState,
+  type ResendConfirmationState,
   type ResetPasswordState,
 } from './types';
 import {
@@ -21,9 +22,11 @@ import {
   mapAuthSignInError,
   mapAuthSignUpError,
   mapAuthSignUpUser,
+  mapResendConfirmationError,
   mapResetPasswordError,
   parseAuthCredentials,
   parseForgotPasswordEmail,
+  parseResendConfirmationEmail,
   parseResetPasswordInput,
 } from './validation';
 
@@ -181,6 +184,31 @@ export async function cancelRecovery(locale: string) {
   const client = await serverClient();
   if (client) await client.auth.signOut({ scope: 'local' });
   redirect(`/${localeValue(locale)}/auth/signin`);
+}
+
+export async function resendConfirmationEmail(
+  locale: string,
+  email: string,
+): Promise<ResendConfirmationState> {
+  const parsedEmail = parseResendConfirmationEmail(email);
+  if (!parsedEmail) return { message: 'resendFailed' };
+
+  const client = await serverClient();
+  const config = authConfig();
+  if (!client || !config) return { message: 'unavailable' };
+
+  const settings = await readAuthProviderSettings(config.url, config.key);
+  if (!settings?.emailConfirmationEnforced) return { message: 'unavailable' };
+
+  const { error } = await client.auth.resend({
+    type: 'signup',
+    email: parsedEmail,
+    options: {
+      emailRedirectTo: `${config.origin}/${localeValue(locale)}/auth/callback`,
+    },
+  });
+  if (error) return { message: mapResendConfirmationError(error) };
+  return { message: 'confirmationResent' };
 }
 
 export async function signOut(locale: string) {

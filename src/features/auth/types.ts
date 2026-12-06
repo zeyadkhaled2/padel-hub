@@ -30,6 +30,16 @@ export type GoogleAuthState = {
   message?: 'unavailable' | 'googleUnavailable' | 'oauthFailed';
 };
 
+export type ResendConfirmationMessage =
+  | 'confirmationResent'
+  | 'rateLimited'
+  | 'unavailable'
+  | 'resendFailed';
+
+export type ResendConfirmationState = {
+  message?: ResendConfirmationMessage;
+};
+
 export type ForgotPasswordMessage = 'unavailable' | 'rateLimited' | 'resetEmailSent';
 
 export type ForgotPasswordState = {
