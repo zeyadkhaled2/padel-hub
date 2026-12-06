@@ -1,6 +1,4 @@
-import { getTranslations } from 'next-intl/server';
-import { Search, SlidersHorizontal } from 'lucide-react';
-import { Link } from '@/i18n/navigation';
+import { getLocale, getTranslations } from 'next-intl/server';
 import {
   EGYPT_GOVERNORATES,
   EQUIPMENT_CATEGORIES,
@@ -13,6 +11,13 @@ import {
   getBrandsForCategory,
   type BrandSlug,
 } from '@/lib/domain/equipment';
+import { formatAmount } from '@/lib/format';
+import {
+  SearchControls,
+  type ActiveChip,
+  type FilterOption,
+  type FilterState,
+} from './search-controls';
 import type { MarketplaceSearchValues } from './types';
 
 interface SearchPanelProps {
@@ -30,155 +35,169 @@ export async function SearchPanel({
   values,
   base = '/',
 }: SearchPanelProps) {
-  const t = await getTranslations('market');
-  const b = await getTranslations('buyer');
-  const e = await getTranslations('listingEditor');
-  const a = await getTranslations('account');
+  const [t, b, e, a, locale] = await Promise.all([
+    getTranslations('market'),
+    getTranslations('buyer'),
+    getTranslations('listingEditor'),
+    getTranslations('account'),
+    getLocale(),
+  ]);
 
-  const showOfferFilter =
-    category === '' || category === 'rackets' || Boolean(values?.offer);
-  const showShoeSizeFilter = category === 'shoes' || Boolean(values?.size);
-
-  const selectFilters = [
-    { key: 'governorate' as const, options: EGYPT_GOVERNORATES },
-    { key: 'brand' as const, options: getBrandsForCategory(category) },
-    { key: 'condition' as const, options: LISTING_CONDITIONS },
-    ...(showOfferFilter ? [{ key: 'offer' as const, options: OFFER_TYPES }] : []),
-  ];
-
-  const activeFilterCount = [
+  const initialValues: FilterState = {
+    q: query,
     category,
     sort,
-    values?.size,
-    values?.governorate,
-    values?.brand,
-    values?.condition,
-    values?.offer,
-    values?.min,
-    values?.max,
+    governorate: values?.governorate ?? '',
+    brand: values?.brand ?? '',
+    condition: values?.condition ?? '',
+    offer: values?.offer ?? '',
+    min: values?.min ?? '',
+    max: values?.max ?? '',
+    size: values?.size ?? '',
+  };
+
+  const activeFilterCount = [
+    initialValues.category,
+    initialValues.sort,
+    initialValues.size,
+    initialValues.governorate,
+    initialValues.brand,
+    initialValues.condition,
+    initialValues.offer,
+    initialValues.min,
+    initialValues.max,
   ].filter(Boolean).length;
 
+  const formatBrandOption = (slug: BrandSlug): FilterOption => ({
+    value: slug,
+    label: slug === 'other' ? e('other') : formatBrandLabel(slug),
+  });
+
+  const brandsByCategory: Record<string, FilterOption[]> = {
+    '': getBrandsForCategory('').map(formatBrandOption),
+    ...Object.fromEntries(
+      EQUIPMENT_CATEGORIES.map((cat) => [
+        cat,
+        getBrandsForCategory(cat).map(formatBrandOption),
+      ]),
+    ),
+  };
+
+  const chips: ActiveChip[] = [];
+  const pushChip = (key: keyof FilterState, label: string) => {
+    chips.push({
+      key,
+      label,
+      removeAriaLabel: t('removeFilter', { label }),
+    });
+  };
+
+  if (initialValues.q) pushChip('q', `“${initialValues.q}”`);
+  if (initialValues.category) pushChip('category', t(initialValues.category));
+  if (initialValues.condition) pushChip('condition', e(initialValues.condition));
+  if (initialValues.offer) pushChip('offer', e(initialValues.offer));
+  if (initialValues.brand) {
+    pushChip(
+      'brand',
+      initialValues.brand === 'other'
+        ? e('other')
+        : formatBrandLabel(initialValues.brand as BrandSlug),
+    );
+  }
+  if (initialValues.governorate) {
+    pushChip('governorate', a(`governorates.${initialValues.governorate}`));
+  }
+  if (initialValues.size) {
+    pushChip('size', t('euSizeShort', { size: initialValues.size }));
+  }
+  if (initialValues.min) {
+    const parsedMin = Number(initialValues.min);
+    pushChip(
+      'min',
+      t('minPriceLabel', {
+        amount: Number.isFinite(parsedMin)
+          ? formatAmount(parsedMin, locale)
+          : initialValues.min,
+      }),
+    );
+  }
+  if (initialValues.max) {
+    const parsedMax = Number(initialValues.max);
+    pushChip(
+      'max',
+      t('maxPriceLabel', {
+        amount: Number.isFinite(parsedMax)
+          ? formatAmount(parsedMax, locale)
+          : initialValues.max,
+      }),
+    );
+  }
+  if (initialValues.sort) {
+    pushChip('sort', t(initialValues.sort));
+  }
+
   return (
-    <form
-      id="marketplace-search"
-      key={JSON.stringify({ query, category, sort, values })}
-      className="search-panel"
-      role="search"
-      action="#equipment-heading"
-    >
-      <div className="search-row">
-        <label className="search-field" htmlFor="marketplace-search-input">
-          <span>{t('search')}</span>
-          <div>
-            <Search size={19} aria-hidden />
-            <input
-              id="marketplace-search-input"
-              name="q"
-              enterKeyHint="search"
-              maxLength={MAX_SEARCH_QUERY_LENGTH}
-              defaultValue={query}
-              placeholder={t('placeholder')}
-            />
-          </div>
-        </label>
-
-        <button className="button primary" type="submit">
-          {t('submit')}
-        </button>
-      </div>
-
-      <details className="filters">
-        <summary>
-          <SlidersHorizontal size={15} aria-hidden />
-          <span>{t('filters')}</span>
-          {activeFilterCount > 0 ? (
-            <span className="filters-count-pill">
-              <span aria-hidden>{activeFilterCount}</span>
-              <span className="sr-only">{t('activeFilters', { count: activeFilterCount })}</span>
-            </span>
-          ) : null}
-        </summary>
-
-        <div className="filter-fields">
-          <label>
-            {t('category')}
-            <select name="category" defaultValue={category}>
-              <option value="">{t('all')}</option>
-              {EQUIPMENT_CATEGORIES.map((item) => (
-                <option key={item} value={item}>
-                  {t(item)}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label>
-            {t('sort')}
-            <select name="sort" defaultValue={sort}>
-              <option value="">{t('newest')}</option>
-              <option value="low">{t('low')}</option>
-              <option value="high">{t('high')}</option>
-            </select>
-          </label>
-
-          {values && (
-            <>
-              {showShoeSizeFilter && (
-                <label>
-                  {e('shoe_size_eu')}
-                  <select aria-label={e('shoe_size_eu')} name="size" defaultValue={values.size}>
-                    <option value="">{b('anySize')}</option>
-                    {SHOE_SIZES_EU.map((size) => (
-                      <option key={size} value={size}>
-                        {size}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-
-              {selectFilters.map(({ key, options }) => (
-                <label key={key}>
-                  {b(key)}
-                  <select aria-label={b(key)} name={key} defaultValue={values[key]}>
-                    <option value="">{t('all')}</option>
-                    {options.map((option) => (
-                      <option key={option} value={option}>
-                        {key === 'governorate'
-                          ? a(`governorates.${option}`)
-                          : key === 'brand' && option !== 'other'
-                            ? formatBrandLabel(option as BrandSlug)
-                            : e(option)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              ))}
-
-              {(['min', 'max'] as const).map((key) => (
-                <label key={key}>
-                  {b(key)}
-                  <input
-                    type="number"
-                    name={key}
-                    min={LISTING_PRICE_BOUNDS.searchMin}
-                    max={LISTING_PRICE_BOUNDS.max}
-                    step="1"
-                    defaultValue={values[key]}
-                  />
-                </label>
-              ))}
-            </>
-          )}
-        </div>
-        {values && <p className="field-hint">{b('priceHint')}</p>}
-        <div className="filter-actions">
-          <button className="button primary" type="submit">{t('applyFilters')}</button>
-          <Link href={{ pathname: base, hash: 'equipment-heading' }} className="button secondary">
-            {t('reset')}
-          </Link>
-        </div>
-      </details>
-    </form>
+    <SearchControls
+      key={JSON.stringify(initialValues)}
+      base={base}
+      hasLiveFilters={Boolean(values)}
+      initialValues={initialValues}
+      activeFilterCount={activeFilterCount}
+      maxQueryLength={MAX_SEARCH_QUERY_LENGTH}
+      priceMin={LISTING_PRICE_BOUNDS.searchMin}
+      priceMax={LISTING_PRICE_BOUNDS.max}
+      options={{
+        categories: EQUIPMENT_CATEGORIES.map((item) => ({
+          value: item,
+          label: t(item),
+        })),
+        sorts: [
+          { value: '', label: t('newest') },
+          { value: 'low', label: t('low') },
+          { value: 'high', label: t('high') },
+        ],
+        conditions: LISTING_CONDITIONS.map((item) => ({
+          value: item,
+          label: e(item),
+        })),
+        offers: OFFER_TYPES.map((item) => ({
+          value: item,
+          label: e(item),
+        })),
+        governorates: EGYPT_GOVERNORATES.map((item) => ({
+          value: item,
+          label: a(`governorates.${item}`),
+        })),
+        brandsByCategory,
+        shoeSizes: SHOE_SIZES_EU.map((size) => String(size)),
+      }}
+      chips={chips}
+      labels={{
+        search: t('search'),
+        placeholder: t('placeholder'),
+        searchButton: t('searchButton'),
+        clearSearch: t('clearSearch'),
+        filtersShort: t('filtersShort'),
+        filtersTitle: t('filters'),
+        closeFilters: t('closeFilters'),
+        activeFiltersSr: t('activeFilters', { count: activeFilterCount }),
+        category: t('category'),
+        allCategories: t('all'),
+        sort: t('sort'),
+        condition: b('condition'),
+        all: t('all'),
+        offer: b('offer'),
+        priceRange: `${b('min')} / ${b('max')}`,
+        min: b('min'),
+        max: b('max'),
+        priceHint: b('priceHint'),
+        shoeSize: e('shoe_size_eu'),
+        anySize: b('anySize'),
+        brand: b('brand'),
+        governorate: b('governorate'),
+        applyFilters: t('applyFilters'),
+        reset: t('reset'),
+      }}
+    />
   );
 }

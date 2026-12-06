@@ -3,20 +3,23 @@ import { test, expect } from '@playwright/test';
 test('search panel, category showcase filtering, and category-aware filters work cleanly', async ({ page }) => {
   await page.goto('/en/demo');
   await expect(page.locator('.search-panel')).toBeVisible();
-  await expect(page.locator('.search-panel details.filters')).not.toHaveAttribute('open', '');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.locator('.demo-banner')).toBeVisible();
   await expect(page.locator('.demo-banner').getByRole('link', { name: 'Go to live marketplace' })).toBeVisible();
   await expect(page.getByRole('group', { name: 'Equipment' })).toHaveCount(0);
   await expect(page.locator('.listing-card')).toHaveCount(3);
   await expect(page.locator('.section-heading-meta').getByRole('link', { name: 'All equipment' })).toHaveCount(0);
 
-  // Search box filters demo listings directly.
+  // Search box filters demo listings directly and renders a removable chip.
   await page.locator('#marketplace-search-input').fill('Head');
-  await page.locator('.search-panel .search-row button[type="submit"]').click();
+  await page.locator('.search-panel button[type="submit"]').click();
   await expect(page).toHaveURL(/\/en\/demo\?q=Head.*#equipment-heading$/);
   await expect(page.locator('.listing-card')).toHaveCount(2);
-  await expect(page.locator('.search-panel details.filters')).not.toHaveAttribute('open', '');
-  await page.locator('.section-heading-meta').getByRole('link', { name: 'All equipment' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  const queryChip = page.locator('.search-panel').getByRole('button', { name: 'Remove “Head”' });
+  await expect(queryChip).toBeVisible();
+  await queryChip.click();
+  await expect(page).toHaveURL(/\/en\/demo#equipment-heading$/);
   await expect(page.locator('.listing-card')).toHaveCount(3);
 
   const showcase = page.locator('section[aria-labelledby="shop-by-category-heading"]');
@@ -24,7 +27,7 @@ test('search panel, category showcase filtering, and category-aware filters work
   await racketsCard.click();
   await expect(page).toHaveURL(/\/en\/demo\?category=rackets#equipment-heading$/);
   await expect(racketsCard).toHaveAttribute('aria-current', 'true');
-  await expect(page.locator('.search-panel details.filters')).not.toHaveAttribute('open', '');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.locator('.listing-card')).toHaveCount(2);
   await expect(page.locator('.section-heading-meta').getByRole('link', { name: 'All equipment' })).toBeVisible();
 
@@ -41,16 +44,22 @@ test('search panel, category showcase filtering, and category-aware filters work
   await expect(page).toHaveURL(/\/en\/demo#equipment-heading$/);
   await expect(page.locator('.listing-card')).toHaveCount(3);
 
-  // Category-aware filters: EU shoe size appears only for shoes; offer type hides for shoes.
+  // Category-aware filters inside Sheet: EU shoe size appears only for shoes; offer pills hide for shoes.
   await page.goto('/en?category=rackets');
-  await page.locator('.search-panel details.filters summary').click();
-  await expect(page.locator('.search-panel select[name="size"]')).toHaveCount(0);
-  await expect(page.locator('.search-panel select[name="offer"]')).toBeVisible();
+  await page.locator('.search-panel').getByRole('button', { name: /Filters/ }).click();
+  const racketDialog = page.getByRole('dialog');
+  await expect(racketDialog).toBeVisible();
+  await expect(racketDialog.locator('select[name="size"]')).toHaveCount(0);
+  await expect(racketDialog.getByRole('button', { name: 'Sale', exact: true })).toBeVisible();
+  await racketDialog.getByRole('button', { name: 'Close filters', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 
   await page.goto('/en?category=shoes');
-  await page.locator('.search-panel details.filters summary').click();
-  await expect(page.locator('.search-panel select[name="size"]')).toBeVisible();
-  await expect(page.locator('.search-panel select[name="offer"]')).toHaveCount(0);
+  await page.locator('.search-panel').getByRole('button', { name: /Filters/ }).click();
+  const shoeDialog = page.getByRole('dialog');
+  await expect(shoeDialog).toBeVisible();
+  await expect(shoeDialog.locator('select[name="size"]')).toBeVisible();
+  await expect(shoeDialog.getByRole('button', { name: 'Sale', exact: true })).toHaveCount(0);
 });
 
 test('category empty state, reset, detail and seller navigation', async ({ page }, info) => {

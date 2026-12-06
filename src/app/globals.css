@@ -651,10 +651,7 @@ nav a:hover,
    ========================================================================== */
 
 .search-panel {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-panel);
-  padding: 18px 22px 12px;
+  min-width: 0;
 }
 
 .search-row {
@@ -2286,11 +2283,6 @@ nav a:hover,
   .hero-highlights li {
     font-size: 11.5px;
     gap: 4px;
-  }
-
-  .search-panel {
-    padding: 14px 14px 8px;
-    border-radius: var(--radius-card);
   }
 
   .search-row {

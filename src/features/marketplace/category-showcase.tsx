@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
-import { ArrowUpRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import type { EquipmentCategory } from '@/lib/domain/equipment';
@@ -117,7 +116,6 @@ export function CategoryShowcase({
               </span>
               <span className={styles.label}>
                 <span>{t(item.key)}</span>
-                <ArrowUpRight size={22} aria-hidden="true" />
               </span>
             </Link>
           );

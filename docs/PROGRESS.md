@@ -1,5 +1,23 @@
 # PadelHub progress
 
+## Category Showcase blend, minimalistic Search Bar & Filter Sheet — 2026-12-06
+
+- Branch: `fix/ux-audit-improvements` → `main` (worktree `E:\projects\padelHub\.cache\latest-main-audit` off `9b9d49b`; primary repo `E:\projects\padelHub` left untouched).
+- **Category Showcase polish (`src/features/marketplace/category-showcase.tsx`, `category-showcase.module.css`)**:
+  - Blended resting category surfaces directly with `--canvas` (`background: transparent; border: 1px solid transparent;`), removed the bottom `ArrowUpRight` icon, and centered each category label over the bottom of its artwork inside a frosted-glass pill (`backdrop-filter: blur(12px) saturate(140%)`) with smooth desktop hover lift and solid `--accent` selected fill.
+- **Minimalistic Search Bar, Slide-Over Filter Sheet & Custom Sort Popover (`package.json`, `package-lock.json`, `src/components/ui/sheet.tsx`, `src/features/marketplace/{search-controls,search-panel}.tsx`, `messages/{en,ar}.json`, `src/app/globals.css`, `tests/e2e/foundation.spec.ts`)**:
+  - Installed `@radix-ui/react-dialog` and added a reusable Tailwind v4 + shadcn `Sheet` primitive (`src/components/ui/sheet.tsx`) with RTL-safe logical slide-over positioning on desktop (`sm:end-0`) and a bottom sheet on mobile.
+  - Replaced the inline `<details>` dropdown grid with a single elevated borderless search bar (`#marketplace-search`) featuring a clearable input, a custom borderless `Sort` popover (`aria-haspopup="listbox"`, visible on both desktop and mobile), a `ghost` `Filters` trigger with active count pill, and a single solid `Search` CTA, plus removable tonal active filter chips (`×`) below the bar.
+  - Built the slide-over filter sheet with tonal borderless controls: 1-tap Category/Condition/Offer pills, `Min`/`Max` EGP inputs, category-aware EU Shoe Size (`shoes` only) and Offer pills (hidden on non-racket categories), dynamically category-filtered Brand + Governorate selects, `Sort by`, and a sticky `Clear filters` / `Apply filters` footer.
+- Exact checks:
+  - `npm run test:unit`: **`78/78` passed**.
+  - EN/AR `messages/{en,ar}.json` key parity: **`1,135/1,135` matched** (`0` missing).
+  - `npm run check`: **passed** (`0` lint errors/warnings, clean TypeScript, `39/39` routes built).
+  - Playwright Chrome E2E (`CI=true PLAYWRIGHT_CHANNEL=chrome npx playwright test tests/e2e/foundation.spec.ts tests/e2e/preferences.spec.ts tests/e2e/shoe-search.spec.ts`): **`24/24` passed** across desktop and mobile.
+  - `git diff --check`: **passed**.
+- Limitations & next steps:
+  - Live Supabase authenticated/real-listing flows and physical mobile devices were not tested in this pass; `noindex` and seeding 15–30 real listings remain pre-launch gates.
+
 ## UX, discovery, navigation, listing-detail polish & hybrid Tailwind v4 + shadcn/ui foundation — 2026-12-06
 
 - Branch: `fix/ux-audit-improvements` → `main` (isolated worktree `E:\projects\padelHub\.cache\latest-main-audit` branched from `origin/main` at `dfeec81`; primary repo `E:\projects\padelHub` left untouched).
