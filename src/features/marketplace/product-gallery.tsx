@@ -1,9 +1,25 @@
 /* eslint-disable @next/next/no-img-element -- Protected photos must not enter the shared optimizer. */
 'use client';
 
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type TouchEvent,
+} from 'react';
+import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { useTranslations } from 'next-intl';
-import { ChevronLeft, ChevronRight, ImageOff, RefreshCw } from 'lucide-react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  ImageOff,
+  Maximize2,
+  RefreshCw,
+  X,
+  ZoomIn,
+  ZoomOut,
+} from 'lucide-react';
 import { SkeletonPhotoIcon } from '@/components/ui/skeleton-photo-icon';
 
 interface ProductGalleryProps {
@@ -19,6 +35,8 @@ export function ProductGallery({ listingId, title, mediaIds }: ProductGalleryPro
   const [loadedMain, setLoadedMain] = useState<Record<string, boolean>>({});
   const [loadedThumbs, setLoadedThumbs] = useState<Record<string, boolean>>({});
   const [retries, setRetries] = useState<Record<string, number>>({});
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [zoomed, setZoomed] = useState(false);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const slideRefs = useRef<(HTMLDivElement | null)[]>([]);
   const slideImgRefs = useRef<(HTMLImageElement | null)[]>([]);
@@ -26,12 +44,16 @@ export function ProductGallery({ listingId, title, mediaIds }: ProductGalleryPro
   const thumbRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const programmaticUntilRef = useRef(0);
   const scrollRafRef = useRef<number | null>(null);
+  const lightboxTouchStartX = useRef<number | null>(null);
 
   const total = mediaIds.length;
   const safeIndex = total > 0 ? Math.min(activeIndex, total - 1) : 0;
   const activeMediaId = mediaIds[safeIndex];
   const activeRetryToken = activeMediaId ? (retries[activeMediaId] ?? 0) : 0;
   const activeKey = activeMediaId ? `${activeMediaId}:${activeRetryToken}` : '';
+  const activeSrc = activeMediaId
+    ? `/api/media/${activeMediaId}?listing=${listingId}&variant=full`
+    : '';
 
   useEffect(() => {
     const readyKeys: string[] = [];
@@ -102,6 +124,7 @@ export function ProductGallery({ listingId, title, mediaIds }: ProductGalleryPro
 
   function scrollToIndex(nextIndex: number) {
     const normalized = ((nextIndex % total) + total) % total;
+    setZoomed(false);
     setActiveIndex(normalized);
     const track = trackRef.current;
     const slide = slideRefs.current[normalized];
@@ -168,6 +191,45 @@ export function ProductGallery({ listingId, title, mediaIds }: ProductGalleryPro
   function retryPhoto(mediaId: string, slideKey: string) {
     setFailed((prev) => ({ ...prev, [slideKey]: false }));
     setRetries((prev) => ({ ...prev, [mediaId]: (prev[mediaId] ?? 0) + 1 }));
+  }
+
+  function openLightbox() {
+    if (failed[activeKey]) return;
+    setZoomed(false);
+    setLightboxOpen(true);
+  }
+
+  function handleLightboxOpenChange(nextOpen: boolean) {
+    setZoomed(false);
+    setLightboxOpen(nextOpen);
+  }
+
+  function handleLightboxTouchStart(event: TouchEvent<HTMLDivElement>) {
+    if (zoomed || total <= 1 || event.touches.length !== 1) return;
+    lightboxTouchStartX.current = event.touches[0].clientX;
+  }
+
+  function handleLightboxTouchEnd(event: TouchEvent<HTMLDivElement>) {
+    if (
+      zoomed ||
+      total <= 1 ||
+      lightboxTouchStartX.current === null ||
+      event.changedTouches.length === 0
+    ) {
+      return;
+    }
+    const deltaX = event.changedTouches[0].clientX - lightboxTouchStartX.current;
+    lightboxTouchStartX.current = null;
+    if (Math.abs(deltaX) < 42) return;
+    const isRtl =
+      typeof document !== 'undefined' && document.documentElement.dir === 'rtl';
+    if (deltaX < 0) {
+      if (isRtl) goPrevious();
+      else goNext();
+    } else {
+      if (isRtl) goNext();
+      else goPrevious();
+    }
   }
 
   const isActiveFailed = Boolean(failed[activeKey]);
@@ -237,6 +299,14 @@ export function ProductGallery({ listingId, title, mediaIds }: ProductGalleryPro
                     decoding="async"
                     fetchPriority={index === 0 ? 'high' : 'auto'}
                     className={`gallery-main-image${isSlideLoaded ? ' is-loaded' : ' is-loading'}`}
+                    style={{ cursor: isSlideLoaded ? 'zoom-in' : undefined }}
+                    onClick={() => {
+                      if (isSlideLoaded) {
+                        setActiveIndex(index);
+                        setZoomed(false);
+                        setLightboxOpen(true);
+                      }
+                    }}
                     onLoad={() =>
                       setLoadedMain((prev) => ({ ...prev, [slideKey]: true }))
                     }
@@ -249,6 +319,17 @@ export function ProductGallery({ listingId, title, mediaIds }: ProductGalleryPro
             );
           })}
         </div>
+
+        {!isActiveFailed && (
+          <button
+            type="button"
+            className="gallery-expand-btn"
+            onClick={openLightbox}
+            aria-label={t('openFullscreen')}
+          >
+            <Maximize2 size={16} aria-hidden />
+          </button>
+        )}
 
         {total > 1 && (
           <>
@@ -320,6 +401,87 @@ export function ProductGallery({ listingId, title, mediaIds }: ProductGalleryPro
           })}
         </div>
       )}
+
+      <DialogPrimitive.Root open={lightboxOpen} onOpenChange={handleLightboxOpenChange}>
+        <DialogPrimitive.Portal>
+          <DialogPrimitive.Overlay className="gallery-lightbox-overlay" />
+          <DialogPrimitive.Content
+            className="gallery-lightbox-content"
+            onKeyDown={handleKeyDown}
+          >
+            <DialogPrimitive.Title className="sr-only">
+              {t('photo', { title, number: safeIndex + 1 })}
+            </DialogPrimitive.Title>
+            <DialogPrimitive.Description className="sr-only">
+              {t('openFullscreen')}
+            </DialogPrimitive.Description>
+
+            <div className="gallery-lightbox-bar">
+              {total > 1 ? (
+                <span className="gallery-lightbox-count" dir="ltr" aria-live="polite">
+                  {t('photoCount', { current: safeIndex + 1, total })}
+                </span>
+              ) : (
+                <span />
+              )}
+
+              <div className="gallery-lightbox-actions">
+                <button
+                  type="button"
+                  className="gallery-lightbox-btn"
+                  onClick={() => setZoomed((current) => !current)}
+                  aria-label={zoomed ? t('zoomOut') : t('zoomIn')}
+                  aria-pressed={zoomed}
+                >
+                  {zoomed ? <ZoomOut size={18} aria-hidden /> : <ZoomIn size={18} aria-hidden />}
+                </button>
+                <DialogPrimitive.Close
+                  className="gallery-lightbox-btn"
+                  aria-label={t('closeFullscreen')}
+                >
+                  <X size={18} aria-hidden />
+                </DialogPrimitive.Close>
+              </div>
+            </div>
+
+            <div
+              className="gallery-lightbox-stage"
+              onTouchStart={handleLightboxTouchStart}
+              onTouchEnd={handleLightboxTouchEnd}
+            >
+              {activeSrc && (
+                <img
+                  src={activeSrc}
+                  alt={t('photo', { title, number: safeIndex + 1 })}
+                  className={`gallery-lightbox-img${zoomed ? ' is-zoomed' : ''}`}
+                  onClick={() => setZoomed((current) => !current)}
+                />
+              )}
+
+              {total > 1 && (
+                <>
+                  <button
+                    type="button"
+                    className="gallery-nav-btn is-prev"
+                    onClick={goPrevious}
+                    aria-label={t('prevPhoto')}
+                  >
+                    <ChevronLeft size={20} className="icon-directional" aria-hidden />
+                  </button>
+                  <button
+                    type="button"
+                    className="gallery-nav-btn is-next"
+                    onClick={goNext}
+                    aria-label={t('nextPhoto')}
+                  >
+                    <ChevronRight size={20} className="icon-directional" aria-hidden />
+                  </button>
+                </>
+              )}
+            </div>
+          </DialogPrimitive.Content>
+        </DialogPrimitive.Portal>
+      </DialogPrimitive.Root>
     </section>
   );
 }

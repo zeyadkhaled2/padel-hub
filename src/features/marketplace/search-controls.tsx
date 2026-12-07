@@ -69,6 +69,7 @@ export interface SearchControlsProps {
     searchButton: string;
     clearSearch: string;
     filtersShort: string;
+    quickFilters: string;
     filtersTitle: string;
     closeFilters: string;
     activeFiltersSr: string;
@@ -242,6 +243,42 @@ export function SearchControls({
     options.brandsByCategory[draft.category] ??
     options.brandsByCategory[''] ??
     [];
+
+  const toggleQuickFilter = (key: 'condition' | 'offer' | 'sort', value: string) => {
+    const nextValue = initialValues[key] === value ? '' : value;
+    router.push(
+      buildSearchHref(base, {
+        ...initialValues,
+        q: searchText.trim(),
+        [key]: nextValue,
+      }),
+    );
+  };
+
+  const allowOfferQuickFilters =
+    initialValues.category === '' ||
+    initialValues.category === 'rackets' ||
+    Boolean(initialValues.offer);
+  const swapOption = options.offers.find((opt) => opt.value === 'swap');
+  const saleOption = options.offers.find((opt) => opt.value === 'sale');
+  const lowSortOption = options.sorts.find((opt) => opt.value === 'low');
+
+  const quickPills: { key: 'condition' | 'offer' | 'sort'; value: string; label: string }[] = [
+    ...options.conditions.map((opt) => ({
+      key: 'condition' as const,
+      value: opt.value,
+      label: opt.label,
+    })),
+    ...(allowOfferQuickFilters && swapOption
+      ? [{ key: 'offer' as const, value: swapOption.value, label: swapOption.label }]
+      : []),
+    ...(allowOfferQuickFilters && saleOption
+      ? [{ key: 'offer' as const, value: saleOption.value, label: saleOption.label }]
+      : []),
+    ...(lowSortOption
+      ? [{ key: 'sort' as const, value: lowSortOption.value, label: lowSortOption.label }]
+      : []),
+  ];
 
   return (
     <section className="search-panel my-4" aria-label={labels.search}>
@@ -655,6 +692,29 @@ export function SearchControls({
           </SheetFooter>
         </SheetContent>
       </Sheet>
+
+      {hasLiveFilters && quickPills.length > 0 && (
+        <div
+          className="quick-filter-rail"
+          role="group"
+          aria-label={labels.quickFilters}
+        >
+          {quickPills.map((pill) => {
+            const active = initialValues[pill.key] === pill.value;
+            return (
+              <button
+                key={`${pill.key}-${pill.value}`}
+                type="button"
+                aria-pressed={active}
+                onClick={() => toggleQuickFilter(pill.key, pill.value)}
+                className={`quick-filter-pill${active ? ' is-active' : ''}`}
+              >
+                {pill.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {chips.length > 0 && (
         <div

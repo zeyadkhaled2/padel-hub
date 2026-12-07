@@ -40,7 +40,11 @@
     "pageLoading": "Loading…",
     "copyEmail": "Copy email",
     "emailCopied": "Email copied",
-    "copyEmailAria": "Copy support@raketna.com to clipboard"
+    "copyEmailAria": "Copy support@raketna.com to clipboard",
+    "installTitle": "Install Raketna",
+    "installCta": "Install",
+    "installIosTip": "Tap Share → Add to Home Screen",
+    "installDismiss": "Dismiss install tip"
   },
   "market": {
     "eyebrow": "For the love of the game",
@@ -58,6 +62,7 @@
     "clearSearch": "Clear search",
     "filters": "Refine your search",
     "filtersShort": "Filters",
+    "quickFilters": "Quick filters",
     "closeFilters": "Close filters",
     "removeFilter": "Remove {label}",
     "minPriceLabel": "From {amount} EGP",
@@ -718,6 +723,10 @@
     "nextPhoto": "Next photo",
     "photoCount": "{current} / {total}",
     "selectPhoto": "View photo {number} of {total}",
+    "openFullscreen": "View fullscreen photo",
+    "closeFullscreen": "Close fullscreen photo",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
     "photoError": "This photo could not be loaded right now.",
     "photoRetry": "Retry photo",
     "noPhotos": "No photos available for this listing.",

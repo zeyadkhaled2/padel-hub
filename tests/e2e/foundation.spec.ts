@@ -65,9 +65,24 @@ test('search panel, category showcase filtering, and category-aware filters work
   await expect(shoeDialog).toBeVisible();
   await expect(shoeDialog.locator('select[name="size"]')).toBeVisible();
   await expect(shoeDialog.getByRole('button', { name: 'Sale', exact: true })).toHaveCount(0);
+  await shoeDialog.getByRole('button', { name: 'Close filters', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  // Quick-filter chips hide Swap/Sale on closed-offer categories and toggle condition filters in one tap.
+  const shoeRail = page.getByRole('group', { name: 'Quick filters' });
+  await expect(shoeRail.getByRole('button', { name: 'Swap', exact: true })).toHaveCount(0);
+  await expect(shoeRail.getByRole('button', { name: 'Sale', exact: true })).toHaveCount(0);
+
+  await page.goto('/en');
+  const rail = page.getByRole('group', { name: 'Quick filters' });
+  const newPill = rail.getByRole('button', { name: 'New', exact: true });
+  await newPill.click();
+  await expect(page).toHaveURL(/\/en\?condition=new#equipment-heading$/);
+  await expect(rail.getByRole('button', { name: 'New', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await rail.getByRole('button', { name: 'New', exact: true }).click();
+  await expect(page).toHaveURL(/\/en#equipment-heading$/);
 
   if (info.project.name === 'mobile') {
-    await shoeDialog.getByRole('button', { name: 'Close filters', exact: true }).click();
     await page.goto('/en');
     await page.evaluate(() => window.scrollTo(0, 600));
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
@@ -579,4 +594,30 @@ test('legal policies, EGP plans, structured support, and HTTP security headers w
       ).toBe(true);
     }
   }
+});
+
+test('iOS Add to Home Screen install tip renders cleanly and persists dismissal', async ({
+  browser,
+}, info) => {
+  if (info.project.name !== 'mobile') return;
+  const ctx = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    userAgent:
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1',
+  });
+  const iosPage = await ctx.newPage();
+  await iosPage.goto('/en');
+  const tip = iosPage.locator('.install-app-tip');
+  await expect(tip).toBeVisible();
+  await expect(tip).toContainText('Share → Add to Home Screen');
+  expect(
+    await iosPage.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+  await tip.getByRole('button', { name: 'Dismiss install tip', exact: true }).click();
+  await expect(tip).toHaveCount(0);
+  await iosPage.reload();
+  await expect(iosPage.locator('.install-app-tip')).toHaveCount(0);
+  await ctx.close();
 });

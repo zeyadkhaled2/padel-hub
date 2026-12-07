@@ -1,5 +1,26 @@
 # PadelHub progress
 
+## Mobile Polish Bundle C & Borderless Equipment Details (PC + Mobile) — 2026-12-07
+
+- Branch: `feat/mobile-bundle-c-and-borderless-detail` (off `main` at `f8a522c`, in isolated worktree `E:\projects\padelHub\.cache\kashier-policies-copy`; **not** pushed or deployed; primary `E:\projects\padelHub` left untouched).
+- **One-tap Quick-Filter Chips Rail (`src/features/marketplace/search-panel.tsx`, `src/features/marketplace/search-controls.tsx`, `src/app/globals.css`, `messages/{en,ar}.json`)**:
+  - Added horizontal snap-scroll quick-filter chips directly below the search bar (`New`, `Used`, `Swap`/`Sale` when valid for the category, and `Price: low to high`) so buyers can toggle common filters in one tap while preserving existing search state.
+- **Tap-to-Fullscreen Photo Lightbox (`src/features/marketplace/product-gallery.tsx`, `src/app/globals.css`)**:
+  - Added a fullscreen Radix Dialog photo viewer with a top expand button (`Maximize2`) and image-tap trigger, synced slide counter (`1 / N`), click/tap `2x` zoom toggle (`ZoomIn`/`ZoomOut`), `pinch-zoom pan-x pan-y` touch support, RTL-safe horizontal swipe navigation, and Escape/keyboard arrows.
+- **Optimistic Floating-Island Tab Feedback & Dismissible Install Tip (`src/components/layout/mobile-bottom-nav.tsx`, `src/components/layout/install-app-tip.tsx`, `src/app/[locale]/layout.tsx`, `src/app/globals.css`)**:
+  - Added immediate `[data-pending-tab]` visual highlight when tapping Home, Sell, or Account on the floating bottom island, clearing cleanly once navigation resolves.
+  - Added dismissible mobile `InstallAppTip` supporting Chromium `beforeinstallprompt` (Android Install CTA) and iOS Safari 1-line *"Share → Add to Home Screen"* guide (`localStorage` persisted once dismissed, suppressed inside standalone mode and `/equipment/` detail pages).
+- **Borderless Equipment Details on PC & Mobile (`src/app/globals.css`)**:
+  - Removed outer `1px` borders across `.gallery-stage`, `.detail-demo-stage .equipment-art`, `.gallery-nav-btn`, `.gallery-counter`, inactive `.gallery-thumb`, `.detail-badges .card-meta-tag`, `.detail-status-banner`, `.detail-price-card`, `.detail-seller-card`, `.detail-disclosure-item`, and `.spec-tile`, replacing stacked boxes with hairline dividers and subtle tonal `--surface` fills matching the homepage.
+- **Exact checks (after all code/CSS edits)**:
+  - EN/AR `messages/{en,ar}.json` key parity: **`1,263/1,263`** matched (`missingAr: []`, `missingEn: []`).
+  - `npm run check`: **passed** (`eslint` clean, `next typegen && tsc --noEmit` clean, `next build --webpack` **`44/44` static pages**).
+  - `npm run test:unit`: **`78/78` passed**.
+  - Full CI Playwright Chrome run (`CI=true PLAYWRIGHT_CHANNEL=chrome npm run test:e2e`): **`30 passed` (`42.5s`), `14 skipped`** (Supabase-gated specs requiring `PADELHUB_AUTH_E2E=1`), verifying quick-filter toggles, category offer-rule gating, and iPhone Safari `.install-app-tip` rendering & persistent dismissal.
+  - Visual screenshot audit on local `next start` (`127.0.0.1:3110`): inspected `bundle-c-quick-filters-390.png` (quick-filter rail + iOS install tip), `bundle-c-detail-mobile-en-390.png`, `bundle-c-detail-mobile-ar-390.png`, and `bundle-c-detail-desktop-1440.png` — `0` overflow, `0` console/page errors.
+- **Post-launch roadmap (noted per Ziad)**:
+  - **Service Worker (optional future phase)**: add a branded offline fallback screen when zero network is available and Web Push notifications (e.g., notifying sellers when a listing is approved).
+
 ## Mobile Polish Bundle B (PWA manifest, 2-column mobile listing grid & scroll perf) — 2026-12-07
 
 - Branch: `feat/mobile-polish-bundle-b` → `main` (in isolated worktree `E:\projects\padelHub\.cache\kashier-policies-copy`; primary `E:\projects\padelHub` left untouched).

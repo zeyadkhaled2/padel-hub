@@ -40,7 +40,11 @@
     "pageLoading": "جارٍ التحميل…",
     "copyEmail": "نسخ البريد",
     "emailCopied": "تم نسخ البريد",
-    "copyEmailAria": "نسخ support@raketna.com إلى الحافظة"
+    "copyEmailAria": "نسخ support@raketna.com إلى الحافظة",
+    "installTitle": "ثبّت تطبيق راكتنا",
+    "installCta": "تثبيت",
+    "installIosTip": "اضغط مشاركة ← إضافة إلى الشاشة الرئيسية",
+    "installDismiss": "إغلاق تنبيه التثبيت"
   },
   "market": {
     "eyebrow": "عشان بنحب اللعبة",
@@ -58,6 +62,7 @@
     "clearSearch": "مسح البحث",
     "filters": "حدد بحثك",
     "filtersShort": "الفلاتر",
+    "quickFilters": "فلاتر سريعة",
     "closeFilters": "إغلاق الفلاتر",
     "removeFilter": "إزالة {label}",
     "minPriceLabel": "من {amount} ج.م",
@@ -718,6 +723,10 @@
     "nextPhoto": "الصورة التالية",
     "photoCount": "{current} / {total}",
     "selectPhoto": "عرض الصورة {number} من {total}",
+    "openFullscreen": "عرض الصورة بملء الشاشة",
+    "closeFullscreen": "إغلاق عرض الصورة",
+    "zoomIn": "تكبير",
+    "zoomOut": "تصغير",
     "photoError": "تعذّر تحميل هذه الصورة حاليًا.",
     "photoRetry": "إعادة تحميل الصورة",
     "noPhotos": "لا توجد صور متاحة لهذا الإعلان.",

@@ -178,6 +178,7 @@ export async function SearchPanel({
         searchButton: t('searchButton'),
         clearSearch: t('clearSearch'),
         filtersShort: t('filtersShort'),
+        quickFilters: t('quickFilters'),
         filtersTitle: t('filters'),
         closeFilters: t('closeFilters'),
         activeFiltersSr: t('activeFilters', { count: activeFilterCount }),
