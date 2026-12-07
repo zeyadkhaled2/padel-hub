@@ -7541,6 +7541,7 @@ nav a:hover,
   color: var(--text);
   line-height: 1.72;
   font-size: 0.96rem;
+  overflow-wrap: anywhere;
 }
 
 .legal-footer-actions {
@@ -8054,5 +8055,366 @@ nav a:hover,
 
   body:has(.mobile-bottom-nav) .site-footer {
     padding-block-end: calc(76px + env(safe-area-inset-bottom));
+  }
+}
+
+/* Legal contact strip, structured support details, and EGP Plans & Services page */
+.legal-header .hero-intro,
+.plans-header .hero-intro {
+  max-inline-size: 66ch;
+  margin-block-start: 2px;
+}
+
+.legal-contact-card {
+  background: var(--surface-soft);
+}
+
+.legal-contact-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.legal-contact-meta a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  color: var(--accent);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.support-details-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px 18px;
+  margin: 16px 0 18px;
+  padding: 16px;
+  border-radius: var(--radius-control);
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+}
+
+.support-detail-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-inline-size: 0;
+}
+
+.support-detail-row dt {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.support-detail-row dd {
+  margin: 0;
+  font-size: 0.94rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.support-detail-row dd a {
+  display: inline;
+  min-block-size: auto;
+  color: var(--accent);
+}
+
+.plans-page {
+  padding-block: 36px 72px;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.plans-header {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-inline-size: 760px;
+}
+
+.plans-header h1 {
+  margin: 0;
+}
+
+.plans-status-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-block-start: 6px;
+  padding: 16px 18px;
+  border-radius: var(--radius-control);
+  background: var(--accent-soft);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+}
+
+.plans-status-banner svg {
+  flex-shrink: 0;
+  margin-block-start: 2px;
+  color: var(--accent);
+}
+
+.plans-status-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-inline-size: 0;
+}
+
+.plans-status-copy strong {
+  font-size: 0.95rem;
+}
+
+.plans-status-copy p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.58;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.plans-status-copy a {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.plans-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  align-items: stretch;
+}
+
+.plan-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+}
+
+.plan-card.is-featured {
+  border-color: var(--accent);
+  box-shadow: var(--shadow-card-hover);
+}
+
+.plan-card-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.plan-card-head h3 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 720;
+}
+
+.plan-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.plan-badge.is-featured {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.plan-price-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.plan-price {
+  font-size: 1.85rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.plan-period {
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+
+.plan-founder-note {
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-control);
+  background: var(--status-new-bg);
+  color: var(--status-new-text);
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.plan-founder-note svg {
+  flex-shrink: 0;
+  margin-block-start: 2px;
+}
+
+.plan-description {
+  margin: 0;
+  font-size: 0.94rem;
+  line-height: 1.58;
+  color: var(--muted);
+}
+
+.plan-features {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1 1 auto;
+}
+
+.plan-features li {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.plan-features li svg {
+  flex-shrink: 0;
+  margin-block-start: 3px;
+  color: var(--accent);
+}
+
+.plan-cta {
+  width: 100%;
+  justify-content: center;
+  margin-block-start: 6px;
+}
+
+.plans-addons-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.plans-section-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.plans-section-head h2 {
+  margin: 0;
+}
+
+.addons-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.addon-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px 22px;
+}
+
+.addon-card h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.addon-price {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.addon-body {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--text);
+  flex: 1 1 auto;
+}
+
+.plans-trust-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 26px;
+}
+
+.plans-trust-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.plans-trust-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-inline-size: 0;
+}
+
+.plans-trust-item h3 {
+  margin: 0 0 6px;
+  font-size: 0.98rem;
+}
+
+.plans-trust-item p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.58;
+  color: var(--muted);
+}
+
+.plans-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-block-start: 4px;
+}
+
+@media (max-width: 980px) {
+  .plans-grid,
+  .addons-grid,
+  .plans-trust-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .legal-section,
+  .plan-card,
+  .addon-card,
+  .plans-trust-panel {
+    padding: 18px 16px;
   }
 }

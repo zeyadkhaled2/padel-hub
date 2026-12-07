@@ -1,12 +1,32 @@
+import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { HowItWorksSection } from '@/components/sections/how-it-works-section';
 import { FeaturesSection } from '@/components/sections/features-section';
 import { FaqSection } from '@/components/sections/faq-section';
 
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const [t, shell] = await Promise.all([
+    getTranslations({ locale, namespace: 'market' }),
+    getTranslations({ locale, namespace: 'shell' }),
+  ]);
+
+  return {
+    title: `${t('aboutMetaTitle')} — ${shell('brandName')}`,
+    description: t('aboutMetaDescription'),
+  };
+}
+
 export default async function AboutPage() {
-  const t = await getTranslations('market');
-  const b = await getTranslations('buyer');
+  const [t, b] = await Promise.all([
+    getTranslations('market'),
+    getTranslations('buyer'),
+  ]);
 
   return (
     <main id="main" className="container detail-page">
@@ -40,10 +60,40 @@ export default async function AboutPage() {
       >
         <h2 id="support-heading">{t('supportHeading')}</h2>
         <p className="field-hint">{t('supportBody')}</p>
+
+        <dl className="support-details-list">
+          <div className="support-detail-row">
+            <dt>{t('supportOperatorLabel')}</dt>
+            <dd>{t('supportOperatorValue')}</dd>
+          </div>
+          <div className="support-detail-row">
+            <dt>{t('supportEmailLabel')}</dt>
+            <dd>
+              <a href="mailto:support@raketna.com" className="text-link">
+                support@raketna.com
+              </a>
+            </dd>
+          </div>
+          <div className="support-detail-row">
+            <dt>{t('supportLocationLabel')}</dt>
+            <dd>{t('supportLocationValue')}</dd>
+          </div>
+          <div className="support-detail-row">
+            <dt>{t('supportResponseLabel')}</dt>
+            <dd>{t('supportResponseValue')}</dd>
+          </div>
+        </dl>
+
         <div className="photo-upload-actions">
           <a href="mailto:support@raketna.com" className="button secondary">
             {t('supportEmailCta')}
           </a>
+          <Link href="/plans" className="button secondary">
+            {t('supportPlansCta')}
+          </Link>
+          <Link href="/refund-policy" className="button secondary">
+            {t('supportRefundCta')}
+          </Link>
         </div>
       </section>
 

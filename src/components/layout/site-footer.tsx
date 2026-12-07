@@ -18,17 +18,18 @@ export async function SiteFooter() {
           <div className="footer-links">
             <Link href="/">{t('explore')}</Link>
             <Link href="/about">{t('how')}</Link>
+            <Link href="/plans">{t('plans')}</Link>
             <Link href="/about#safety-tips">{t('safetyTips')}</Link>
             <Link href="/about#support">{t('support')}</Link>
-            <Link href="/demo">{t('demoLink')}</Link>
           </div>
           <div className="footer-legal-row">
             <div className="footer-legal-links">
               <Link href="/privacy">{t('privacy')}</Link>
               <Link href="/terms">{t('terms')}</Link>
+              <Link href="/refund-policy">{t('refundPolicy')}</Link>
               <Link href="/about#open-source-notices">{t('openSourceNotices')}</Link>
             </div>
-            <span className="footer-signoff">{t('made')}</span>
+            <span className="footer-signoff">{t('copyright')}</span>
           </div>
         </div>
       </div>

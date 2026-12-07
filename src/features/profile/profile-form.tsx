@@ -149,6 +149,11 @@ export function ProfileForm({ initial }: { initial: Profile | null }) {
           <Info size={14} aria-hidden />
           <span>
             {t.rich('businessUpgradeHint', {
+              plans: (chunks) => (
+                <Link href="/plans" className="text-link">
+                  {chunks}
+                </Link>
+              ),
               email: (chunks) => (
                 <a href="mailto:support@raketna.com" className="text-link">
                   {chunks}

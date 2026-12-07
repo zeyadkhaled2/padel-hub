@@ -3,7 +3,7 @@
     "brandName": "Raketna",
     "brandHomeLabel": "Raketna – home",
     "metaTitle": "Raketna — Egypt's Padel Equipment Marketplace",
-    "metaDescription": "Buy and sell new or used padel rackets, balls, shoes and accessories in Egypt. Compare listings and talk directly to sellers on WhatsApp.",
+    "metaDescription": "Buy, sell, and swap new or used padel rackets, balls, shoes, and accessories in Egypt. Manually reviewed listings, direct WhatsApp contact, and 0% deal commission.",
     "theme": "Color theme",
     "system": "System",
     "light": "Light",
@@ -13,11 +13,12 @@
     "explore": "Browse",
     "why": "Why Raketna",
     "how": "How it works",
+    "plans": "Plans & pricing",
     "faq": "FAQ",
     "demo": "Demo only · Sellers, gear and prices are examples, not live listings.",
     "backToLive": "Go to live marketplace",
     "made": "Good gear deserves another game.",
-    "footerTagline": "A place for Egypt’s padel players to buy, sell and pass good gear on. Find your next racket, balls, shoes or accessories and talk directly to the seller.",
+    "footerTagline": "Egypt’s marketplace for padel rackets, balls, shoes, and accessories. Browse reviewed listings, talk directly on WhatsApp, or explore optional EGP tools for shops and academies.",
     "account": "My profile",
     "signIn": "Sign in",
     "demoLink": "Explore the demo",
@@ -30,10 +31,12 @@
     "navSell": "Sell",
     "footerNavHeading": "Marketplace",
     "footerAccountHeading": "Account",
-    "footerSafetyNote": "Listings reviewed before publishing · Direct WhatsApp contact · No platform commission",
+    "footerSafetyNote": "Manually reviewed listings · Direct WhatsApp contact · 0% commission on equipment deals",
     "privacy": "Privacy policy",
     "terms": "Terms of use",
+    "refundPolicy": "Refund & cancellation policy",
     "openSourceNotices": "Open-source notices",
+    "copyright": "© 2026 Raketna · Cairo, Egypt",
     "pageLoading": "Loading…"
   },
   "market": {
@@ -41,7 +44,7 @@
     "title": "Buy, sell, and swap padel gear.",
     "intro": "Rackets, balls, shoes, and accessories for padel players across Egypt.",
     "badge": "Egypt’s padel marketplace",
-    "heroHighlight1": "0% commission",
+    "heroHighlight1": "0% deal commission",
     "heroHighlight2": "Reviewed listings",
     "heroHighlight3": "Direct WhatsApp",
     "demo": "Demo collection · not live inventory",
@@ -91,17 +94,28 @@
     "individual": "Individual seller",
     "bio": "Weekend player in Maadi. Making room for my next racket.",
     "aboutTitle": "How Raketna works",
-    "aboutIntro": "Raketna brings padel buyers and sellers in Egypt together. Find new or used gear, sell what you no longer use, or arrange a racket swap.",
+    "aboutMetaTitle": "How Raketna Works & Contact",
+    "aboutMetaDescription": "Learn how Raketna connects padel buyers and sellers in Egypt, manually reviews listings before publishing, offers optional EGP business tools, and provides support.",
+    "aboutIntro": "Raketna connects padel players, coaches, and specialized shops across Egypt. Browse reviewed rackets, balls, shoes, and accessories, coordinate deals directly on WhatsApp with 0% commission, or scale a storefront with optional Business plans in EGP.",
     "step1": "Find what fits",
     "step1Body": "Compare rackets, balls, shoes and accessories by price, location and condition. Read the seller’s notes and look through the photos.",
     "step2": "Ask the seller",
     "step2Body": "Message on WhatsApp without creating an account. Ask about condition and availability, then arrange a meetup.",
     "step3": "Inspect, then agree",
     "step3Body": "Inspect the gear in person before paying or swapping directly with the seller.",
-    "status": "Browse listings reviewed before publishing, visit seller profiles and ask about gear on WhatsApp.",
+    "status": "Browse manually reviewed equipment listings, visit public seller storefronts, and contact sellers directly on WhatsApp.",
     "supportHeading": "Contact & support",
-    "supportBody": "Need help with a listing, account, or report? Email our team and include a link to the page if you have one.",
+    "supportBody": "Need help with a listing, seller account, billing inquiry, or safety report? Reach our Cairo-based support team by email and include the page link if available.",
+    "supportOperatorLabel": "Platform",
+    "supportOperatorValue": "Raketna (raketna.com)",
+    "supportEmailLabel": "Support email",
+    "supportLocationLabel": "Operating location",
+    "supportLocationValue": "Cairo, Egypt",
+    "supportResponseLabel": "Typical response",
+    "supportResponseValue": "Within 1–2 business days",
     "supportEmailCta": "Email support@raketna.com",
+    "supportPlansCta": "Plans & pricing",
+    "supportRefundCta": "Refund & cancellation policy",
     "openSourceHeading": "Open-source software notices",
     "openSourceLibheifBody": "Optional browser HEIC/HEIF photo decoding uses the unmodified libheif-js library (libheif and libde265), licensed under the GNU Lesser General Public License v3.0 (LGPL-3.0) incorporating the GNU GPL v3.0, loaded dynamically at runtime.",
     "openSourceNoticeLink": "Read libheif-js notice & source info",
@@ -159,14 +173,14 @@
     "faq": {
       "eyebrow": "Common questions",
       "title": "Before your first deal",
-      "q1": "Does it cost anything to buy or sell here?",
-      "a1": "Listing and browsing are free, with no platform commission. Raketna does not take payments or arrange delivery. You agree on the price, inspection and pickup directly with the seller.",
+      "q1": "Does it cost anything to buy, sell, or subscribe on Raketna?",
+      "a1": "Browsing, WhatsApp contact, and standard Personal accounts (up to 5 active or pending listings) are free with 0% commission on peer-to-peer equipment deals. Buyers and sellers arrange inspection, payment, and pickup directly—Raketna never acts as an escrow or delivery intermediary. Optional Business plans (349 EGP or 599 EGP/month) and listing boosts are priced transparently in EGP for higher listing capacity and shop visibility.",
       "q2": "Can I swap my racket?",
       "a2": "Yes. List a racket for sale, swap, or both, and describe what you want in return. Balls, shoes and accessories are for sale only.",
       "q3": "Do I need an account just to browse or message a seller?",
       "a3": "No. Browse and contact sellers on WhatsApp without an account. Create an account when you want to list your own equipment.",
-      "q4": "Are the listings on this page available to buy right now?",
-      "a4": "This demo uses sample sellers, prices and AI-generated illustrations. Its equipment is not available to buy. Live listings appear in the marketplace separately."
+      "q4": "How are listings reviewed, and how do I confirm availability?",
+      "a4": "This preview page displays sample sellers, prices, and illustrations for demonstration only—items here are not for sale. Live marketplace listings are reviewed manually before publishing and appear on the main marketplace."
     }
   },
   "account": {
@@ -187,7 +201,7 @@
     "updatingPassword": "Updating password…",
     "newAccount": "New here? Create an account",
     "haveAccount": "Already registered? Sign in",
-    "unavailable": "Account services are unavailable. Please try again later. You can still browse the demo.",
+    "unavailable": "Account services are temporarily unavailable. Please try again shortly.",
     "rateLimited": "Too many attempts. Wait a moment, then try again.",
     "signupFailed": "We could not create the account. Check your details and try again.",
     "signinFailed": "Sign-in failed. Check your email and password, then try again.",
@@ -247,7 +261,7 @@
     "individual": "Personal",
     "business": "Business",
     "businessHint": "Business describes the account type. It does not mean verified.",
-    "businessUpgradeHint": "Running a padel shop or academy? Contact <email>support@raketna.com</email> for a Business account.",
+    "businessUpgradeHint": "Running a padel shop or academy? See our <plans>Business plans in EGP</plans> or email <email>support@raketna.com</email>.",
     "wrongEmailSignOutPrompt": "Signed in with the wrong email?",
     "district_text": "District or area (optional)",
     "bio": "About you (optional)",
@@ -323,13 +337,14 @@
     "legalAgreementPrefix": "By creating an account, you agree to Raketna’s",
     "termsLink": "Terms of use",
     "privacyLink": "Privacy policy",
+    "refundLink": "Refund & cancellation policy",
     "deletion": {
       "title": "Delete account",
       "subtitle": "Request permanent removal of your Raketna account, seller profile, listings, and uploaded photos.",
-      "whatHappens": "Submitting this request immediately hides your public storefront, QR link, and listings and turns off WhatsApp inquiries. An operator will permanently delete your account, profile, WhatsApp number, listings, and stored photos within 7 days.",
+      "whatHappens": "Submitting this request immediately hides your public storefront, QR link, and listings and turns off WhatsApp inquiries. Our support team will permanently delete your account, profile, WhatsApp number, listings, and stored photos within 7 days.",
       "manualNote": "Saved photos are never deleted automatically without your request. Non-personal moderation records may be kept where needed to prevent abuse.",
       "reasonLabel": "Reason for leaving (optional)",
-      "reasonPlaceholder": "Optional note for the pilot team",
+      "reasonPlaceholder": "Optional note for our support team",
       "confirmLabel": "I understand my public profile and listings will go offline immediately and my account and photos will be permanently deleted.",
       "submit": "Request account deletion",
       "submitting": "Submitting request…",
@@ -337,7 +352,7 @@
       "pendingHeading": "Account deletion request received",
       "pendingBody": "Requested on {date}. Your public profile, QR link, listings, and WhatsApp contact have been taken offline.",
       "readOnly": "Your account deletion request is pending. Profile, contact, listing and photo changes are unavailable. You can still view your saved information, check deletion status and sign out.",
-      "pendingNextSteps": "Permanent deletion of your login, profile, listings, and stored photos will be completed manually within 7 days. If you submitted this by mistake before removal completes, sign out and contact the Raketna pilot operator.",
+      "pendingNextSteps": "Permanent deletion of your login, profile, listings, and stored photos will be completed manually within 7 days. If you submitted this by mistake before removal completes, sign out and email support@raketna.com.",
       "loadFailed": "We could not load your account deletion status. Reload to try again.",
       "errors": {
         "confirmRequired": "Confirm that you understand your account will be taken offline and scheduled for deletion.",
@@ -694,7 +709,7 @@
     "emptyHint": "Nothing published in this category right now. View all equipment or check back soon — new listings appear after review.",
     "emptyNoFilter": "No equipment listed right now",
     "emptyNoFilterHint": "Approved listings appear here once reviewed. Have padel gear sitting unused? List it for your next buyer.",
-    "availabilityAnswer": "The marketplace shows approved active listings. Ask the seller to confirm availability. The separate design demo contains sample inventory only.",
+    "availabilityAnswer": "Every published listing is reviewed manually before appearing on the marketplace, and sellers can mark items sold, traded, or archived immediately. Always message the seller on WhatsApp to confirm real-time availability and inspect the equipment before paying.",
     "anySize": "Any size",
     "prevPhoto": "Previous photo",
     "nextPhoto": "Next photo",
@@ -1179,74 +1194,125 @@
     "unavailable": "Activity counts are temporarily unavailable."
   },
   "legal": {
-    "eyebrow": "Raketna marketplace policies",
-    "effectiveDate": "Effective: November 26, 2026 (Controlled Pilot)",
+    "eyebrow": "Raketna Policies & Legal",
+    "effectiveDate": "Effective: December 7, 2026",
     "goToDeletion": "Request account deletion",
+    "viewPlans": "View plans & pricing",
+    "contactHeading": "Questions, disputes & legal notices",
+    "contactBody": "Contact Raketna support for policy questions, privacy or account deletion requests, listing reports, or digital billing inquiries.",
+    "location": "Cairo, Egypt",
+    "responseTime": "Typical response: 1–2 business days",
     "privacy": {
       "title": "Privacy Policy",
-      "subtitle": "How Raketna collects, uses, protects, and removes your data during our Egypt padel equipment pilot.",
+      "subtitle": "How Raketna collects, uses, protects, and removes personal data across our Egypt padel marketplace and optional digital seller services.",
       "sections": {
         "collect": {
-          "heading": "1. Data we collect",
-          "body": "Visitors can browse approved listings and public seller profiles without creating an account. When you register, we store your email address and secure authentication credentials. If you create a seller profile, you choose your username, display name, account type (Personal or Business), governorate, and optional district, bio, favorite racket, and WhatsApp number. All profiles default to private until you opt in."
+          "heading": "1. Data we collect and lawful basis",
+          "body": "Visitors can browse approved listings and public seller storefronts without creating an account. When you register, we collect your email address and secure authentication credentials. When you create a seller profile, you provide your username, display name, account tier (Personal or Business), governorate, and optional district, bio, favorite racket, and WhatsApp number. Profiles default to private until you opt in, and personal data is processed solely to deliver requested marketplace, moderation, and account services."
         },
         "photos": {
-          "heading": "2. Listing photos and EXIF removal",
-          "body": "Photos you upload for equipment listings are re-encoded to WebP with camera and GPS location metadata (EXIF) stripped automatically. All photos are stored in private storage and delivered through authorization checks: draft, pending, and rejected photos remain accessible only to you and authorized reviewers during manual moderation, and become publicly viewable only while attached to an eligible approved listing."
+          "heading": "2. Listing photos and automatic EXIF removal",
+          "body": "Equipment photos you upload are converted to WebP with camera and GPS location metadata (EXIF) stripped automatically before publication. Photos reside in private storage and are served strictly through server authorization checks: draft, pending, and rejected photos remain accessible only to you and authorized moderators during review, and become publicly visible only while attached to an approved active listing."
         },
         "contact": {
-          "heading": "3. WhatsApp contact and consent",
-          "body": "Your WhatsApp number is stored privately and never printed as plain text on public pages. It is used to create a direct WhatsApp redirect only when you explicitly turn on WhatsApp contact consent, your profile is public and active, and your listing is active. Turning off consent or hiding your profile immediately stops WhatsApp inquiries."
+          "heading": "3. WhatsApp contact and explicit consent",
+          "body": "Your WhatsApp number is stored privately and never printed in plain text on public pages. It generates a direct WhatsApp contact redirect only when you turn on WhatsApp contact consent, your profile is public and active, and your listing is active. Disabling consent or hiding your profile stops WhatsApp inquiries immediately."
+        },
+        "payments": {
+          "heading": "4. Digital service payments and Kashier PCI-DSS handling",
+          "body": "When optional paid Business plans or listing add-ons are activated, EGP payments apply strictly to Raketna’s first-party digital platform services and are processed via Kashier (Egypt). Raketna never collects, views, or stores full payment card numbers, CVV codes, or mobile wallet PINs; all card and wallet details are entered on encrypted, PCI-DSS compliant Kashier payment surfaces. Raketna stores only non-sensitive billing metadata (plan code, EGP amount, invoice status, and an authorized token reference when recurring renewal is enabled)."
         },
         "analytics": {
-          "heading": "4. Approximate counts and cookies",
-          "body": "Raketna uses essential cookies only for signed-in sessions, theme preference, and language selection. We do not use advertising trackers or cross-site tracking cookies. Listing views and admin-only WhatsApp click totals are aggregated into daily 30-day counts without storing visitor IP addresses, personal identifiers, or raw browsing histories."
+          "heading": "5. Essential cookies and privacy-safe counts",
+          "body": "Raketna uses essential cookies only for signed-in sessions, theme preference, and English/Arabic language choice. We do not deploy third-party advertising trackers or cross-site tracking cookies. Daily 30-day approximate view counts and admin-only WhatsApp tap totals are aggregated without storing visitor IP addresses, personal identifiers, or raw browsing histories."
         },
         "providers": {
-          "heading": "5. Infrastructure providers",
-          "body": "We do not sell personal data. Core database, authentication, and private media storage run on Supabase (EU Frankfurt region), transactional account emails (confirmation and password recovery) are delivered via Resend when custom SMTP is active, and the web application runs on our production Node/web host."
+          "heading": "6. Infrastructure and service providers",
+          "body": "We never sell or rent personal data. Core database, authentication, and private media storage run on Supabase (EU Frankfurt region), transactional account and billing emails are delivered via Resend (custom SMTP), the web application runs on our production cloud host, and authorized EGP digital service billing integrates with Kashier."
         },
         "retention": {
-          "heading": "6. Data retention and moderation logs",
-          "body": "Listings do not expire automatically and saved photos are never deleted automatically on a timer. If you edit or withdraw a listing, or if moderation removes a listing or hides/suspends a profile, public access stops immediately while records remain stored until you or an operator delete them. Non-personal moderation audit records and safety reports may be retained as needed to prevent abuse."
+          "heading": "7. Data retention and moderation records",
+          "body": "Listings do not expire automatically and uploaded photos are never deleted automatically on a timer. If you edit or withdraw a listing, or if moderation removes a listing or hides/suspends a profile, public access stops immediately while records remain preserved until deleted by you or upon request. Non-personal moderation logs and legally required billing receipts are retained only as needed for safety, abuse prevention, and accounting compliance."
         },
-        "deletion": {
-          "heading": "7. Account deletion",
-          "body": "You can request deletion of your account at any time from My profile while signed in. Submitting a deletion request immediately takes any public storefront, QR link, listings, and WhatsApp contact offline. An operator then permanently removes your authentication account, profile, WhatsApp number, listings, and stored photos within 7 days."
+        "rights": {
+          "heading": "8. Your data rights and account deletion",
+          "body": "In alignment with Egypt’s Personal Data Protection principles (Law No. 151 of 2020), you may review, correct, or withdraw public visibility and WhatsApp consent anytime in My profile. You can also submit an authenticated deletion request from My profile or email support@raketna.com. Requesting deletion immediately takes your storefront, QR link, listings, and WhatsApp contact offline, cancels any active subscription auto-renewal, and results in permanent deletion of your login, profile, WhatsApp number, listings, and stored photos within 7 days."
         }
       }
     },
     "terms": {
       "title": "Terms of Use",
-      "subtitle": "Clear rules for browsing, listing, and coordinating padel equipment trades on Raketna.",
+      "subtitle": "Clear rules governing Raketna’s peer-to-peer padel equipment marketplace and optional first-party Business digital services in Egypt.",
       "sections": {
         "role": {
-          "heading": "1. Connection bridge only",
-          "body": "Raketna is a free classified marketplace connecting padel players and sellers in Egypt to buy, sell, or swap padel rackets, balls, shoes, and accessories. Raketna does not process payments, hold escrow, ship or deliver equipment, guarantee authenticity, or act as a party to any transaction. Buyers and sellers arrange inspection, payment, and meetup directly on WhatsApp at their own discretion."
+          "heading": "1. Marketplace connection role and zero escrow",
+          "body": "Raketna operates an Egypt-focused online marketplace connecting padel players, coaches, and shops to buy, sell, or swap padel rackets, balls, shoes, and accessories. For equipment trades between users, Raketna charges 0% deal commission and acts strictly as a listing and discovery bridge: Raketna never collects, holds, transfers, or escrows purchase funds between buyers and sellers, does not arrange shipping or delivery, and does not certify item authenticity. Buyers and sellers arrange inspection, payment, and handover directly on WhatsApp at their own discretion."
         },
         "accounts": {
-          "heading": "2. Accounts and seller classification",
-          "body": "You must provide a valid email address and keep your credentials secure. Usernames are fixed after profile creation. Choosing a Business account type reflects higher listing capacity only—it does not mean Raketna has verified the seller’s identity, authenticity, or legal business registration."
+          "heading": "2. Accounts, eligibility, and seller tiers",
+          "body": "You must be at least 18 years old (or act with legal guardian consent), register with a valid email address, and safeguard your credentials. Usernames are permanent once created. All new accounts begin on the free Personal tier (up to 5 active or pending listings). Displaying a Business tier indicates higher listing capacity or subscription status only and does not represent identity or legal-entity verification unless an active Verified Shop Badge has passed review."
+        },
+        "paidServices": {
+          "heading": "3. Optional paid digital services in EGP",
+          "body": "Raketna offers optional first-party digital platform services—including monthly Business Starter and Business Pro plans and optional listing or shop add-ons—priced transparently in Egyptian Pounds (EGP) as published on our Plans & pricing page. Once online checkout activates via Kashier, fees apply solely to these digital platform tools and never to user-to-user equipment sales. Billing cycles, cancellations, and refunds are governed by our Refund & Cancellation Policy."
         },
         "listings": {
-          "heading": "3. Listing accuracy and disclosures",
-          "body": "Sellers must list only genuine padel equipment they own or are authorized to sell, upload 3 to 4 honest photos of the actual item, state prices clearly in EGP (whole-offer price for balls), disclose wear accurately, and explicitly declare any racket frame cracks or carbon repairs. Listings for shoes, balls, and accessories are sale-only; rackets may be listed for sale, swap, or both."
+          "heading": "4. Listing accuracy and mandatory disclosures",
+          "body": "Sellers must list only genuine padel equipment they own or are authorized to sell, upload 3 to 4 honest photos of the actual item, state clear EGP prices (whole-offer price for balls), describe condition accurately, and explicitly declare any racket frame cracks or carbon repairs. Shoes, balls, and accessories are sale-only; rackets may be listed for sale, swap, or both."
         },
         "moderation": {
-          "heading": "4. Manual listing review",
-          "body": "Every new listing and every edited published listing requires manual moderator approval before appearing publicly. Approval checks completeness and basic marketplace guidelines only; it is not an inspection, warranty, or authenticity certification. Raketna may reject, remove, or request corrections on any listing and may hide or suspend accounts that violate these terms."
+          "heading": "5. Manual listing review",
+          "body": "Every new listing and every edited published listing undergoes manual review before appearing publicly. Approval checks form completeness and marketplace guidelines only; it is not a physical inspection, warranty, or authenticity certification. Raketna may reject, remove, or request edits on any listing and hide or suspend accounts that breach these Terms."
         },
         "conduct": {
-          "heading": "5. Prohibited items and abuse",
-          "body": "Counterfeit equipment, misleading photos, non-padel items, spam, duplicate flooding, harassment, scraping, or attempts to bypass listing limits or access private media are prohibited. Signed-in users may report suspicious listings or profiles for moderator review."
+          "heading": "6. Prohibited items and acceptable use",
+          "body": "Counterfeit or stolen goods, misleading photos, non-padel items, duplicate flooding, spam, harassment, automated scraping, bypassing listing limits, unauthorized access to private media, or listing goods restricted under Egyptian law or payment-network acceptable-use rules are strictly prohibited. Signed-in users may report violations for private review."
+        },
+        "intellectualProperty": {
+          "heading": "7. Intellectual property and content license",
+          "body": "Raketna’s trademarks, brand mark, interface design, and original copy belong to Raketna. Brand names referenced in equipment listings remain the property of their respective owners. By uploading listing text and photos, you confirm you hold rights to share them and grant Raketna a limited, revocable license to optimize, store, and display them solely to operate and moderate the platform while active."
         },
         "liability": {
-          "heading": "6. Inspection and responsibility",
-          "body": "Always inspect equipment in person—especially racket frames, faces, and grip integrity—before handing over cash or completing a swap. To the fullest extent permitted by law, Raketna is provided on an as-is pilot basis without warranties regarding listings, seller conduct, or completed deals."
+          "heading": "8. Inspection, disclaimers, and governing law",
+          "body": "Always inspect equipment thoroughly in person—especially racket faces, frames, and grips—before paying or swapping. To the fullest extent permitted by law, Raketna provides the platform on an as-is and as-available basis without warranties regarding third-party listings, seller conduct, or completed off-platform deals. These Terms are governed by the laws of the Arab Republic of Egypt, and disputes are subject to the competent courts of Egypt."
         },
         "termination": {
-          "heading": "7. Closing your account and updates",
-          "body": "You may withdraw listings, disable public visibility, or submit an authenticated account deletion request from My profile at any time. We may update these terms as Raketna moves beyond the controlled pilot, with the effective date updated on this page."
+          "heading": "9. Closing your account and updates",
+          "body": "You may withdraw listings, turn off public visibility, cancel paid digital subscriptions, or request permanent account deletion from My profile at any time. Raketna may suspend accounts for serious or repeated violations and may revise these Terms by updating the effective date on this page."
+        },
+        "contact": {
+          "heading": "10. Support and legal notices",
+          "body": "For account assistance, policy questions, content takedowns, or billing inquiries, contact support@raketna.com (Cairo, Egypt). Our team typically responds within 1–2 business days."
+        }
+      }
+    },
+    "refund": {
+      "title": "Refund & Cancellation Policy",
+      "subtitle": "Clear digital service activation, subscription cancellation, and EGP refund rules for optional Raketna Business plans and add-ons.",
+      "sections": {
+        "scope": {
+          "heading": "1. Scope — first-party digital services only",
+          "body": "This policy applies strictly to optional digital platform services purchased directly from Raketna in Egyptian Pounds (EGP)—including Business Starter, Business Pro, Featured Listing Boosts, Extra Listing Slots, and Verified Shop Badges—once online checkout via Kashier is active. Because Raketna charges 0% commission and never collects or holds money for peer-to-peer gear sales or swaps between players, product purchase disputes between buyers and sellers are handled directly between those parties."
+        },
+        "delivery": {
+          "heading": "2. Digital service delivery and verification",
+          "body": "All paid services are delivered digitally with no physical shipping. Upon confirmed payment webhook notification from Kashier: Business plan allowances and Extra Listing Slots unlock immediately on your Raketna account; Featured Listing Boosts apply to your selected approved active listing for the chosen 3-day or 7-day period; and Verified Shop Badges follow a verify-first, pay-after review so eligibility documents are approved before payment is opened."
+        },
+        "cancellation": {
+          "heading": "3. Cancelling subscriptions and gentle freeze",
+          "body": "Monthly Business plans may be cancelled anytime before the next billing date, preventing all future automatic renewals while keeping your Business features active until the end of the current paid month. Once a plan expires, Raketna applies a gentle freeze: your existing live listings and uploaded photos are never deleted or hidden—only Business badges and posting new listings beyond the 5-listing Personal allowance are paused until you renew or manage inventory."
+        },
+        "refunds": {
+          "heading": "4. Refund eligibility and 7–14 business day timeline",
+          "body": "Because monthly Business plans, extra slots, and timed featured boosts are immediate digital entitlements, partial-period or mid-cycle refunds are generally not available once a period has started. However, Raketna issues a full refund if: (a) you were charged twice or billed an incorrect amount due to a technical or gateway error, (b) a renewal charge occurred after timely cancellation or account deletion, or (c) confirmed digital entitlements failed to activate and support cannot resolve the issue within 48 hours. Approved refunds are returned exclusively to the original payment method (Visa, Mastercard, Meeza card, or mobile wallet) via Kashier within 7 to 14 business days, subject to your issuing bank’s processing schedule."
+        },
+        "planChanges": {
+          "heading": "5. Plan switches and failed renewal protection",
+          "body": "Upgrading from Business Starter to Business Pro begins a fresh 1-month Pro cycle immediately at the Pro rate without prorating unused Starter days. Downgrading from Pro to Starter takes effect automatically on your next billing date. If an automated renewal fails (for example due to bank 3DS rules), a 7-day grace period keeps your Business tier active so you can renew manually without losing listings or Founder pricing."
+        },
+        "consumerRights": {
+          "heading": "6. Requesting a refund and Egyptian Consumer Protection",
+          "body": "To report an erroneous charge or request an eligible refund, email support@raketna.com within 14 days of the transaction date with your account email and Kashier payment reference. Nothing in this policy waives your mandatory statutory rights under Egyptian Consumer Protection Law No. 181 of 2018 and applicable Central Bank of Egypt payment regulations."
         }
       }
     }
@@ -1274,5 +1340,90 @@
     "balls": "Balls",
     "shoes": "Shoes",
     "accessories": "Accessories"
+  },
+  "plans": {
+    "metaTitle": "Plans & Services (EGP)",
+    "metaDescription": "Transparent EGP pricing for Raketna’s free Personal marketplace tier, Business Starter & Pro plans, and optional listing add-ons for padel sellers in Egypt.",
+    "eyebrow": "Plans & digital services",
+    "title": "Simple EGP plans for players and padel shops.",
+    "subtitle": "Peer-to-peer equipment deals on Raketna always carry 0% deal commission. Shops, academies, and active sellers can choose optional digital tools priced clearly in Egyptian Pounds (EGP).",
+    "gatewayNoticeTitle": "Payment gateway onboarding in progress",
+    "gatewayNoticeBody": "Online card and mobile-wallet checkout via Kashier is currently finalizing merchant onboarding. Business plans and add-ons go live for self-serve payment once integration is activated; contact <email>support@raketna.com</email> for Business onboarding inquiries.",
+    "tiersHeading": "Seller plans",
+    "tiers": {
+      "personal": {
+        "badge": "Free forever",
+        "name": "Personal",
+        "price": "0 EGP",
+        "period": "/ month",
+        "description": "Everything individual players need to buy, sell, or swap padel gear directly on WhatsApp.",
+        "f1": "Up to 5 active + pending listings",
+        "f2": "Public /@username storefront & printable QR card",
+        "f3": "Direct WhatsApp inquiries with 0% deal commission",
+        "f4": "Manual review before listings go live",
+        "f5": "30-day listing view summary",
+        "cta": "Create free account"
+      },
+      "starter": {
+        "badge": "Most popular · Founder offer",
+        "name": "Business Starter",
+        "price": "349 EGP",
+        "period": "/ month",
+        "founderNote": "Founder price: 299 EGP / month for 6 months (first 30 businesses)",
+        "description": "Built for padel coaches, independent resellers, and growing pro shops managing larger inventory.",
+        "f1": "Up to 40 active + pending listings",
+        "f2": "Business badge & permanent Founding Business badge while subscribed",
+        "f3": "Business Insights: per-listing views & WhatsApp tap analytics",
+        "f4": "1 × 3-day monthly Featured credit at launch (Founders: 1 × 7-day for 6 months)",
+        "f5": "Cancel anytime with gentle freeze (listings & photos stay intact)",
+        "cta": "Inquire for Starter"
+      },
+      "pro": {
+        "badge": "High-volume shops · Founder offer",
+        "name": "Business Pro",
+        "price": "599 EGP",
+        "period": "/ month",
+        "founderNote": "Founder price: 499 EGP / month for 6 months (first 30 businesses)",
+        "description": "Designed for established padel retailers, multi-branch shops, and club stores with high catalog turnover.",
+        "f1": "Up to 100 active + pending listings",
+        "f2": "Priority Founder listing review in moderation queue",
+        "f3": "Business Insights + Featured boost performance summary",
+        "f4": "2 × 7-day + 1 × 3-day monthly Featured credits (Founders: 3 × 7-day + 1 × 3-day for 6 months)",
+        "f5": "Cancel anytime with gentle freeze (listings & photos stay intact)",
+        "cta": "Inquire for Pro"
+      }
+    },
+    "addons": {
+      "heading": "Optional digital add-ons (EGP)",
+      "subtitle": "One-time or annual digital visibility and capacity upgrades available once Kashier checkout launches.",
+      "featured": {
+        "title": "Featured Listing Boost",
+        "price": "49 EGP / 3 days · 99 EGP / 7 days",
+        "body": "Highlights an approved active listing in dedicated category featured spots with clear Featured labeling.",
+        "meta": "Available for Personal & Business sellers"
+      },
+      "extraSlots": {
+        "title": "Extra Listing Slots (+5)",
+        "price": "79 EGP / 30 days",
+        "body": "Adds 5 extra active + pending slots to a Personal account for 30 days without requiring a full shop subscription.",
+        "meta": "Personal accounts only · maximum 1 boost per 3 months"
+      },
+      "verifiedBadge": {
+        "title": "Verified Shop Badge",
+        "price": "699 EGP / year (349 EGP Founder year 1)",
+        "body": "Optional store identity verification using a verify-first process: administrative document approval before payment opens.",
+        "meta": "Requires an active Business Starter or Pro plan"
+      }
+    },
+    "trust": {
+      "heading": "Billing, payment & marketplace boundaries",
+      "subtitle": "How Raketna handles EGP platform fees safely and transparently.",
+      "item1Title": "First-party digital services only",
+      "item1Body": "Payments to Raketna cover software subscriptions and optional digital visibility tools only. Raketna never collects escrow or handles buyer-to-seller equipment payments.",
+      "item2Title": "Encrypted Kashier processing (PCI-DSS)",
+      "item2Body": "Once live, EGP card and wallet checkouts run through Kashier. Raketna never stores raw card numbers, CVVs, or wallet PINs.",
+      "item3Title": "Fair cancellation & refund rules",
+      "item3Body": "Cancel subscriptions anytime before renewal with zero photo or listing deletion. Billing errors and duplicate charges are refunded to the original payment method within 7–14 business days."
+    }
   }
 }

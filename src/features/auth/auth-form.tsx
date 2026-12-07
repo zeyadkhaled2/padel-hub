@@ -151,7 +151,8 @@ export function AuthForm({
           <p className="field-hint auth-legal-hint">
             {t('legalAgreementPrefix')}{' '}
             <Link href="/terms">{t('termsLink')}</Link> ·{' '}
-            <Link href="/privacy">{t('privacyLink')}</Link>
+            <Link href="/privacy">{t('privacyLink')}</Link> ·{' '}
+            <Link href="/refund-policy">{t('refundLink')}</Link>
           </p>
         )}
       </form>

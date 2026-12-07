@@ -2,27 +2,46 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 
-export type LegalDocumentKind = 'privacy' | 'terms';
+export type LegalDocumentKind = 'privacy' | 'terms' | 'refund';
 
 const PRIVACY_SECTIONS = [
   'collect',
   'photos',
   'contact',
+  'payments',
   'analytics',
   'providers',
   'retention',
-  'deletion',
+  'rights',
 ] as const;
 
 const TERMS_SECTIONS = [
   'role',
   'accounts',
+  'paidServices',
   'listings',
   'moderation',
   'conduct',
+  'intellectualProperty',
   'liability',
   'termination',
+  'contact',
 ] as const;
+
+const REFUND_SECTIONS = [
+  'scope',
+  'delivery',
+  'cancellation',
+  'refunds',
+  'planChanges',
+  'consumerRights',
+] as const;
+
+const SECTION_KEYS: Record<LegalDocumentKind, readonly string[]> = {
+  privacy: PRIVACY_SECTIONS,
+  terms: TERMS_SECTIONS,
+  refund: REFUND_SECTIONS,
+};
 
 export async function legalMetadata(
   locale: string,
@@ -43,9 +62,14 @@ export async function LegalPage({ kind }: { kind: LegalDocumentKind }) {
     getTranslations('market'),
   ]);
 
-  const sectionKeys = kind === 'privacy' ? PRIVACY_SECTIONS : TERMS_SECTIONS;
-  const siblingHref = kind === 'privacy' ? '/terms' : '/privacy';
-  const siblingLabel = kind === 'privacy' ? legal('terms.title') : legal('privacy.title');
+  const sectionKeys = SECTION_KEYS[kind];
+  const siblingDocs = (
+    [
+      { doc: 'privacy', href: '/privacy', label: legal('privacy.title') },
+      { doc: 'terms', href: '/terms', label: legal('terms.title') },
+      { doc: 'refund', href: '/refund-policy', label: legal('refund.title') },
+    ] as const
+  ).filter((item) => item.doc !== kind);
 
   return (
     <main id="main" className="container legal-page">
@@ -68,18 +92,39 @@ export async function LegalPage({ kind }: { kind: LegalDocumentKind }) {
               <p>{t(`sections.${key}.body`)}</p>
             </section>
           ))}
+
+          <section
+            aria-labelledby={`legal-${kind}-contact-strip`}
+            className="seller-card legal-section legal-contact-card"
+          >
+            <h2 id={`legal-${kind}-contact-strip`}>{legal('contactHeading')}</h2>
+            <p>{legal('contactBody')}</p>
+            <div className="legal-contact-meta">
+              <a href="mailto:support@raketna.com" className="text-link">
+                support@raketna.com
+              </a>
+              <span>{legal('location')}</span>
+              <span>{legal('responseTime')}</span>
+            </div>
+          </section>
         </div>
 
         <footer className="legal-footer-actions">
           <Link href="/" className="button primary">
             {market('back')}
           </Link>
-          <Link href={siblingHref} className="button secondary">
-            {siblingLabel}
-          </Link>
-          {kind === 'privacy' && (
+          {siblingDocs.map((item) => (
+            <Link key={item.doc} href={item.href} className="button secondary">
+              {item.label}
+            </Link>
+          ))}
+          {kind === 'privacy' ? (
             <Link href="/account#account-deletion" className="button secondary" prefetch={false}>
               {legal('goToDeletion')}
+            </Link>
+          ) : (
+            <Link href="/plans" className="button secondary">
+              {legal('viewPlans')}
             </Link>
           )}
         </footer>

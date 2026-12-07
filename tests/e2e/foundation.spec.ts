@@ -433,7 +433,7 @@ test('sticky header clears #equipment-heading anchor in LTR and RTL and preserve
   }
 });
 
-test('privacy policy, terms of use, and baseline HTTP security headers work across EN/AR and narrow themes', async ({
+test('legal policies, EGP plans, structured support, and HTTP security headers work across EN/AR and narrow themes', async ({
   page,
   request,
 }) => {
@@ -445,21 +445,43 @@ test('privacy policy, terms of use, and baseline HTTP security headers work acro
   expect(homeRes.headers()['referrer-policy']).toBe('strict-origin-when-cross-origin');
   expect(homeRes.headers()['permissions-policy']).toContain('camera=()');
 
-  // Footer links reach localized Privacy Policy and Terms of Use cleanly.
+  // Footer links reach localized Privacy, Terms, Refund Policy, and EGP Plans cleanly without a public demo link.
   await page.goto('/en/demo');
   const footer = page.locator('footer.site-footer');
+  await expect(footer.getByRole('link', { name: 'Explore the demo' })).toHaveCount(0);
+
   await footer.getByRole('link', { name: 'Privacy policy', exact: true }).click();
   await expect(page).toHaveURL(/\/en\/privacy$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Privacy Policy' })).toBeVisible();
+  await expect(page.getByText(/Kashier/).first()).toBeVisible();
   await expect(page.getByRole('link', { name: 'Request account deletion', exact: true })).toBeVisible();
 
   await page.locator('footer.site-footer').getByRole('link', { name: 'Terms of use', exact: true }).click();
   await expect(page).toHaveURL(/\/en\/terms$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Terms of Use' })).toBeVisible();
+  await expect(page.getByText(/Arab Republic of Egypt/)).toBeVisible();
+
+  await page.locator('footer.site-footer').getByRole('link', { name: 'Refund & cancellation policy', exact: true }).click();
+  await expect(page).toHaveURL(/\/en\/refund-policy$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Refund & Cancellation Policy' })).toBeVisible();
+  await expect(page.getByText(/7 to 14 business days/)).toBeVisible();
+
+  await page.locator('footer.site-footer').getByRole('link', { name: 'Plans & pricing', exact: true }).click();
+  await expect(page).toHaveURL(/\/en\/plans$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Simple EGP plans for players and padel shops.' })).toBeVisible();
+  await expect(page.getByText('349 EGP', { exact: true })).toBeVisible();
+  await expect(page.getByText('599 EGP', { exact: true })).toBeVisible();
+  await expect(page.getByText('79 EGP / 30 days', { exact: true })).toBeVisible();
+
+  // Structured support section on /about displays Cairo, Egypt and support@raketna.com.
+  await page.locator('footer.site-footer').getByRole('link', { name: 'Contact & support', exact: true }).click();
+  await expect(page).toHaveURL(/\/en\/about#support$/);
+  await expect(page.locator('#support')).toContainText('Cairo, Egypt');
+  await expect(page.locator('#support')).toContainText('support@raketna.com');
 
   // Narrow-screen 320px EN/AR light/dark check with zero horizontal overflow.
   await page.setViewportSize({ width: 320, height: 780 });
-  for (const route of ['privacy', 'terms'] as const) {
+  for (const route of ['privacy', 'terms', 'refund-policy', 'plans', 'about'] as const) {
     for (const locale of ['en', 'ar'] as const) {
       await page.goto(`/${locale}/${route}`);
       const themeControls = page.locator('.theme-switch');
