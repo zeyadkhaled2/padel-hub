@@ -699,8 +699,12 @@ export function PhotoForm({
     );
 
     return (
-      <section aria-label={t('gallery')} className="photo-manager-workspace is-embedded">
-        <div className="seller-card photo-unified-card">
+      <section
+        id="editor-section-photos"
+        aria-label={t('gallery')}
+        className="photo-manager-workspace is-embedded"
+      >
+        <div className="photo-embedded-section">
           <input
             ref={fileInput}
             id="equipment-photo"
@@ -713,47 +717,23 @@ export function PhotoForm({
             className="photo-hidden-input"
           />
 
-          <div className="photo-status-top">
-            <div>
-              <p className="photo-counter-heading">{t('counter', { count, max: maxPhotos })}</p>
-              <p className="field-hint">
-                {exceedsMax
-                  ? t('legacyOverLimit', { count, max: maxPhotos, excess: excessPhotos })
-                  : remainingRequired > 0
-                    ? t('needMore', {
-                        remaining: remainingRequired,
-                        min: minPhotos,
-                        max: maxPhotos,
-                      })
-                    : atMaximum
-                      ? t('maxReached', { max: maxPhotos })
-                      : t('readyToSubmit', { count, max: maxPhotos })}
-              </p>
-            </div>
+          <div className="editor-section-head is-photos">
+            <h2>{t('embeddedHeading')}</h2>
             <span
-              className={`seller-pill ${
-                count >= minPhotos && count <= maxPhotos ? 'is-ready' : 'is-warn'
+              dir="ltr"
+              className={`editor-photo-count${
+                count >= minPhotos && count <= maxPhotos ? ' is-ready' : ''
               }`}
             >
-              {count >= minPhotos && count <= maxPhotos ? (
-                <CheckCircle2 size={14} aria-hidden />
-              ) : (
-                <Camera size={14} aria-hidden />
-              )}
-              <span>{t('requirementSummary', { min: minPhotos, max: maxPhotos })}</span>
+              {count} / {maxPhotos}
             </span>
           </div>
 
-          <div className="photo-slot-meter" aria-hidden="true">
-            {Array.from({ length: maxPhotos }, (_, slotIndex) => (
-              <span
-                key={slotIndex}
-                className={`photo-slot-segment${slotIndex < count ? ' is-filled' : ''}${
-                  slotIndex < minPhotos ? ' is-required-slot' : ''
-                }`}
-              />
-            ))}
-          </div>
+          <p className={`editor-section-note${exceedsMax ? ' is-warn' : ''}`}>
+            {exceedsMax
+              ? t('legacyOverLimit', { count, max: maxPhotos, excess: excessPhotos })
+              : t('embeddedHint', { min: minPhotos, max: maxPhotos })}
+          </p>
 
           {/* Unified 4-Slot Grid: saved photos + in-flight uploads with progress bars + empty '+' slots */}
           <div className="photo-grid">
@@ -979,9 +959,9 @@ export function PhotoForm({
                     <ImagePlus size={20} />
                   </span>
                   <strong>{t('addSlotLabel', { number: slotNumber })}</strong>
-                  <span className={`field-badge ${isRequiredSlot ? 'is-required' : 'is-optional'}`}>
-                    {t(isRequiredSlot ? 'slotRequired' : 'slotOptional')}
-                  </span>
+                  {!isRequiredSlot && (
+                    <span className="editor-optional-mark">{t('slotOptional')}</span>
+                  )}
                 </button>
               );
             })}

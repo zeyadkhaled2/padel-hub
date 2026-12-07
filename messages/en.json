@@ -369,6 +369,8 @@
   },
   "photos": {
     "title": "Equipment photos",
+    "embeddedHeading": "Photos",
+    "embeddedHint": "Add {min}–{max} clear photos — first photo is the cover",
     "back": "Back to my profile",
     "intro": "Show buyers what they are getting with 3–4 clear photos. Draft photos stay private until your listing is approved.",
     "ruleBadge": "{min} required · {max} maximum photos",
@@ -494,12 +496,14 @@
     "swap": "Swap",
     "both": "Sale or swap",
     "save": "Save draft",
+    "saveShort": "Save",
     "saved": "Draft saved.",
-    "submit": "Submit for approval",
+    "submit": "Submit for review",
     "submitted": "Submitted. Your listing stays private until it is approved.",
     "withdraw": "Withdraw to edit",
     "withdrawn": "Returned to draft. You can edit it now.",
     "delete": "Delete listing",
+    "deleteDraft": "Delete draft",
     "deleteConfirm": "Confirm delete",
     "deleteCancel": "Cancel",
     "deleteHint": "Removes this listing from your dashboard and from public browse or review.",
@@ -681,7 +685,31 @@
     "inlineConsentButton": "Enable storefront & WhatsApp",
     "inlineConsentSaving": "Enabling…",
     "inlineConsentSaved": "Public storefront and WhatsApp contact enabled.",
-    "inlineConsentError": "Enter a valid international WhatsApp number (for example +201001234567) and check the consent box."
+    "inlineConsentError": "Enter a valid international WhatsApp number (for example +201001234567) and check the consent box.",
+    "changeCategory": "Change",
+    "newListingTitle": {
+      "rackets": "New racket listing",
+      "balls": "New balls listing",
+      "shoes": "New padel shoes listing",
+      "accessories": "New accessory listing"
+    },
+    "sectionDetails": "Details",
+    "sectionConditionAndPrice": "Condition & price",
+    "titleRowLabel": "Title",
+    "editTitle": "Edit",
+    "doneTitle": "Done",
+    "racketSpecsCompact": "Racket specs",
+    "locationFromProfileInline": "(from profile)",
+    "islandMissing": "{count} left: {items}",
+    "checklistShort": {
+      "photos": "Photos",
+      "basics": "Details",
+      "condition": "Condition",
+      "offer": "Price",
+      "swap": "Swap",
+      "account": "WhatsApp",
+      "location": "Location"
+    }
   },
   "buyer": {
     "approvedOnly": "Approved listings only",

@@ -262,7 +262,7 @@ test.describe('local verified accounts', () => {
     await page.getByLabel('Weight (grams)', { exact: true }).fill('365');
     await page.getByLabel('Racket shape', { exact: true }).selectOption('teardrop');
 
-    await expect(page.getByRole('button', { name: 'Submit for approval', exact: true })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Submit for review', exact: true })).toBeEnabled();
     await page.getByRole('button', { name: 'Save draft', exact: true }).click();
     await expect(page.getByRole('status')).toHaveText('Draft saved.');
     await page.reload();
@@ -319,9 +319,13 @@ test.describe('local verified accounts', () => {
 
     const staleListing = await context.newPage();
     await staleListing.goto(editorUrl);
+    const editMainTitle = page.getByRole('button', { name: 'Edit', exact: true });
+    if (await editMainTitle.isVisible()) await editMainTitle.click();
     await page.getByLabel('Listing title', { exact: true }).fill(`Latest racket title ${suffix}`);
     await page.getByRole('button', { name: 'Save draft', exact: true }).click();
     await expect(page.getByRole('status')).toHaveText('Draft saved.');
+    const editStaleTitle = staleListing.getByRole('button', { name: 'Edit', exact: true });
+    if (await editStaleTitle.isVisible()) await editStaleTitle.click();
     await staleListing.getByLabel('Listing title', { exact: true }).fill('Stale title stays here');
     await staleListing.getByLabel('Weight (grams)', { exact: true }).fill('380');
     await staleListing.getByRole('button', { name: 'Save draft', exact: true }).click();
@@ -329,7 +333,7 @@ test.describe('local verified accounts', () => {
     await expect(staleListing.getByLabel('Listing title', { exact: true })).toHaveValue('Stale title stays here');
     await expect(staleListing.getByLabel('Weight (grams)', { exact: true })).toHaveValue('380');
     await staleListing.close();
-    await page.getByRole('button', { name: 'Submit for approval', exact: true }).click();
+    await page.getByRole('button', { name: 'Submit for review', exact: true }).click();
     await expect(page.getByRole('status')).toContainText('Submission needs');
     await page.goto('/en/account');
     await page.getByRole('button', { name: 'Edit profile details', exact: true }).click();
@@ -337,14 +341,14 @@ test.describe('local verified accounts', () => {
     await page.getByLabel(/I agree to let buyers/).check();
     await save(page, 'Save profile details');
     await page.goto(editorUrl);
-    await page.getByRole('button', { name: 'Submit for approval', exact: true }).click();
+    await page.getByRole('button', { name: 'Submit for review', exact: true }).click();
     await expect(page.getByRole('status')).toContainText('Submitted.');
     await page.goto('/en/account/listings');
     await expect(
       page.getByRole('listitem').filter({ hasText: `Latest racket title ${suffix}` }).getByText('Waiting for approval', { exact: false }),
     ).toBeVisible();
     await page.getByRole('link', { name: `Latest racket title ${suffix}`, exact: true }).click();
-    await expect(page.getByText('Status: Waiting for approval', { exact: true })).toBeVisible();
+    await expect(page.locator('.editor-status-pill')).toHaveText('Waiting for approval');
     await expect(page.getByLabel('Listing title', { exact: true })).toHaveCount(0);
     approveLocalListing(listingId!);
     const buyer = await browser.newContext({ baseURL: 'http://127.0.0.1:3100' });
@@ -408,7 +412,7 @@ test.describe('local verified accounts', () => {
     await staleStatus.goto(`/en/account/listings/${listingId}`);
     await expect(page.getByRole('button', { name: 'Mark as traded', exact: true })).toHaveCount(0);
     await page.getByRole('button', { name: 'Mark as sold', exact: true }).click();
-    await expect(page.getByText('Status: Sold', { exact: true })).toBeVisible();
+    await expect(page.locator('.editor-status-pill')).toHaveText('Sold');
     await buyerPage.goto(`/en/@${username}`);
     await expect(buyerPage.locator('.listing-card')).toHaveCount(0);
     await staleStatus.getByRole('button', { name: 'Archive listing', exact: true }).click();
@@ -421,12 +425,12 @@ test.describe('local verified accounts', () => {
     await buyerPage.goto(`/en?q=${encodeURIComponent(`Latest racket title ${suffix}`)}`);
     await expect(buyerPage.locator('.listing-card')).toHaveCount(0);
     await page.getByRole('button', { name: 'Relist for approval', exact: true }).click();
-    await expect(page.getByText('Status: Waiting for approval', { exact: true })).toBeVisible();
+    await expect(page.locator('.editor-status-pill')).toHaveText('Waiting for approval');
     expect((await buyer.request.get(`/en/equipment/${listingId}`)).status()).toBe(404);
     await expect(page.getByRole('button', { name: 'Withdraw to edit', exact: true })).toHaveCount(0);
     await page.getByRole('button', { name: 'Delete listing', exact: true }).click();
     await page.getByRole('button', { name: 'Cancel', exact: true }).click();
-    await expect(page.getByText('Status: Waiting for approval', { exact: true })).toBeVisible();
+    await expect(page.locator('.editor-status-pill')).toHaveText('Waiting for approval');
     await page.getByRole('button', { name: 'Delete listing', exact: true }).click();
     await page.getByRole('button', { name: 'Confirm delete', exact: true }).click();
     await expect(page).toHaveURL(/\/en\/account\/listings\?deleted=1$/);
@@ -442,7 +446,7 @@ test.describe('local verified accounts', () => {
     await page.getByLabel('Ball quantity and packaging').fill('Three sealed balls');
     await page.getByRole('button', { name: 'Save draft', exact: true }).click();
     await expect(page.getByRole('status')).toHaveText('Draft saved.');
-    await page.getByRole('button', { name: 'Submit for approval', exact: true }).click();
+    await page.getByRole('button', { name: 'Submit for review', exact: true }).click();
     await expect(page.getByRole('status')).toContainText('Submission needs');
     await page.reload();
     await expect(page.getByLabel('Ball quantity and packaging')).toHaveValue('Three sealed balls');

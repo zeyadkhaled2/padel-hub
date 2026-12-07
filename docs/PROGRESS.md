@@ -1,5 +1,27 @@
 # PadelHub progress
 
+## Borderless Listing Editor Redesign & Unified Submit Surface — 2026-12-07
+
+- Branch: `feat/listing-editor-redesign` (off `main` at `6304043`, in isolated worktree `E:\projects\padelHub\.cache\kashier-policies-copy`; **not** pushed or deployed; primary `E:\projects\padelHub` left untouched).
+- **Compact 1-Row Editor Header (`src/features/listings/editor-page.tsx`, `src/features/listings/listing-form.tsx`, `messages/{en,ar}.json`)**:
+  - Replaced stacked header/status blocks with a single utility row (`← My listings` on the start, compact status pill + inline `Rackets · Change` button on the end) and a collapsible inline 4-category selector for drafts (backed by a permanent `<input type="hidden" name="category" />`), followed by a live dynamic `<h1>` (`New racket listing` when blank, or the listing title) and the rejection callout when `status === 'rejected'`.
+- **Three Calm Borderless Sections (`src/features/photos/photo-form.tsx`, `src/features/listings/listing-form.tsx`, `src/app/globals.css`)**:
+  - **Photos**: Simplified embedded `PhotoForm` to a borderless hairline section with `Photos` + `0 / 4` header (`is-ready` emerald at 3–4), one short muted hint, and a 2×2 slot grid; dropped `"Required"` badges and the 4-bar meter, keeping only a quiet muted `Optional` mark on slot 4. Standalone `/account/photos` remains unchanged.
+  - **Details**: Consolidated Brand + Model (2-column desktop, stacked narrow mobile), category-specific inputs (Shoe EU quick chips / Balls packaging), a collapsible 1-line auto-title row (`Title: ...` + `Edit`, keeping `<input name="title">` mounted with `hidden` for `FormData`), compact 3-row `Description (Optional)`, and a hairline `Racket specs (Optional)` `<details>` accordion.
+  - **Condition & price**: Merged Condition (`New` / `Used`), Offer & Price (`Sale` / `Swap` / `Sale or swap` for rackets + Price + Negotiable), and hairline Pickup summary (`Cairo · Maadi (from profile)` + `Change`) into one borderless section, followed only when `!accountDone` by the tinted `--surface-soft` WhatsApp/visibility box and a quiet bottom hairline `Delete draft` action.
+- **Unified Submit Surface & Mobile Floating Island (`src/features/listings/listing-form.tsx`, `src/components/layout/mobile-bottom-nav.tsx`, `src/app/globals.css`)**:
+  - **Desktop (`>= 960px`) & Tablet (`701px–959px`)**: Sticky right-hand `.editor-summary-panel` (`--surface`, `border-radius: 20px`) combining the interactive readiness checklist (clicking unchecked items scrolls and focuses the target field), inline status feedback, `Submit for review`, and `Save draft` via `form="listing-editor-form"`.
+  - **Mobile (`<= 700px`)**: Hid `.mobile-bottom-nav` on `/account/listings/*` (`startsWith('/account/listings/')`) and added `.editor-mobile-island` (fixed glass bar matching mobile nav tokens, showing tappable missing-items micro-status or transient save feedback above `Save` + `Submit for review` buttons).
+- **E2E Selector Alignment (`tests/e2e/seller-experience.spec.ts`, `tests/e2e/account.spec.ts`)**:
+  - Aligned auth-gated seller/account E2E assertions with `"Submit for review"`, `.editor-status-pill`, `.editor-photo-count`, and collapsed auto-title `Edit` expansion.
+- **Exact checks (after all code/CSS edits)**:
+  - EN/AR `messages/{en,ar}.json` key parity: **`1,283 / 1,283`** matched (`missingAr: []`, `missingEn: []`).
+  - `npm run check`: **passed** (`eslint` clean, `next typegen && tsc --noEmit` clean, `next build --webpack` **`44/44` static pages**).
+  - `npm run test:unit`: **`78/78` passed**.
+  - Full CI Playwright Chrome run (`CI=true PLAYWRIGHT_CHANNEL=chrome npm run test:e2e`): **`28 passed` (`38.2s`), `14 skipped`** (Supabase-gated specs requiring `PADELHUB_AUTH_E2E=1`).
+- **Limitations**:
+  - Local Docker / Supabase (`127.0.0.1:54321`) was not running in this session, so auth-gated Playwright specs (`seller-experience.spec.ts`, `account.spec.ts`) were skipped and live browser screenshots of `/account/listings/[id]` must be verified when local/staging auth is running before deploy.
+
 ## Full-card tap navigation, instant scroll-to-top, true borderless detail & highlight pills — 2026-12-07
 
 - Branch: `feat/detail-borderless-and-card-tap` (off `main` at `7c12087`, in isolated worktree `E:\projects\padelHub\.cache\kashier-policies-copy`; **not** pushed or deployed; primary `E:\projects\padelHub` left untouched).

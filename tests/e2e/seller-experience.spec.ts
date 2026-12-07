@@ -234,6 +234,8 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
 
       // Fill complete racket fields + deliberately invalid weight to verify inline field validation & retained input
       const racketTitle = `Bullpadel Vertex 04 Hybrid ${suffix}`;
+      const editTitleBtn = page.getByRole('button', { name: 'Edit', exact: true });
+      if (await editTitleBtn.isVisible()) await editTitleBtn.click();
       await page.getByLabel('Listing title', { exact: true }).fill(racketTitle);
       await page.getByLabel('Model', { exact: true }).fill('Vertex 04 Hybrid');
       await page.getByLabel('Description', { exact: true }).fill('Played 6 matches indoors. Sharp rough finish, clean grip.');
@@ -266,11 +268,11 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       await page.getByRole('button', { name: 'Save draft', exact: true }).click();
       await expect(page.getByRole('status')).toHaveText('Draft saved.');
 
-      // 0 photos: clicking Submit for approval is rejected by server/DB and stays in Draft
-      await expect(page.getByText('0 of 4 photos')).toBeVisible();
-      await page.getByRole('button', { name: 'Submit for approval', exact: true }).click();
+      // 0 photos: clicking Submit for review is rejected by server/DB and stays in Draft
+      await expect(page.locator('.editor-photo-count')).toHaveText('0 / 4');
+      await page.getByRole('button', { name: 'Submit for review', exact: true }).click();
       await expect(page.getByRole('status')).toContainText('Submission needs');
-      await expect(page.getByText('Status: Draft', { exact: true })).toBeVisible();
+      await expect(page.locator('.editor-status-pill')).toHaveText('Draft');
 
       // 5. Photo Manager Redesign: preview before upload, 0 -> 1 -> 2 (blocked) -> 3 (submit OK) -> 4 -> 5th rejected -> replace at 4
       await page.goto(`/en/account/photos?listing=${racketId}`);
@@ -307,10 +309,10 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       // Navigate back to Listing Editor and verify 2 photos still cannot submit
       await page.getByRole('link', { name: 'Listing details', exact: true }).click();
       await expect(page).toHaveURL(new RegExp(`/en/account/listings/${racketId}$`));
-      await expect(page.getByText('2 of 4 photos')).toBeVisible();
-      await page.getByRole('button', { name: 'Submit for approval', exact: true }).click();
+      await expect(page.locator('.editor-photo-count')).toHaveText('2 / 4');
+      await page.getByRole('button', { name: 'Submit for review', exact: true }).click();
       await expect(page.getByRole('status')).toContainText('Submission needs');
-      await expect(page.getByText('Status: Draft', { exact: true })).toBeVisible();
+      await expect(page.locator('.editor-status-pill')).toHaveText('Draft');
 
       // Upload 3rd photo -> submit succeeds
       await page.goto(`/en/account/photos?listing=${racketId}`);
@@ -324,10 +326,10 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       await expect(page.getByText('3 of 4 photos')).toBeVisible();
 
       await page.getByRole('link', { name: 'Listing details', exact: true }).click();
-      await expect(page.getByRole('button', { name: 'Submit for approval', exact: true })).toBeEnabled();
-      await page.getByRole('button', { name: 'Submit for approval', exact: true }).click();
+      await expect(page.getByRole('button', { name: 'Submit for review', exact: true })).toBeEnabled();
+      await page.getByRole('button', { name: 'Submit for review', exact: true }).click();
       await expect(page.getByRole('status')).toContainText('Submitted.');
-      await expect(page.getByText('Status: Waiting for approval', { exact: true })).toBeVisible();
+      await expect(page.locator('.editor-status-pill')).toHaveText('Waiting for approval');
 
       // Return to draft via RPC to test 4th photo, 5th rejected & replacement at 4 without consuming extra slot
       const currentSubmitted = await rpc('get_my_listing', { p_listing_id: racketId });
@@ -387,7 +389,7 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
 
       // Submit 4-photo racket for admin review
       await page.getByRole('link', { name: 'Listing details', exact: true }).click();
-      await page.getByRole('button', { name: 'Submit for approval', exact: true }).click();
+      await page.getByRole('button', { name: 'Submit for review', exact: true }).click();
       await expect(page.getByRole('status')).toContainText('Submitted.');
 
       // 6. Verify 0, 1, 2 (blocked), 3 (submit OK), 4 (OK), and 5 (rejected 409) across balls, shoes (EU 42.5), and bags!
@@ -570,7 +572,7 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       await page.getByLabel('Condition details and wear').fill('Fresh overgrip installed; light scuffs on bumper edge clearly photographed.');
       await page.getByRole('button', { name: 'Save draft', exact: true }).click();
       await expect(page.getByRole('status')).toHaveText('Draft saved.');
-      await page.getByRole('button', { name: 'Submit for approval', exact: true }).click();
+      await page.getByRole('button', { name: 'Submit for review', exact: true }).click();
       await expect(page.getByRole('status')).toContainText('Submitted.');
 
       approveSyntheticSellerTestListing(racketId);
@@ -639,7 +641,7 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       await expect(page.getByRole('status')).toContainText('Photo removed from this draft.');
       await expect(page.getByText('4 of 4 photos')).toBeVisible();
       await page.getByRole('link', { name: 'Listing details', exact: true }).click();
-      await page.getByRole('button', { name: 'Submit for approval', exact: true }).click();
+      await page.getByRole('button', { name: 'Submit for review', exact: true }).click();
       await expect(page.getByRole('status')).toContainText('Submitted.');
 
       // 10c. Legacy 2-photo archived balls listing: verify dashboard shows photo-requirement notice + primary Return to draft CTA, reopen, add 3rd photo & submit!
@@ -666,7 +668,7 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       await page.getByRole('button', { name: 'Upload photo', exact: true }).click();
       await expect(page.getByText('3 of 4 photos')).toBeVisible();
       await page.getByRole('link', { name: 'Listing details', exact: true }).click();
-      await page.getByRole('button', { name: 'Submit for approval', exact: true }).click();
+      await page.getByRole('button', { name: 'Submit for review', exact: true }).click();
       await expect(page.getByRole('status')).toContainText('Submitted.');
 
       expect(pageErrors).toEqual([]);

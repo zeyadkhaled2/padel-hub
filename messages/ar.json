@@ -369,6 +369,8 @@
   },
   "photos": {
     "title": "صور المعدات",
+    "embeddedHeading": "الصور",
+    "embeddedHint": "أضف {min}–{max} صور واضحة — أول صورة هي الغلاف",
     "back": "العودة لملفي الشخصي",
     "intro": "خلّي المشتري يشوف المعدات بوضوح في ٣–٤ صور. صور المسودة بتفضل خاصة لحد الموافقة على إعلانك.",
     "ruleBadge": "{min} صور مطلوبة · {max} كحد أقصى",
@@ -494,12 +496,14 @@
     "swap": "تبديل",
     "both": "بيع أو تبديل",
     "save": "حفظ المسودة",
+    "saveShort": "حفظ",
     "saved": "تم حفظ المسودة.",
     "submit": "إرسال للمراجعة",
     "submitted": "تم الإرسال. إعلانك يظل خاصًا حتى الموافقة عليه.",
     "withdraw": "سحب الإعلان للتعديل",
     "withdrawn": "تمت إعادته إلى المسودة. يمكنك تعديله الآن.",
     "delete": "مسح الإعلان",
+    "deleteDraft": "مسح المسودة",
     "deleteConfirm": "تأكيد المسح",
     "deleteCancel": "إلغاء",
     "deleteHint": "يمسح هذا الإعلان من لوحة التحكم ومن المراجعة أو العرض العام.",
@@ -681,7 +685,31 @@
     "inlineConsentButton": "تفعيل الصفحة وواتساب",
     "inlineConsentSaving": "جارٍ التفعيل…",
     "inlineConsentSaved": "تم تفعيل صفحتك العامة والتواصل عبر واتساب.",
-    "inlineConsentError": "أدخل رقم واتساب صحيح بالصيغة الدولية (مثل +201001234567) وحدد مربع الموافقة."
+    "inlineConsentError": "أدخل رقم واتساب صحيح بالصيغة الدولية (مثل +201001234567) وحدد مربع الموافقة.",
+    "changeCategory": "تغيير",
+    "newListingTitle": {
+      "rackets": "إعلان راكت جديد",
+      "balls": "إعلان كور جديد",
+      "shoes": "إعلان حذاء بادل جديد",
+      "accessories": "إعلان إكسسوار جديد"
+    },
+    "sectionDetails": "التفاصيل",
+    "sectionConditionAndPrice": "الحالة والسعر",
+    "titleRowLabel": "العنوان",
+    "editTitle": "تعديل",
+    "doneTitle": "تم",
+    "racketSpecsCompact": "مواصفات الراكت",
+    "locationFromProfileInline": "(من ملفك)",
+    "islandMissing": "باقي {count}: {items}",
+    "checklistShort": {
+      "photos": "الصور",
+      "basics": "التفاصيل",
+      "condition": "الحالة",
+      "offer": "السعر",
+      "swap": "التبديل",
+      "account": "واتساب",
+      "location": "الموقع"
+    }
   },
   "buyer": {
     "approvedOnly": "الإعلانات المعتمدة فقط",

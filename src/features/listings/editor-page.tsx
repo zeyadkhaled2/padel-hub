@@ -1,10 +1,9 @@
 import { getTranslations } from 'next-intl/server';
 import { notFound, redirect } from 'next/navigation';
-import { AlertTriangle, ArrowLeft, ExternalLink } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import { localeValue } from '@/features/auth/types';
 import { MutationNotice } from '@/features/profile/mutation-notice';
 import { fetchMyAccountDeletionRequest, fetchMyProfileBundle } from '@/features/profile/server';
-import { Link } from '@/i18n/navigation';
 import { uuidSchema } from '@/lib/validation/shared';
 import { verifiedClient } from '@/server/supabase/server';
 import { ListingForm } from './listing-form';
@@ -21,10 +20,8 @@ export default async function EditorPage({
   const client = await verifiedClient();
   if (!client) redirect(`/${localeValue(locale)}/auth/signin`);
 
-  const [t, photos, admin, listingResult, profileBundle, deletion] = await Promise.all([
+  const [t, listingResult, profileBundle, deletion] = await Promise.all([
     getTranslations('listingEditor'),
-    getTranslations('photos'),
-    getTranslations('admin'),
     fetchOwnerListing(client, id),
     fetchMyProfileBundle(client),
     fetchMyAccountDeletionRequest(client),
@@ -48,72 +45,16 @@ export default async function EditorPage({
   const decisionResult =
     listing.status === 'rejected' ? await fetchOwnerListingDecision(client, id) : null;
 
-  const canViewPublic =
-    ['active', 'reserved', 'sold', 'traded'].includes(listing.status) &&
-    Boolean(
-      profileBundle.profile?.is_public &&
-        profileBundle.profile?.public_contact_consent &&
-        profileBundle.profile?.account_status === 'active',
-    );
-
   return (
     <main id="main" className="container seller-page editor-page">
-      <div className="detail-breadcrumb seller-top-bar">
-        <Link href="/account/listings" className="detail-back-link">
-          <ArrowLeft size={16} className="icon-directional" aria-hidden />
-          <span>{t('myListings')}</span>
-        </Link>
-        {canViewPublic && (
-          <div className="seller-top-links">
-            <Link
-              href={`/equipment/${listing.id}`}
-              prefetch={false}
-              className="button secondary seller-compact-btn"
-            >
-              <ExternalLink size={15} aria-hidden />
-              <span>{t('dashboardViewPublic')}</span>
-            </Link>
-          </div>
-        )}
-      </div>
-
-      <div className="editor-page-header">
-        <div className="card-tags">
-          <span className="card-meta-tag">{photos(listing.category)}</span>
-          {listing.condition && (
-            <span className={`condition is-${listing.condition}`}>{t(listing.condition)}</span>
-          )}
-        </div>
-        <h1>{t('heading')}</h1>
-        <p className="seller-hero-subtitle">{t('intro')}</p>
-      </div>
-
-      {decisionResult?.error && (
-        <div role="alert" className="seller-feedback-banner is-error">
-          <AlertTriangle size={16} aria-hidden />
-          <span>{admin('unavailable')}</span>
-        </div>
-      )}
-
-      {decisionResult?.decision && (
-        <section className="editor-rejection-banner" aria-labelledby="rejection-heading">
-          <div className="editor-rejection-head">
-            <span className="editor-rejection-icon" aria-hidden>
-              <AlertTriangle size={18} />
-            </span>
-            <div>
-              <h2 id="rejection-heading">{admin('rejection')}</h2>
-              <p className="editor-rejection-sub">{t('rejectionActionHint')}</p>
-            </div>
-          </div>
-          <p className="user-copy editor-rejection-reason">{decisionResult.decision.reason}</p>
-        </section>
-      )}
-
       {readOnly && <MutationNotice error={deletion.error} />}
-      <fieldset disabled={readOnly} className="listing-fields" aria-label={t('heading')}>
-        <ListingForm initial={listing} profile={profileBundle.profile} readOnly={readOnly} />
-      </fieldset>
+      <ListingForm
+        initial={listing}
+        profile={profileBundle.profile}
+        readOnly={readOnly}
+        decision={decisionResult?.decision ?? null}
+        decisionError={Boolean(decisionResult?.error)}
+      />
     </main>
   );
 }
