@@ -1,5 +1,24 @@
 # PadelHub progress
 
+## Full-card tap navigation, instant scroll-to-top, true borderless detail & highlight pills — 2026-12-07
+
+- Branch: `feat/detail-borderless-and-card-tap` (off `main` at `7c12087`, in isolated worktree `E:\projects\padelHub\.cache\kashier-policies-copy`; **not** pushed or deployed; primary `E:\projects\padelHub` left untouched).
+- **Removed `InstallAppTip` (`src/app/[locale]/layout.tsx`, `src/app/globals.css`, `messages/{en,ar}.json`, `tests/e2e/foundation.spec.ts`)**:
+  - Deleted `src/components/layout/install-app-tip.tsx` and its UI/CSS/message entries while keeping `manifest.ts`, `appleWebApp`, and `public/icons/*.png` PWA installability intact.
+- **Entire listing card tappable on mobile & desktop (`src/features/marketplace/public-card.tsx`, `listing-card.tsx`, `src/app/globals.css`)**:
+  - Switched card photo links in `PublicCard` cleanly to a single stretched overlay `<Link className="listing-card-link">` (`::after { inset: 0; z-index: 1; }`) and moved mobile 2-line clamp onto `h3` so tapping any photo, text, price, or whitespace opens the listing detail page while keeping `.card-footer .seller-link` (`z-index: 2`) independently clickable for seller storefronts.
+- **Instant scroll-to-top on Equipment Details (`src/components/navigation/scroll-to-top.tsx`, `public-detail.tsx`, `equipment-detail-view.tsx`)**:
+  - Added `<ScrollToTop />` using `window.scrollTo({ top: 0, left: 0, behavior: 'instant' })` (+ `requestAnimationFrame` guard when `!window.location.hash`) so transitioning from any scrolled homepage position always opens equipment detail pages at the top of the screen.
+- **True borderless Equipment Details + Condition/Offer highlight tokens (`src/app/globals.css`, `public-detail.tsx`, `equipment-detail-view.tsx`)**:
+  - Removed remaining box fills across `.spec-tile`, `.detail-disclosure-item`, `.detail-demo-notice`, and `.detail-status-banner`, replacing them with transparent surfaces, soft hairline dividers, and logical accent-start accent bars (`border-inline-start`).
+  - Added semantic theme-token highlight pills `.detail-offer-pill` and `.spec-value-pill` (`is-condition-new` green, `is-condition-used` amber, `is-offer` accent blue) for Condition and Offer type values across live and demo detail views.
+- **Exact checks (after all edits)**:
+  - EN/AR `messages/{en,ar}.json` key parity: **`1,259/1,259`** matched (`missingAr: []`, `missingEn: []`).
+  - `npm run check`: **passed** (`eslint` clean, `next typegen && tsc --noEmit` clean, `next build --webpack` **`44/44` static pages**).
+  - `npm run test:unit`: **`78/78` passed**.
+  - Full CI Playwright Chrome run (`CI=true PLAYWRIGHT_CHANNEL=chrome npm run test:e2e`): **`28 passed` (`40.9s`), `14 skipped`** (Supabase-gated specs requiring `PADELHUB_AUTH_E2E=1`), verifying real `touchscreen.tap()` on mobile `.listing-card .price` opens `/en/demo/equipment/head-delta-motion` at `window.scrollY <= 4`, `.install-app-tip` is absent (`0`), `.spec-tile` background is transparent (`rgba(0, 0, 0, 0)`), and Condition/Offer highlight pills are visible.
+  - Visual screenshot audit on local `next start` (`127.0.0.1:3111`): inspected `detail-truly-borderless-en-390.png`, `detail-truly-borderless-ar-390.png`, and `detail-truly-borderless-desktop-1440.png` — `0` overflow, `0` console/page errors.
+
 ## Mobile Polish Bundle C & Borderless Equipment Details (PC + Mobile) — 2026-12-07
 
 - Branch: `feat/mobile-bundle-c-and-borderless-detail` → `main` (in isolated worktree `E:\projects\padelHub\.cache\kashier-policies-copy`; primary `E:\projects\padelHub` left untouched).

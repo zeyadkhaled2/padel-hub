@@ -40,11 +40,7 @@
     "pageLoading": "Loading…",
     "copyEmail": "Copy email",
     "emailCopied": "Email copied",
-    "copyEmailAria": "Copy support@raketna.com to clipboard",
-    "installTitle": "Install Raketna",
-    "installCta": "Install",
-    "installIosTip": "Tap Share → Add to Home Screen",
-    "installDismiss": "Dismiss install tip"
+    "copyEmailAria": "Copy support@raketna.com to clipboard"
   },
   "market": {
     "eyebrow": "For the love of the game",

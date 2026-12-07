@@ -9,6 +9,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
+import { ScrollToTop } from '@/components/navigation/scroll-to-top';
 import { formatAmount } from '@/lib/format';
 import { EquipmentArt } from './equipment-art';
 import type { DemoListing } from './demo-data';
@@ -30,6 +31,7 @@ export async function EquipmentDetailView({
 
   return (
     <main id="main" className="container detail-page">
+      <ScrollToTop />
       <div className="detail-breadcrumb">
         <Link href="/demo" className="detail-back-link">
           <ArrowLeft size={16} className="icon-directional" aria-hidden />
@@ -50,7 +52,7 @@ export async function EquipmentDetailView({
               {t(listing.condition)}
             </span>
             <span className="card-meta-tag">{t(listing.category)}</span>
-            <span className="card-meta-tag">{t('sale')}</span>
+            <span className="detail-offer-pill">{t('sale')}</span>
           </div>
 
           <h1>
@@ -132,7 +134,17 @@ export async function EquipmentDetailView({
               </div>
               <div className="spec-tile">
                 <h3>{e('condition')}</h3>
-                <p>{t(listing.condition)}</p>
+                <p>
+                  <span className={`spec-value-pill is-condition-${listing.condition}`}>
+                    {t(listing.condition)}
+                  </span>
+                </p>
+              </div>
+              <div className="spec-tile">
+                <h3>{e('offer_type')}</h3>
+                <p>
+                  <span className="spec-value-pill is-offer">{t('sale')}</span>
+                </p>
               </div>
               <div className="spec-tile">
                 <h3>{b('location')}</h3>

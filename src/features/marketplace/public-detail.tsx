@@ -13,6 +13,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
+import { ScrollToTop } from '@/components/navigation/scroll-to-top';
 import { ViewTracker } from '@/features/analytics/view-tracker';
 import { ReportForm } from '@/features/reports/forms';
 import { formatBrandLabel } from '@/lib/domain/equipment';
@@ -98,6 +99,7 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
       id="main"
       className={`container detail-page${isActive ? ' has-mobile-bar' : ''}`}
     >
+      <ScrollToTop />
       <ViewTracker id={id} />
 
       <div className="detail-breadcrumb">
@@ -129,7 +131,7 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
               </>
             )}
             <span className="card-meta-tag">{market(listing.category)}</span>
-            <span className="card-meta-tag">{e(listing.offer_type)}</span>
+            <span className="detail-offer-pill">{e(listing.offer_type)}</span>
           </div>
 
           <h1>
@@ -327,12 +329,18 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
 
               <div className="spec-tile">
                 <h3>{e('condition')}</h3>
-                <p>{e(listing.condition)}</p>
+                <p>
+                  <span className={`spec-value-pill is-condition-${listing.condition}`}>
+                    {e(listing.condition)}
+                  </span>
+                </p>
               </div>
 
               <div className="spec-tile">
                 <h3>{e('offer_type')}</h3>
-                <p>{e(listing.offer_type)}</p>
+                <p>
+                  <span className="spec-value-pill is-offer">{e(listing.offer_type)}</span>
+                </p>
               </div>
 
               <div className="spec-tile">

@@ -44,7 +44,7 @@ export async function ListingCard({ listing }: ListingCardProps) {
         </div>
 
         <h3>
-          <Link href={`/demo/equipment/${listing.id}`}>
+          <Link href={`/demo/equipment/${listing.id}`} className="listing-card-link">
             <bdi>{listing.name}</bdi>
           </Link>
         </h3>

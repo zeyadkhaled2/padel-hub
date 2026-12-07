@@ -137,6 +137,7 @@ test('category empty state, reset, detail and seller navigation', async ({ page 
   ).toBeVisible();
   await page.locator('.empty-state').getByRole('link', { name: 'All equipment' }).click();
   await expect(page.locator('.listing-card')).toHaveCount(3);
+  await expect(page.locator('.install-app-tip')).toHaveCount(0);
   if (info.project.name === 'mobile') {
     const gridBoxes = await page.locator('.listing-card').evaluateAll((cards) =>
       cards.slice(0, 2).map((card) => {
@@ -146,14 +147,34 @@ test('category empty state, reset, detail and seller navigation', async ({ page 
     );
     expect(Math.abs(gridBoxes[0].top - gridBoxes[1].top)).toBeLessThanOrEqual(2);
     expect(gridBoxes[1].left).toBeGreaterThan(gridBoxes[0].left);
+    // Tap the price area on the card (whole card is tappable) after scrolling down and verify detail starts at y=0.
+    const priceTarget = page.locator('.listing-card .price').first();
+    await priceTarget.scrollIntoViewIfNeeded();
+    const priceBox = await priceTarget.boundingBox();
+    expect(priceBox).not.toBeNull();
+    await page.touchscreen.tap(
+      priceBox!.x + priceBox!.width / 2,
+      priceBox!.y + priceBox!.height / 2,
+    );
+  } else {
+    await page
+      .getByRole('heading', { name: 'Head Delta Motion' })
+      .getByRole('link')
+      .click();
   }
-  await page
-    .getByRole('heading', { name: 'Head Delta Motion' })
-    .getByRole('link')
-    .click();
+  await expect(page).toHaveURL(/\/en\/demo\/equipment\/head-delta-motion$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'Head Delta Motion',
   );
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThanOrEqual(4);
+  await expect(page.locator('.spec-value-pill.is-condition-used')).toBeVisible();
+  await expect(page.locator('.spec-value-pill.is-offer')).toBeVisible();
+  expect(
+    await page
+      .locator('.spec-tile')
+      .first()
+      .evaluate((el) => getComputedStyle(el).backgroundColor),
+  ).toBe('rgba(0, 0, 0, 0)');
   if (info.project.name === 'mobile') {
     await expect(page.locator('.mobile-bottom-nav')).toHaveCount(0);
   }
@@ -594,30 +615,4 @@ test('legal policies, EGP plans, structured support, and HTTP security headers w
       ).toBe(true);
     }
   }
-});
-
-test('iOS Add to Home Screen install tip renders cleanly and persists dismissal', async ({
-  browser,
-}, info) => {
-  if (info.project.name !== 'mobile') return;
-  const ctx = await browser.newContext({
-    viewport: { width: 390, height: 844 },
-    userAgent:
-      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1',
-  });
-  const iosPage = await ctx.newPage();
-  await iosPage.goto('/en');
-  const tip = iosPage.locator('.install-app-tip');
-  await expect(tip).toBeVisible();
-  await expect(tip).toContainText('Share → Add to Home Screen');
-  expect(
-    await iosPage.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth,
-    ),
-  ).toBe(true);
-  await tip.getByRole('button', { name: 'Dismiss install tip', exact: true }).click();
-  await expect(tip).toHaveCount(0);
-  await iosPage.reload();
-  await expect(iosPage.locator('.install-app-tip')).toHaveCount(0);
-  await ctx.close();
 });

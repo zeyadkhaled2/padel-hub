@@ -40,11 +40,7 @@
     "pageLoading": "جارٍ التحميل…",
     "copyEmail": "نسخ البريد",
     "emailCopied": "تم نسخ البريد",
-    "copyEmailAria": "نسخ support@raketna.com إلى الحافظة",
-    "installTitle": "ثبّت تطبيق راكتنا",
-    "installCta": "تثبيت",
-    "installIosTip": "اضغط مشاركة ← إضافة إلى الشاشة الرئيسية",
-    "installDismiss": "إغلاق تنبيه التثبيت"
+    "copyEmailAria": "نسخ support@raketna.com إلى الحافظة"
   },
   "market": {
     "eyebrow": "عشان بنحب اللعبة",

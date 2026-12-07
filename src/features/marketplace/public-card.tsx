@@ -20,11 +20,7 @@ export async function PublicCard({ listing }: { listing: PublicListing }) {
 
   return (
     <article className="listing-card">
-      <Link
-        href={`/equipment/${listing.id}`}
-        prefetch={false}
-        className="listing-visual public-photo"
-      >
+      <div className="listing-visual public-photo">
         <div className="card-photo-badges">
           <span className="card-overlay-pill is-primary">
             {e(listing.condition)}
@@ -37,7 +33,7 @@ export async function PublicCard({ listing }: { listing: PublicListing }) {
           src={`/api/media/${listing.media_ids[0]}?listing=${listing.id}&variant=card`}
           alt={listing.title}
         />
-      </Link>
+      </div>
 
       <div className="listing-content">
         {relativePosted ? (
@@ -62,7 +58,7 @@ export async function PublicCard({ listing }: { listing: PublicListing }) {
         </div>
 
         <h3>
-          <Link href={`/equipment/${listing.id}`} prefetch={false}>
+          <Link href={`/equipment/${listing.id}`} prefetch={false} className="listing-card-link">
             <bdi>{listing.title}</bdi>
           </Link>
         </h3>
