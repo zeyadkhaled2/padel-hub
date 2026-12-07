@@ -2,11 +2,11 @@
 
 ## Mobile Polish Bundle A (floating WhatsApp bar, animated sheet, touch physics & swipe gallery) — 2026-12-07
 
-- Branch: `feat/mobile-polish-bundle-a` (off `main` at `899ee30`, in isolated worktree `E:\projects\padelHub\.cache\kashier-policies-copy`; **not** pushed or deployed; primary `E:\projects\padelHub` left untouched).
+- Branch: `feat/mobile-polish-bundle-a` → `main` (in isolated worktree `E:\projects\padelHub\.cache\kashier-policies-copy`; primary `E:\projects\padelHub` left untouched).
 - **Floating-island WhatsApp contact bar (`src/features/marketplace/mobile-contact-bar.tsx`, `src/app/globals.css`)**:
-  - Updated `.mobile-contact-bar` on listing detail pages below `769px` to match the dark translucent glass floating island (`max-inline-size: 460px`, `border-radius: 24px`, `inset-inline: 12px` / `8px` narrow, `backdrop-filter: blur(20px) saturate(1.35)`, hairline border, `mobile-island-enter` slide-up, pill CTA, and `112px + safe-area-inset-bottom` detail clearance).
+  - Updated `.mobile-contact-bar` on listing detail pages below `769px` to match the dark translucent glass floating island (`max-inline-size: 460px`, `border-radius: 24px`, `inset-inline: 12px` / `8px` narrow, `backdrop-filter: blur(20px) saturate(1.35)`, hairline border, `mobile-island-enter` slide-up, pill CTA, and unified `calc(112px + env(safe-area-inset-bottom))` detail clearance across `<=768px` and `<=700px`).
 - **Animated Filter bottom sheet (`src/components/ui/sheet.tsx`, `src/features/marketplace/search-controls.tsx`, `src/app/globals.css`)**:
-  - Added mobile top grabber pill (`.sheet-grabber-wrap` / `.sheet-grabber`, hidden above `640px`), `rounded-t-[24px]` top corners, `overscroll-contain` / `overscroll-y-contain` scroll locking, backdrop fade, and Radix `data-state` slide-up (mobile `<640px`) / RTL-aware inline-end slide (desktop `>=640px`) animations.
+  - Added mobile top grabber pill (`.sheet-grabber-wrap` / `.sheet-grabber`, hidden above `640px`), `top-6 sm:top-3` close button offset below the grabber, `rounded-t-[24px]` top corners, `overscroll-contain` / `overscroll-y-contain` scroll locking, backdrop fade, `16px` font-size on `.report-dialog-form` fields (prevents iOS auto-zoom), and Radix `data-state` slide-up / inline-end animations.
 - **Touch physics & Home scroll-to-top (`src/components/layout/mobile-bottom-nav.tsx`, `src/app/globals.css`)**:
   - Added `touch-action: manipulation` on interactive controls, `.button:active:not(:disabled)` tactile scale press, `@media (hover: hover)` hover scoping + `:active` scale press on `.listing-card`, and smooth scroll-to-top when tapping the active Home tab while already on `/`.
 - **Finger-following `scroll-snap` gallery (`src/features/marketplace/product-gallery.tsx`, `src/app/globals.css`)**:

@@ -4699,7 +4699,7 @@ nav a:hover,
   border-radius: var(--radius-control);
   background: var(--canvas);
   color: var(--text);
-  font-size: 14.5px;
+  font-size: 16px;
   transition: border-color 0.18s var(--ease-calm), background-color 0.18s var(--ease-calm);
 }
 
@@ -4784,7 +4784,7 @@ nav a:hover,
 
 @media (max-width: 768px) {
   .detail-page.has-mobile-bar {
-    padding-block-end: 108px;
+    padding-block-end: calc(112px + env(safe-area-inset-bottom));
   }
 }
 
