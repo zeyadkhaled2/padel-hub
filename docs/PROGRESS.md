@@ -9,12 +9,12 @@
 - **Single-row mobile top bar & floating-island bottom nav (`src/app/globals.css`)**:
   - Hid `.site-nav` below `700px` (`display: none`), tightened `.header-inner` (`min-height: 56px; flex-wrap: nowrap`), lowered `--sticky-header-offset` from `128px` to `76px`, and styled the language toggle as a clean pill control.
   - Replaced the full-width bottom bar below `700px` with a centered floating glass island (`max-inline-size: 420px; border-radius: 26px`, translucent `backdrop-filter: blur(20px) saturate(1.35)`, hairline highlight & ambient elevation), concentric `20px` inner active pill highlights, `360px` narrow compact sizing, and `104px + safe-area-inset-bottom` footer clearance.
-- **E2E tests & checks (`tests/e2e/preferences.spec.ts`, `tests/e2e/foundation.spec.ts`, `tests/e2e/shoe-search.spec.ts`)**:
+- **E2E tests & checks (`tests/e2e/preferences.spec.ts`, `tests/e2e/foundation.spec.ts`, `tests/e2e/shoe-search.spec.ts`, `tests/e2e/buyer-experience.spec.ts`)**:
   - Updated `preferences.spec.ts` to assert dark-only override even with `colorScheme: 'light'` and pre-seeded `localStorage.theme = 'light'`, plus RTL/query preservation.
-  - Updated `foundation.spec.ts` and `shoe-search.spec.ts` to verify single-row mobile header (`<= 68px`), `.site-nav` hidden on mobile, floating island geometry (`radius >= 20px`), `data-theme="dark"`, and `320px` EN/AR zero overflow.
+  - Updated `foundation.spec.ts`, `shoe-search.spec.ts`, and `buyer-experience.spec.ts` (demo product/storefront responsive matrix) to verify single-row mobile header (`<= 68px`), `.site-nav` hidden on mobile, floating island geometry (`radius >= 20px`), `data-theme="dark"`, and `320px` EN/AR zero overflow.
   - `npm run test:unit`: **`78/78` passed**.
   - `npm run check`: **passed** (`eslint` clean, `next typegen && tsc --noEmit` clean, `next build --webpack` **`43/43` static pages**).
-  - Playwright Chrome E2E (`CI=true PLAYWRIGHT_CHANNEL=chrome npx playwright test tests/e2e/foundation.spec.ts tests/e2e/preferences.spec.ts tests/e2e/shoe-search.spec.ts`): **`24/24` passed** (`32.2s`).
+  - Full CI Playwright Chrome run (`CI=true PLAYWRIGHT_CHANNEL=chrome npm run test:e2e`): **`28 passed` (`35.1s`), `14 skipped`** (the 6 Supabase-gated test blocks requiring `PADELHUB_AUTH_E2E=1`).
   - Local `next start` (`127.0.0.1:3107`) visual screenshot audit: inspected all **`5/5`** captures (`390x844` EN/AR home, `390x844` `/en/plans` scrolled footer, `320x780` EN home, `1440x900` EN desktop) — `0` overflow, `0` console/page errors, clean footer clearance above island.
 - **Limitations / follow-up**:
   - Light-mode tokens/styles remain intact in CSS/messages for future launch.

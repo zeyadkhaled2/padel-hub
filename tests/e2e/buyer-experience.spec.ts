@@ -74,7 +74,7 @@ commit;`,
   );
 }
 
-test('demo product detail and seller storefront fit responsive matrix in EN/AR light/dark', async ({
+test('demo product detail and seller storefront fit responsive matrix in EN/AR dark mode', async ({
   page,
 }, info) => {
   test.setTimeout(90_000);
@@ -89,12 +89,8 @@ test('demo product detail and seller storefront fit responsive matrix in EN/AR l
         await expect(page.locator('html')).toHaveAttribute('dir', locale === 'ar' ? 'rtl' : 'ltr');
         await expect(page.getByRole('heading', { level: 1 })).toHaveText('Head Delta Motion');
         await expect(page.getByText(locale === 'en' ? 'Before you agree' : 'قبل ما تتفق')).toBeVisible();
-        for (const theme of ['light', 'dark'] as const) {
-          await page
-            .locator('.theme-switch input[value="' + theme + '"]').check();
-          await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-          await assertNoOverflow(page, `demo detail ${locale} ${theme} ${width}px`);
-        }
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+        await assertNoOverflow(page, `demo detail ${locale} dark ${width}px`);
 
         await page.goto(`/${locale}/demo/sellers/omar_padel`);
         await expect(page.getByRole('heading', { level: 1 })).toHaveText(
