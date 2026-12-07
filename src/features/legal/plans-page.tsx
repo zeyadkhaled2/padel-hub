@@ -59,7 +59,7 @@ export async function PlansPage() {
       ],
       ctaLabel: t('tiers.starter.cta'),
       internalHref: null,
-      mailtoHref: 'mailto:support@raketna.com?subject=Raketna%20Business%20Starter',
+      mailtoHref: 'mailto:support@raketna.com?subject=Raketna%20Starter',
     },
     {
       key: 'pro',
@@ -80,7 +80,7 @@ export async function PlansPage() {
       ],
       ctaLabel: t('tiers.pro.cta'),
       internalHref: null,
-      mailtoHref: 'mailto:support@raketna.com?subject=Raketna%20Business%20Pro',
+      mailtoHref: 'mailto:support@raketna.com?subject=Raketna%20Pro',
     },
   ] as const;
 

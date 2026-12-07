@@ -29,7 +29,7 @@ export default async function AboutPage() {
   ]);
 
   return (
-    <main id="main" className="container detail-page">
+    <main id="main" className="container detail-page about-page">
       <h1>{t('aboutTitle')}</h1>
       <p className="hero-intro">{t('aboutIntro')}</p>
 
@@ -116,9 +116,11 @@ export default async function AboutPage() {
         </div>
       </section>
 
-      <Link href="/" className="button primary">
-        {t('back')}
-      </Link>
+      <div className="about-footer-actions">
+        <Link href="/" className="button primary">
+          {t('back')}
+        </Link>
+      </div>
     </main>
   );
 }

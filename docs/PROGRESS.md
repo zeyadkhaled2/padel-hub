@@ -1,5 +1,21 @@
 # PadelHub progress
 
+## Site-wide borderless refinement, `/about` spacing fix & `Personal`/`Starter`/`Pro` plan copy — 2026-12-07
+
+- Branch: `feat/kashier-policies-and-copy` → `main` (in isolated worktree `E:\projects\padelHub\.cache\kashier-policies-copy`; primary `E:\projects\padelHub` left untouched).
+- **Borderless design pass (`src/app/globals.css`, `src/app/[locale]/about/page.tsx`)**:
+  - Added `.about-page` and `.about-footer-actions` (`margin-block-start: 28px`) so the **Back to gear** CTA sits with clean vertical breathing room below `#open-source-notices`.
+  - Applied the homepage borderless aesthetic across `/`, `/about`, `/plans`, `/privacy`, `/terms`, `/refund-policy`, equipment detail, public storefronts, and seller/account headers: removed outer `1px` panel/card borders and shadows on editorial containers, legal clauses, FAQ items, features rows, community banner, detail panels, storefront/profile headers, add-ons, and plans trust summary, using subtle hairline dividers and `--surface`/`--surface-soft` tonal separation while preserving form input, button, dropzone, and marketplace `.listing-card` borders.
+- **Plan naming & bullet clarity (`src/features/legal/plans-page.tsx`, `messages/{en,ar}.json`, `tests/e2e/foundation.spec.ts`)**:
+  - Renamed paid plans cleanly to **`Starter`** and **`Pro`** across `/plans`, `/terms`, `/refund-policy`, and mailto subjects, paired with coach/shop badges.
+  - Separated manual review onto its own bullet line under `Personal` (`Up to 5 active listings` + `Listings go through manual review before publishing (pending listings count toward your 5-listing cap)`), dropped `+ pending` jargon from `Starter` (`Up to 40 active listings`) and `Pro` (`Up to 100 active listings`), and highlighted `Priority listing review in moderation queue` on both `Starter` and `Pro`.
+- **Exact checks (after final code/copy edits)**:
+  - EN/AR `messages/{en,ar}.json` parity & copy audit: **`1,251/1,251` matched**, `0` ICU top-level mismatches, `0` hardcoded gateway-brand or old `Business Starter`/`Business Pro` strings.
+  - `npm run test:unit`: **`78/78` passed**.
+  - `npm run check`: **passed** (`eslint` `0` errors/warnings, `next typegen && tsc --noEmit` clean, **`43/43`** static pages built).
+  - Playwright Chrome E2E (`CI=true PLAYWRIGHT_CHANNEL=chrome npx playwright test tests/e2e/foundation.spec.ts tests/e2e/preferences.spec.ts tests/e2e/shoe-search.spec.ts`): **`24/24` passed** (`37.8s`) across desktop and mobile.
+  - Local `next start` (`127.0.0.1:3106`) visual screenshot audit: **`6/6`** captures (`/en/about`, `/en/plans`, `/ar/plans` 390 dark, `/en/privacy`, `/en/demo/equipment/head-delta-motion`, `/en/demo/sellers/omar_padel`) passed with `0` horizontal overflow and `0` console/page errors; inspected all 6 via `read_file`.
+
 ## Vendor-neutral payment-gateway legal policies, EGP Plans page & EN/AR copy revalidation — 2026-12-07
 
 - Branch: `feat/kashier-policies-and-copy` off `main` (`aec422c`) in isolated worktree `E:\projects\padelHub\.cache\kashier-policies-copy` (primary `E:\projects\padelHub` left untouched; **not** pushed or merged to `main`).

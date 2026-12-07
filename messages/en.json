@@ -1254,7 +1254,7 @@
         },
         "paidServices": {
           "heading": "3. Optional paid digital services in EGP",
-          "body": "Raketna offers optional first-party digital platform services—including monthly Business Starter and Business Pro plans and optional listing or shop add-ons—priced transparently in Egyptian Pounds (EGP) as published on our Plans & pricing page. Once online checkout activates through our licensed Egyptian payment gateway partner, fees apply solely to these digital platform tools and never to user-to-user equipment sales. Billing cycles, cancellations, and refunds are governed by our Refund & Cancellation Policy."
+          "body": "Raketna offers optional first-party digital platform services—including monthly Starter and Pro plans and optional listing or shop add-ons—priced transparently in Egyptian Pounds (EGP) as published on our Plans & pricing page. Once online checkout activates through our licensed Egyptian payment gateway partner, fees apply solely to these digital platform tools and never to user-to-user equipment sales. Billing cycles, cancellations, and refunds are governed by our Refund & Cancellation Policy."
         },
         "listings": {
           "heading": "4. Listing accuracy and mandatory disclosures",
@@ -1292,23 +1292,23 @@
       "sections": {
         "scope": {
           "heading": "1. Scope — first-party digital services only",
-          "body": "This policy applies strictly to optional digital platform services purchased directly from Raketna in Egyptian Pounds (EGP)—including Business Starter, Business Pro, Featured Listing Boosts, Extra Listing Slots, and Verified Shop Badges—once online checkout is active through our licensed Egyptian payment gateway partner. Because Raketna charges 0% commission and never collects or holds money for peer-to-peer gear sales or swaps between players, product purchase disputes between buyers and sellers are handled directly between those parties."
+          "body": "This policy applies strictly to optional digital platform services purchased directly from Raketna in Egyptian Pounds (EGP)—including Starter, Pro, Featured Listing Boosts, Extra Listing Slots, and Verified Shop Badges—once online checkout is active through our licensed Egyptian payment gateway partner. Because Raketna charges 0% commission and never collects or holds money for peer-to-peer gear sales or swaps between players, product purchase disputes between buyers and sellers are handled directly between those parties."
         },
         "delivery": {
           "heading": "2. Digital service delivery and verification",
-          "body": "All paid services are delivered digitally with no physical shipping. Upon payment confirmation from our payment gateway partner: Business plan allowances and Extra Listing Slots unlock immediately on your Raketna account; Featured Listing Boosts apply to your selected approved active listing for the chosen 3-day or 7-day period; and Verified Shop Badges follow a verify-first, pay-after review so eligibility documents are approved before payment is opened."
+          "body": "All paid services are delivered digitally with no physical shipping. Upon payment confirmation from our payment gateway partner: plan allowances and Extra Listing Slots unlock immediately on your Raketna account; Featured Listing Boosts apply to your selected approved active listing for the chosen 3-day or 7-day period; and Verified Shop Badges follow a verify-first, pay-after review so eligibility documents are approved before payment is opened."
         },
         "cancellation": {
           "heading": "3. Cancelling subscriptions and gentle freeze",
-          "body": "Monthly Business plans may be cancelled anytime before the next billing date, preventing all future automatic renewals while keeping your Business features active until the end of the current paid month. Once a plan expires, Raketna applies a gentle freeze: your existing live listings and uploaded photos are never deleted or hidden—only Business badges and posting new listings beyond the 5-listing Personal allowance are paused until you renew or manage inventory."
+          "body": "Monthly Starter and Pro plans may be cancelled anytime before the next billing date, preventing all future automatic renewals while keeping your plan features active until the end of the current paid month. Once a plan expires, Raketna applies a gentle freeze: your existing live listings and uploaded photos are never deleted or hidden—only Business badges and posting new listings beyond the 5-listing Personal allowance are paused until you renew or manage inventory."
         },
         "refunds": {
           "heading": "4. Refund eligibility and 7–14 business day timeline",
-          "body": "Because monthly Business plans, extra slots, and timed featured boosts are immediate digital entitlements, partial-period or mid-cycle refunds are generally not available once a period has started. However, Raketna issues a full refund if: (a) you were charged twice or billed an incorrect amount due to a technical or gateway error, (b) a renewal charge occurred after timely cancellation or account deletion, or (c) confirmed digital entitlements failed to activate and support cannot resolve the issue within 48 hours. Approved refunds are returned exclusively to the original payment method (Visa, Mastercard, Meeza card, or mobile wallet) via our payment gateway partner within 7 to 14 business days, subject to your issuing bank’s processing schedule."
+          "body": "Because monthly Starter and Pro plans, extra slots, and timed featured boosts are immediate digital entitlements, partial-period or mid-cycle refunds are generally not available once a period has started. However, Raketna issues a full refund if: (a) you were charged twice or billed an incorrect amount due to a technical or gateway error, (b) a renewal charge occurred after timely cancellation or account deletion, or (c) confirmed digital entitlements failed to activate and support cannot resolve the issue within 48 hours. Approved refunds are returned exclusively to the original payment method (Visa, Mastercard, Meeza card, or mobile wallet) via our payment gateway partner within 7 to 14 business days, subject to your issuing bank’s processing schedule."
         },
         "planChanges": {
           "heading": "5. Plan switches and failed renewal protection",
-          "body": "Upgrading from Business Starter to Business Pro begins a fresh 1-month Pro cycle immediately at the Pro rate without prorating unused Starter days. Downgrading from Pro to Starter takes effect automatically on your next billing date. If an automated renewal fails (for example due to bank 3DS rules), a 7-day grace period keeps your Business tier active so you can renew manually without losing listings or Founder pricing."
+          "body": "Upgrading from Starter to Pro begins a fresh 1-month Pro cycle immediately at the Pro rate without prorating unused Starter days. Downgrading from Pro to Starter takes effect automatically on your next billing date. If an automated renewal fails (for example due to bank 3DS rules), a 7-day grace period keeps your plan active so you can renew manually without losing listings or Founder pricing."
         },
         "consumerRights": {
           "heading": "6. Requesting a refund and Egyptian Consumer Protection",
@@ -1343,12 +1343,12 @@
   },
   "plans": {
     "metaTitle": "Plans & Services (EGP)",
-    "metaDescription": "Transparent EGP pricing for Raketna’s free Personal marketplace tier, Business Starter & Pro plans, and optional listing add-ons for padel sellers in Egypt.",
+    "metaDescription": "Transparent EGP pricing for Raketna’s free Personal marketplace tier, Starter & Pro plans, and optional listing add-ons for padel sellers in Egypt.",
     "eyebrow": "Plans & digital services",
     "title": "Simple EGP plans for players and padel shops.",
     "subtitle": "Peer-to-peer equipment deals on Raketna always carry 0% deal commission. Shops, academies, and active sellers can choose optional digital tools priced clearly in Egyptian Pounds (EGP).",
     "gatewayNoticeTitle": "Online checkout launching soon",
-    "gatewayNoticeBody": "Self-serve card and mobile-wallet checkout in EGP is being finalized with a licensed Egyptian payment gateway partner. Business plans and add-ons open for online payment once activation completes; contact <email>support@raketna.com</email> for Business inquiries.",
+    "gatewayNoticeBody": "Self-serve card and mobile-wallet checkout in EGP is being finalized with a licensed Egyptian payment gateway partner. Starter, Pro, and add-ons open for online payment once activation completes; contact <email>support@raketna.com</email> for shop inquiries.",
     "tiersHeading": "Seller plans",
     "tiers": {
       "personal": {
@@ -1357,39 +1357,39 @@
         "price": "0 EGP",
         "period": "/ month",
         "description": "Everything individual players need to buy, sell, or swap padel gear directly on WhatsApp.",
-        "f1": "Up to 5 active + pending listings",
-        "f2": "Public /@username storefront & printable QR card",
-        "f3": "Direct WhatsApp inquiries with 0% deal commission",
-        "f4": "Manual review before listings go live",
+        "f1": "Up to 5 active listings",
+        "f2": "Listings go through manual review before publishing (pending listings count toward your 5-listing cap)",
+        "f3": "Public /@username storefront & printable QR card",
+        "f4": "Direct WhatsApp inquiries with 0% deal commission",
         "f5": "30-day listing view summary",
         "cta": "Create free account"
       },
       "starter": {
-        "badge": "Most popular · Founder offer",
-        "name": "Business Starter",
+        "badge": "For coaches & shops · Founder offer",
+        "name": "Starter",
         "price": "349 EGP",
         "period": "/ month",
         "founderNote": "Founder price: 299 EGP / month for 6 months (first 30 businesses)",
         "description": "Built for padel coaches, independent resellers, and growing pro shops managing larger inventory.",
-        "f1": "Up to 40 active + pending listings",
-        "f2": "Business badge & permanent Founding Business badge while subscribed",
-        "f3": "Business Insights: per-listing views & WhatsApp tap analytics",
-        "f4": "1 × 3-day monthly Featured credit at launch (Founders: 1 × 7-day for 6 months)",
-        "f5": "Cancel anytime with gentle freeze (listings & photos stay intact)",
+        "f1": "Up to 40 active listings",
+        "f2": "Priority listing review in moderation queue",
+        "f3": "Business badge & permanent Founding Business badge while subscribed",
+        "f4": "Business Insights: per-listing views & WhatsApp tap analytics",
+        "f5": "1 × 3-day monthly Featured credit (Founders: 1 × 7-day for 6 months) · cancel anytime",
         "cta": "Inquire for Starter"
       },
       "pro": {
-        "badge": "High-volume shops · Founder offer",
-        "name": "Business Pro",
+        "badge": "For high-volume shops · Founder offer",
+        "name": "Pro",
         "price": "599 EGP",
         "period": "/ month",
         "founderNote": "Founder price: 499 EGP / month for 6 months (first 30 businesses)",
         "description": "Designed for established padel retailers, multi-branch shops, and club stores with high catalog turnover.",
-        "f1": "Up to 100 active + pending listings",
-        "f2": "Priority Founder listing review in moderation queue",
-        "f3": "Business Insights + Featured boost performance summary",
+        "f1": "Up to 100 active listings",
+        "f2": "Priority listing review in moderation queue",
+        "f3": "Business badge, Business Insights & Featured boost summary",
         "f4": "2 × 7-day + 1 × 3-day monthly Featured credits (Founders: 3 × 7-day + 1 × 3-day for 6 months)",
-        "f5": "Cancel anytime with gentle freeze (listings & photos stay intact)",
+        "f5": "Cancel anytime with gentle freeze (existing listings & photos stay intact)",
         "cta": "Inquire for Pro"
       }
     },
@@ -1400,19 +1400,19 @@
         "title": "Featured Listing Boost",
         "price": "49 EGP / 3 days · 99 EGP / 7 days",
         "body": "Highlights an approved active listing in dedicated category featured spots with clear Featured labeling.",
-        "meta": "Available for Personal & Business sellers"
+        "meta": "Available for Personal, Starter & Pro sellers"
       },
       "extraSlots": {
         "title": "Extra Listing Slots (+5)",
         "price": "79 EGP / 30 days",
-        "body": "Adds 5 extra active + pending slots to a Personal account for 30 days without requiring a full shop subscription.",
+        "body": "Adds 5 extra listing slots to a Personal account for 30 days without requiring a monthly shop plan.",
         "meta": "Personal accounts only · maximum 1 boost per 3 months"
       },
       "verifiedBadge": {
         "title": "Verified Shop Badge",
         "price": "699 EGP / year (349 EGP Founder year 1)",
         "body": "Optional store identity verification using a verify-first process: administrative document approval before payment opens.",
-        "meta": "Requires an active Business Starter or Pro plan"
+        "meta": "Requires an active Starter or Pro plan"
       }
     },
     "trust": {

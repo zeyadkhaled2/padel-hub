@@ -469,6 +469,10 @@ test('legal policies, EGP plans, structured support, and HTTP security headers w
   await page.locator('footer.site-footer').getByRole('link', { name: 'Plans & pricing', exact: true }).click();
   await expect(page).toHaveURL(/\/en\/plans$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Simple EGP plans for players and padel shops.' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 3, name: 'Personal', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 3, name: 'Starter', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 3, name: 'Pro', exact: true })).toBeVisible();
+  await expect(page.getByText('Priority listing review in moderation queue').first()).toBeVisible();
   await expect(page.getByText('349 EGP', { exact: true })).toBeVisible();
   await expect(page.getByText('599 EGP', { exact: true })).toBeVisible();
   await expect(page.getByText('79 EGP / 30 days', { exact: true })).toBeVisible();
