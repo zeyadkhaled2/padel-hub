@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { Check, CreditCard, Info, ShieldCheck, Sparkles } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
+import { CopyEmailButton } from '@/components/ui/copy-email-button';
 
 export async function plansMetadata(locale: string): Promise<Metadata> {
   const t = await getTranslations({ locale, namespace: 'plans' });
@@ -13,10 +14,11 @@ export async function plansMetadata(locale: string): Promise<Metadata> {
 }
 
 export async function PlansPage() {
-  const [t, legal, market] = await Promise.all([
+  const [t, legal, market, shell] = await Promise.all([
     getTranslations('plans'),
     getTranslations('legal'),
     getTranslations('market'),
+    getTranslations('shell'),
   ]);
 
   const tiers = [
@@ -38,7 +40,6 @@ export async function PlansPage() {
       ],
       ctaLabel: t('tiers.personal.cta'),
       internalHref: '/auth/signup' as const,
-      mailtoHref: null,
     },
     {
       key: 'starter',
@@ -58,8 +59,7 @@ export async function PlansPage() {
         t('tiers.starter.f5'),
       ],
       ctaLabel: t('tiers.starter.cta'),
-      internalHref: null,
-      mailtoHref: 'mailto:support@raketna.com?subject=Raketna%20Starter',
+      internalHref: '/about#support' as const,
     },
     {
       key: 'pro',
@@ -79,8 +79,7 @@ export async function PlansPage() {
         t('tiers.pro.f5'),
       ],
       ctaLabel: t('tiers.pro.cta'),
-      internalHref: null,
-      mailtoHref: 'mailto:support@raketna.com?subject=Raketna%20Pro',
+      internalHref: '/about#support' as const,
     },
   ] as const;
 
@@ -128,6 +127,13 @@ export async function PlansPage() {
                 ),
               })}
             </p>
+            <CopyEmailButton
+              email="support@raketna.com"
+              label={shell('copyEmail')}
+              copiedLabel={shell('emailCopied')}
+              ariaLabel={shell('copyEmailAria')}
+              compact
+            />
           </div>
         </div>
       </header>
@@ -172,22 +178,13 @@ export async function PlansPage() {
                 ))}
               </ul>
 
-              {tier.internalHref ? (
-                <Link
-                  href={tier.internalHref}
-                  prefetch={false}
-                  className="button secondary plan-cta"
-                >
-                  {tier.ctaLabel}
-                </Link>
-              ) : (
-                <a
-                  href={tier.mailtoHref!}
-                  className={`button ${tier.featured ? 'primary' : 'secondary'} plan-cta`}
-                >
-                  {tier.ctaLabel}
-                </a>
-              )}
+              <Link
+                href={tier.internalHref}
+                prefetch={false}
+                className={`button ${tier.featured ? 'primary' : 'secondary'} plan-cta`}
+              >
+                {tier.ctaLabel}
+              </Link>
             </article>
           ))}
         </div>

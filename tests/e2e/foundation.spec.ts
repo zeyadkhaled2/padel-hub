@@ -477,11 +477,19 @@ test('legal policies, EGP plans, structured support, and HTTP security headers w
   await expect(page.getByText('599 EGP', { exact: true })).toBeVisible();
   await expect(page.getByText('79 EGP / 30 days', { exact: true })).toBeVisible();
 
-  // Structured support section on /about displays Cairo, Egypt and support@raketna.com.
-  await page.locator('footer.site-footer').getByRole('link', { name: 'Contact & support', exact: true }).click();
+  const plansCopyButton = page.locator('.plans-status-banner').getByRole('button', { name: /Copy/i });
+  await plansCopyButton.click();
+  await expect(plansCopyButton).toContainText('Email copied');
+
+  // Starter/Pro CTAs route users to /about#support where support email and copy button live.
+  await page.getByRole('link', { name: 'Inquire for Starter', exact: true }).click();
   await expect(page).toHaveURL(/\/en\/about#support$/);
   await expect(page.locator('#support')).toContainText('Cairo, Egypt');
   await expect(page.locator('#support')).toContainText('support@raketna.com');
+
+  const supportCopyButton = page.locator('#support').getByRole('button', { name: /Copy/i });
+  await supportCopyButton.click();
+  await expect(supportCopyButton).toContainText('Email copied');
 
   // Narrow-screen 320px EN/AR light/dark check with zero horizontal overflow.
   await page.setViewportSize({ width: 320, height: 780 });

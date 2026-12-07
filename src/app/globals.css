@@ -8206,7 +8206,7 @@ nav a:hover,
   color: var(--text);
 }
 
-.plans-status-banner svg {
+.plans-status-banner > svg {
   flex-shrink: 0;
   margin-block-start: 2px;
   color: var(--accent);
@@ -8234,6 +8234,11 @@ nav a:hover,
 .plans-status-copy a {
   color: var(--accent);
   font-weight: 600;
+}
+
+.plans-status-copy .copy-email-btn {
+  align-self: flex-start;
+  margin-block-start: 6px;
 }
 
 .plans-grid {
@@ -8496,4 +8501,23 @@ nav a:hover,
   .plans-trust-panel {
     padding: 24px 0 0;
   }
+}
+
+.copy-email-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+.copy-email-btn.is-compact {
+  min-block-size: 32px;
+  padding: 5px 11px;
+  font-size: 0.8125rem;
+  border-radius: var(--radius-pill);
+}
+
+.copy-email-btn.is-copied {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border-subtle));
+  color: var(--accent-ink);
 }

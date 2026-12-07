@@ -1,5 +1,21 @@
 # PadelHub progress
 
+## Copy-email buttons & `/plans` → `/about#support` routing — 2026-12-07
+
+- Branch: `feat/kashier-policies-and-copy` → `main` (in isolated worktree `E:\projects\padelHub\.cache\kashier-policies-copy`; primary `E:\projects\padelHub` left untouched).
+- **Reusable Copy Email button (`src/components/ui/copy-email-button.tsx`, `messages/{en,ar}.json`, `src/app/globals.css`)**:
+  - Added client island `CopyEmailButton` using `navigator.clipboard.writeText` with `<textarea>` `execCommand('copy')` fallback, `aria-live="polite"`, localized EN/AR strings (`shell.copyEmail` / `shell.emailCopied` / `shell.copyEmailAria`), and `.copy-email-btn` / `.is-compact` / `.is-copied` styling so desktop visitors without a configured `mailto:` handler can copy `support@raketna.com` in one click.
+  - Fixed `.plans-status-banner > svg` and `.plans-status-copy .copy-email-btn` alignment so the banner icon tint and compact button sizing behave cleanly inside the flex column layout.
+- **`/plans` CTAs & Support/Legal integrations (`src/features/legal/plans-page.tsx`, `src/app/[locale]/about/page.tsx`, `src/features/legal/legal-page.tsx`, `tests/e2e/foundation.spec.ts`)**:
+  - Routed **Starter** (`Inquire for Starter`) and **Pro** (`Inquire for Pro`) CTAs from raw `mailto:` links to `/about#support`.
+  - Placed `CopyEmailButton` inside `.plans-status-copy` (compact), `/about#support` `.photo-upload-actions` (full-size), and `LegalPage` `.legal-contact-meta` (compact on `/privacy`, `/terms`, `/refund-policy`).
+  - Updated `tests/e2e/foundation.spec.ts` to assert clicking `.plans-status-banner` Copy email toggles `Email copied`, clicking `Inquire for Starter` navigates to `/en/about#support`, and clicking `#support` Copy email toggles `Email copied`.
+- **Exact checks (after all code/test edits)**:
+  - EN/AR `messages/{en,ar}.json` key parity: **`1,254/1,254`** matched keys (`missingAr: []`, `missingEn: []`).
+  - `npm run test:unit`: **`78/78` passed** (`0` failures).
+  - `npm run check`: **passed** (`eslint` clean, `next typegen && tsc --noEmit` clean, `next build --webpack` **`43/43` static pages**).
+  - Playwright Chrome E2E (`CI=true PLAYWRIGHT_CHANNEL=chrome npx playwright test tests/e2e/foundation.spec.ts tests/e2e/preferences.spec.ts tests/e2e/shoe-search.spec.ts`): **`24/24` passed** (`33.7s`).
+
 ## Site-wide borderless refinement, `/about` spacing fix & `Personal`/`Starter`/`Pro` plan copy — 2026-12-07
 
 - Branch: `feat/kashier-policies-and-copy` → `main` (in isolated worktree `E:\projects\padelHub\.cache\kashier-policies-copy`; primary `E:\projects\padelHub` left untouched).

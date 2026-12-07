@@ -37,7 +37,10 @@
     "refundPolicy": "Refund & cancellation policy",
     "openSourceNotices": "Open-source notices",
     "copyright": "© 2026 Raketna · Cairo, Egypt",
-    "pageLoading": "Loading…"
+    "pageLoading": "Loading…",
+    "copyEmail": "Copy email",
+    "emailCopied": "Email copied",
+    "copyEmailAria": "Copy support@raketna.com to clipboard"
   },
   "market": {
     "eyebrow": "For the love of the game",

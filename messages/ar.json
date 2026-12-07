@@ -37,7 +37,10 @@
     "refundPolicy": "سياسة الاسترداد والإلغاء",
     "openSourceNotices": "إشعارات المصادر المفتوحة",
     "copyright": "© ٢٠٢٦ راكتنا · القاهرة، مصر",
-    "pageLoading": "جارٍ التحميل…"
+    "pageLoading": "جارٍ التحميل…",
+    "copyEmail": "نسخ البريد",
+    "emailCopied": "تم نسخ البريد",
+    "copyEmailAria": "نسخ support@raketna.com إلى الحافظة"
   },
   "market": {
     "eyebrow": "عشان بنحب اللعبة",

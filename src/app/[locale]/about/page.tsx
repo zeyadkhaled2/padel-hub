@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
+import { CopyEmailButton } from '@/components/ui/copy-email-button';
 import { HowItWorksSection } from '@/components/sections/how-it-works-section';
 import { FeaturesSection } from '@/components/sections/features-section';
 import { FaqSection } from '@/components/sections/faq-section';
@@ -23,9 +24,10 @@ export async function generateMetadata({
 }
 
 export default async function AboutPage() {
-  const [t, b] = await Promise.all([
+  const [t, b, shell] = await Promise.all([
     getTranslations('market'),
     getTranslations('buyer'),
+    getTranslations('shell'),
   ]);
 
   return (
@@ -88,6 +90,12 @@ export default async function AboutPage() {
           <a href="mailto:support@raketna.com" className="button secondary">
             {t('supportEmailCta')}
           </a>
+          <CopyEmailButton
+            email="support@raketna.com"
+            label={shell('copyEmail')}
+            copiedLabel={shell('emailCopied')}
+            ariaLabel={shell('copyEmailAria')}
+          />
           <Link href="/plans" className="button secondary">
             {t('supportPlansCta')}
           </Link>

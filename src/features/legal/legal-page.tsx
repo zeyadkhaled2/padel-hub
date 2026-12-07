@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
+import { CopyEmailButton } from '@/components/ui/copy-email-button';
 
 export type LegalDocumentKind = 'privacy' | 'terms' | 'refund';
 
@@ -56,10 +57,11 @@ export async function legalMetadata(
 }
 
 export async function LegalPage({ kind }: { kind: LegalDocumentKind }) {
-  const [t, legal, market] = await Promise.all([
+  const [t, legal, market, shell] = await Promise.all([
     getTranslations(`legal.${kind}`),
     getTranslations('legal'),
     getTranslations('market'),
+    getTranslations('shell'),
   ]);
 
   const sectionKeys = SECTION_KEYS[kind];
@@ -103,6 +105,13 @@ export async function LegalPage({ kind }: { kind: LegalDocumentKind }) {
               <a href="mailto:support@raketna.com" className="text-link">
                 support@raketna.com
               </a>
+              <CopyEmailButton
+                email="support@raketna.com"
+                label={shell('copyEmail')}
+                copiedLabel={shell('emailCopied')}
+                ariaLabel={shell('copyEmailAria')}
+                compact
+              />
               <span>{legal('location')}</span>
               <span>{legal('responseTime')}</span>
             </div>
