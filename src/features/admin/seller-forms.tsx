@@ -2,6 +2,11 @@
 
 import { useActionState } from 'react';
 import { useTranslations } from 'next-intl';
+import { Alert } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { MODERATION_NOTE_MAX_LENGTH, type AccountStatus, type AccountType } from '@/lib/domain/equipment';
 import {
   SELLER_LIMIT_OVERRIDE_MAX,
@@ -35,19 +40,19 @@ export function SellerAccountTypeForm({
   const stale = state.message === 'conflict';
 
   return (
-    <form action={submit} className="account-form seller-admin-form">
+    <form action={submit} className="flex min-w-0 flex-col gap-3">
       <input type="hidden" name="accountType" value={targetType} />
       {state.message && (
-        <p role="alert" className="admin-alert">
+        <Alert role="alert" variant="destructive">
           {t(`errors.${state.message}`)}
-        </p>
+        </Alert>
       )}
       {stale && (
         <a href="" className="text-link">
           {t('reloadSeller')}
         </a>
       )}
-      <p className="field-hint">
+      <p className="text-sm text-muted-foreground">
         {t('accountTypeSummary', {
           current: p(currentType),
           target: p(targetType),
@@ -55,20 +60,24 @@ export function SellerAccountTypeForm({
           used: usedCount,
         })}
       </p>
-      <p className="form-notice">{t('businessDisclaimer')}</p>
-      <label htmlFor="seller-account-type-reason">{t('reasonLabel')}</label>
-      <textarea
-        id="seller-account-type-reason"
-        name="reason"
-        defaultValue={state.reason}
-        maxLength={MODERATION_NOTE_MAX_LENGTH}
-        rows={2}
-        required
-      />
-      <div className="seller-form-actions">
-        <button type="submit" className="button primary" disabled={busy || stale}>
+      <Alert variant="info" className="font-medium">
+        {t('businessDisclaimer')}
+      </Alert>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="seller-account-type-reason">{t('reasonLabel')}</Label>
+        <Textarea
+          id="seller-account-type-reason"
+          name="reason"
+          defaultValue={state.reason}
+          maxLength={MODERATION_NOTE_MAX_LENGTH}
+          rows={2}
+          required
+        />
+      </div>
+      <div className="mt-1 flex flex-wrap gap-2.5">
+        <Button type="submit" disabled={busy || stale}>
           {targetType === 'business' ? t('switchToBusiness') : t('switchToPersonal')}
-        </button>
+        </Button>
       </div>
     </form>
   );
@@ -94,18 +103,18 @@ export function SellerAllowanceForm({
   const stale = state.message === 'conflict';
 
   return (
-    <form action={submit} className="account-form seller-admin-form">
+    <form action={submit} className="flex min-w-0 flex-col gap-3">
       {state.message && (
-        <p role="alert" className="admin-alert">
+        <Alert role="alert" variant="destructive">
           {t(`errors.${state.message}`)}
-        </p>
+        </Alert>
       )}
       {stale && (
         <a href="" className="text-link">
           {t('reloadSeller')}
         </a>
       )}
-      <p className="field-hint">
+      <p className="text-sm text-muted-foreground">
         {t('allowanceHint', {
           defaultLimit,
           effectiveLimit,
@@ -115,47 +124,50 @@ export function SellerAllowanceForm({
           max: SELLER_LIMIT_OVERRIDE_MAX,
         })}
       </p>
-      <label htmlFor="seller-limit-override">{t('customAllowanceLabel')}</label>
-      <input
-        id="seller-limit-override"
-        name="limitOverride"
-        type="number"
-        inputMode="numeric"
-        min={SELLER_LIMIT_OVERRIDE_MIN}
-        max={SELLER_LIMIT_OVERRIDE_MAX}
-        step={1}
-        defaultValue={state.limitInput ?? (overrideLimit === null ? '' : String(overrideLimit))}
-        placeholder={t('customAllowancePlaceholder', { min: SELLER_LIMIT_OVERRIDE_MIN, max: SELLER_LIMIT_OVERRIDE_MAX })}
-      />
-      <label htmlFor="seller-allowance-reason">{t('reasonLabel')}</label>
-      <textarea
-        id="seller-allowance-reason"
-        name="reason"
-        defaultValue={state.reason}
-        maxLength={MODERATION_NOTE_MAX_LENGTH}
-        rows={2}
-        required
-      />
-      <div className="seller-form-actions">
-        <button
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="seller-limit-override">{t('customAllowanceLabel')}</Label>
+        <Input
+          id="seller-limit-override"
+          name="limitOverride"
+          type="number"
+          inputMode="numeric"
+          min={SELLER_LIMIT_OVERRIDE_MIN}
+          max={SELLER_LIMIT_OVERRIDE_MAX}
+          step={1}
+          defaultValue={state.limitInput ?? (overrideLimit === null ? '' : String(overrideLimit))}
+          placeholder={t('customAllowancePlaceholder', { min: SELLER_LIMIT_OVERRIDE_MIN, max: SELLER_LIMIT_OVERRIDE_MAX })}
+        />
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="seller-allowance-reason">{t('reasonLabel')}</Label>
+        <Textarea
+          id="seller-allowance-reason"
+          name="reason"
+          defaultValue={state.reason}
+          maxLength={MODERATION_NOTE_MAX_LENGTH}
+          rows={2}
+          required
+        />
+      </div>
+      <div className="mt-1 flex flex-wrap gap-2.5">
+        <Button
           type="submit"
           name="intent"
           value="set"
-          className="button primary"
           disabled={busy || stale}
         >
           {t('saveAllowance')}
-        </button>
+        </Button>
         {overrideLimit !== null && (
-          <button
+          <Button
             type="submit"
             name="intent"
             value="reset"
-            className="button secondary"
+            variant="outline"
             disabled={busy || stale}
           >
             {t('resetAllowance', { defaultLimit })}
-          </button>
+          </Button>
         )}
       </div>
     </form>
@@ -175,85 +187,89 @@ export function SellerModerationForm({
 
   if (currentStatus === 'suspended') {
     return (
-      <div className="seller-moderation-locked">
-        <p className="form-notice">{t('suspendedLockedNotice')}</p>
-        <p className="field-hint">{t('restorationDeferredNotice')}</p>
+      <div className="flex flex-col gap-2.5">
+        <Alert variant="warning">{t('suspendedLockedNotice')}</Alert>
+        <p className="text-sm text-muted-foreground">{t('restorationDeferredNotice')}</p>
       </div>
     );
   }
 
   return (
-    <form action={submit} className="account-form seller-admin-form">
+    <form action={submit} className="flex min-w-0 flex-col gap-3.5">
       {state.message && (
-        <p role="alert" className="admin-alert">
+        <Alert role="alert" variant="destructive">
           {t(`errors.${state.message}`)}
-        </p>
+        </Alert>
       )}
       {stale && (
         <a href="" className="text-link">
           {t('reloadSeller')}
         </a>
       )}
-      <div className="seller-consequence-box">
+      <div className="flex min-w-0 flex-col gap-1.5 rounded-xl bg-status-warn-bg p-4 text-[13.5px] text-status-warn [overflow-wrap:anywhere]">
         <p><strong>{t('moderationConsequencesTitle')}</strong></p>
         <p>{t('moderationConsequencesBody')}</p>
-        <p className="field-hint">{t('restorationDeferredNotice')}</p>
+        <p className="text-xs opacity-90">{t('restorationDeferredNotice')}</p>
       </div>
 
       {currentStatus === 'active' ? (
-        <fieldset className="seller-moderation-choices">
-          <legend>{t('moderationActionLegend')}</legend>
-          <label className="seller-choice-row">
+        <fieldset className="m-0 flex max-w-full min-w-0 flex-col gap-2.5 rounded-xl border border-border p-3.5">
+          <legend className="px-1.5 text-[13.5px] font-semibold">{t('moderationActionLegend')}</legend>
+          <label className="flex min-h-11 min-w-0 cursor-pointer items-start gap-2.5 py-1">
             <input
               type="radio"
               name="targetStatus"
               value="hidden"
               defaultChecked={state.targetStatus !== 'suspended'}
+              className="mt-1 shrink-0"
             />
-            <span>
+            <span className="min-w-0 [overflow-wrap:anywhere]">
               <strong>{t('hideSellerAction')}</strong>
-              <small>{t('hideSellerHint')}</small>
+              <small className="mt-0.5 block text-[12.5px] text-muted-foreground">{t('hideSellerHint')}</small>
             </span>
           </label>
-          <label className="seller-choice-row">
+          <label className="flex min-h-11 min-w-0 cursor-pointer items-start gap-2.5 py-1">
             <input
               type="radio"
               name="targetStatus"
               value="suspended"
               defaultChecked={state.targetStatus === 'suspended'}
+              className="mt-1 shrink-0"
             />
-            <span>
+            <span className="min-w-0 [overflow-wrap:anywhere]">
               <strong>{t('suspendSellerAction')}</strong>
-              <small>{t('suspendSellerHint')}</small>
+              <small className="mt-0.5 block text-[12.5px] text-muted-foreground">{t('suspendSellerHint')}</small>
             </span>
           </label>
         </fieldset>
       ) : (
         <>
-          <p className="form-notice">{t('hiddenEscalateNotice')}</p>
+          <Alert variant="warning">{t('hiddenEscalateNotice')}</Alert>
           <input type="hidden" name="targetStatus" value="suspended" />
         </>
       )}
 
-      <label htmlFor="seller-moderation-reason">{t('moderationReasonLabel')}</label>
-      <textarea
-        id="seller-moderation-reason"
-        name="reason"
-        defaultValue={state.reason}
-        maxLength={MODERATION_NOTE_MAX_LENGTH}
-        rows={3}
-        required
-      />
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="seller-moderation-reason">{t('moderationReasonLabel')}</Label>
+        <Textarea
+          id="seller-moderation-reason"
+          name="reason"
+          defaultValue={state.reason}
+          maxLength={MODERATION_NOTE_MAX_LENGTH}
+          rows={3}
+          required
+        />
+      </div>
 
-      <label className="seller-confirm-check">
-        <input type="checkbox" name="confirmModeration" value="yes" required />
-        <span>{t('moderationConfirmCheckbox')}</span>
+      <label className="flex min-h-11 min-w-0 cursor-pointer items-start gap-2.5 py-1.5 text-[13.5px]">
+        <input type="checkbox" name="confirmModeration" value="yes" required className="mt-1 shrink-0" />
+        <span className="min-w-0 [overflow-wrap:anywhere]">{t('moderationConfirmCheckbox')}</span>
       </label>
 
-      <div className="seller-form-actions">
-        <button type="submit" className="button seller-danger-button" disabled={busy || stale}>
+      <div className="flex flex-wrap gap-2.5">
+        <Button type="submit" variant="destructive" disabled={busy || stale}>
           {currentStatus === 'hidden' ? t('confirmSuspendAction') : t('confirmModerationAction')}
-        </button>
+        </Button>
       </div>
     </form>
   );

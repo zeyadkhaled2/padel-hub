@@ -1,6 +1,22 @@
 import { Suspense } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { Clock } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
+import { Alert } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/select';
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { Link } from '@/i18n/navigation';
 import {
   ACCOUNT_STATUSES,
@@ -9,6 +25,8 @@ import {
   MAX_PAGE,
   PAGE_SIZE,
 } from '@/lib/domain/equipment';
+import { cn } from '@/lib/utils';
+import { formatCairoDate } from './format';
 import { AdminShell } from './shell';
 import { requireAdminAccess } from './server';
 import {
@@ -19,6 +37,12 @@ import {
   sellerInventoryPageSchema,
   type SellerQueryParams,
 } from './sellers';
+
+function sellerStatusVariant(status: string) {
+  if (status === 'active') return 'success';
+  if (status === 'hidden') return 'warning';
+  return 'destructive';
+}
 
 export async function AdminSellersPage({
   params,
@@ -35,23 +59,25 @@ export async function AdminSellersPage({
   if (gate.status !== 'ok') {
     return (
       <AdminShell active="sellers">
-        <p role="alert" className="admin-alert">
+        <Alert role="alert" variant="destructive">
           {admin('unavailable')}
-        </p>
+        </Alert>
       </AdminShell>
     );
   }
 
   return (
-    <Suspense
-      fallback={
-        <main id="main" className="container admin-loading" aria-busy="true">
-          <p role="status">{admin('overview.loading')}</p>
-        </main>
-      }
-    >
-      <AdminSellersContent locale={locale} raw={raw} client={gate.client} />
-    </Suspense>
+    <AdminShell active="sellers">
+      <Suspense
+        fallback={
+          <div aria-busy="true">
+            <p role="status" className="text-sm text-muted-foreground">{admin('overview.loading')}</p>
+          </div>
+        }
+      >
+        <AdminSellersContent locale={locale} raw={raw} client={gate.client} />
+      </Suspense>
+    </AdminShell>
   );
 }
 
@@ -72,19 +98,19 @@ async function AdminSellersContent({
   const parsed = parseSellersQuery(raw);
   if (!parsed.success) {
     return (
-      <AdminShell active="sellers">
-        <header className="admin-page-header">
-          <div>
-            <h1>{t('title')}</h1>
-          </div>
+      <>
+        <header>
+          <h1 className="text-[clamp(1.75rem,3vw,2.2rem)] font-bold tracking-tight">{t('title')}</h1>
         </header>
-        <p role="alert" className="admin-alert">
-          {t('invalidFilters')}
-        </p>
-        <Link href="/admin/sellers" className="text-link">
-          {t('clearFilters')}
-        </Link>
-      </AdminShell>
+        <Card className="flex flex-col gap-3 p-6">
+          <Alert role="alert" variant="destructive">
+            {t('invalidFilters')}
+          </Alert>
+          <Link href="/admin/sellers" className="inline-flex min-h-9 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline">
+            {t('clearFilters')}
+          </Link>
+        </Card>
+      </>
     );
   }
 
@@ -101,160 +127,183 @@ async function AdminSellersContent({
   const validated = result.error ? null : sellerInventoryPageSchema.safeParse(result.data);
   const data = validated?.success ? validated.data : null;
 
-  const formatDate = (value: string) =>
-    new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(new Date(value));
+  const formatDate = (value: string) => formatCairoDate(value, locale) ?? value;
 
   const returnToHref = sellersHref(query);
   const currentTotal = data?.counts.total ?? 0;
 
   return (
-    <AdminShell active="sellers">
-      <header className="admin-page-header">
+    <>
+      <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1>{t('title')}</h1>
-          <p className="field-hint">{t('description')}</p>
-          <p className="field-hint">{t('profileCountCaveat')}</p>
+          <h1 className="mb-1.5 text-[clamp(1.75rem,3vw,2.2rem)] font-bold tracking-tight">{t('title')}</h1>
+          <p className="text-sm text-muted-foreground">{t('description')}</p>
+          <p className="text-sm text-muted-foreground">{t('profileCountCaveat')}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant="outline" className="min-h-9 px-3 text-[13px] font-semibold tabular-nums">
+            <Clock size={14} aria-hidden />
+            <span>{a('overview.cairoTimeBadge')}</span>
+          </Badge>
         </div>
       </header>
 
       {data && (
-        <section aria-label={t('summaryHeading')} className="seller-summary-strip">
-          <div className="admin-kpi-grid seller-summary-grid">
+        <section aria-label={t('summaryHeading')}>
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
             <Link
               href="/admin/sellers"
-              className={`admin-kpi-card seller-stat-link${!query.account && !query.status && !query.visibility && !query.governorate && !query.q ? ' is-current' : ''}`}
+              className={cn(
+                'admin-kpi-card flex min-w-0 flex-col gap-1.5 rounded-2xl border border-border bg-card p-4.5 shadow-[0_1px_2px_rgba(20,35,75,0.04)] transition-colors hover:border-primary hover:bg-secondary',
+                !query.account && !query.status && !query.visibility && !query.governorate && !query.q && 'border-primary bg-accent',
+              )}
             >
-              <span className="admin-kpi-label">{t('counts.total')}</span>
-              <strong className="admin-kpi-value">{data.counts.total.toLocaleString(locale)}</strong>
-              <span className="admin-kpi-meta">{t('counts.totalMeta')}</span>
+              <span className="admin-kpi-label text-[13px] font-semibold text-muted-foreground">{t('counts.total')}</span>
+              <strong className="text-2xl font-bold tabular-nums text-foreground">{data.counts.total.toLocaleString(locale)}</strong>
+              <span className="text-xs text-muted-foreground">{t('counts.totalMeta')}</span>
             </Link>
             <Link
               href={sellersHref({ ...query, account: query.account === 'individual' ? '' : 'individual' }, 1)}
-              className={`admin-kpi-card seller-stat-link${query.account === 'individual' ? ' is-current' : ''}`}
+              className={cn(
+                'admin-kpi-card flex min-w-0 flex-col gap-1.5 rounded-2xl border border-border bg-card p-4.5 shadow-[0_1px_2px_rgba(20,35,75,0.04)] transition-colors hover:border-primary hover:bg-secondary',
+                query.account === 'individual' && 'border-primary bg-accent',
+              )}
             >
-              <span className="admin-kpi-label">{t('counts.personal')}</span>
-              <strong className="admin-kpi-value">{data.counts.individual.toLocaleString(locale)}</strong>
-              <span className="admin-kpi-meta">
+              <span className="admin-kpi-label text-[13px] font-semibold text-muted-foreground">{t('counts.personal')}</span>
+              <strong className="text-2xl font-bold tabular-nums text-foreground">{data.counts.individual.toLocaleString(locale)}</strong>
+              <span className="text-xs text-muted-foreground">
                 {t('counts.defaultAllowanceMeta', { limit: data.defaults.individual.toLocaleString(locale) })}
               </span>
             </Link>
             <Link
               href={sellersHref({ ...query, account: query.account === 'business' ? '' : 'business' }, 1)}
-              className={`admin-kpi-card seller-stat-link${query.account === 'business' ? ' is-current' : ''}`}
+              className={cn(
+                'admin-kpi-card flex min-w-0 flex-col gap-1.5 rounded-2xl border border-border bg-card p-4.5 shadow-[0_1px_2px_rgba(20,35,75,0.04)] transition-colors hover:border-primary hover:bg-secondary',
+                query.account === 'business' && 'border-primary bg-accent',
+              )}
             >
-              <span className="admin-kpi-label">{t('counts.business')}</span>
-              <strong className="admin-kpi-value">{data.counts.business.toLocaleString(locale)}</strong>
-              <span className="admin-kpi-meta">
+              <span className="admin-kpi-label text-[13px] font-semibold text-muted-foreground">{t('counts.business')}</span>
+              <strong className="text-2xl font-bold tabular-nums text-foreground">{data.counts.business.toLocaleString(locale)}</strong>
+              <span className="text-xs text-muted-foreground">
                 {t('counts.defaultAllowanceMeta', { limit: data.defaults.business.toLocaleString(locale) })}
               </span>
             </Link>
             <Link
               href={sellersHref({ ...query, status: query.status === 'active' ? '' : 'active' }, 1)}
-              className={`admin-kpi-card seller-stat-link${query.status === 'active' ? ' is-current' : ''}`}
+              className={cn(
+                'admin-kpi-card flex min-w-0 flex-col gap-1.5 rounded-2xl border border-border bg-card p-4.5 shadow-[0_1px_2px_rgba(20,35,75,0.04)] transition-colors hover:border-primary hover:bg-secondary',
+                query.status === 'active' && 'border-primary bg-accent',
+              )}
             >
-              <span className="admin-kpi-label">{t('counts.active')}</span>
-              <strong className="admin-kpi-value">{data.counts.active.toLocaleString(locale)}</strong>
+              <span className="admin-kpi-label text-[13px] font-semibold text-muted-foreground">{t('counts.active')}</span>
+              <strong className="text-2xl font-bold tabular-nums text-foreground">{data.counts.active.toLocaleString(locale)}</strong>
             </Link>
             <Link
               href={sellersHref({ ...query, status: query.status === 'suspended' ? '' : 'suspended' }, 1)}
-              className={`admin-kpi-card seller-stat-link${query.status === 'suspended' ? ' is-current' : ''}`}
+              className={cn(
+                'admin-kpi-card flex min-w-0 flex-col gap-1.5 rounded-2xl border border-border bg-card p-4.5 shadow-[0_1px_2px_rgba(20,35,75,0.04)] transition-colors hover:border-primary hover:bg-secondary',
+                query.status === 'suspended' && 'border-primary bg-accent',
+              )}
             >
-              <span className="admin-kpi-label">{t('counts.suspended')}</span>
-              <strong className="admin-kpi-value">{data.counts.suspended.toLocaleString(locale)}</strong>
+              <span className="admin-kpi-label text-[13px] font-semibold text-muted-foreground">{t('counts.suspended')}</span>
+              <strong className="text-2xl font-bold tabular-nums text-foreground">{data.counts.suspended.toLocaleString(locale)}</strong>
             </Link>
             <Link
               href={sellersHref({ ...query, status: query.status === 'hidden' ? '' : 'hidden' }, 1)}
-              className={`admin-kpi-card seller-stat-link${query.status === 'hidden' ? ' is-current' : ''}`}
+              className={cn(
+                'admin-kpi-card flex min-w-0 flex-col gap-1.5 rounded-2xl border border-border bg-card p-4.5 shadow-[0_1px_2px_rgba(20,35,75,0.04)] transition-colors hover:border-primary hover:bg-secondary',
+                query.status === 'hidden' && 'border-primary bg-accent',
+              )}
             >
-              <span className="admin-kpi-label">{t('counts.hidden')}</span>
-              <strong className="admin-kpi-value">{data.counts.hidden.toLocaleString(locale)}</strong>
+              <span className="admin-kpi-label text-[13px] font-semibold text-muted-foreground">{t('counts.hidden')}</span>
+              <strong className="text-2xl font-bold tabular-nums text-foreground">{data.counts.hidden.toLocaleString(locale)}</strong>
             </Link>
           </div>
         </section>
       )}
 
-      <form action={`/${locale}/admin/sellers`} method="get" className="inventory-filters">
-        <label className="inventory-search">
-          {t('searchLabel')}
-          <input
-            name="q"
-            type="search"
-            defaultValue={query.q}
-            maxLength={120}
-            placeholder={t('searchPlaceholder')}
-          />
-        </label>
-        <label>
-          {t('accountTypeFilter')}
-          <select name="account" defaultValue={query.account}>
-            <option value="">{inv('all')}</option>
-            {ACCOUNT_TYPES.map((type) => (
-              <option key={type} value={type}>
-                {p(type)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          {t('statusFilter')}
-          <select name="status" defaultValue={query.status}>
-            <option value="">{inv('all')}</option>
-            {ACCOUNT_STATUSES.map((status) => (
-              <option key={status} value={status}>
-                {inv(`accounts.${status}`)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          {t('governorateFilter')}
-          <select name="governorate" defaultValue={query.governorate}>
-            <option value="">{inv('all')}</option>
-            {EGYPT_GOVERNORATES.map((gov) => (
-              <option key={gov} value={gov}>
-                {p(`governorates.${gov}`)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          {t('visibilityFilter')}
-          <select name="visibility" defaultValue={query.visibility}>
-            <option value="">{inv('all')}</option>
-            {SELLER_VISIBILITIES.map((vis) => (
-              <option key={vis} value={vis}>
-                {t(`visibilityOptions.${vis}`)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          {t('sortLabel')}
-          <select name="sort" defaultValue={query.sort}>
-            {SELLER_SORTS.map((sort) => (
-              <option key={sort} value={sort}>
-                {t(`sorts.${sort}`)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <div className="inventory-filter-actions">
-          <button type="submit" className="button primary">
-            {inv('apply')}
-          </button>
-          <Link href="/admin/sellers" className="button secondary">
-            {t('clearFilters')}
-          </Link>
-        </div>
-      </form>
+      <Card className="p-4 sm:p-5">
+        <form action={`/${locale}/admin/sellers`} method="get" className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+          <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-semibold text-muted-foreground sm:col-span-2">
+            {t('searchLabel')}
+            <Input
+              name="q"
+              type="search"
+              defaultValue={query.q}
+              maxLength={120}
+              placeholder={t('searchPlaceholder')}
+            />
+          </label>
+          <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-semibold text-muted-foreground">
+            {t('accountTypeFilter')}
+            <NativeSelect name="account" defaultValue={query.account}>
+              <option value="">{inv('all')}</option>
+              {ACCOUNT_TYPES.map((type) => (
+                <option key={type} value={type}>
+                  {p(type)}
+                </option>
+              ))}
+            </NativeSelect>
+          </label>
+          <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-semibold text-muted-foreground">
+            {t('statusFilter')}
+            <NativeSelect name="status" defaultValue={query.status}>
+              <option value="">{inv('all')}</option>
+              {ACCOUNT_STATUSES.map((status) => (
+                <option key={status} value={status}>
+                  {inv(`accounts.${status}`)}
+                </option>
+              ))}
+            </NativeSelect>
+          </label>
+          <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-semibold text-muted-foreground">
+            {t('governorateFilter')}
+            <NativeSelect name="governorate" defaultValue={query.governorate}>
+              <option value="">{inv('all')}</option>
+              {EGYPT_GOVERNORATES.map((gov) => (
+                <option key={gov} value={gov}>
+                  {p(`governorates.${gov}`)}
+                </option>
+              ))}
+            </NativeSelect>
+          </label>
+          <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-semibold text-muted-foreground">
+            {t('visibilityFilter')}
+            <NativeSelect name="visibility" defaultValue={query.visibility}>
+              <option value="">{inv('all')}</option>
+              {SELLER_VISIBILITIES.map((vis) => (
+                <option key={vis} value={vis}>
+                  {t(`visibilityOptions.${vis}`)}
+                </option>
+              ))}
+            </NativeSelect>
+          </label>
+          <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-semibold text-muted-foreground">
+            {t('sortLabel')}
+            <NativeSelect name="sort" defaultValue={query.sort}>
+              {SELLER_SORTS.map((sort) => (
+                <option key={sort} value={sort}>
+                  {t(`sorts.${sort}`)}
+                </option>
+              ))}
+            </NativeSelect>
+          </label>
+          <div className="flex flex-wrap items-end gap-2.5">
+            <Button type="submit">{inv('apply')}</Button>
+            <Link href="/admin/sellers" className={buttonVariants({ variant: 'outline' })}>
+              {t('clearFilters')}
+            </Link>
+          </div>
+        </form>
+      </Card>
 
       {!data ? (
-        <p role="alert" className="admin-alert">
+        <Alert role="alert" variant="destructive">
           {a('unavailable')}
-        </p>
+        </Alert>
       ) : (
-        <>
-          <p className="field-hint">
+        <Card as="section" className="flex flex-col gap-3.5 p-5 sm:p-6">
+          <p className="text-[13px] font-semibold text-muted-foreground">
             {t('resultsSummary', {
               count: data.total.toLocaleString(locale),
               page: query.page.toLocaleString(locale),
@@ -262,66 +311,66 @@ async function AdminSellersContent({
           </p>
 
           {data.items.length === 0 ? (
-            <div className="admin-empty-state">
+            <div className="rounded-xl border border-dashed border-input bg-background p-4 text-sm text-muted-foreground">
               <p>{currentTotal > 0 ? t('noResults') : t('empty')}</p>
               {currentTotal > 0 && (
-                <Link href="/admin/sellers" className="text-link">
+                <Link href="/admin/sellers" className="mt-2 inline-flex min-h-9 items-center font-semibold text-primary underline-offset-4 hover:underline">
                   {t('clearFilters')}
                 </Link>
               )}
             </div>
           ) : (
-            <table className="inventory-table sellers-table">
-              <caption className="sr-only">{t('title')}</caption>
-              <thead>
-                <tr>
-                  <th scope="col">{t('columns.seller')}</th>
-                  <th scope="col">{t('columns.account')}</th>
-                  <th scope="col">{t('columns.visibility')}</th>
-                  <th scope="col">{t('columns.capacity')}</th>
-                  <th scope="col">{t('columns.created')}</th>
-                  <th scope="col">{t('columns.action')}</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table className="sellers-table admin-responsive-table lg:table-fixed">
+              <TableCaption className="sr-only">{t('title')}</TableCaption>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="lg:w-[26%]">{t('columns.seller')}</TableHead>
+                  <TableHead>{t('columns.account')}</TableHead>
+                  <TableHead>{t('columns.visibility')}</TableHead>
+                  <TableHead>{t('columns.capacity')}</TableHead>
+                  <TableHead>{t('columns.created')}</TableHead>
+                  <TableHead>{t('columns.action')}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {data.items.map((seller) => {
                   const used = seller.active_listings + seller.pending_listings;
                   const detailHref = `/admin/sellers/${seller.public_id}?returnTo=${encodeURIComponent(returnToHref)}`;
                   return (
-                    <tr key={seller.public_id}>
-                      <td>
-                        <div className="seller-cell-primary">
-                          <strong>
+                    <TableRow key={seller.public_id}>
+                      <TableCell>
+                        <div className="flex min-w-0 flex-col gap-0.5">
+                          <strong className="font-semibold text-foreground">
                             <bdi>{seller.display_name}</bdi>
                           </strong>
-                          <small>
+                          <small className="text-xs text-muted-foreground">
                             <bdi dir="ltr">@{seller.username}</bdi> · {p(`governorates.${seller.governorate_slug}`)}
                           </small>
                         </div>
-                      </td>
-                      <td>
-                        <span className={`admin-seller-status is-${seller.account_status}`}>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={sellerStatusVariant(seller.account_status)}>
                           {inv(`accounts.${seller.account_status}`)}
-                        </span>
-                        <small>{p(seller.account_type)}</small>
-                      </td>
-                      <td>
-                        <span className="inventory-status">
+                        </Badge>
+                        <small className="mt-1 block text-xs text-muted-foreground">{p(seller.account_type)}</small>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={seller.public_profile_visible ? 'success' : 'secondary'}>
                           {seller.is_public ? t('visibilityOptions.public') : t('visibilityOptions.private')}
-                        </span>
+                        </Badge>
                         {seller.is_public && !seller.public_profile_visible && (
-                          <small>{t('visibilityBlockedByStatus')}</small>
+                          <small className="mt-1 block text-xs text-muted-foreground">{t('visibilityBlockedByStatus')}</small>
                         )}
-                      </td>
-                      <td>
-                        <div className="seller-capacity-cell">
+                      </TableCell>
+                      <TableCell className="tabular-nums">
+                        <div className="flex flex-col gap-0.5">
                           <span>
                             {t('rowUsageSummary', {
                               active: seller.active_listings.toLocaleString(locale),
                               pending: seller.pending_listings.toLocaleString(locale),
                             })}
                           </span>
-                          <small>
+                          <small className="text-xs text-muted-foreground">
                             {t('rowAllowanceSummary', {
                               used: used.toLocaleString(locale),
                               limit: seller.effective_listing_limit.toLocaleString(locale),
@@ -331,38 +380,42 @@ async function AdminSellersContent({
                               : ''}
                           </small>
                         </div>
-                      </td>
-                      <td>
+                      </TableCell>
+                      <TableCell className="tabular-nums">
                         <time dateTime={seller.created_at}>{formatDate(seller.created_at)}</time>
-                      </td>
-                      <td>
-                        <Link prefetch={false} className="admin-page-link" href={detailHref}>
+                      </TableCell>
+                      <TableCell>
+                        <Link
+                          prefetch={false}
+                          className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                          href={detailHref}
+                        >
                           {t('inspectSeller')}
                         </Link>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   );
                 })}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           )}
 
           {(query.page > 1 || (query.page < MAX_PAGE && query.page * PAGE_SIZE < data.total)) && (
-            <nav className="admin-pagination" aria-label={t('pages')}>
+            <nav className="mt-2 flex flex-wrap gap-2.5" aria-label={t('pages')}>
               {query.page > 1 && (
-                <Link className="admin-page-link" href={sellersHref(query, query.page - 1)}>
+                <Link className={buttonVariants({ variant: 'outline', size: 'sm' })} href={sellersHref(query, query.page - 1)}>
                   {a('previous')}
                 </Link>
               )}
               {query.page < MAX_PAGE && query.page * PAGE_SIZE < data.total && (
-                <Link className="admin-page-link" href={sellersHref(query, query.page + 1)}>
+                <Link className={buttonVariants({ variant: 'outline', size: 'sm' })} href={sellersHref(query, query.page + 1)}>
                   {a('next')}
                 </Link>
               )}
             </nav>
           )}
-        </>
+        </Card>
       )}
-    </AdminShell>
+    </>
   );
 }

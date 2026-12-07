@@ -12,6 +12,10 @@ import {
 } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { AlertCircle, CheckCircle2, Flag, ShieldCheck, X } from 'lucide-react';
+import { Alert } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { Link } from '@/i18n/navigation';
 import { MODERATION_NOTE_MAX_LENGTH } from '@/lib/domain/equipment';
 import { resolveReport, submitReport } from './actions';
@@ -281,36 +285,49 @@ export function ResolveForm({
   const moderationAction = type === 'listing' ? 'remove' : 'suspend';
 
   return (
-    <form action={action} className="account-form">
-      {state.message && <p role="alert">{t(state.message)}</p>}
-      {state.message === 'conflict' && <a href="">{t('reload')}</a>}
-      <label>
-        {t('note')}
-        <textarea
+    <form action={action} className="flex flex-col gap-3">
+      {state.message && (
+        <Alert role="alert" variant="destructive">
+          {t(state.message)}
+        </Alert>
+      )}
+      {state.message === 'conflict' && (
+        <a href="" className="text-link">
+          {t('reload')}
+        </a>
+      )}
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor={`report-note-${id}`}>{t('note')}</Label>
+        <Textarea
+          id={`report-note-${id}`}
           name="details"
           required
           maxLength={MODERATION_NOTE_MAX_LENGTH}
           rows={2}
           defaultValue={state.details}
         />
-      </label>
-      <button
-        name="intent"
-        value="dismiss"
-        className="button secondary"
-        disabled={busy || state.message === 'conflict'}
-      >
-        {t('dismiss')}
-      </button>
-      <button
-        name="intent"
-        value={moderationAction}
-        className="button secondary"
-        disabled={busy || state.message === 'conflict'}
-      >
-        {t(moderationAction)}
-      </button>
-      <p className="field-hint">{t('actionHint')}</p>
+      </div>
+      <div className="flex flex-wrap gap-2.5">
+        <Button
+          type="submit"
+          name="intent"
+          value="dismiss"
+          variant="outline"
+          disabled={busy || state.message === 'conflict'}
+        >
+          {t('dismiss')}
+        </Button>
+        <Button
+          type="submit"
+          name="intent"
+          value={moderationAction}
+          variant="destructive"
+          disabled={busy || state.message === 'conflict'}
+        >
+          {t(moderationAction)}
+        </Button>
+      </div>
+      <p className="text-xs text-muted-foreground">{t('actionHint')}</p>
     </form>
   );
 }

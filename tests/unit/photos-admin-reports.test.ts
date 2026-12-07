@@ -21,6 +21,14 @@ import {
   parseTotpVerification,
 } from '@/features/admin/validation';
 import {
+  formatCairoDate,
+  formatCairoGroupDay,
+  formatCairoTime,
+  formatCairoTimestamp,
+  formatUtcDay,
+  getCairoDayKey,
+} from '@/features/admin/format';
+import {
   mapReportResolutionRpcError,
   mapReportSubmissionRpcError,
   parseAdminReportsPage,
@@ -576,4 +584,44 @@ test('admin overview parser, activity action mapping and daily engagement series
 
   const invalidSeries = buildRecentEngagementSeries([], 'not-a-date', 7);
   assert.deepEqual(invalidSeries, { points: [], maxViews: 0, maxContacts: 0, hasActivity: false });
+});
+
+test('admin formatters convert exact timestamps to Africa/Cairo while keeping UTC bucket days intact', () => {
+  // 22:30 UTC on Dec 6 is 00:30 Cairo time (UTC+2) on Dec 7.
+  const lateUtcIso = '2026-12-06T22:30:00Z';
+  assert.equal(getCairoDayKey(lateUtcIso), '2026-12-07');
+  assert.equal(getCairoDayKey('invalid-iso'), null);
+  assert.equal(getCairoDayKey(null), null);
+
+  const cairoTs = formatCairoTimestamp(lateUtcIso, 'en');
+  assert.ok(cairoTs && cairoTs.includes('Dec 7') && cairoTs.includes('12:30'));
+  const cairoTime = formatCairoTime(lateUtcIso, 'en');
+  assert.ok(cairoTime && cairoTime.includes('12:30'));
+  const cairoDate = formatCairoDate(lateUtcIso, 'en');
+  assert.ok(cairoDate && cairoDate.includes('Dec 7'));
+  assert.equal(formatCairoTimestamp('bad', 'en'), null);
+
+  assert.equal(
+    formatCairoGroupDay('2026-12-07', 'en', '2026-12-07', '2026-12-06', {
+      today: 'Today',
+      yesterday: 'Yesterday',
+    }),
+    'Today',
+  );
+  assert.equal(
+    formatCairoGroupDay('2026-12-06', 'en', '2026-12-07', '2026-12-06', {
+      today: 'Today',
+      yesterday: 'Yesterday',
+    }),
+    'Yesterday',
+  );
+  const olderGroup = formatCairoGroupDay('2026-11-19', 'en', '2026-12-07', '2026-12-06', {
+    today: 'Today',
+    yesterday: 'Yesterday',
+  });
+  assert.ok(olderGroup.includes('Nov') && olderGroup.includes('19'));
+
+  // UTC daily engagement bucket labels must stay on their UTC calendar day.
+  const utcDay = formatUtcDay('2026-11-21', 'en');
+  assert.ok(utcDay.includes('Nov') && utcDay.includes('21'));
 });

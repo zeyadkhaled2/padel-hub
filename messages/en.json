@@ -852,11 +852,11 @@
       "attentionHint": "Actionable moderation work and account restrictions.",
       "allClear": "No pending ads or open reports right now.",
       "attentionPending": "Pending ad reviews",
-      "oldestWaiting": "Oldest submitted: {date} UTC",
+      "oldestWaiting": "Oldest submitted: {date}",
       "noPendingWaiting": "No ads waiting for approval.",
       "goPendingQueue": "Open pending queue",
       "attentionReports": "Open reports",
-      "oldestReport": "Oldest open report: {date} UTC",
+      "oldestReport": "Oldest open report: {date}",
       "noOpenReports": "No open reports right now.",
       "goReportsQueue": "Open reports queue",
       "attentionSuspended": "Suspended sellers",
@@ -907,7 +907,7 @@
       "pendingEmpty": "No ads are currently waiting for manual approval.",
       "untitledListing": "Untitled ad",
       "sellerProfileTarget": "Seller profile",
-      "utcTimestamp": "{date} UTC",
+      "utcTimestamp": "{date}",
       "roles": {
         "admin": "Admin",
         "moderator": "Moderator",
@@ -937,7 +937,16 @@
         "profileSuspended": "Suspended seller account",
         "profileHidden": "Hid seller account",
         "other": "Recorded activity"
-      }
+      },
+      "cairoTimeBadge": "Egypt time (Cairo)",
+      "windowPill": "30d UTC ending {endDate}",
+      "inventoryMixTitle": "Inventory mix",
+      "inventoryMixHint": "Current share of all ads by lifecycle status.",
+      "inventoryOther": "Other states",
+      "emptyMix": "No ads recorded yet.",
+      "moreMetricsTitle": "More metrics",
+      "today": "Today",
+      "yesterday": "Yesterday"
     },
     "inventory": {
       "title": "Ad management",
@@ -1142,7 +1151,10 @@
         "invalidInput": "Check the submitted values and try again.",
         "actionFailed": "Could not save this seller change. Reload and try again."
       }
-    }
+    },
+    "backToMarketplace": "Back to marketplace",
+    "adminBadge": "Admin",
+    "reportsSubtitle": "Review community reports and take audited moderation decisions."
   },
   "publicProfile": {
     "copy": "Copy profile link",

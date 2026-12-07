@@ -852,11 +852,11 @@
       "attentionHint": "مهام المراجعة العاجلة وقيود الحسابات.",
       "allClear": "لا توجد إعلانات قيد المراجعة أو بلاغات مفتوحة حاليًا.",
       "attentionPending": "إعلانات بانتظار المراجعة",
-      "oldestWaiting": "أقدم إعلان بانتظار المراجعة: {date} UTC",
+      "oldestWaiting": "أقدم إعلان بانتظار المراجعة: {date}",
       "noPendingWaiting": "لا توجد إعلانات بانتظار الموافقة.",
       "goPendingQueue": "فتح قائمة المراجعة",
       "attentionReports": "بلاغات مفتوحة",
-      "oldestReport": "أقدم بلاغ مفتوح: {date} UTC",
+      "oldestReport": "أقدم بلاغ مفتوح: {date}",
       "noOpenReports": "لا توجد بلاغات مفتوحة حاليًا.",
       "goReportsQueue": "فتح قائمة البلاغات",
       "attentionSuspended": "حسابات البائعين المعلّقة",
@@ -907,7 +907,7 @@
       "pendingEmpty": "لا توجد إعلانات بانتظار الموافقة اليدوية حاليًا.",
       "untitledListing": "إعلان بدون عنوان",
       "sellerProfileTarget": "ملف بائع",
-      "utcTimestamp": "{date} UTC",
+      "utcTimestamp": "{date}",
       "roles": {
         "admin": "إدارة",
         "moderator": "مشرف",
@@ -937,7 +937,16 @@
         "profileSuspended": "تعليق حساب البائع",
         "profileHidden": "إخفاء حساب البائع",
         "other": "نشاط مسجّل"
-      }
+      },
+      "cairoTimeBadge": "توقيت مصر (القاهرة)",
+      "windowPill": "٣٠ يوم UTC حتى {endDate}",
+      "inventoryMixTitle": "توزيع الإعلانات",
+      "inventoryMixHint": "النسبة الحالية لجميع الإعلانات حسب الحالة.",
+      "inventoryOther": "حالات أخرى",
+      "emptyMix": "لا توجد إعلانات مسجّلة بعد.",
+      "moreMetricsTitle": "مؤشرات إضافية",
+      "today": "اليوم",
+      "yesterday": "أمس"
     },
     "inventory": {
       "title": "إدارة الإعلانات",
@@ -1142,7 +1151,10 @@
         "invalidInput": "راجع القيم المُدخلة وحاول مجددًا.",
         "actionFailed": "تعذّر حفظ تعديل البائع. أعد التحميل وحاول مجددًا."
       }
-    }
+    },
+    "backToMarketplace": "العودة إلى السوق",
+    "adminBadge": "إدارة",
+    "reportsSubtitle": "راجع بلاغات المجتمع واتخذ قرارات إشراف مُسجّلة."
   },
   "publicProfile": {
     "copy": "نسخ رابط الملف",

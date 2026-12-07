@@ -8,6 +8,7 @@ import { fetchViewerHeaderState } from '@/features/profile/server';
 import { ThemeProvider } from '@/components/providers/theme-provider';
 import { SiteHeader } from '@/components/layout/site-header';
 import { SiteFooter } from '@/components/layout/site-footer';
+import { SiteChrome } from '@/components/layout/site-chrome';
 import {
   MobileBottomAccountTab,
   MobileBottomNav,
@@ -112,16 +113,23 @@ export default async function LocaleLayout({
             <a className="skip-link" href="#main">
               {t('skip')}
             </a>
-            <SiteHeader />
-            {children}
-            <SiteFooter />
-            <MobileBottomNav
-              accountTab={
-                <Suspense fallback={<MobileBottomAccountTab isAuthenticated={false} />}>
-                  <MobileBottomAccountTabServer />
-                </Suspense>
+            <SiteChrome
+              header={<SiteHeader />}
+              footer={
+                <>
+                  <SiteFooter />
+                  <MobileBottomNav
+                    accountTab={
+                      <Suspense fallback={<MobileBottomAccountTab isAuthenticated={false} />}>
+                        <MobileBottomAccountTabServer />
+                      </Suspense>
+                    }
+                  />
+                </>
               }
-            />
+            >
+              {children}
+            </SiteChrome>
           </ThemeProvider>
         </NextIntlClientProvider>
       </body>

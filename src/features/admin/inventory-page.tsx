@@ -1,12 +1,37 @@
 import { Suspense } from 'react';
-import type { SupabaseClient } from '@supabase/supabase-js';
+import { Clock } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
+import { Alert } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/select';
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { Link } from '@/i18n/navigation';
 import { ACCOUNT_TYPES, EGYPT_GOVERNORATES, EQUIPMENT_CATEGORIES, LISTING_STATUSES, MAX_PAGE, PAGE_SIZE } from '@/lib/domain/equipment';
+import { cn } from '@/lib/utils';
+import { formatCairoTimestamp } from './format';
 import { AdminShell } from './shell';
 import { AdminPhotoPreview } from './photo-preview';
 import { requireAdminAccess } from './server';
 import { INVENTORY_SORTS, inventoryHref, inventoryPageSchema, parseInventoryQuery, type InventoryParams } from './inventory';
+
+function statusBadgeVariant(status: string) {
+  if (status === 'active') return 'success';
+  if (status === 'pending') return 'info';
+  if (status === 'rejected' || status === 'removed') return 'destructive';
+  if (status === 'sold' || status === 'traded') return 'violet';
+  return 'secondary';
+}
 
 export async function AdminInventoryPage({ params, searchParams }: {
   params: Promise<{ locale: string }>;
@@ -16,77 +41,254 @@ export async function AdminInventoryPage({ params, searchParams }: {
   const raw = await searchParams;
   const gate = await requireAdminAccess(locale, { requireMfa: true });
   const admin = await getTranslations('admin');
-  if (gate.status !== 'ok') return <AdminShell active="listings"><p role="alert">{admin('unavailable')}</p></AdminShell>;
-  return <Suspense fallback={<main id="main" className="container admin-loading" aria-busy="true"><p role="status">{admin('overview.loading')}</p></main>}>
-    <AdminInventoryContent locale={locale} raw={raw} client={gate.client} />
-  </Suspense>;
+  if (gate.status !== 'ok') {
+    return (
+      <AdminShell active="listings">
+        <Alert role="alert" variant="destructive">{admin('unavailable')}</Alert>
+      </AdminShell>
+    );
+  }
+  const t = await getTranslations('admin.inventory');
+  const parsed = parseInventoryQuery(raw);
+  if (!parsed.success) {
+    return (
+      <AdminShell active="listings">
+        <Card className="flex flex-col gap-3 p-6">
+          <Alert role="alert" variant="destructive">{t('invalid')}</Alert>
+          <Link href="/admin/listings" className="inline-flex min-h-9 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline">{t('clear')}</Link>
+        </Card>
+      </AdminShell>
+    );
+  }
+  const query = parsed.data;
+  const inventoryPromise: Promise<InventoryData> = (async () => {
+    const result = await gate.client.rpc('admin_listing_inventory', {
+      p_query: query.q, p_status: query.status, p_category: query.category,
+      p_account_type: query.account, p_governorate: query.governorate, p_sort: query.sort, p_page: query.page,
+      p_seller_public_id: query.seller || null,
+    });
+    const data = result.error ? null : inventoryPageSchema.safeParse(result.data);
+    return data?.success ? data.data : null;
+  })();
+  const pendingCountPromise = inventoryPromise.then((inv) => inv?.counts?.pending ?? 0);
+
+  return (
+    <AdminShell active="listings" pendingCount={pendingCountPromise}>
+      <Suspense fallback={<div aria-busy="true"><p role="status" className="text-sm text-muted-foreground">{admin('overview.loading')}</p></div>}>
+        <AdminInventoryContent locale={locale} raw={raw} query={query} inventoryPromise={inventoryPromise} />
+      </Suspense>
+    </AdminShell>
+  );
 }
 
-async function AdminInventoryContent({ locale, raw, client }: { locale: string; raw: InventoryParams; client: SupabaseClient }) {
+type InventoryData = Extract<ReturnType<typeof inventoryPageSchema.safeParse>, { success: true }>['data'] | null;
+type InventoryQuery = Extract<ReturnType<typeof parseInventoryQuery>, { success: true }>['data'];
+
+async function AdminInventoryContent({
+  locale,
+  raw,
+  query,
+  inventoryPromise,
+}: {
+  locale: string;
+  raw: InventoryParams;
+  query: InventoryQuery;
+  inventoryPromise: Promise<InventoryData>;
+}) {
   const t = await getTranslations('admin.inventory');
   const a = await getTranslations('admin');
   const e = await getTranslations('listingEditor');
   const p = await getTranslations('account');
   const photos = await getTranslations('photos');
-  const parsed = parseInventoryQuery(raw);
-  if (!parsed.success) return <AdminShell active="listings"><p role="alert">{t('invalid')}</p><Link href="/admin/listings">{t('clear')}</Link></AdminShell>;
-  const query = parsed.data;
-  const result = await client.rpc('admin_listing_inventory', {
-    p_query: query.q, p_status: query.status, p_category: query.category,
-    p_account_type: query.account, p_governorate: query.governorate, p_sort: query.sort, p_page: query.page,
-    p_seller_public_id: query.seller || null,
-  });
-  const data = result.error ? null : inventoryPageSchema.safeParse(result.data);
-  const inventory = data?.success ? data.data : null;
+  const inventory = await inventoryPromise;
   const statusLabel = (status: string) => status === 'active' ? t('active') : e(status);
-  const date = (value: string) => new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
+  const date = (value: string) => formatCairoTimestamp(value, locale) ?? value;
   const fields = [
     { name: 'status', values: LISTING_STATUSES, label: statusLabel },
     { name: 'category', values: EQUIPMENT_CATEGORIES, label: (v: string) => photos(v) },
     { name: 'account', values: ACCOUNT_TYPES, label: (v: string) => p(v) },
     { name: 'governorate', values: EGYPT_GOVERNORATES, label: (v: string) => p(`governorates.${v}`) },
   ] as const;
-  return <AdminShell active="listings" pendingCount={inventory?.counts?.pending ?? 0}>
-    <header className="admin-page-header"><div><h1>{t('title')}</h1><p className="field-hint">{t('description')}</p></div></header>
-    {raw.done === '1' && <p role="status" className="admin-status-banner">{a('saved')}</p>}
-    {query.seller && <div className="admin-status-banner seller-filter-banner">
-      <span>
-        {inventory?.filtered_seller
-          ? t('filteredSeller', { name: inventory.filtered_seller.display_name, username: inventory.filtered_seller.username })
-          : t('filteredSellerId', { id: query.seller })}
-      </span>
-      <span className="seller-filter-banner-links">
-        <Link href={`/admin/sellers/${query.seller}`} className="text-link">{t('openSellerDetails')}</Link>
-        <Link href={inventoryHref({ ...query, seller: '' }, 1)} className="text-link">{t('clearSellerFilter')}</Link>
-      </span>
-    </div>}
-    {inventory && <nav className="inventory-counts" aria-label={t('counts')}>
-      {LISTING_STATUSES.map(status => <Link key={status} href={inventoryHref({ ...query, status }, 1)} aria-current={query.status === status ? 'page' : undefined}>{statusLabel(status)} <strong>{(inventory.counts?.[status] ?? 0).toLocaleString(locale)}</strong></Link>)}
-    </nav>}
-    <form action={`/${locale}/admin/listings`} method="get" className="inventory-filters">
-      {query.seller && <input type="hidden" name="seller" value={query.seller} />}
-      <label className="inventory-search">{t('search')}<input name="q" defaultValue={query.q} maxLength={120} type="search" placeholder={t('searchHint')} /></label>
-      {fields.map(field => <label key={field.name}>{t(field.name)}<select name={field.name} defaultValue={query[field.name]}><option value="">{t('all')}</option>{field.values.map(value => <option key={value} value={value}>{field.label(value)}</option>)}</select></label>)}
-      <label>{t('sort')}<select name="sort" defaultValue={query.sort}>{INVENTORY_SORTS.map(sort => <option key={sort} value={sort}>{t(`sorts.${sort}`)}</option>)}</select></label>
-      <div className="inventory-filter-actions"><button className="button primary">{t('apply')}</button><Link href="/admin/listings" className="button secondary">{t('clear')}</Link></div>
-    </form>
-    {!inventory ? <p role="alert" className="admin-alert">{a('unavailable')}</p> : <>
-      <p className="field-hint">{t('results', { count: inventory.total, page: query.page })}</p>
-      {inventory.items.length === 0 ? <div className="admin-empty-state"><p>{Object.values(inventory.counts ?? {}).some(Boolean) ? t('noResults') : t('empty')}</p><Link href="/admin/listings">{t('clear')}</Link></div> :
-        <table className="inventory-table"><caption className="sr-only">{t('title')}</caption><thead><tr>{['listing','seller','price','status','dates','action'].map(key => <th key={key} scope="col">{t(key)}</th>)}</tr></thead><tbody>
-          {inventory.items.map(item => <tr key={item.id}>
-            <td><div className="inventory-listing">{item.cover_media_id ? <AdminPhotoPreview thumbnail fallback={t('noPhoto')} src={`/api/admin/listings/${item.id}/photos/${item.cover_media_id}?variant=thumb`} alt="" /> : <span className="inventory-no-photo">{t('noPhoto')}</span>}<div><bdi>{item.title || a('overview.untitledListing')}</bdi><small>{photos(item.category)}</small></div></div></td>
-            <td>{item.seller_public_id ? <Link href={`/admin/sellers/${item.seller_public_id}`} className="text-link"><bdi>{item.display_name || t('unknownSeller')}</bdi></Link> : <bdi>{item.display_name || t('unknownSeller')}</bdi>}{item.username && <small><bdi dir="ltr">@{item.username}</bdi></small>}</td>
-            <td>{item.price_egp === null ? (item.offer_type === 'swap' ? e('swap') : '—') : new Intl.NumberFormat(locale, { style: 'currency', currency: 'EGP', maximumFractionDigits: 0 }).format(item.price_egp)}{item.offer_type === 'both' && <small>{e('both')}</small>}</td>
-            <td><span className="inventory-status">{statusLabel(item.status)}</span><small>{t(item.public_visible ? 'visible' : 'private')}</small></td>
-            <td><small>{t(item.submitted_at ? 'submitted' : 'created')}: <time dateTime={item.submitted_at || item.created_at}>{date(item.submitted_at || item.created_at)}</time></small><small>{t('updated')}: <time dateTime={item.updated_at}>{date(item.updated_at)}</time></small></td>
-            <td><Link prefetch={false} className="admin-page-link" href={`/admin/listings/${item.id}?returnTo=${encodeURIComponent(inventoryHref(query))}`}>{item.status === 'pending' ? a('review') : t('inspect')}</Link></td>
-          </tr>)}
-        </tbody></table>}
-      <nav className="admin-pagination" aria-label={t('pages')}>
-        {query.page > 1 && <Link className="admin-page-link" href={inventoryHref(query, query.page - 1)}>{a('previous')}</Link>}
-        {query.page < MAX_PAGE && query.page * PAGE_SIZE < inventory.total && <Link className="admin-page-link" href={inventoryHref(query, query.page + 1)}>{a('next')}</Link>}
-      </nav>
-    </>}
-  </AdminShell>;
+
+  return (
+    <>
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="mb-1.5 text-[clamp(1.75rem,3vw,2.2rem)] font-bold tracking-tight">{t('title')}</h1>
+          <p className="text-sm text-muted-foreground">{t('description')}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant="outline" className="min-h-9 px-3 text-[13px] font-semibold tabular-nums">
+            <Clock size={14} aria-hidden />
+            <span>{a('overview.cairoTimeBadge')}</span>
+          </Badge>
+        </div>
+      </header>
+
+      {raw.done === '1' && <Alert role="status" variant="success">{a('saved')}</Alert>}
+
+      {query.seller && (
+        <Alert variant="info" className="flex-wrap items-center justify-between">
+          <span>
+            {inventory?.filtered_seller
+              ? t('filteredSeller', { name: inventory.filtered_seller.display_name, username: inventory.filtered_seller.username })
+              : t('filteredSellerId', { id: query.seller })}
+          </span>
+          <span className="flex flex-wrap gap-3.5">
+            <Link href={`/admin/sellers/${query.seller}`} className="text-link">{t('openSellerDetails')}</Link>
+            <Link href={inventoryHref({ ...query, seller: '' }, 1)} className="text-link">{t('clearSellerFilter')}</Link>
+          </span>
+        </Alert>
+      )}
+
+      {inventory && (
+        <nav className="flex flex-wrap gap-2" aria-label={t('counts')}>
+          {LISTING_STATUSES.map(status => {
+            const isCurrent = query.status === status;
+            return (
+              <Link
+                key={status}
+                href={inventoryHref({ ...query, status }, 1)}
+                aria-current={isCurrent ? 'page' : undefined}
+                className={cn(
+                  'inline-flex min-h-10 items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-[13px] font-semibold transition-colors hover:border-primary',
+                  isCurrent && 'border-primary bg-accent text-accent-foreground',
+                )}
+              >
+                <span>{statusLabel(status)}</span>
+                <strong className="tabular-nums">{(inventory.counts?.[status] ?? 0).toLocaleString(locale)}</strong>
+              </Link>
+            );
+          })}
+        </nav>
+      )}
+
+      <Card className="p-4 sm:p-5">
+        <form action={`/${locale}/admin/listings`} method="get" className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+          {query.seller && <input type="hidden" name="seller" value={query.seller} />}
+          <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-semibold text-muted-foreground sm:col-span-2">
+            {t('search')}
+            <Input name="q" defaultValue={query.q} maxLength={120} type="search" placeholder={t('searchHint')} />
+          </label>
+          {fields.map(field => (
+            <label key={field.name} className="flex min-w-0 flex-col gap-1.5 text-[13px] font-semibold text-muted-foreground">
+              {t(field.name)}
+              <NativeSelect name={field.name} defaultValue={query[field.name]}>
+                <option value="">{t('all')}</option>
+                {field.values.map(value => <option key={value} value={value}>{field.label(value)}</option>)}
+              </NativeSelect>
+            </label>
+          ))}
+          <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-semibold text-muted-foreground">
+            {t('sort')}
+            <NativeSelect name="sort" defaultValue={query.sort}>
+              {INVENTORY_SORTS.map(sort => <option key={sort} value={sort}>{t(`sorts.${sort}`)}</option>)}
+            </NativeSelect>
+          </label>
+          <div className="flex flex-wrap items-end gap-2.5">
+            <Button type="submit">{t('apply')}</Button>
+            <Link href="/admin/listings" className={buttonVariants({ variant: 'outline' })}>{t('clear')}</Link>
+          </div>
+        </form>
+      </Card>
+
+      {!inventory ? (
+        <Alert role="alert" variant="destructive">{a('unavailable')}</Alert>
+      ) : (
+        <Card as="section" className="flex flex-col gap-3.5 p-5 sm:p-6">
+          <p className="text-[13px] font-semibold text-muted-foreground">
+            {t('results', { count: inventory.total, page: query.page })}
+          </p>
+          {inventory.items.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-input bg-background p-4 text-sm text-muted-foreground">
+              <p>{Object.values(inventory.counts ?? {}).some(Boolean) ? t('noResults') : t('empty')}</p>
+              <Link href="/admin/listings" className="mt-2 inline-flex min-h-9 items-center font-semibold text-primary underline-offset-4 hover:underline">{t('clear')}</Link>
+            </div>
+          ) : (
+            <Table className="inventory-table admin-responsive-table lg:table-fixed">
+              <TableCaption className="sr-only">{t('title')}</TableCaption>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  {['listing', 'seller', 'price', 'status', 'dates', 'action'].map((key, idx) => (
+                    <TableHead
+                      key={key}
+                      className={cn(idx === 0 && 'lg:w-[26%]', idx === 3 && 'lg:w-[18%]')}
+                    >
+                      {t(key)}
+                    </TableHead>
+                  ))}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {inventory.items.map(item => (
+                  <TableRow key={item.id}>
+                    <TableCell>
+                      <div className="flex items-start gap-2.5">
+                        {item.cover_media_id ? (
+                          <AdminPhotoPreview thumbnail fallback={t('noPhoto')} src={`/api/admin/listings/${item.id}/photos/${item.cover_media_id}?variant=thumb`} alt="" />
+                        ) : (
+                          <span className="w-[60px] shrink-0 rounded-[10px] bg-secondary p-1.5 text-center text-[11px] text-muted-foreground">
+                            {t('noPhoto')}
+                          </span>
+                        )}
+                        <div className="min-w-0">
+                          <bdi className="font-medium text-foreground">{item.title || a('overview.untitledListing')}</bdi>
+                          <small className="mt-1 block text-xs text-muted-foreground">{photos(item.category)}</small>
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      {item.seller_public_id ? (
+                        <Link href={`/admin/sellers/${item.seller_public_id}`} className="text-link">
+                          <bdi>{item.display_name || t('unknownSeller')}</bdi>
+                        </Link>
+                      ) : (
+                        <bdi>{item.display_name || t('unknownSeller')}</bdi>
+                      )}
+                      {item.username && <small className="mt-1 block text-xs text-muted-foreground"><bdi dir="ltr">@{item.username}</bdi></small>}
+                    </TableCell>
+                    <TableCell className="font-semibold tabular-nums">
+                      {item.price_egp === null
+                        ? (item.offer_type === 'swap' ? e('swap') : '—')
+                        : new Intl.NumberFormat(locale, { style: 'currency', currency: 'EGP', maximumFractionDigits: 0 }).format(item.price_egp)}
+                      {item.offer_type === 'both' && <small className="mt-1 block text-xs font-normal text-muted-foreground">{e('both')}</small>}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={statusBadgeVariant(item.status)} className="sm:whitespace-nowrap">
+                        {statusLabel(item.status)}
+                      </Badge>
+                      <small className="mt-1 block text-xs text-muted-foreground">{t(item.public_visible ? 'visible' : 'private')}</small>
+                    </TableCell>
+                    <TableCell>
+                      <small className="block text-xs text-muted-foreground">
+                        {t(item.submitted_at ? 'submitted' : 'created')}: <time dateTime={item.submitted_at || item.created_at}>{date(item.submitted_at || item.created_at)}</time>
+                      </small>
+                      <small className="mt-1 block text-xs text-muted-foreground">
+                        {t('updated')}: <time dateTime={item.updated_at}>{date(item.updated_at)}</time>
+                      </small>
+                    </TableCell>
+                    <TableCell>
+                      <Link
+                        prefetch={false}
+                        className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                        href={`/admin/listings/${item.id}?returnTo=${encodeURIComponent(inventoryHref(query))}`}
+                      >
+                        {item.status === 'pending' ? a('review') : t('inspect')}
+                      </Link>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+          {(query.page > 1 || (query.page < MAX_PAGE && query.page * PAGE_SIZE < inventory.total)) && (
+            <nav className="mt-2 flex flex-wrap gap-2.5" aria-label={t('pages')}>
+              {query.page > 1 && <Link className={buttonVariants({ variant: 'outline', size: 'sm' })} href={inventoryHref(query, query.page - 1)}>{a('previous')}</Link>}
+              {query.page < MAX_PAGE && query.page * PAGE_SIZE < inventory.total && <Link className={buttonVariants({ variant: 'outline', size: 'sm' })} href={inventoryHref(query, query.page + 1)}>{a('next')}</Link>}
+            </nav>
+          )}
+        </Card>
+      )}
+    </>
+  );
 }
