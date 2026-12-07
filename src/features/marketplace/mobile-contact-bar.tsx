@@ -43,7 +43,7 @@ export function MobileContactBar({
 
   return (
     <aside className="mobile-contact-bar" aria-label={t('quickContactBar')}>
-      <div className="container mobile-contact-bar-inner">
+      <div className="mobile-contact-bar-inner">
         <div className="mobile-contact-price">
           <strong>{priceLabel}</strong>
           {sublabel && <span>{sublabel}</span>}

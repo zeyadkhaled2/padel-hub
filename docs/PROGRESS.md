@@ -1,5 +1,24 @@
 # PadelHub progress
 
+## Mobile Polish Bundle A (floating WhatsApp bar, animated sheet, touch physics & swipe gallery) — 2026-12-07
+
+- Branch: `feat/mobile-polish-bundle-a` (off `main` at `899ee30`, in isolated worktree `E:\projects\padelHub\.cache\kashier-policies-copy`; **not** pushed or deployed; primary `E:\projects\padelHub` left untouched).
+- **Floating-island WhatsApp contact bar (`src/features/marketplace/mobile-contact-bar.tsx`, `src/app/globals.css`)**:
+  - Updated `.mobile-contact-bar` on listing detail pages below `769px` to match the dark translucent glass floating island (`max-inline-size: 460px`, `border-radius: 24px`, `inset-inline: 12px` / `8px` narrow, `backdrop-filter: blur(20px) saturate(1.35)`, hairline border, `mobile-island-enter` slide-up, pill CTA, and `112px + safe-area-inset-bottom` detail clearance).
+- **Animated Filter bottom sheet (`src/components/ui/sheet.tsx`, `src/features/marketplace/search-controls.tsx`, `src/app/globals.css`)**:
+  - Added mobile top grabber pill (`.sheet-grabber-wrap` / `.sheet-grabber`, hidden above `640px`), `rounded-t-[24px]` top corners, `overscroll-contain` / `overscroll-y-contain` scroll locking, backdrop fade, and Radix `data-state` slide-up (mobile `<640px`) / RTL-aware inline-end slide (desktop `>=640px`) animations.
+- **Touch physics & Home scroll-to-top (`src/components/layout/mobile-bottom-nav.tsx`, `src/app/globals.css`)**:
+  - Added `touch-action: manipulation` on interactive controls, `.button:active:not(:disabled)` tactile scale press, `@media (hover: hover)` hover scoping + `:active` scale press on `.listing-card`, and smooth scroll-to-top when tapping the active Home tab while already on `/`.
+- **Finger-following `scroll-snap` gallery (`src/features/marketplace/product-gallery.tsx`, `src/app/globals.css`)**:
+  - Replaced single-image `touchend` swap with a native horizontal `scroll-snap-type: x mandatory` track (`.gallery-track` / `.gallery-slide`) synced with RTL-safe `getBoundingClientRect()` deltas across touch swipes, prev/next buttons, keyboard arrows, and thumbnails, plus decorative `.gallery-dots` alongside the `current / total` counter pill.
+- **Exact checks (after final code/CSS edits)**:
+  - `npm run check`: **passed** (`eslint` clean, `next typegen && tsc --noEmit` clean, `next build --webpack` **`43/43` static pages**).
+  - `npm run test:unit`: **`78/78` passed**.
+  - Full CI Playwright Chrome run (`CI=true PLAYWRIGHT_CHANNEL=chrome npm run test:e2e`): **`28 passed` (`36.7s`), `14 skipped`** (Supabase-gated specs requiring `PADELHUB_AUTH_E2E=1`), including mobile `.sheet-grabber` visibility, desktop `.sheet-grabber-wrap` hidden, and active Home tab scroll-to-top on `/en`.
+  - Visual screenshot audit on local `next start` (`127.0.0.1:3108`): inspected `bundle-a-filter-sheet-390.png` (EN mobile sheet), `bundle-a-filter-sheet-ar-390.png` (AR RTL mobile sheet), `bundle-a-detail-en-390.png` (demo detail mobile), and re-verified `bundle-a-desktop-sheet-1440.png` (after fixing CSS cascade so grabber stays hidden on desktop) — `0` overflow, `0` console/page errors.
+- **Limitations / follow-up**:
+  - Live Supabase `/equipment/[id]` multi-photo `ProductGallery` + `MobileContactBar` runtime DOM states were compiled, typechecked, and inspected via CSS/component review (live Supabase database/storage isn't attached in local CI mode).
+
 ## Dark-only launch, single-row mobile header & floating-island bottom nav — 2026-12-07
 
 - Branch: `feat/dark-launch-and-mobile-island` (off `main` at `a87949c`, in isolated worktree `E:\projects\padelHub\.cache\kashier-policies-copy`; **not** pushed or deployed; primary `E:\projects\padelHub` left untouched).

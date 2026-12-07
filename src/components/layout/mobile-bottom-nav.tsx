@@ -53,6 +53,15 @@ export function MobileBottomNav({ accountTab }: MobileBottomNavProps) {
   const isHomeActive = pathname === '/';
   const isSellActive = pathname.startsWith('/account/listings');
 
+  const handleHomeClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (pathname !== '/' || window.scrollY <= 4) return;
+    event.preventDefault();
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+  };
+
   const handleSearchClick = (event: MouseEvent<HTMLAnchorElement>) => {
     if (pathname !== '/' && pathname !== '/demo') return;
     const form = document.getElementById('marketplace-search');
@@ -74,6 +83,7 @@ export function MobileBottomNav({ accountTab }: MobileBottomNavProps) {
         href="/"
         className={`mobile-bottom-tab${isHomeActive ? ' is-active' : ''}`}
         aria-current={isHomeActive ? 'page' : undefined}
+        onClick={handleHomeClick}
       >
         <Home size={19} aria-hidden />
         <span>{t('navHome')}</span>

@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test('search panel, category showcase filtering, and category-aware filters work cleanly', async ({ page }) => {
+test('search panel, category showcase filtering, and category-aware filters work cleanly', async ({ page }, info) => {
   await page.goto('/en/demo');
   await expect(page.locator('.search-panel')).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -49,6 +49,11 @@ test('search panel, category showcase filtering, and category-aware filters work
   await page.locator('.search-panel').getByRole('button', { name: /Filters/ }).click();
   const racketDialog = page.getByRole('dialog');
   await expect(racketDialog).toBeVisible();
+  if (info.project.name === 'mobile') {
+    await expect(racketDialog.locator('.sheet-grabber')).toBeVisible();
+  } else {
+    await expect(racketDialog.locator('.sheet-grabber-wrap')).not.toBeVisible();
+  }
   await expect(racketDialog.locator('select[name="size"]')).toHaveCount(0);
   await expect(racketDialog.getByRole('button', { name: 'Sale', exact: true })).toBeVisible();
   await racketDialog.getByRole('button', { name: 'Close filters', exact: true }).click();
@@ -60,6 +65,18 @@ test('search panel, category showcase filtering, and category-aware filters work
   await expect(shoeDialog).toBeVisible();
   await expect(shoeDialog.locator('select[name="size"]')).toBeVisible();
   await expect(shoeDialog.getByRole('button', { name: 'Sale', exact: true })).toHaveCount(0);
+
+  if (info.project.name === 'mobile') {
+    await shoeDialog.getByRole('button', { name: 'Close filters', exact: true }).click();
+    await page.goto('/en');
+    await page.evaluate(() => window.scrollTo(0, 600));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+    await page
+      .getByRole('navigation', { name: 'Mobile navigation' })
+      .getByRole('link', { name: 'Home', exact: true })
+      .click();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThanOrEqual(4);
+  }
 });
 
 test('category empty state, reset, detail and seller navigation', async ({ page }, info) => {

@@ -377,7 +377,7 @@ export function SearchControls({
             <SheetTitle>{labels.filtersTitle}</SheetTitle>
           </SheetHeader>
 
-          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4">
+          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-y-contain px-5 py-4">
             <fieldset className="space-y-2">
               <legend className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
                 {labels.category}

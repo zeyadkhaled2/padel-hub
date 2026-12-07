@@ -17,7 +17,7 @@ export function SheetOverlay({
   return (
     <DialogPrimitive.Overlay
       className={cn(
-        'fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px]',
+        'sheet-overlay fixed inset-0 z-50 bg-black/55 backdrop-blur-[3px]',
         className,
       )}
       {...props}
@@ -41,17 +41,20 @@ export function SheetContent({
       <SheetOverlay />
       <DialogPrimitive.Content
         className={cn(
-          'fixed z-50 flex flex-col bg-card text-foreground shadow-2xl outline-none',
-          'inset-x-0 bottom-0 max-h-[86dvh] rounded-t-2xl border-t border-border/50',
+          'sheet-content overscroll-contain fixed z-50 flex flex-col bg-card text-foreground shadow-2xl outline-none',
+          'inset-x-0 bottom-0 max-h-[86dvh] rounded-t-[24px] border-t border-border/50',
           'sm:inset-x-auto sm:inset-y-0 sm:end-0 sm:h-full sm:max-h-none sm:w-full sm:max-w-md sm:rounded-none sm:border-t-0 sm:border-s',
           className,
         )}
         {...props}
       >
+        <div className="sheet-grabber-wrap sm:hidden" aria-hidden="true">
+          <span className="sheet-grabber" />
+        </div>
         {children}
         <DialogPrimitive.Close
           aria-label={closeLabel}
-          className="absolute top-3 end-3 inline-flex size-11 items-center justify-center rounded-[var(--radius-control)] text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-ring"
+          className="absolute top-3.5 end-3 inline-flex size-11 items-center justify-center rounded-[var(--radius-control)] text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-ring"
         >
           <X size={18} aria-hidden />
         </DialogPrimitive.Close>
