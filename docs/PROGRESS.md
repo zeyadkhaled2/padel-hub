@@ -1,5 +1,20 @@
 # PadelHub progress
 
+## Mobile Polish Bundle B (PWA manifest, 2-column mobile listing grid & scroll perf) — 2026-12-07
+
+- Branch: `feat/mobile-polish-bundle-b` (off `main` at `4a1bfb4`, in isolated worktree `E:\projects\padelHub\.cache\kashier-policies-copy`; **not** pushed or deployed; primary `E:\projects\padelHub` left untouched).
+- **PWA App Manifest & Add to Home Screen (`src/app/manifest.ts`, `public/icons/icon-{192,512,maskable-512}.png`, `src/app/[locale]/layout.tsx`)**:
+  - Generated 192px, 512px, and safe-zone-padded 512px maskable PNG icons from `src/app/icon.svg` via `sharp` and inspected the generated 512px icons.
+  - Added Next.js `MetadataRoute.Manifest` (`start_url: '/'`, `display: 'standalone'`, `theme_color: '#0e1629'`, `background_color: '#0e1629'`, all 3 PNG icons) and `appleWebApp` (`capable: true`, `statusBarStyle: 'black-translucent'`, localized `title`) in `generateMetadata`.
+- **2-Column compact mobile grid & scroll performance (`src/app/globals.css`, `tests/e2e/foundation.spec.ts`)**:
+  - Added `content-visibility: auto; contain-intrinsic-size: auto 320px` (and `270px` on compact mobile cards) to `.listing-card` for smoother scrolling on mid-range devices.
+  - Switched `.listing-grid` below `700px` to `repeat(2, minmax(0, 1fr))` (`10px` gap) with compact card padding, 2-line title clamp, stacked location/seller footer, and `@media (max-width: 359px)` single-column fallback so `320px` screens never cramp or overflow.
+- **Exact checks (after all edits)**:
+  - `npm run check`: **passed** (`eslint` clean, `next typegen && tsc --noEmit` clean, `next build --webpack` **`44/44` static pages** including `/manifest.webmanifest`).
+  - `npm run test:unit`: **`78/78` passed**.
+  - Full CI Playwright Chrome run (`CI=true PLAYWRIGHT_CHANNEL=chrome npm run test:e2e`): **`28 passed` (`42.7s`), `14 skipped`**, verifying mobile 2-column `.listing-card` side-by-side placement, `/manifest.webmanifest` (`200`, `standalone`, `#0e1629`), and all 3 `/icons/*.png` (`200`, `image/png`).
+  - Visual screenshot audit on local `next start` (`127.0.0.1:3109`): inspected `bundle-b-grid-en-390.png` (2 cols), `bundle-b-grid-ar-390.png` (2 cols RTL), `bundle-b-grid-en-320.png` (1 col fallback), and `bundle-b-grid-desktop-1440.png` (3 cols) — `0` overflow, `0` console/page errors.
+
 ## Mobile Polish Bundle A (floating WhatsApp bar, animated sheet, touch physics & swipe gallery) — 2026-12-07
 
 - Branch: `feat/mobile-polish-bundle-a` → `main` (in isolated worktree `E:\projects\padelHub\.cache\kashier-policies-copy`; primary `E:\projects\padelHub` left untouched).

@@ -122,6 +122,16 @@ test('category empty state, reset, detail and seller navigation', async ({ page 
   ).toBeVisible();
   await page.locator('.empty-state').getByRole('link', { name: 'All equipment' }).click();
   await expect(page.locator('.listing-card')).toHaveCount(3);
+  if (info.project.name === 'mobile') {
+    const gridBoxes = await page.locator('.listing-card').evaluateAll((cards) =>
+      cards.slice(0, 2).map((card) => {
+        const r = card.getBoundingClientRect();
+        return { top: Math.round(r.top), left: Math.round(r.left) };
+      }),
+    );
+    expect(Math.abs(gridBoxes[0].top - gridBoxes[1].top)).toBeLessThanOrEqual(2);
+    expect(gridBoxes[1].left).toBeGreaterThan(gridBoxes[0].left);
+  }
   await page
     .getByRole('heading', { name: 'Head Delta Motion' })
     .getByRole('link')
@@ -494,6 +504,20 @@ test('legal policies, EGP plans, structured support, and HTTP security headers w
   expect(homeRes.headers()['x-frame-options']).toBe('DENY');
   expect(homeRes.headers()['referrer-policy']).toBe('strict-origin-when-cross-origin');
   expect(homeRes.headers()['permissions-policy']).toContain('camera=()');
+
+  // Web App Manifest and PWA icons resolve cleanly without middleware interception.
+  const manifestRes = await request.get('/manifest.webmanifest');
+  expect(manifestRes.status()).toBe(200);
+  const manifestJson = await manifestRes.json();
+  expect(manifestJson.short_name).toBe('Raketna');
+  expect(manifestJson.display).toBe('standalone');
+  expect(manifestJson.theme_color).toBe('#0e1629');
+  expect(manifestJson.background_color).toBe('#0e1629');
+  for (const iconPath of ['/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png']) {
+    const iconRes = await request.get(iconPath);
+    expect(iconRes.status()).toBe(200);
+    expect(iconRes.headers()['content-type']).toContain('image/png');
+  }
 
   // Footer links reach localized Privacy, Terms, Refund Policy, and EGP Plans cleanly without a public demo link.
   await page.goto('/en/demo');
