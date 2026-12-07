@@ -1,5 +1,19 @@
 # PadelHub progress
 
+## Homepage Hero Slogan & "Ad" Commercial Copy Update — 2026-12-07
+
+- Branch: `feat/withdraw-and-moderation-emails` (off `main` at `59903f1`, in isolated worktree `E:\projects\padelHub\.cache\kashier-policies-copy`; **not** pushed or deployed; primary `E:\projects\padelHub` left untouched).
+- **Homepage Hero Slogan (`messages/en.json`, `messages/ar.json`, `tests/e2e/foundation.spec.ts`)**:
+  - Updated `market.title` to **`"Raketna, Rock Your Game."`** (AR: **`"راكتنا، عيش لعبتك."`**) and `market.intro` to **`"Buy, sell, and swap padel rackets, balls, shoes, and accessories across Egypt."`**.
+- **Commercial Terminology (`listing` → `ad`, `messages/en.json`, unit & E2E tests)**:
+  - Replaced all user-facing English `"listing"` / `"listings"` / `"relist"` wording across marketplace, seller dashboard, ad editor, photo uploader, buyer detail, admin console, legal policies, and plans copy with `"ad"` / `"ads"` / `"repost"` (`"My ads"`, `"Create racket ad"`, `"Ad details"`, `"Ad title"`, `"Repost for approval"`, `"Posted by"`, `"Reviewed ads"`, `"Featured Ad Boost"`, `"Extra Ad Slots (+5)"`), preserving all JSON keys (`1,287 / 1,287`), routes, CSS classes, and backend identifiers.
+  - Updated affected UI copy assertions in `tests/unit/photos-admin-reports.test.ts`, `tests/e2e/foundation.spec.ts`, `tests/e2e/buyer-experience.spec.ts`, `tests/e2e/seller-experience.spec.ts`, `tests/e2e/account.spec.ts`, `tests/e2e/admin.spec.ts`, and `tests/e2e/admin-sellers.spec.ts`.
+- **Exact checks (after all copy/test edits)**:
+  - EN/AR `messages/{en,ar}.json` key parity: **`1,287 / 1,287`** matched (`missingAr: []`, `missingEn: []`), zero remaining `"listing"`/`"relist"` strings or `"a ad"` typos in `messages/en.json`.
+  - `npm run check`: **passed** (`eslint` clean, `next typegen && tsc --noEmit` clean, `next build --webpack` **`44/44` static pages**).
+  - `npm run test:unit`: **`79 / 79` passed**.
+  - Full CI Playwright Chrome run (`CI=true PLAYWRIGHT_CHANNEL=chrome npm run test:e2e`): **`28 passed` (`37.5s`), `14 skipped`** (Supabase-gated specs requiring `PADELHUB_AUTH_E2E=1`).
+
 ## Seller Withdraw & Edit Listing Controls — 2026-12-07
 
 - Branch: `feat/withdraw-and-moderation-emails` (off `main` at `59903f1`, in isolated worktree `E:\projects\padelHub\.cache\kashier-policies-copy`; **not** pushed or deployed; primary `E:\projects\padelHub` left untouched).

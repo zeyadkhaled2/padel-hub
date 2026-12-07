@@ -490,7 +490,7 @@ test.describe('live buyer experience (UI-B)', () => {
       await page.goto(`/en/equipment/${soldRacket.id}`);
       await expect(page.locator('.condition')).toContainText('Sold');
       await expect(page.getByText('This equipment has been marked as sold.')).toBeVisible();
-      await expect(page.getByText('Inquiries are unavailable for this listing.')).toBeVisible();
+      await expect(page.getByText('Inquiries are unavailable for this ad.')).toBeVisible();
       await expect(page.locator('.detail-availability-note')).toHaveCount(0);
       await expect(page.getByText(/Availability last confirmed/i)).toHaveCount(0);
       await expect(page.getByText('Ask the seller to confirm availability and condition.')).toHaveCount(0);
@@ -551,7 +551,7 @@ test.describe('live buyer experience (UI-B)', () => {
       await expect(
         page.getByText('Business account · describes the account type, not an identity verification.'),
       ).toBeVisible();
-      await expect(page.getByRole('heading', { name: 'No available listings right now.' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'No available ads right now.' })).toBeVisible();
       await expect(page.locator('.listing-card')).toHaveCount(0);
 
       // --- G. Report Modal Dialog: Focus, Escape, Unauthenticated Input Retention & Verified Submit ---
@@ -560,7 +560,7 @@ test.describe('live buyer experience (UI-B)', () => {
       await reportTrigger.click();
       const dialog = page.locator('dialog.report-dialog');
       await expect(dialog).toHaveAttribute('open', '');
-      await expect(page.getByRole('heading', { name: 'Report this listing' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Report this ad' })).toBeVisible();
 
       // Escape closes modal and restores focus to trigger
       await page.keyboard.press('Escape');
@@ -601,7 +601,7 @@ test.describe('live buyer experience (UI-B)', () => {
       await reporterPage.getByLabel('Details (optional)').fill(`UI-B verified report ${suffix}`);
       await reporterPage.getByRole('button', { name: 'Send report', exact: true }).click();
       await expect(reporterPage.getByRole('status')).toContainText(
-        'Report received for review. Thank you for helping keep listings useful.',
+        'Report received for review. Thank you for helping keep ads useful.',
       );
       await expect(reporterPage.getByRole('button', { name: 'Send report', exact: true })).toBeDisabled();
       await reporterCtx.close();

@@ -164,7 +164,7 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
 
       // 2. Verify Seller Dashboard empty onboarding state & real zero counts
       await page.goto('/en/account/listings');
-      await expect(page.getByRole('heading', { name: 'My listings', exact: true })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'My ads', exact: true })).toBeVisible();
       await expect(page.getByText('Nadia Courtside')).toBeVisible();
       await expect(page.getByText(`@${username}`)).toBeVisible();
       await expect(page.getByText('Personal', { exact: true }).first()).toBeVisible();
@@ -208,7 +208,7 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
 
       // 4. Create Racket Draft via 1-tap Compact Rectangle '+' Launcher, test field-level validation preserving entered values, conditional fields & save incomplete draft
       await page.goto('/en/account/listings');
-      await page.getByRole('button', { name: 'Create racket listing', exact: true }).click();
+      await page.getByRole('button', { name: 'Create racket ad', exact: true }).click();
       await expect(page).toHaveURL(/\/en\/account\/listings\/([0-9a-f-]+)$/);
       const racketId = page.url().split('/').pop()!;
       createdListingIds.push(racketId);
@@ -236,7 +236,7 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       const racketTitle = `Bullpadel Vertex 04 Hybrid ${suffix}`;
       const editTitleBtn = page.getByRole('button', { name: 'Edit', exact: true });
       if (await editTitleBtn.isVisible()) await editTitleBtn.click();
-      await page.getByLabel('Listing title', { exact: true }).fill(racketTitle);
+      await page.getByLabel('Ad title', { exact: true }).fill(racketTitle);
       await page.getByLabel('Model', { exact: true }).fill('Vertex 04 Hybrid');
       await page.getByLabel('Description', { exact: true }).fill('Played 6 matches indoors. Sharp rough finish, clean grip.');
       await page.locator('.segmented-pill', { has: page.locator('input[name="condition"][value="used"]') }).click();
@@ -261,7 +261,7 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       await expect(page.getByLabel('Weight (grams)', { exact: true })).toHaveAttribute('aria-invalid', 'true');
       await expect(page.getByText('Enter a whole-number weight between 300 and 420 grams, or leave blank.')).toBeVisible();
       await expect(page.getByLabel('Weight (grams)', { exact: true })).toHaveValue('250');
-      await expect(page.getByLabel('Listing title', { exact: true })).toHaveValue(racketTitle);
+      await expect(page.getByLabel('Ad title', { exact: true })).toHaveValue(racketTitle);
 
       // Fix weight and save valid draft with 0 photos
       await page.getByLabel('Weight (grams)', { exact: true }).fill('365');
@@ -307,7 +307,7 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       await expect(page.locator('.photo-empty-slot')).toHaveCount(2);
 
       // Navigate back to Listing Editor and verify 2 photos still cannot submit
-      await page.getByRole('link', { name: 'Listing details', exact: true }).click();
+      await page.getByRole('link', { name: 'Ad details', exact: true }).click();
       await expect(page).toHaveURL(new RegExp(`/en/account/listings/${racketId}$`));
       await expect(page.locator('.editor-photo-count')).toHaveText('2 / 4');
       await page.getByRole('button', { name: 'Submit for review', exact: true }).click();
@@ -325,7 +325,7 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       await expect(page.getByRole('status')).toContainText('Photo saved to your draft');
       await expect(page.getByText('3 of 4 photos')).toBeVisible();
 
-      await page.getByRole('link', { name: 'Listing details', exact: true }).click();
+      await page.getByRole('link', { name: 'Ad details', exact: true }).click();
       await expect(page.getByRole('button', { name: 'Submit for review', exact: true })).toBeEnabled();
       await page.getByRole('button', { name: 'Submit for review', exact: true }).click();
       await expect(page.getByRole('status')).toContainText('Submitted.');
@@ -388,7 +388,7 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       expect((await page.request.get(firstPhotoSrcBefore)).status()).toBe(200);
 
       // Submit 4-photo racket for admin review
-      await page.getByRole('link', { name: 'Listing details', exact: true }).click();
+      await page.getByRole('link', { name: 'Ad details', exact: true }).click();
       await page.getByRole('button', { name: 'Submit for review', exact: true }).click();
       await expect(page.getByRole('status')).toContainText('Submitted.');
 
@@ -581,7 +581,7 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       await page.goto('/en/account/listings');
       const racketCard = page.locator('.seller-listing-card', { hasText: racketTitle });
       await expect(racketCard.getByText('Published', { exact: true })).toBeVisible();
-      await expect(racketCard.getByRole('link', { name: 'View public listing', exact: true })).toHaveAttribute(
+      await expect(racketCard.getByRole('link', { name: 'View public ad', exact: true })).toHaveAttribute(
         'href',
         `/en/equipment/${racketId}`,
       );
@@ -595,17 +595,17 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       await expect(buyerPage.locator('.gallery-thumbs button')).toHaveCount(4);
       await buyerCtx.close();
 
-      // Lifecycle actions directly from Seller Dashboard: Mark as traded -> Relist for approval -> Archive listing
+      // Lifecycle actions directly from Seller Dashboard: Mark as traded -> Repost for approval -> Archive ad
       await racketCard.getByRole('button', { name: 'Mark as traded', exact: true }).click();
-      await expect(page.getByRole('status')).toContainText('Listing status updated.');
+      await expect(page.getByRole('status')).toContainText('Ad status updated.');
       await expect(racketCard.getByText('Traded', { exact: true })).toBeVisible();
 
-      await racketCard.getByRole('button', { name: 'Relist for approval', exact: true }).click();
+      await racketCard.getByRole('button', { name: 'Repost for approval', exact: true }).click();
       await expect(page.getByRole('status')).toContainText('Submitted.');
       await expect(racketCard.getByText('Waiting for approval', { exact: true })).toBeVisible();
 
-      await racketCard.getByRole('button', { name: 'Archive listing', exact: true }).click();
-      await expect(page.getByRole('status')).toContainText('Listing status updated.');
+      await racketCard.getByRole('button', { name: 'Archive ad', exact: true }).click();
+      await expect(page.getByRole('status')).toContainText('Ad status updated.');
       await expect(racketCard.getByText('Archived', { exact: true })).toBeVisible();
 
       // 10. Safe photo detachment (without deleting Storage objects) & legacy relist-to-draft escape hatches
@@ -640,7 +640,7 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       await page.getByRole('button', { name: 'Remove photo 5 from draft', exact: true }).click();
       await expect(page.getByRole('status')).toContainText('Photo removed from this draft.');
       await expect(page.getByText('4 of 4 photos')).toBeVisible();
-      await page.getByRole('link', { name: 'Listing details', exact: true }).click();
+      await page.getByRole('link', { name: 'Ad details', exact: true }).click();
       await page.getByRole('button', { name: 'Submit for review', exact: true }).click();
       await expect(page.getByRole('status')).toContainText('Submitted.');
 
@@ -655,7 +655,7 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       await page.goto('/en/account/listings');
       const ballsCard = page.locator('.seller-listing-card', { hasText: `Head Padel Pro S+ ${suffix}` });
       await expect(ballsCard.getByText(/currently has 2 photos/)).toBeVisible();
-      await expect(ballsCard.getByRole('button', { name: 'Relist for approval', exact: true })).toHaveCount(0);
+      await expect(ballsCard.getByRole('button', { name: 'Repost for approval', exact: true })).toHaveCount(0);
       await ballsCard.getByRole('button', { name: 'Return to draft to edit', exact: true }).click();
       await expect(page.getByRole('status')).toContainText('Returned to draft.');
       await page.goto(`/en/account/photos?listing=${ballsId}`);
@@ -667,7 +667,7 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       });
       await page.getByRole('button', { name: 'Upload photo', exact: true }).click();
       await expect(page.getByText('3 of 4 photos')).toBeVisible();
-      await page.getByRole('link', { name: 'Listing details', exact: true }).click();
+      await page.getByRole('link', { name: 'Ad details', exact: true }).click();
       await page.getByRole('button', { name: 'Submit for review', exact: true }).click();
       await expect(page.getByRole('status')).toContainText('Submitted.');
 

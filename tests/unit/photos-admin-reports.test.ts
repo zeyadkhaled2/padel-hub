@@ -37,7 +37,7 @@ const HASH = 'a'.repeat(64);
 test('direct listing removal has its own EN/AR Admin A activity label', () => {
   const key = getActivityActionTranslationKey('listing.removed');
   assert.equal(key, 'listingRemoved');
-  for (const [locale, label] of [['en', 'Removed listing'], ['ar', 'إزالة الإعلان']]) {
+  for (const [locale, label] of [['en', 'Removed ad'], ['ar', 'إزالة الإعلان']]) {
     const messages = JSON.parse(readFileSync(new URL(`../../messages/${locale}.json`, import.meta.url), 'utf8'));
     assert.equal(messages.admin.overview.actions[key], label);
     assert.notEqual(messages.admin.overview.actions[key], messages.admin.overview.actions.reportRemoved);

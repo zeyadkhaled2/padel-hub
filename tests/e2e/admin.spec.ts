@@ -94,25 +94,25 @@ test('real TOTP session, review photos, rejection, stale decision, approval and 
     await expect(page.getByRole('heading',{name:'Needs attention'})).toBeVisible();
     await expect(page.getByRole('heading',{name:'Marketplace overview'})).toBeVisible();
     await expect(page.getByRole('heading',{name:'Marketplace trends'})).toBeVisible();
-    await expect(page.getByRole('heading',{name:'Review listings'})).toBeVisible();
+    await expect(page.getByRole('heading',{name:'Review ads'})).toBeVisible();
     await expect(page.getByRole('heading',{name:'Recent activity'})).toBeVisible();
     const activityList=page.getByRole('region',{name:'Recent activity'}).getByRole('list');
-    await expect(activityList).toContainText('Submitted listing for review');
+    await expect(activityList).toContainText('Submitted ad for review');
     const adminNav=page.getByRole('navigation',{name:'Admin navigation'});
     await expect(adminNav.getByRole('link',{name:'Overview'})).toBeVisible();
-    await expect(adminNav.getByRole('link',{name:/Listings/})).toBeVisible();
+    await expect(adminNav.getByRole('link',{name:/Ads/})).toBeVisible();
     await expect(adminNav.getByRole('link',{name:'Sellers'})).toBeVisible();
     await expect(adminNav.getByRole('link',{name:/Reports/})).toBeVisible();
     await expect(adminNav.locator('.admin-nav-planned')).toHaveCount(4);
     await expect(adminNav.locator('.admin-nav-planned a')).toHaveCount(0);
-    for(const kpiLabel of ['Total seller profiles','Active sellers','Suspended sellers','Total listings','Active listings','Pending listings','Rejected listings','Sold or traded (seller-reported)','Open reports','Approximate views','WhatsApp clicks']) {
+    for(const kpiLabel of ['Total seller profiles','Active sellers','Suspended sellers','Total ads','Active ads','Pending ads','Rejected ads','Sold or traded (seller-reported)','Open reports','Approximate views','WhatsApp clicks']) {
       await expect(page.locator('.admin-kpi-card .admin-kpi-label',{hasText:kpiLabel}).first()).toBeVisible();
     }
     const overviewHtml=await page.content();
     expect(overviewHtml).not.toContain('+201000000001');
     expect(overviewHtml).not.toContain(`processed/${asset}/`);
     await page.getByRole('link',{name:`Admin test balls ${suffix}`,exact:true}).click();
-    await expect(page.getByRole('heading',{name:'Review listing',exact:true})).toBeVisible();
+    await expect(page.getByRole('heading',{name:'Review ad',exact:true})).toBeVisible();
     expect(await page.content()).not.toContain(`processed/${asset}/`);
     const image=await page.request.get(photoUrl);expect(image.status()).toBe(200);expect(image.headers()['cache-control']).toContain('no-store');
     if(info.project.name==='desktop') {
@@ -139,28 +139,28 @@ test('real TOTP session, review photos, rejection, stale decision, approval and 
       await page.goto(`/en/admin/listings/${id}`);
     }
     await page.goto(`/en/admin/listings?q=${suffix}&status=pending&category=balls&account=individual&governorate=cairo&sort=pending`);
-    await expect(page.getByRole('heading',{name:'Listing management',exact:true})).toBeVisible();
+    await expect(page.getByRole('heading',{name:'Ad management',exact:true})).toBeVisible();
     await expect(page.locator('.inventory-table:visible tbody tr')).toHaveCount(1);
     await expect(page.locator('.inventory-table:visible')).toContainText(`Admin test balls ${suffix}`);
     expect(await page.content()).not.toContain(`processed/${asset}/`);
     expect(await page.content()).not.toContain('+201000000001');
     const thumb=await page.request.get(`${photoUrl}?variant=thumb`,{headers:{'if-none-match':'"old"'}});
     expect(thumb.status()).toBe(200);expect(thumb.headers()['cache-control']).toContain('no-store');expect(thumb.headers().etag).toBeUndefined();
-    await page.getByRole('searchbox',{name:'Search listings',exact:true}).fill('no-match-synthetic-unknown');
+    await page.getByRole('searchbox',{name:'Search ads',exact:true}).fill('no-match-synthetic-unknown');
     await page.getByRole('button',{name:'Apply filters'}).click();
-    await expect(page.getByRole('main').getByText('No listings match this view.',{exact:false})).toBeVisible();
+    await expect(page.getByRole('main').getByText('No ads match this view.',{exact:false})).toBeVisible();
     await page.goto('/en/admin/listings?status=unsafe');
     await expect(page.getByRole('main').getByRole('alert')).toContainText('invalid');
     await page.goto(`/en/admin/listings?q=${id}`);
-    await page.locator('.inventory-table:visible').getByRole('link',{name:'Review listing'}).click();
+    await page.locator('.inventory-table:visible').getByRole('link',{name:'Review ad'}).click();
     const stale=await page.context().newPage();await stale.goto(`/en/admin/listings/${id}`);
     await page.getByLabel('Reason for rejection').fill('Please provide a clearer condition description.');
-    await page.getByRole('button',{name:'Reject listing',exact:true}).click();await expect(page.getByRole('status')).toContainText('saved');
+    await page.getByRole('button',{name:'Reject ad',exact:true}).click();await expect(page.getByRole('status')).toContainText('saved');
     await expect(page).toHaveURL(new RegExp(`/en/admin/listings\\?q=${id}`));
-    await stale.getByRole('button',{name:'Approve listing',exact:true}).click();await expect(stale.locator('main').getByRole('alert')).toContainText('changed');await stale.close();
+    await stale.getByRole('button',{name:'Approve ad',exact:true}).click();await expect(stale.locator('main').getByRole('alert')).toContainText('changed');await stale.close();
     await sellerPage.goto(`/en/account/listings/${id}`);await expect(sellerPage.getByText('Please provide a clearer condition description.',{exact:true})).toBeVisible();
-    await sellerPage.getByRole('button',{name:'Submit for approval',exact:true}).click();await expect(sellerPage.getByRole('status')).toContainText('Submitted');
-    await page.goto(`/en/admin/listings/${id}`);await page.getByRole('button',{name:'Approve listing',exact:true}).click();await expect(page.getByRole('status')).toContainText('saved');
+    await sellerPage.getByRole('button',{name:'Submit for review',exact:true}).click();await expect(sellerPage.getByRole('status')).toContainText('Submitted');
+    await page.goto(`/en/admin/listings/${id}`);await page.getByRole('button',{name:'Approve ad',exact:true}).click();await expect(page.getByRole('status')).toContainText('saved');
     // Verify optional racket specifications and translated shape appear cleanly in EN & AR admin review.
     await page.goto(`/en/admin/listings/${racketId}`);
     await expect(page.locator('.listing-detail-fields')).toContainText('Model year');
@@ -175,7 +175,7 @@ test('real TOTP session, review photos, rejection, stale decision, approval and 
     await expect(page.locator('.listing-detail-fields')).toContainText('شكل الراكت');
     await expect(page.locator('.listing-detail-fields')).toContainText('ماسي');
     await page.goto(`/en/admin/listings/${racketId}`);
-    await page.getByRole('button',{name:'Approve listing',exact:true}).click();
+    await page.getByRole('button',{name:'Approve ad',exact:true}).click();
     await expect(page.getByRole('status')).toContainText('saved');
     expect((await sellerPage.request.get(`/en/equipment/${id}`)).status()).toBe(200);
     // Real browser mount records one view per tab/day; prefetch/SSR alone does not.
@@ -188,11 +188,11 @@ test('real TOTP session, review photos, rejection, stale decision, approval and 
     await page.goto('/en/admin');
     await expect(page.getByRole('main').getByText('WhatsApp clicks',{exact:true})).toBeVisible();
     await expect(page.getByRole('list',{name:'Daily engagement (last 7 UTC days)'}).getByRole('listitem')).toHaveCount(7);
-    await expect(activityList).toContainText('Approved listing');
+    await expect(activityList).toContainText('Approved ad');
     expect(await page.content()).not.toContain('+201000000001');
     expect((await rpc('get_listing_metrics')).views).toBe(1);
     await sellerPage.goto('/en/account/listings');
-    await expect(sellerPage.getByRole('heading',{name:'Listing activity'})).toBeVisible();
+    await expect(sellerPage.getByRole('heading',{name:'Ad activity'})).toBeVisible();
     await expect(sellerPage.getByText('WhatsApp clicks',{exact:true})).toHaveCount(0);
     if(info.project.name==='desktop') {
       for(const width of [390,1440]) for(const locale of ['en','ar']) for(const theme of ['light','dark']) {
@@ -229,14 +229,14 @@ test('real TOTP session, review photos, rejection, stale decision, approval and 
     }
     const report=page.locator('section').filter({hasText:`Synthetic report ${suffix}`});
     await report.getByLabel('Decision note (required)').fill('Synthetic moderation removal');
-    await report.getByRole('button',{name:'Remove listing',exact:true}).click();
+    await report.getByRole('button',{name:'Remove ad',exact:true}).click();
     await expect(page.getByRole('status')).toContainText('Report resolved');
     expect((await sellerPage.request.get(`/en/equipment/${id}`)).status()).toBe(404);
     expect((await sellerPage.request.get(`/api/contact/${id}`,{maxRedirects:0})).status()).toBe(404);
     // Direct Admin B removal of the other approved fixture; no manufactured report.
     await page.goto(`/en/admin/listings/${racketId}`);
-    await expect(page.getByRole('heading',{name:'Inspect listing',exact:true})).toBeVisible();
-    await expect(page.getByRole('button',{name:'Approve listing',exact:true})).toHaveCount(0);
+    await expect(page.getByRole('heading',{name:'Inspect ad',exact:true})).toBeVisible();
+    await expect(page.getByRole('button',{name:'Approve ad',exact:true})).toHaveCount(0);
     const publicMediaPath=await page.locator('.photo-grid img').first().getAttribute('src');
     const mediaId=publicMediaPath!.split('/photos/')[1].split('?')[0];
     const publicUrl=`/api/media/${mediaId}?listing=${racketId}`;

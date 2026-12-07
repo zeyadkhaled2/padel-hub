@@ -242,10 +242,10 @@ test.describe('local verified accounts', () => {
     await page.getByLabel('Choose equipment photo').setInputFiles({ name: 'third.jpg', mimeType: 'image/jpeg', buffer: source });
     await page.getByRole('button', { name: 'Upload photo', exact: true }).click();
     await expect(page.getByRole('status')).toContainText('Photo saved');
-    await page.getByRole('link', { name: 'Listing details', exact: true }).click();
+    await page.getByRole('link', { name: 'Ad details', exact: true }).click();
     await expect(page).toHaveURL(/account\/listings\/[0-9a-f-]+$/);
     const editorUrl = page.url();
-    await page.getByLabel('Listing title', { exact: true }).fill('Synthetic racket listing');
+    await page.getByLabel('Ad title', { exact: true }).fill('Synthetic racket listing');
     await page.getByLabel('Brand', { exact: true }).selectOption('head');
     await page.getByLabel('Model', { exact: true }).fill('Test model');
     await page.getByLabel('Description', { exact: true }).fill('Synthetic equipment for local tests only.');
@@ -266,7 +266,7 @@ test.describe('local verified accounts', () => {
     await page.getByRole('button', { name: 'Save draft', exact: true }).click();
     await expect(page.getByRole('status')).toHaveText('Draft saved.');
     await page.reload();
-    await expect(page.getByLabel('Listing title', { exact: true })).toHaveValue('Synthetic racket listing');
+    await expect(page.getByLabel('Ad title', { exact: true })).toHaveValue('Synthetic racket listing');
     await expect(page.getByLabel('Model year', { exact: true })).toHaveValue('2026');
     await expect(page.getByLabel('Weight (grams)', { exact: true })).toHaveValue('365');
     await expect(page.getByLabel('Racket shape', { exact: true })).toHaveValue('teardrop');
@@ -321,16 +321,16 @@ test.describe('local verified accounts', () => {
     await staleListing.goto(editorUrl);
     const editMainTitle = page.getByRole('button', { name: 'Edit', exact: true });
     if (await editMainTitle.isVisible()) await editMainTitle.click();
-    await page.getByLabel('Listing title', { exact: true }).fill(`Latest racket title ${suffix}`);
+    await page.getByLabel('Ad title', { exact: true }).fill(`Latest racket title ${suffix}`);
     await page.getByRole('button', { name: 'Save draft', exact: true }).click();
     await expect(page.getByRole('status')).toHaveText('Draft saved.');
     const editStaleTitle = staleListing.getByRole('button', { name: 'Edit', exact: true });
     if (await editStaleTitle.isVisible()) await editStaleTitle.click();
-    await staleListing.getByLabel('Listing title', { exact: true }).fill('Stale title stays here');
+    await staleListing.getByLabel('Ad title', { exact: true }).fill('Stale title stays here');
     await staleListing.getByLabel('Weight (grams)', { exact: true }).fill('380');
     await staleListing.getByRole('button', { name: 'Save draft', exact: true }).click();
     await expect(staleListing.getByRole('status')).toContainText('changed elsewhere');
-    await expect(staleListing.getByLabel('Listing title', { exact: true })).toHaveValue('Stale title stays here');
+    await expect(staleListing.getByLabel('Ad title', { exact: true })).toHaveValue('Stale title stays here');
     await expect(staleListing.getByLabel('Weight (grams)', { exact: true })).toHaveValue('380');
     await staleListing.close();
     await page.getByRole('button', { name: 'Submit for review', exact: true }).click();
@@ -349,7 +349,7 @@ test.describe('local verified accounts', () => {
     ).toBeVisible();
     await page.getByRole('link', { name: `Latest racket title ${suffix}`, exact: true }).click();
     await expect(page.locator('.editor-status-pill')).toHaveText('Waiting for approval');
-    await expect(page.getByLabel('Listing title', { exact: true })).toHaveCount(0);
+    await expect(page.getByLabel('Ad title', { exact: true })).toHaveCount(0);
     approveLocalListing(listingId!);
     const buyer = await browser.newContext({ baseURL: 'http://127.0.0.1:3100' });
     const buyerPage = await buyer.newPage();
@@ -415,7 +415,7 @@ test.describe('local verified accounts', () => {
     await expect(page.locator('.editor-status-pill')).toHaveText('Sold');
     await buyerPage.goto(`/en/@${username}`);
     await expect(buyerPage.locator('.listing-card')).toHaveCount(0);
-    await staleStatus.getByRole('button', { name: 'Archive listing', exact: true }).click();
+    await staleStatus.getByRole('button', { name: 'Archive ad', exact: true }).click();
     await expect(staleStatus.getByRole('status')).toContainText('changed elsewhere');
     await staleStatus.close();
     expect((await buyer.request.get(`/api/contact/${listingId}`, { maxRedirects: 0 })).status()).toBe(404);
@@ -424,25 +424,25 @@ test.describe('local verified accounts', () => {
     await expect(buyerPage.locator('.condition')).toContainText('Sold');
     await buyerPage.goto(`/en?q=${encodeURIComponent(`Latest racket title ${suffix}`)}`);
     await expect(buyerPage.locator('.listing-card')).toHaveCount(0);
-    await page.getByRole('button', { name: 'Relist for approval', exact: true }).click();
+    await page.getByRole('button', { name: 'Repost for approval', exact: true }).click();
     await expect(page.locator('.editor-status-pill')).toHaveText('Waiting for approval');
     expect((await buyer.request.get(`/en/equipment/${listingId}`)).status()).toBe(404);
     await expect(page.getByRole('button', { name: 'Withdraw to edit', exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Delete listing', exact: true }).click();
+    await page.getByRole('button', { name: 'Delete ad', exact: true }).click();
     await page.getByRole('button', { name: 'Cancel', exact: true }).click();
     await expect(page.locator('.editor-status-pill')).toHaveText('Waiting for approval');
-    await page.getByRole('button', { name: 'Delete listing', exact: true }).click();
+    await page.getByRole('button', { name: 'Delete ad', exact: true }).click();
     await page.getByRole('button', { name: 'Confirm delete', exact: true }).click();
     await expect(page).toHaveURL(/\/en\/account\/listings\?deleted=1$/);
-    await expect(page.locator('.seller-feedback-banner[role="status"]')).toContainText('Listing deleted.');
+    await expect(page.locator('.seller-feedback-banner[role="status"]')).toContainText('Ad deleted.');
     expect((await buyer.request.get(`/api/contact/${listingId}`, { maxRedirects: 0 })).status()).toBe(404);
     expect((await buyer.request.get(`/en/equipment/${listingId}`)).status()).toBe(404);
     await buyer.close();
-    await page.getByRole('button', { name: 'Create balls listing', exact: true }).click();
+    await page.getByRole('button', { name: 'Create balls ad', exact: true }).click();
     await expect(page.getByLabel('Ball quantity and packaging')).toBeVisible();
     await expect(page.getByLabel('Racket damage or repairs')).toHaveCount(0);
     await expect(page.locator('[name="racket_year"], [name="racket_weight_grams"], [name="racket_shape"]')).toHaveCount(0);
-    await page.getByLabel('Listing title', { exact: true }).fill('Synthetic balls');
+    await page.getByLabel('Ad title', { exact: true }).fill('Synthetic balls');
     await page.getByLabel('Ball quantity and packaging').fill('Three sealed balls');
     await page.getByRole('button', { name: 'Save draft', exact: true }).click();
     await expect(page.getByRole('status')).toHaveText('Draft saved.');
@@ -451,12 +451,12 @@ test.describe('local verified accounts', () => {
     await page.reload();
     await expect(page.getByLabel('Ball quantity and packaging')).toHaveValue('Three sealed balls');
     for (const [category, ariaName] of [
-      ['shoes', 'Create padel shoes listing'],
-      ['accessories', 'Create accessories listing'],
+      ['shoes', 'Create padel shoes ad'],
+      ['accessories', 'Create accessories ad'],
     ] as const) {
       await page.goto('/en/account/listings');
       await page.getByRole('button', { name: ariaName, exact: true }).click();
-      await page.getByLabel('Listing title', { exact: true }).fill(`Synthetic ${category} ${suffix}`);
+      await page.getByLabel('Ad title', { exact: true }).fill(`Synthetic ${category} ${suffix}`);
       await expect(page.locator('input[name="offer_type"]')).toHaveCount(0);
       await expect(page.getByLabel('Ball quantity and packaging')).toHaveCount(0);
       if (category === 'shoes') await page.getByLabel('Shoe size (EU)', { exact: false }).fill('42.5');
@@ -465,7 +465,7 @@ test.describe('local verified accounts', () => {
       await page.getByRole('button', { name: 'Save draft', exact: true }).click();
       await expect(page.getByRole('status')).toContainText('Draft saved');
       await page.reload();
-      await expect(page.getByLabel('Listing title', { exact: true })).toHaveValue(`Synthetic ${category} ${suffix}`);
+      await expect(page.getByLabel('Ad title', { exact: true })).toHaveValue(`Synthetic ${category} ${suffix}`);
       if (category === 'shoes') await expect(page.locator('input[name="shoe_size_eu"]')).toHaveValue('42.5');
     }
     const listingVisitor = await browser.newContext({ baseURL: 'http://127.0.0.1:3100' });

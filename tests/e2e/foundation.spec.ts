@@ -128,7 +128,7 @@ test('category empty state, reset, detail and seller navigation', async ({ page 
     ).toHaveCount(0);
   }
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    'Buy, sell, and swap padel gear.',
+    'Raketna, Rock Your Game.',
   );
   const showcase = page.locator('section[aria-labelledby="shop-by-category-heading"]');
   await showcase.getByRole('link', { name: 'Shoes', exact: true }).click();
@@ -582,7 +582,7 @@ test('legal policies, EGP plans, structured support, and HTTP security headers w
   await expect(page.getByRole('heading', { level: 3, name: 'Personal', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { level: 3, name: 'Starter', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { level: 3, name: 'Pro', exact: true })).toBeVisible();
-  await expect(page.getByText('Priority listing review in moderation queue').first()).toBeVisible();
+  await expect(page.getByText('Priority ad review in moderation queue').first()).toBeVisible();
   await expect(page.getByText('349 EGP', { exact: true })).toBeVisible();
   await expect(page.getByText('599 EGP', { exact: true })).toBeVisible();
   await expect(page.getByText('79 EGP / 30 days', { exact: true })).toBeVisible();

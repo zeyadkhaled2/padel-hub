@@ -181,7 +181,7 @@ test('Admin C seller management, allowances, moderation revocation, audit labels
 
     // Approve coach's listing so public profile, QR, marketplace detail, WhatsApp contact, and ETag media are live.
     await page.goto(`/en/admin/listings/${listingId}`);
-    await page.getByRole('button', { name: 'Approve listing', exact: true }).click();
+    await page.getByRole('button', { name: 'Approve ad', exact: true }).click();
     await expect(page.getByRole('status')).toContainText('saved');
 
     // Confirm public access works BEFORE moderation and capture public media ETag.
@@ -229,7 +229,7 @@ test('Admin C seller management, allowances, moderation revocation, audit labels
     expect(detailHtml).not.toContain(coachId);
 
     // Link to seller's listings in Admin B with exact seller filter
-    await page.getByRole('link', { name: 'View seller listings' }).first().click();
+    await page.getByRole('link', { name: 'View seller ads' }).first().click();
     await expect(page).toHaveURL(new RegExp(`/en/admin/listings\\?seller=${coachPublicId}`));
     await expect(page.getByText(`Filtered to seller: Coach Synthetic ${suffix} (@${coachUsername})`)).toBeVisible();
     await expect(page.locator('.inventory-table:visible tbody tr')).toHaveCount(1);
@@ -292,7 +292,7 @@ test('Admin C seller management, allowances, moderation revocation, audit labels
     await staleTab.close();
 
     // Allowance management on coach (usage=1): rejecting 0 (below usage=1), setting custom 12, resetting to default 20
-    const allowanceSection = page.locator('section').filter({ hasText: 'Per-seller listing allowance' });
+    const allowanceSection = page.locator('section').filter({ hasText: 'Per-seller ad allowance' });
     await allowanceSection.getByLabel('Custom active + pending allowance').fill('0');
     await allowanceSection.getByLabel('Administrative reason (required)').fill('Try below active usage');
     await allowanceSection.getByRole('button', { name: 'Save custom allowance' }).click();
@@ -301,7 +301,7 @@ test('Admin C seller management, allowances, moderation revocation, audit labels
     await allowanceSection.getByLabel('Custom active + pending allowance').fill('12');
     await allowanceSection.getByLabel('Administrative reason (required)').fill('Pilot custom allowance');
     await allowanceSection.getByRole('button', { name: 'Save custom allowance' }).click();
-    await expect(page.getByRole('status')).toContainText('Custom listing allowance saved');
+    await expect(page.getByRole('status')).toContainText('Custom ad allowance saved');
 
     await allowanceSection.getByLabel('Administrative reason (required)').fill('Return to business default');
     await allowanceSection.getByRole('button', { name: /Reset to default/ }).click();
@@ -310,11 +310,11 @@ test('Admin C seller management, allowances, moderation revocation, audit labels
     // Zero allowance allowed on zero-usage seller (and auth user_id never leaked)
     await page.goto(`/en/admin/sellers/${zeroPublicId}`);
     expect(await page.content()).not.toContain(zeroId);
-    const zeroAllowanceSection = page.locator('section').filter({ hasText: 'Per-seller listing allowance' });
+    const zeroAllowanceSection = page.locator('section').filter({ hasText: 'Per-seller ad allowance' });
     await zeroAllowanceSection.getByLabel('Custom active + pending allowance').fill('0');
     await zeroAllowanceSection.getByLabel('Administrative reason (required)').fill('Zero quota while onboarding');
     await zeroAllowanceSection.getByRole('button', { name: 'Save custom allowance' }).click();
-    await expect(page.getByRole('status')).toContainText('Custom listing allowance saved');
+    await expect(page.getByRole('status')).toContainText('Custom ad allowance saved');
 
     // 5. Moderation: hide coach -> verify ALL 5 public surfaces revoked -> escalate to suspended -> verify retention & audit
     await page.goto(`/en/admin/sellers/${coachPublicId}`);
