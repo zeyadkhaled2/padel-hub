@@ -51,7 +51,7 @@ export async function generateMetadata({
     applicationName: brandName,
     appleWebApp: {
       capable: true,
-      statusBarStyle: 'black-translucent',
+      statusBarStyle: 'black',
       title: brandName,
     },
     openGraph: {

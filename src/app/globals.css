@@ -305,6 +305,7 @@
   position: sticky;
   top: 0;
   z-index: 30;
+  padding-block-start: env(safe-area-inset-top);
   background: var(--header);
   backdrop-filter: blur(12px);
   color: var(--header-text);
@@ -2405,6 +2406,15 @@ nav a:hover,
   .listing-card {
     border-radius: 14px;
     contain-intrinsic-size: auto 270px;
+  }
+
+  .product-skeleton {
+    border-radius: 14px;
+  }
+
+  .product-skeleton-footer {
+    grid-template-columns: 1fr;
+    gap: 6px;
   }
 
   .card-photo-badges {

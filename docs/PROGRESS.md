@@ -2,13 +2,13 @@
 
 ## Mobile Polish Bundle B (PWA manifest, 2-column mobile listing grid & scroll perf) — 2026-12-07
 
-- Branch: `feat/mobile-polish-bundle-b` (off `main` at `4a1bfb4`, in isolated worktree `E:\projects\padelHub\.cache\kashier-policies-copy`; **not** pushed or deployed; primary `E:\projects\padelHub` left untouched).
-- **PWA App Manifest & Add to Home Screen (`src/app/manifest.ts`, `public/icons/icon-{192,512,maskable-512}.png`, `src/app/[locale]/layout.tsx`)**:
+- Branch: `feat/mobile-polish-bundle-b` → `main` (in isolated worktree `E:\projects\padelHub\.cache\kashier-policies-copy`; primary `E:\projects\padelHub` left untouched).
+- **PWA App Manifest & Add to Home Screen (`src/app/manifest.ts`, `public/icons/icon-{192,512,maskable-512}.png`, `src/app/[locale]/layout.tsx`, `src/app/globals.css`)**:
   - Generated 192px, 512px, and safe-zone-padded 512px maskable PNG icons from `src/app/icon.svg` via `sharp` and inspected the generated 512px icons.
-  - Added Next.js `MetadataRoute.Manifest` (`start_url: '/'`, `display: 'standalone'`, `theme_color: '#0e1629'`, `background_color: '#0e1629'`, all 3 PNG icons) and `appleWebApp` (`capable: true`, `statusBarStyle: 'black-translucent'`, localized `title`) in `generateMetadata`.
+  - Added Next.js `MetadataRoute.Manifest` (`start_url: '/'`, `display: 'standalone'`, `theme_color: '#0e1629'`, `background_color: '#0e1629'`, all 3 PNG icons), `appleWebApp` (`capable: true`, `statusBarStyle: 'black'`, localized `title`) in `generateMetadata`, and `env(safe-area-inset-top)` padding on `.site-header`.
 - **2-Column compact mobile grid & scroll performance (`src/app/globals.css`, `tests/e2e/foundation.spec.ts`)**:
   - Added `content-visibility: auto; contain-intrinsic-size: auto 320px` (and `270px` on compact mobile cards) to `.listing-card` for smoother scrolling on mid-range devices.
-  - Switched `.listing-grid` below `700px` to `repeat(2, minmax(0, 1fr))` (`10px` gap) with compact card padding, 2-line title clamp, stacked location/seller footer, and `@media (max-width: 359px)` single-column fallback so `320px` screens never cramp or overflow.
+  - Switched `.listing-grid` below `700px` to `repeat(2, minmax(0, 1fr))` (`10px` gap) with compact card padding, 2-line title clamp, stacked location/seller footer, matching 2-column `.product-skeleton` styling, and `@media (max-width: 359px)` single-column fallback so `320px` screens never cramp or overflow.
 - **Exact checks (after all edits)**:
   - `npm run check`: **passed** (`eslint` clean, `next typegen && tsc --noEmit` clean, `next build --webpack` **`44/44` static pages** including `/manifest.webmanifest`).
   - `npm run test:unit`: **`78/78` passed**.
