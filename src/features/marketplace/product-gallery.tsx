@@ -150,17 +150,21 @@ export function ProductGallery({ listingId, title, mediaIds }: ProductGalleryPro
 
     if (event.key === 'ArrowRight') {
       event.preventDefault();
+      event.stopPropagation();
       if (isRtl) goPrevious();
       else goNext();
     } else if (event.key === 'ArrowLeft') {
       event.preventDefault();
+      event.stopPropagation();
       if (isRtl) goNext();
       else goPrevious();
     } else if (event.key === 'Home') {
       event.preventDefault();
+      event.stopPropagation();
       scrollToIndex(0);
     } else if (event.key === 'End') {
       event.preventDefault();
+      event.stopPropagation();
       scrollToIndex(total - 1);
     }
   }
@@ -445,7 +449,7 @@ export function ProductGallery({ listingId, title, mediaIds }: ProductGalleryPro
             </div>
 
             <div
-              className="gallery-lightbox-stage"
+              className={`gallery-lightbox-stage${zoomed ? ' is-zoomed' : ''}`}
               onTouchStart={handleLightboxTouchStart}
               onTouchEnd={handleLightboxTouchEnd}
             >

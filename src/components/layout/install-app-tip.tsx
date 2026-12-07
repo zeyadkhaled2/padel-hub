@@ -69,6 +69,7 @@ function subscribe(onStoreChange: () => void) {
   if (typeof window === 'undefined') return () => {};
 
   const handleBeforeInstallPrompt = (event: Event) => {
+    if (isStandaloneMode() || isTipDismissed()) return;
     event.preventDefault();
     deferredPrompt = event as BeforeInstallPromptEvent;
     onStoreChange();

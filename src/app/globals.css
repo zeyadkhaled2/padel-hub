@@ -8999,6 +8999,12 @@ nav a:hover,
   touch-action: pinch-zoom pan-x pan-y;
 }
 
+.gallery-lightbox-stage.is-zoomed {
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  place-items: start;
+}
+
 .gallery-lightbox-img {
   max-inline-size: 100%;
   max-block-size: 100%;
@@ -9009,7 +9015,12 @@ nav a:hover,
 }
 
 .gallery-lightbox-img.is-zoomed {
-  transform: scale(2);
+  max-inline-size: none;
+  max-block-size: none;
+  inline-size: 185%;
+  block-size: auto;
+  margin: auto;
+  transform: none;
   cursor: zoom-out;
 }
 
@@ -9095,6 +9106,13 @@ nav a:hover,
   .install-app-dismiss:hover {
     color: var(--text);
     background: var(--surface-soft);
+  }
+}
+
+@media (max-width: 360px) {
+  .install-app-tip {
+    inset-inline: 8px;
+    padding-inline: 10px 6px;
   }
 }
 
