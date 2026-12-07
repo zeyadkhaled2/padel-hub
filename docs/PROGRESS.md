@@ -14,11 +14,13 @@
   - **Mobile (`<= 700px`)**: Hid `.mobile-bottom-nav` on `/account/listings/*` (`startsWith('/account/listings/')`) and added `.editor-mobile-island` (fixed glass bar matching mobile nav tokens, showing tappable missing-items micro-status or transient save feedback above `Save` + `Submit for review` buttons).
 - **E2E Selector Alignment (`tests/e2e/seller-experience.spec.ts`, `tests/e2e/account.spec.ts`)**:
   - Aligned auth-gated seller/account E2E assertions with `"Submit for review"`, `.editor-status-pill`, `.editor-photo-count`, and collapsed auto-title `Edit` expansion.
+- **Pre-deploy audit fix (`src/features/listings/listing-form.tsx`)**:
+  - Guarded `decisionError` and `decision` rejection banners with `listing.status === 'rejected'` so resubmitting a rejected listing to `pending` clears the rejection callout immediately.
 - **Exact checks (after all code/CSS edits)**:
   - EN/AR `messages/{en,ar}.json` key parity: **`1,283 / 1,283`** matched (`missingAr: []`, `missingEn: []`).
   - `npm run check`: **passed** (`eslint` clean, `next typegen && tsc --noEmit` clean, `next build --webpack` **`44/44` static pages**).
   - `npm run test:unit`: **`78/78` passed**.
-  - Full CI Playwright Chrome run (`CI=true PLAYWRIGHT_CHANNEL=chrome npm run test:e2e`): **`28 passed` (`38.2s`), `14 skipped`** (Supabase-gated specs requiring `PADELHUB_AUTH_E2E=1`).
+  - Full CI Playwright Chrome run (`CI=true PLAYWRIGHT_CHANNEL=chrome npm run test:e2e`): **`28 passed` (`39.3s`), `14 skipped`** (Supabase-gated specs requiring `PADELHUB_AUTH_E2E=1`).
 - **Limitations**:
   - Local Docker / Supabase (`127.0.0.1:54321`) was not running in this session, so auth-gated Playwright specs (`seller-experience.spec.ts`, `account.spec.ts`) were skipped and live browser screenshots of `/account/listings/[id]` must be verified when local/staging auth is running before deploy.
 

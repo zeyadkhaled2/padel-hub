@@ -753,14 +753,14 @@ export function ListingForm({
         </h1>
       </header>
 
-      {decisionError && (
+      {listing.status === 'rejected' && decisionError && (
         <div role="alert" className="seller-feedback-banner is-error">
           <AlertTriangle size={16} aria-hidden />
           <span>{admin('unavailable')}</span>
         </div>
       )}
 
-      {decision && (
+      {listing.status === 'rejected' && decision && (
         <section className="editor-rejection-banner" aria-labelledby="rejection-heading">
           <div className="editor-rejection-head">
             <span className="editor-rejection-icon" aria-hidden>
