@@ -19,9 +19,22 @@ import {
   isBrandSupportedForCategory,
   isListingArchivable,
   isListingDeletable,
+  isListingWithdrawable,
 } from '@/lib/domain/equipment';
 
 const VALID_ID = '11111111-1111-4111-8111-111111111111';
+
+test('isListingWithdrawable allows withdrawing pending, active, and reserved listings only', () => {
+  assert.equal(isListingWithdrawable('pending'), true);
+  assert.equal(isListingWithdrawable('active'), true);
+  assert.equal(isListingWithdrawable('reserved'), true);
+  assert.equal(isListingWithdrawable('draft'), false);
+  assert.equal(isListingWithdrawable('rejected'), false);
+  assert.equal(isListingWithdrawable('sold'), false);
+  assert.equal(isListingWithdrawable('traded'), false);
+  assert.equal(isListingWithdrawable('archived'), false);
+  assert.equal(isListingWithdrawable('removed'), false);
+});
 
 test('parseCreateListingCategory accepts only supported equipment categories', () => {
   assert.equal(parseCreateListingCategory('rackets'), 'rackets');

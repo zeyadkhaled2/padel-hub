@@ -3,7 +3,6 @@
 import { redirect } from 'next/navigation';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { localeValue } from '@/features/auth/types';
-import { notifySellerModerationDecision } from '@/server/notifications/moderation-email';
 import { verifiedClient } from '@/server/supabase/server';
 import { inventoryReturnHref } from './inventory';
 import {
@@ -130,16 +129,6 @@ export async function decideListing(
       reason: parsed.reason,
     };
   }
-
-  await notifySellerModerationDecision({
-    decision: parsed.intent,
-    sellerId: snapshot.listing.seller_id,
-    listingId: snapshot.listing.id,
-    listingVersion: snapshot.listing.version,
-    listingTitle: snapshot.listing.title,
-    sellerDisplayName: snapshot.profile.display_name,
-    reason: parsed.intent === 'reject' ? parsed.reason : undefined,
-  });
 
   const destination = inventoryReturnHref(returnTo);
   redirect(`/${localeValue(locale)}${destination}${destination.includes('?') ? '&' : '?'}done=1`);
