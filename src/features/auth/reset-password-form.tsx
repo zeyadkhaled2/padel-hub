@@ -17,18 +17,20 @@ export function RecoveryMfaForm() {
   return (
     <>
       <form action={action} className="account-form">
-        <p className="field-hint">{t('recoveryMfaIntro')}</p>
-        <label htmlFor="recovery-mfa-code">{t('mfaCode')}</label>
-        <input
-          id="recovery-mfa-code"
-          name="code"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          pattern="[0-9]{6}"
-          maxLength={6}
-          required
-          dir="ltr"
-        />
+        <p className="field-hint auth-field-hint">{t('recoveryMfaIntro')}</p>
+        <div className="auth-field">
+          <label htmlFor="recovery-mfa-code">{t('mfaCode')}</label>
+          <input
+            id="recovery-mfa-code"
+            name="code"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            pattern="[0-9]{6}"
+            maxLength={6}
+            required
+            dir="ltr"
+          />
+        </div>
         <div aria-live="polite" aria-atomic="true">
           {state.message && (
             <AuthNotice message={state.message} role="alert">
@@ -61,39 +63,43 @@ export function ResetPasswordForm() {
   return (
     <>
       <form action={action} className="account-form">
-        <label htmlFor="new-password">{t('newPassword')}</label>
-        <input
-          id="new-password"
-          name="password"
-          type="password"
-          autoComplete="new-password"
-          required
-          minLength={8}
-          maxLength={128}
-          aria-invalid={!!state.errors?.password}
-          aria-describedby="new-password-hint"
-        />
-        <p id="new-password-hint" className="field-hint">
-          {t(state.errors?.password ?? 'passwordHint')}
-        </p>
-
-        <label htmlFor="confirm-password">{t('confirmPassword')}</label>
-        <input
-          id="confirm-password"
-          name="confirmPassword"
-          type="password"
-          autoComplete="new-password"
-          required
-          minLength={8}
-          maxLength={128}
-          aria-invalid={!!state.errors?.confirmPassword}
-          aria-describedby={state.errors?.confirmPassword ? 'confirm-password-error' : undefined}
-        />
-        {state.errors?.confirmPassword && (
-          <p id="confirm-password-error" className="field-error">
-            {t(state.errors.confirmPassword)}
+        <div className="auth-field">
+          <label htmlFor="new-password">{t('newPassword')}</label>
+          <input
+            id="new-password"
+            name="password"
+            type="password"
+            autoComplete="new-password"
+            required
+            minLength={8}
+            maxLength={128}
+            aria-invalid={!!state.errors?.password}
+            aria-describedby="new-password-hint"
+          />
+          <p id="new-password-hint" className="field-hint auth-field-hint">
+            {t(state.errors?.password ?? 'passwordHint')}
           </p>
-        )}
+        </div>
+
+        <div className="auth-field">
+          <label htmlFor="confirm-password">{t('confirmPassword')}</label>
+          <input
+            id="confirm-password"
+            name="confirmPassword"
+            type="password"
+            autoComplete="new-password"
+            required
+            minLength={8}
+            maxLength={128}
+            aria-invalid={!!state.errors?.confirmPassword}
+            aria-describedby={state.errors?.confirmPassword ? 'confirm-password-error' : undefined}
+          />
+          {state.errors?.confirmPassword && (
+            <p id="confirm-password-error" className="field-error">
+              {t(state.errors.confirmPassword)}
+            </p>
+          )}
+        </div>
 
         <div aria-live="polite" aria-atomic="true">
           {state.message && (

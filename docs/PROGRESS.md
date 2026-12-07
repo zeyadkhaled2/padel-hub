@@ -1,5 +1,19 @@
 # PadelHub progress
 
+## Auth Sign-In & Registration Visual Decluttering — 2026-12-07
+
+- Branch: `feat/withdraw-and-moderation-emails` (stacked on `main` commit `1758c04`, in isolated worktree `E:\projects\padelHub\.cache\kashier-policies-copy`; primary `E:\projects\padelHub` left untouched).
+- **Calm Auth Card & Wrapper Cleanup (`src/features/auth/auth-page.tsx`, `forgot-password-page.tsx`, `reset-password-page.tsx`, `src/app/globals.css`)**:
+  - Removed the redundant `.auth-brand-badge` box above headings, narrowed `.auth-page` (`440px`), and wrapped `/auth/*` content inside a single borderless `--surface` `.auth-card` with subtle `--canvas` input contrast (`--canvas` in both light `#f7f9ff` and dark `#0e1629` themes), compact `.auth-card .auth-header h1` heading size (`clamp(1.55rem, 3.5vw, 1.85rem)`), and compact mode-specific subtitles (`signInIntro` / `signUpIntro`).
+- **Focused `AuthForm` & Recovery Forms UX (`src/features/auth/auth-form.tsx`, `forgot-password-form.tsx`, `reset-password-form.tsx`, `src/components/layout/mobile-bottom-nav.tsx`, `messages/{en,ar}.json`)**:
+  - Hid the 8-character password hint on Sign In by default (only rendered on Sign Up or password validation error), moved `Forgot password?` inline onto the `Password` label row, added an accessible inline `Show`/`Hide` password toggle (`Eye`/`EyeOff`), aligned primary submit + resend buttons to full card width, collapsed empty `[aria-live]` containers so they add no phantom flex gap, grouped Forgot/Reset/MFA fields in `.auth-field`, muted the Sign Up legal footer (`12px`), split the bottom switch copy into muted prompt + bold link (`newAccountPrompt`/`newAccountAction`, `haveAccountPrompt`/`haveAccountAction`), and hid `.mobile-bottom-nav` on `/auth/*` routes.
+- **Exact checks (after all edits & review fixes)**:
+  - EN/AR `messages/{en,ar}.json` key parity: **`1,295 / 1,295`** matched (`missingAr: []`, `missingEn: []`).
+  - `npm run check`: **passed** (`eslint` clean, `next typegen && tsc --noEmit` clean, `next build --webpack` **`44/44` static pages**).
+  - `npm run test:unit`: **`79 / 79` passed**.
+  - Full CI Playwright Chrome run (`CI=true PLAYWRIGHT_CHANNEL=chrome npm run test:e2e`): **`28 passed` (`37.4s`), `14 skipped`** (Supabase-gated specs requiring `PADELHUB_AUTH_E2E=1`).
+  - Targeted Playwright Chrome UI audit across 9 EN/AR, light/dark, and desktop (`1440×900`) / mobile (`390×844`) views on `/auth/signin`, `/auth/signup`, and `/auth/forgot-password`: **9 / 9 passed** (`0` errors, `0` overflow, `.auth-brand-badge` count `0`, mobile nav hidden on `/auth/*`, `29.6px` desktop `h1`, `20px` field-to-submit spacing, `--canvas` input contrast, password visibility toggle, and inline `Forgot password?` verified).
+
 ## Homepage Hero Slogan & "Ad" Commercial Copy Update — 2026-12-07
 
 - Branch: `feat/withdraw-and-moderation-emails` (off `main` at `59903f1`, in isolated worktree `E:\projects\padelHub\.cache\kashier-policies-copy`; **not** pushed or deployed; primary `E:\projects\padelHub` left untouched).

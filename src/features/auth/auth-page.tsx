@@ -1,6 +1,5 @@
 import { getTranslations } from 'next-intl/server';
 import { redirect } from 'next/navigation';
-import { BrandLogo } from '@/components/layout/brand-logo';
 import { authConfig } from '@/server/supabase/config';
 import { verifiedClient } from '@/server/supabase/server';
 import { AuthForm } from './auth-form';
@@ -26,23 +25,24 @@ export async function AuthPage({
   const googleEnabled = providerSettings?.googleEnabled === true;
   return (
     <main id="main" className="container account-page auth-page">
-      <div className="auth-brand-badge" aria-hidden="true">
-        <BrandLogo variant="icon" decorative />
+      <div className="auth-card">
+        <header className="auth-header">
+          <h1>{t(mode)}</h1>
+          <p className="auth-intro">{t(mode === 'signin' ? 'signInIntro' : 'signUpIntro')}</p>
+        </header>
+        {config ? (
+          <AuthForm
+            key={mode}
+            mode={mode}
+            bannerNotice={bannerNotice}
+            googleEnabled={googleEnabled}
+          />
+        ) : (
+          <AuthNotice message="unavailable" role="status">
+            {t('unavailable')}
+          </AuthNotice>
+        )}
       </div>
-      <h1>{t(mode)}</h1>
-      <p className="account-intro">{t('authIntro')}</p>
-      {config ? (
-        <AuthForm
-          key={mode}
-          mode={mode}
-          bannerNotice={bannerNotice}
-          googleEnabled={googleEnabled}
-        />
-      ) : (
-        <AuthNotice message="unavailable" role="status">
-          {t('unavailable')}
-        </AuthNotice>
-      )}
     </main>
   );
 }

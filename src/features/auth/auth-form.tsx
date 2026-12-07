@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState, useEffect, useState, useTransition } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { authenticate, resendConfirmationEmail } from './actions';
@@ -26,6 +27,7 @@ export function AuthForm({
     message: ResendConfirmationMessage;
   } | null>(null);
   const [cooldownSeconds, setCooldownSeconds] = useState(0);
+  const [showPassword, setShowPassword] = useState(false);
   const pendingKey = mode === 'signin' ? 'signingIn' : 'creatingAccount';
   const showBanner = Boolean(bannerNotice && !state.message && !state.errors);
   const canResendConfirmation = Boolean(
@@ -66,45 +68,69 @@ export function AuthForm({
         </AuthNotice>
       )}
       {googleEnabled && <GoogleAuthButton />}
-      <form action={action} className="account-form">
-        <label htmlFor="email">{t('email')}</label>
-        <input
-          id="email"
-          name="email"
-          type="email"
-          dir="ltr"
-          autoComplete="email"
-          required
-          maxLength={254}
-          defaultValue={state.email}
-          aria-invalid={!!state.errors?.email || state.message === 'emailAlreadyRegistered'}
-          aria-describedby={state.errors?.email ? 'email-error' : state.message === 'emailAlreadyRegistered' ? 'auth-feedback' : undefined}
-        />
-        {state.errors?.email && (
-          <p id="email-error" className="field-error">
-            {t(state.errors.email)}
-          </p>
-        )}
-        <label htmlFor="password">{t('password')}</label>
-        <input
-          id="password"
-          name="password"
-          type="password"
-          autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-          required
-          minLength={mode === 'signup' ? 8 : 1}
-          maxLength={128}
-          aria-invalid={!!state.errors?.password}
-          aria-describedby="password-hint"
-        />
-        <p id="password-hint" className="field-hint">
-          {t(state.errors?.password ?? 'passwordHint')}
-        </p>
-        {mode === 'signin' && (
-          <p className="auth-inline-link">
-            <Link href="/auth/forgot-password">{t('forgotPasswordLink')}</Link>
-          </p>
-        )}
+      <form action={action} className="account-form auth-form">
+        <div className="auth-field">
+          <label htmlFor="email">{t('email')}</label>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            dir="ltr"
+            autoComplete="email"
+            required
+            maxLength={254}
+            defaultValue={state.email}
+            aria-invalid={!!state.errors?.email || state.message === 'emailAlreadyRegistered'}
+            aria-describedby={state.errors?.email ? 'email-error' : state.message === 'emailAlreadyRegistered' ? 'auth-feedback' : undefined}
+          />
+          {state.errors?.email && (
+            <p id="email-error" className="field-error">
+              {t(state.errors.email)}
+            </p>
+          )}
+        </div>
+        <div className="auth-field">
+          <div className="auth-label-row">
+            <label htmlFor="password">{t('password')}</label>
+            {mode === 'signin' && (
+              <Link href="/auth/forgot-password" className="auth-forgot-link">
+                {t('forgotPasswordLink')}
+              </Link>
+            )}
+          </div>
+          <div className="auth-password-wrap">
+            <input
+              id="password"
+              name="password"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+              required
+              minLength={mode === 'signup' ? 8 : 1}
+              maxLength={128}
+              aria-invalid={!!state.errors?.password}
+              aria-describedby={
+                state.errors?.password || mode === 'signup' ? 'password-hint' : undefined
+              }
+            />
+            <button
+              type="button"
+              className="auth-password-toggle"
+              onClick={() => setShowPassword((prev) => !prev)}
+              aria-label={t(showPassword ? 'hidePassword' : 'showPassword')}
+              aria-pressed={showPassword}
+            >
+              {showPassword ? <EyeOff size={18} aria-hidden /> : <Eye size={18} aria-hidden />}
+            </button>
+          </div>
+          {(mode === 'signup' || state.errors?.password) && (
+            <p
+              id="password-hint"
+              className={state.errors?.password ? 'field-error' : 'field-hint auth-field-hint'}
+            >
+              {t(state.errors?.password ?? 'passwordHint')}
+            </p>
+          )}
+        </div>
         <div id="auth-feedback" aria-live="polite" aria-atomic="true">
           {state.message && (
             <AuthNotice message={state.message}>
@@ -143,7 +169,7 @@ export function AuthForm({
             </button>
           </div>
         )}
-        <button className="button primary" disabled={pending} aria-busy={pending}>
+        <button className="button primary auth-submit-button" disabled={pending} aria-busy={pending}>
           {pending && <AuthSpinner />}
           <span>{t(pending ? pendingKey : mode)}</span>
         </button>
@@ -156,9 +182,10 @@ export function AuthForm({
           </p>
         )}
       </form>
-      <p className="account-switch">
+      <p className="account-switch auth-switch">
+        <span>{t(mode === 'signin' ? 'newAccountPrompt' : 'haveAccountPrompt')}</span>{' '}
         <Link href={`/auth/${mode === 'signin' ? 'signup' : 'signin'}`}>
-          {t(mode === 'signin' ? 'newAccount' : 'haveAccount')}
+          {t(mode === 'signin' ? 'newAccountAction' : 'haveAccountAction')}
         </Link>
       </p>
     </>

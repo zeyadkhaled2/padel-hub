@@ -68,7 +68,8 @@ export function MobileBottomNav({ accountTab }: MobileBottomNavProps) {
   if (
     pathname.startsWith('/equipment/') ||
     pathname.startsWith('/demo/equipment/') ||
-    pathname.startsWith('/account/listings/')
+    pathname.startsWith('/account/listings/') ||
+    pathname.startsWith('/auth/')
   ) {
     return null;
   }

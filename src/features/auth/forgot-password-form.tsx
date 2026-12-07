@@ -17,24 +17,26 @@ export function ForgotPasswordForm() {
   return (
     <>
       <form action={action} className="account-form">
-        <label htmlFor="reset-email">{t('email')}</label>
-        <input
-          id="reset-email"
-          name="email"
-          type="email"
-          dir="ltr"
-          autoComplete="email"
-          required
-          maxLength={254}
-          defaultValue={state.email}
-          aria-invalid={!!state.errors?.email}
-          aria-describedby={state.errors?.email ? 'reset-email-error' : undefined}
-        />
-        {state.errors?.email && (
-          <p id="reset-email-error" className="field-error">
-            {t(state.errors.email)}
-          </p>
-        )}
+        <div className="auth-field">
+          <label htmlFor="reset-email">{t('email')}</label>
+          <input
+            id="reset-email"
+            name="email"
+            type="email"
+            dir="ltr"
+            autoComplete="email"
+            required
+            maxLength={254}
+            defaultValue={state.email}
+            aria-invalid={!!state.errors?.email}
+            aria-describedby={state.errors?.email ? 'reset-email-error' : undefined}
+          />
+          {state.errors?.email && (
+            <p id="reset-email-error" className="field-error">
+              {t(state.errors.email)}
+            </p>
+          )}
+        </div>
         <div aria-live="polite" aria-atomic="true">
           {state.message && (
             <AuthNotice message={state.message} role="status">
