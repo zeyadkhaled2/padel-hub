@@ -302,6 +302,8 @@ export async function runDashboardListingAction(
   if (!result.ok) {
     return { ok: false, message: mapListingRpcError(result.error, 'transition') };
   }
+  revalidatePath('/', 'layout');
   revalidatePath(`/${safeLocale}/account/listings`);
+  revalidatePath(`/${safeLocale}/account/listings/${header.id}`);
   return { ok: true, listing: result.listing, message: 'withdrawn' };
 }

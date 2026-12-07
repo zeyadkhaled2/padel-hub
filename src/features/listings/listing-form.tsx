@@ -13,6 +13,7 @@ import {
   Circle,
   ExternalLink,
   MapPin,
+  Pencil,
   RotateCcw,
   Send,
   Tag,
@@ -42,6 +43,7 @@ import {
   isListingDeletable,
   isListingEditable,
   isListingRelistable,
+  isListingWithdrawable,
   meetsListingPhotoRules,
   type BrandSlug,
   type EquipmentCategory,
@@ -1460,6 +1462,23 @@ export function ListingForm({
                           </button>
                         )}
                       </div>
+                    </div>
+                  )}
+
+                  {isListingWithdrawable(listing.status) && !readOnly && (
+                    <div className="seller-card editor-lifecycle-card">
+                      <h3>{t(listing.status === 'pending' ? 'withdraw' : 'editLiveTitle')}</h3>
+                      <p className="field-hint">
+                        {t(listing.status === 'pending' ? 'withdrawHint' : 'editLiveHint')}
+                      </p>
+                      <button name="intent" value="withdraw" className="button secondary">
+                        {listing.status === 'pending' ? (
+                          <RotateCcw size={15} aria-hidden />
+                        ) : (
+                          <Pencil size={15} aria-hidden />
+                        )}
+                        <span>{t(listing.status === 'pending' ? 'withdraw' : 'editLiveCta')}</span>
+                      </button>
                     </div>
                   )}
 

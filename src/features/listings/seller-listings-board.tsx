@@ -29,6 +29,7 @@ import {
   isListingDeletable,
   isListingEditable,
   isListingRelistable,
+  isListingWithdrawable,
   meetsListingPhotoRules,
   type ListingStatus,
 } from '@/lib/domain/equipment';
@@ -75,6 +76,7 @@ export function SellerListingsBoard({
   const [filter, setFilter] = useState<StatusFilter>('all');
   const [busyListingId, setBusyListingId] = useState<string | null>(null);
   const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
+  const [confirmingEditId, setConfirmingEditId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{
     kind: 'success' | 'error';
     message: ListingEditorMessage;
@@ -118,11 +120,13 @@ export function SellerListingsBoard({
 
   function triggerLifecycleAction(
     item: OwnerListingSummary,
-    intent: 'delete' | 'sold' | 'traded' | 'archive' | 'relist' | 'reopen',
+    intent: 'delete' | 'sold' | 'traded' | 'archive' | 'relist' | 'reopen' | 'withdraw',
+    navigateToEditor = false,
   ) {
     if (readOnly) return;
     setBusyListingId(item.id);
     setConfirmingDeleteId(null);
+    setConfirmingEditId(null);
     setFeedback(null);
     const form = new FormData();
     form.set('id', item.id);
@@ -152,6 +156,10 @@ export function SellerListingsBoard({
                 : entry,
             ),
           );
+          if (navigateToEditor) {
+            router.push(`/${locale}/account/listings/${item.id}`);
+            return;
+          }
           setFeedback({ kind: 'success', message: result.message });
           router.refresh();
         } else {
@@ -508,6 +516,53 @@ export function SellerListingsBoard({
                           </button>
                         )}
 
+                        {isListingWithdrawable(item.status) && !readOnly && (
+                          item.status === 'pending' ? (
+                            <button
+                              type="button"
+                              className="button secondary seller-card-btn"
+                              disabled={busy}
+                              onClick={() => triggerLifecycleAction(item, 'withdraw')}
+                            >
+                              <RotateCcw size={15} aria-hidden />
+                              <span>{t('withdraw')}</span>
+                            </button>
+                          ) : confirmingEditId === item.id ? (
+                            <div className="seller-delete-confirm-inline">
+                              <button
+                                type="button"
+                                className="button primary seller-card-btn"
+                                disabled={busy}
+                                onClick={() => triggerLifecycleAction(item, 'withdraw', true)}
+                              >
+                                <FileEdit size={15} aria-hidden />
+                                <span>{t('editLiveConfirm')}</span>
+                              </button>
+                              <button
+                                type="button"
+                                className="button secondary seller-card-btn"
+                                disabled={busy}
+                                onClick={() => setConfirmingEditId(null)}
+                              >
+                                <span>{t('deleteCancel')}</span>
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              className="button secondary seller-card-btn"
+                              disabled={busy}
+                              onClick={() => {
+                                setConfirmingDeleteId(null);
+                                setConfirmingEditId(item.id);
+                              }}
+                            >
+                              <FileEdit size={15} aria-hidden />
+                              <span>{t('editLiveCta')}</span>
+                            </button>
+                          )
+                        )}
+
                         {isListingArchivable(item.status) && (
                           <button
                             type="button"
@@ -581,7 +636,10 @@ export function SellerListingsBoard({
                               type="button"
                               className="button secondary seller-card-btn seller-delete-trigger"
                               disabled={busy}
-                              onClick={() => setConfirmingDeleteId(item.id)}
+                              onClick={() => {
+                                setConfirmingEditId(null);
+                                setConfirmingDeleteId(item.id);
+                              }}
                             >
                               <Trash2 size={15} aria-hidden />
                               <span>{t('delete')}</span>

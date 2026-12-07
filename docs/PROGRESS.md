@@ -1,5 +1,22 @@
 # PadelHub progress
 
+## Seller Withdraw/Edit Listing Controls & Resend Moderation Emails — 2026-12-07
+
+- Branch: `feat/withdraw-and-moderation-emails` (off `main` at `59903f1`, in isolated worktree `E:\projects\padelHub\.cache\kashier-policies-copy`; **not** pushed or deployed; primary `E:\projects\padelHub` left untouched).
+- **1-Click Withdraw (`pending`) & Edit Listing (`active`/`reserved`) Controls (`src/features/listings/listing-form.tsx`, `seller-listings-board.tsx`, `actions.ts`, `messages/{en,ar}.json`, `tests/e2e/account.spec.ts`)**:
+  - Exposed **Withdraw to edit** (`pending`) and **Edit listing** (`active`/`reserved` — with inline **Return to draft** confirm on the dashboard that navigates directly to the editor) wired to the existing `withdraw_listing` RPC (`intent="withdraw"`) and revalidating `/`, `/account/listings`, and `/account/listings/[id]`.
+- **Best-Effort Seller Moderation Emails via Resend (`src/lib/notifications/moderation-email.ts`, `src/server/notifications/moderation-email.ts`, `src/features/admin/actions.ts`, `.env.example`, `tests/unit/moderation-email.test.ts`)**:
+  - Added bilingual EN+AR approve/reject email payload builders (`buildModerationDecisionEmail`) with strict HTML escaping, deterministic `Idempotency-Key`, and `parseModerationEmailConfig` (`PADELHUB_RESEND_API_KEY`, `PADELHUB_EMAIL_FROM`, `PADELHUB_EMAIL_REPLY_TO`).
+  - Wired `notifySellerModerationDecision` into `decideListing` so sellers receive their public listing link on approval or reviewer feedback + direct edit link on rejection — failing open with non-PII structured logs and skipping cleanly when Resend keys are unset.
+- **Exact checks (after all code edits)**:
+  - EN/AR `messages/{en,ar}.json` key parity: **`1,287 / 1,287`** matched (`missingAr: []`, `missingEn: []`).
+  - `npm run check`: **passed** (`eslint` clean, `next typegen && tsc --noEmit` clean, `next build --webpack` **`44/44` static pages**).
+  - `npm run test:unit`: **`83 / 83` passed** (including 5 new unit tests in `tests/unit/moderation-email.test.ts` covering `isListingWithdrawable`, config validation, HTML escaping, bilingual payloads, and fail-open Resend HTTP handling).
+  - Full CI Playwright Chrome run (`CI=true PLAYWRIGHT_CHANNEL=chrome npm run test:e2e`): **`28 passed` (`43.8s`), `14 skipped`** (Supabase-gated specs requiring `PADELHUB_AUTH_E2E=1`).
+- **Operational note / limitations**:
+  - Live email sending stays disabled (fail-open) until `PADELHUB_RESEND_API_KEY` (and verified sender `PADELHUB_EMAIL_FROM` / `PADELHUB_EMAIL_REPLY_TO`) are configured in Vercel Production environment variables.
+  - Local Docker / Supabase (`127.0.0.1:54321`) was not running here, so live Resend API delivery and auth-gated Playwright seller/admin UI runs remain unverified against live accounts.
+
 ## Borderless Listing Editor Redesign & Unified Submit Surface — 2026-12-07
 
 - Branch: `feat/listing-editor-redesign` (off `main` at `6304043`, in isolated worktree `E:\projects\padelHub\.cache\kashier-policies-copy`; **not** pushed or deployed; primary `E:\projects\padelHub` left untouched).

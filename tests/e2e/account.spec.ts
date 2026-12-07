@@ -427,7 +427,7 @@ test.describe('local verified accounts', () => {
     await page.getByRole('button', { name: 'Relist for approval', exact: true }).click();
     await expect(page.locator('.editor-status-pill')).toHaveText('Waiting for approval');
     expect((await buyer.request.get(`/en/equipment/${listingId}`)).status()).toBe(404);
-    await expect(page.getByRole('button', { name: 'Withdraw to edit', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Withdraw to edit', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Delete listing', exact: true }).click();
     await page.getByRole('button', { name: 'Cancel', exact: true }).click();
     await expect(page.locator('.editor-status-pill')).toHaveText('Waiting for approval');
