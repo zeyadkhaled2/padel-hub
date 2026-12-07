@@ -1219,8 +1219,8 @@
           "body": "Your WhatsApp number is stored privately and never printed in plain text on public pages. It generates a direct WhatsApp contact redirect only when you turn on WhatsApp contact consent, your profile is public and active, and your listing is active. Disabling consent or hiding your profile stops WhatsApp inquiries immediately."
         },
         "payments": {
-          "heading": "4. Digital service payments and Kashier PCI-DSS handling",
-          "body": "When optional paid Business plans or listing add-ons are activated, EGP payments apply strictly to Raketna’s first-party digital platform services and are processed via Kashier (Egypt). Raketna never collects, views, or stores full payment card numbers, CVV codes, or mobile wallet PINs; all card and wallet details are entered on encrypted, PCI-DSS compliant Kashier payment surfaces. Raketna stores only non-sensitive billing metadata (plan code, EGP amount, invoice status, and an authorized token reference when recurring renewal is enabled)."
+          "heading": "4. Digital service payments and PCI-DSS card security",
+          "body": "When optional paid Business plans or listing add-ons are activated, EGP payments apply strictly to Raketna’s first-party digital platform services and are processed via a licensed, PCI-DSS compliant Egyptian payment gateway partner. Raketna never collects, views, or stores full payment card numbers, CVV codes, or mobile wallet PINs; all card and wallet details are entered on encrypted, PCI-DSS compliant payment surfaces. Raketna stores only non-sensitive billing metadata (plan code, EGP amount, invoice status, and an authorized token reference when recurring renewal is enabled)."
         },
         "analytics": {
           "heading": "5. Essential cookies and privacy-safe counts",
@@ -1228,7 +1228,7 @@
         },
         "providers": {
           "heading": "6. Infrastructure and service providers",
-          "body": "We never sell or rent personal data. Core database, authentication, and private media storage run on Supabase (EU Frankfurt region), transactional account and billing emails are delivered via Resend (custom SMTP), the web application runs on our production cloud host, and authorized EGP digital service billing integrates with Kashier."
+          "body": "We never sell or rent personal data. Core database, authentication, and private media storage run on Supabase (EU Frankfurt region), transactional account and billing emails are delivered via Resend (custom SMTP), the web application runs on our production cloud host, and authorized EGP digital service billing integrates with our licensed Egyptian payment gateway partner."
         },
         "retention": {
           "heading": "7. Data retention and moderation records",
@@ -1254,7 +1254,7 @@
         },
         "paidServices": {
           "heading": "3. Optional paid digital services in EGP",
-          "body": "Raketna offers optional first-party digital platform services—including monthly Business Starter and Business Pro plans and optional listing or shop add-ons—priced transparently in Egyptian Pounds (EGP) as published on our Plans & pricing page. Once online checkout activates via Kashier, fees apply solely to these digital platform tools and never to user-to-user equipment sales. Billing cycles, cancellations, and refunds are governed by our Refund & Cancellation Policy."
+          "body": "Raketna offers optional first-party digital platform services—including monthly Business Starter and Business Pro plans and optional listing or shop add-ons—priced transparently in Egyptian Pounds (EGP) as published on our Plans & pricing page. Once online checkout activates through our licensed Egyptian payment gateway partner, fees apply solely to these digital platform tools and never to user-to-user equipment sales. Billing cycles, cancellations, and refunds are governed by our Refund & Cancellation Policy."
         },
         "listings": {
           "heading": "4. Listing accuracy and mandatory disclosures",
@@ -1292,11 +1292,11 @@
       "sections": {
         "scope": {
           "heading": "1. Scope — first-party digital services only",
-          "body": "This policy applies strictly to optional digital platform services purchased directly from Raketna in Egyptian Pounds (EGP)—including Business Starter, Business Pro, Featured Listing Boosts, Extra Listing Slots, and Verified Shop Badges—once online checkout via Kashier is active. Because Raketna charges 0% commission and never collects or holds money for peer-to-peer gear sales or swaps between players, product purchase disputes between buyers and sellers are handled directly between those parties."
+          "body": "This policy applies strictly to optional digital platform services purchased directly from Raketna in Egyptian Pounds (EGP)—including Business Starter, Business Pro, Featured Listing Boosts, Extra Listing Slots, and Verified Shop Badges—once online checkout is active through our licensed Egyptian payment gateway partner. Because Raketna charges 0% commission and never collects or holds money for peer-to-peer gear sales or swaps between players, product purchase disputes between buyers and sellers are handled directly between those parties."
         },
         "delivery": {
           "heading": "2. Digital service delivery and verification",
-          "body": "All paid services are delivered digitally with no physical shipping. Upon confirmed payment webhook notification from Kashier: Business plan allowances and Extra Listing Slots unlock immediately on your Raketna account; Featured Listing Boosts apply to your selected approved active listing for the chosen 3-day or 7-day period; and Verified Shop Badges follow a verify-first, pay-after review so eligibility documents are approved before payment is opened."
+          "body": "All paid services are delivered digitally with no physical shipping. Upon payment confirmation from our payment gateway partner: Business plan allowances and Extra Listing Slots unlock immediately on your Raketna account; Featured Listing Boosts apply to your selected approved active listing for the chosen 3-day or 7-day period; and Verified Shop Badges follow a verify-first, pay-after review so eligibility documents are approved before payment is opened."
         },
         "cancellation": {
           "heading": "3. Cancelling subscriptions and gentle freeze",
@@ -1304,7 +1304,7 @@
         },
         "refunds": {
           "heading": "4. Refund eligibility and 7–14 business day timeline",
-          "body": "Because monthly Business plans, extra slots, and timed featured boosts are immediate digital entitlements, partial-period or mid-cycle refunds are generally not available once a period has started. However, Raketna issues a full refund if: (a) you were charged twice or billed an incorrect amount due to a technical or gateway error, (b) a renewal charge occurred after timely cancellation or account deletion, or (c) confirmed digital entitlements failed to activate and support cannot resolve the issue within 48 hours. Approved refunds are returned exclusively to the original payment method (Visa, Mastercard, Meeza card, or mobile wallet) via Kashier within 7 to 14 business days, subject to your issuing bank’s processing schedule."
+          "body": "Because monthly Business plans, extra slots, and timed featured boosts are immediate digital entitlements, partial-period or mid-cycle refunds are generally not available once a period has started. However, Raketna issues a full refund if: (a) you were charged twice or billed an incorrect amount due to a technical or gateway error, (b) a renewal charge occurred after timely cancellation or account deletion, or (c) confirmed digital entitlements failed to activate and support cannot resolve the issue within 48 hours. Approved refunds are returned exclusively to the original payment method (Visa, Mastercard, Meeza card, or mobile wallet) via our payment gateway partner within 7 to 14 business days, subject to your issuing bank’s processing schedule."
         },
         "planChanges": {
           "heading": "5. Plan switches and failed renewal protection",
@@ -1312,7 +1312,7 @@
         },
         "consumerRights": {
           "heading": "6. Requesting a refund and Egyptian Consumer Protection",
-          "body": "To report an erroneous charge or request an eligible refund, email support@raketna.com within 14 days of the transaction date with your account email and Kashier payment reference. Nothing in this policy waives your mandatory statutory rights under Egyptian Consumer Protection Law No. 181 of 2018 and applicable Central Bank of Egypt payment regulations."
+          "body": "To report an erroneous charge or request an eligible refund, email support@raketna.com within 14 days of the transaction date with your account email and payment receipt or transaction reference. Nothing in this policy waives your mandatory statutory rights under Egyptian Consumer Protection Law No. 181 of 2018 and applicable Central Bank of Egypt payment regulations."
         }
       }
     }
@@ -1347,8 +1347,8 @@
     "eyebrow": "Plans & digital services",
     "title": "Simple EGP plans for players and padel shops.",
     "subtitle": "Peer-to-peer equipment deals on Raketna always carry 0% deal commission. Shops, academies, and active sellers can choose optional digital tools priced clearly in Egyptian Pounds (EGP).",
-    "gatewayNoticeTitle": "Payment gateway onboarding in progress",
-    "gatewayNoticeBody": "Online card and mobile-wallet checkout via Kashier is currently finalizing merchant onboarding. Business plans and add-ons go live for self-serve payment once integration is activated; contact <email>support@raketna.com</email> for Business onboarding inquiries.",
+    "gatewayNoticeTitle": "Online checkout launching soon",
+    "gatewayNoticeBody": "Self-serve card and mobile-wallet checkout in EGP is being finalized with a licensed Egyptian payment gateway partner. Business plans and add-ons open for online payment once activation completes; contact <email>support@raketna.com</email> for Business inquiries.",
     "tiersHeading": "Seller plans",
     "tiers": {
       "personal": {
@@ -1395,7 +1395,7 @@
     },
     "addons": {
       "heading": "Optional digital add-ons (EGP)",
-      "subtitle": "One-time or annual digital visibility and capacity upgrades available once Kashier checkout launches.",
+      "subtitle": "One-time or annual digital visibility and capacity upgrades available once online EGP checkout launches.",
       "featured": {
         "title": "Featured Listing Boost",
         "price": "49 EGP / 3 days · 99 EGP / 7 days",
@@ -1420,8 +1420,8 @@
       "subtitle": "How Raketna handles EGP platform fees safely and transparently.",
       "item1Title": "First-party digital services only",
       "item1Body": "Payments to Raketna cover software subscriptions and optional digital visibility tools only. Raketna never collects escrow or handles buyer-to-seller equipment payments.",
-      "item2Title": "Encrypted Kashier processing (PCI-DSS)",
-      "item2Body": "Once live, EGP card and wallet checkouts run through Kashier. Raketna never stores raw card numbers, CVVs, or wallet PINs.",
+      "item2Title": "Encrypted gateway processing (PCI-DSS)",
+      "item2Body": "Once live, EGP card and wallet checkouts run through a licensed, PCI-DSS compliant Egyptian payment gateway. Raketna never stores raw card numbers, CVVs, or wallet PINs.",
       "item3Title": "Fair cancellation & refund rules",
       "item3Body": "Cancel subscriptions anytime before renewal with zero photo or listing deletion. Billing errors and duplicate charges are refunded to the original payment method within 7–14 business days."
     }

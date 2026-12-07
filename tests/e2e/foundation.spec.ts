@@ -453,7 +453,7 @@ test('legal policies, EGP plans, structured support, and HTTP security headers w
   await footer.getByRole('link', { name: 'Privacy policy', exact: true }).click();
   await expect(page).toHaveURL(/\/en\/privacy$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Privacy Policy' })).toBeVisible();
-  await expect(page.getByText(/Kashier/).first()).toBeVisible();
+  await expect(page.getByText(/PCI-DSS/).first()).toBeVisible();
   await expect(page.getByRole('link', { name: 'Request account deletion', exact: true })).toBeVisible();
 
   await page.locator('footer.site-footer').getByRole('link', { name: 'Terms of use', exact: true }).click();
