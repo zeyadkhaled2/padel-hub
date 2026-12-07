@@ -15,7 +15,12 @@ export default async function GlobalNotFound() {
   const locale = await getLocale();
   const t = await getTranslations('shell');
   return (
-    <html lang={locale} dir={locale === 'ar' ? 'rtl' : 'ltr'} suppressHydrationWarning>
+    <html
+      lang={locale}
+      dir={locale === 'ar' ? 'rtl' : 'ltr'}
+      data-theme="dark"
+      suppressHydrationWarning
+    >
       <body>
         <NextIntlClientProvider>
           <ThemeProvider>

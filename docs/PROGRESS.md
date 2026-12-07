@@ -1,5 +1,25 @@
 # PadelHub progress
 
+## Dark-only launch, single-row mobile header & floating-island bottom nav — 2026-12-07
+
+- Branch: `feat/dark-launch-and-mobile-island` (off `main` at `a87949c`, in isolated worktree `E:\projects\padelHub\.cache\kashier-policies-copy`; **not** pushed or deployed; primary `E:\projects\padelHub` left untouched).
+- **Dark-only launch (`src/app/[locale]/layout.tsx`, `src/app/global-not-found.tsx`, `src/components/providers/theme-provider.tsx`, `src/components/layout/preferences.tsx`)**:
+  - Locked launch theme to dark (`data-theme="dark"` on `<html>`, `export const viewport: Viewport = { themeColor: '#0e1629', colorScheme: 'dark' }`, `ThemeProvider` `defaultTheme="dark" forcedTheme="dark" enableSystem={false}`).
+  - Removed the theme-switch control from `Preferences` while preserving `:root` light tokens, `.theme-switch` CSS, and `messages/{en,ar}.json` theme labels so light mode can be re-enabled later in one edit.
+- **Single-row mobile top bar & floating-island bottom nav (`src/app/globals.css`)**:
+  - Hid `.site-nav` below `700px` (`display: none`), tightened `.header-inner` (`min-height: 56px; flex-wrap: nowrap`), lowered `--sticky-header-offset` from `128px` to `76px`, and styled the language toggle as a clean pill control.
+  - Replaced the full-width bottom bar below `700px` with a centered floating glass island (`max-inline-size: 420px; border-radius: 26px`, translucent `backdrop-filter: blur(20px) saturate(1.35)`, hairline highlight & ambient elevation), concentric `20px` inner active pill highlights, `360px` narrow compact sizing, and `104px + safe-area-inset-bottom` footer clearance.
+- **E2E tests & checks (`tests/e2e/preferences.spec.ts`, `tests/e2e/foundation.spec.ts`, `tests/e2e/shoe-search.spec.ts`)**:
+  - Updated `preferences.spec.ts` to assert dark-only override even with `colorScheme: 'light'` and pre-seeded `localStorage.theme = 'light'`, plus RTL/query preservation.
+  - Updated `foundation.spec.ts` and `shoe-search.spec.ts` to verify single-row mobile header (`<= 68px`), `.site-nav` hidden on mobile, floating island geometry (`radius >= 20px`), `data-theme="dark"`, and `320px` EN/AR zero overflow.
+  - `npm run test:unit`: **`78/78` passed**.
+  - `npm run check`: **passed** (`eslint` clean, `next typegen && tsc --noEmit` clean, `next build --webpack` **`43/43` static pages**).
+  - Playwright Chrome E2E (`CI=true PLAYWRIGHT_CHANNEL=chrome npx playwright test tests/e2e/foundation.spec.ts tests/e2e/preferences.spec.ts tests/e2e/shoe-search.spec.ts`): **`24/24` passed** (`32.2s`).
+  - Local `next start` (`127.0.0.1:3107`) visual screenshot audit: inspected all **`5/5`** captures (`390x844` EN/AR home, `390x844` `/en/plans` scrolled footer, `320x780` EN home, `1440x900` EN desktop) — `0` overflow, `0` console/page errors, clean footer clearance above island.
+- **Limitations / follow-up**:
+  - Light-mode tokens/styles remain intact in CSS/messages for future launch.
+  - Six Supabase-backed E2E specs (`tests/e2e/account.spec.ts`, `admin.spec.ts`, `admin-sellers.spec.ts`, `buyer-experience.spec.ts`, `media-optimization.spec.ts`, `seller-experience.spec.ts`) were not run here (require hosted/local Supabase env) and still reference legacy `.theme-switch` toggles to update on next full E2E run.
+
 ## Copy-email buttons & `/plans` → `/about#support` routing — 2026-12-07
 
 - Branch: `feat/kashier-policies-and-copy` → `main` (in isolated worktree `E:\projects\padelHub\.cache\kashier-policies-copy`; primary `E:\projects\padelHub` left untouched).

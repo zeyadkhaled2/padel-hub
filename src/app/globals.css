@@ -504,8 +504,8 @@ nav a:hover,
   justify-content: center;
   min-height: 44px;
   min-width: 44px;
-  padding: 6px;
-  border-radius: var(--radius-sm);
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
   color: var(--text);
   font-size: 13px;
 }
@@ -2212,7 +2212,7 @@ nav a:hover,
 
 @media (max-width: 700px) {
   :root {
-    --sticky-header-offset: 128px;
+    --sticky-header-offset: 76px;
   }
 
   .container {
@@ -2220,13 +2220,14 @@ nav a:hover,
   }
 
   .header-inner {
-    min-height: 64px;
-    padding-block: 10px 8px;
-    gap: 8px 10px;
+    min-height: 56px;
+    padding-block: 6px;
+    gap: 12px;
+    flex-wrap: nowrap;
   }
 
   .brand-logo {
-    height: 25px;
+    height: 24px;
   }
 
   .header-actions {
@@ -2243,28 +2244,17 @@ nav a:hover,
   }
 
   .language {
-    font-size: 12.5px;
-    padding: 5px;
+    min-height: 40px;
+    min-width: 44px;
+    padding: 6px 12px;
+    font-size: 13px;
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    border: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
   }
 
   .site-nav {
-    order: 3;
-    width: 100%;
-    justify-content: flex-start;
-    flex-wrap: wrap;
-    gap: 4px 10px;
-    border-top: 1px solid var(--border);
-    padding-top: 6px;
-  }
-
-  .site-nav a {
-    font-size: 13px;
-    min-height: 36px;
-    padding: 4px 8px;
-  }
-
-  .site-nav-account-name {
-    max-inline-size: 96px;
+    display: none;
   }
 
   .hero {
@@ -2463,20 +2453,7 @@ nav a:hover,
 
   .language {
     font-size: 12px;
-    padding: 5px;
-  }
-
-  .site-nav {
-    gap: 2px 6px;
-  }
-
-  .site-nav a {
-    font-size: 12px;
-    padding: 4px 6px;
-  }
-
-  .site-nav-account-name {
-    max-inline-size: 74px;
+    padding: 5px 10px;
   }
 }
 
@@ -8036,16 +8013,26 @@ nav a:hover,
 
   .mobile-bottom-nav {
     position: fixed;
-    inset-inline: 0;
-    inset-block-end: 0;
+    inset-inline: 12px;
+    inset-block-end: max(12px, calc(env(safe-area-inset-bottom) + 8px));
+    max-inline-size: 420px;
+    margin-inline: auto;
     z-index: 26;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    background: var(--header);
-    backdrop-filter: blur(14px);
-    border-block-start: 1px solid var(--border);
-    padding-block: 4px max(6px, env(safe-area-inset-bottom));
-    padding-inline: 4px;
+    align-items: center;
+    gap: 4px;
+    padding: 6px;
+    border-radius: 26px;
+    background: rgba(24, 36, 62, 0.86);
+    background: color-mix(in srgb, var(--surface-elevated) 84%, transparent);
+    backdrop-filter: blur(20px) saturate(1.35);
+    -webkit-backdrop-filter: blur(20px) saturate(1.35);
+    border: 1px solid color-mix(in srgb, var(--border-strong) 34%, transparent);
+    box-shadow:
+      0 12px 32px -6px rgba(4, 9, 20, 0.68),
+      0 2px 8px rgba(4, 9, 20, 0.42),
+      inset 0 1px 0 rgba(243, 246, 255, 0.08);
   }
 
   .mobile-bottom-tab {
@@ -8054,14 +8041,32 @@ nav a:hover,
     align-items: center;
     justify-content: center;
     gap: 3px;
-    min-block-size: 48px;
+    min-block-size: 50px;
     min-inline-size: 0;
-    padding-inline: 4px;
-    border-radius: var(--radius-control);
+    padding: 6px 4px;
+    border-radius: 20px;
     color: var(--muted);
     font-size: 11px;
     font-weight: 600;
+    line-height: 1.15;
     text-align: center;
+    transition:
+      color 0.18s var(--ease-calm),
+      background-color 0.18s var(--ease-calm),
+      transform 0.16s var(--ease-calm);
+  }
+
+  .mobile-bottom-tab:hover {
+    color: var(--text);
+  }
+
+  .mobile-bottom-tab:active {
+    transform: scale(0.96);
+  }
+
+  .mobile-bottom-tab:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
   }
 
   .mobile-bottom-tab span {
@@ -8072,16 +8077,33 @@ nav a:hover,
   }
 
   .mobile-bottom-tab.is-active {
-    color: var(--accent);
-    background: var(--accent-soft);
+    color: var(--text);
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent);
   }
 
+  .mobile-bottom-tab.is-active svg,
   .mobile-bottom-tab.is-sell svg {
     color: var(--accent);
   }
 
   body:has(.mobile-bottom-nav) .site-footer {
-    padding-block-end: calc(76px + env(safe-area-inset-bottom));
+    padding-block-end: calc(104px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 360px) {
+  .mobile-bottom-nav {
+    inset-inline: 8px;
+    padding: 5px;
+    gap: 2px;
+    border-radius: 24px;
+  }
+
+  .mobile-bottom-tab {
+    border-radius: 19px;
+    font-size: 10.5px;
+    padding: 6px 2px;
   }
 }
 

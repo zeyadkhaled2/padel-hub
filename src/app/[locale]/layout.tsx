@@ -1,5 +1,5 @@
 import { Suspense, type ReactNode } from 'react';
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { NextIntlClientProvider, hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
@@ -18,6 +18,11 @@ async function MobileBottomAccountTabServer() {
   const { authenticated, displayName } = await fetchViewerHeaderState();
   return <MobileBottomAccountTab isAuthenticated={authenticated} displayName={displayName} />;
 }
+
+export const viewport: Viewport = {
+  themeColor: '#0e1629',
+  colorScheme: 'dark',
+};
 
 export async function generateMetadata({
   params,
@@ -93,6 +98,7 @@ export default async function LocaleLayout({
     <html
       lang={locale}
       dir={locale === 'ar' ? 'rtl' : 'ltr'}
+      data-theme="dark"
       suppressHydrationWarning
     >
       <body>

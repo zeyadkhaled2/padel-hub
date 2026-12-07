@@ -8,10 +8,8 @@ test('shoe size search URL persists across refresh, locale and category navigati
   await page.getByRole('link', { name: 'العربية' }).click();
   await expect(page).toHaveURL(/\/ar\?.*size=45\.5/);
   await expect(page.locator('.section-heading-meta').getByRole('link', { name: 'كل المعدات' })).toBeVisible();
-  for (const theme of ['light', 'dark']) {
-    await page.locator('.theme-switch input[value="' + theme + '"]').check();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  }
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   if (info.project.name === 'mobile') await page.screenshot({ path: '.cache/shoe-search-ar-dark.png', fullPage: true });
   await page.goto('/en?category=shoes&size=45.5&min=100');
   await page

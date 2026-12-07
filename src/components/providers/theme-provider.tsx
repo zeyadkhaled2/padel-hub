@@ -5,7 +5,12 @@ import { ThemeProvider as NextThemesProvider } from 'next-themes';
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   return (
-    <NextThemesProvider attribute="data-theme" defaultTheme="system" enableSystem>
+    <NextThemesProvider
+      attribute="data-theme"
+      defaultTheme="dark"
+      forcedTheme="dark"
+      enableSystem={false}
+    >
       {children}
     </NextThemesProvider>
   );

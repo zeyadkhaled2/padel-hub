@@ -64,14 +64,36 @@ test('search panel, category showcase filtering, and category-aware filters work
 
 test('category empty state, reset, detail and seller navigation', async ({ page }, info) => {
   await page.goto('/en/demo');
-  await expect(
-    page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Sign in', exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'My profile', exact: true }),
-  ).toHaveCount(0);
   if (info.project.name === 'mobile') {
-    await expect(page.locator('.mobile-bottom-nav')).toBeVisible();
+    await expect(page.locator('.site-nav')).not.toBeVisible();
+    const headerBox = await page.locator('.site-header').boundingBox();
+    expect(headerBox).not.toBeNull();
+    expect(headerBox!.height).toBeLessThanOrEqual(68);
+    const island = page.locator('.mobile-bottom-nav');
+    await expect(island).toBeVisible();
+    await expect(
+      page.getByRole('navigation', { name: 'Mobile navigation' }).getByRole('link', { name: 'Sign in', exact: true }),
+    ).toBeVisible();
+    const islandMetrics = await island.evaluate((el) => {
+      const rect = el.getBoundingClientRect();
+      const cs = getComputedStyle(el);
+      return {
+        radius: parseFloat(cs.borderTopLeftRadius),
+        left: rect.left,
+        bottom: rect.bottom,
+        innerHeight: window.innerHeight,
+      };
+    });
+    expect(islandMetrics.radius).toBeGreaterThanOrEqual(20);
+    expect(islandMetrics.left).toBeGreaterThanOrEqual(8);
+    expect(islandMetrics.bottom).toBeLessThan(islandMetrics.innerHeight);
+  } else {
+    await expect(
+      page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Sign in', exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'My profile', exact: true }),
+    ).toHaveCount(0);
   }
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'Buy, sell, and swap padel gear.',
@@ -102,22 +124,20 @@ test('category empty state, reset, detail and seller navigation', async ({ page 
   );
 });
 
-test('theme persists and locale switch preserves filters without overflow', async ({
+test('dark theme persists and locale switch preserves filters without overflow', async ({
   page,
 }) => {
   await page.goto('/en/demo?category=balls&sort=low');
   await expect(page.locator('.listing-card')).toHaveCount(1);
-  await page.locator('.theme-switch input[value="dark"]').check();
+  await expect(page.locator('.theme-switch')).toHaveCount(0);
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.getByRole('link', { name: 'العربية' }).click();
   await expect(page).toHaveURL(/\/ar\/demo\?.*category=balls/);
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(page.locator('.listing-card')).toHaveCount(1);
-  await page
-    .locator('.theme-switch input[value="light"]').check();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -125,20 +145,26 @@ test('theme persists and locale switch preserves filters without overflow', asyn
   ).toBe(true);
 });
 
-test('both locales and themes fit a narrow screen', async ({ page }) => {
+test('both locales fit a narrow screen with single-row header and floating island', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 780 });
   for (const locale of ['en', 'ar']) {
-    for (const theme of ['light', 'dark']) {
-      await page.goto(`/${locale}/demo`);
-      await page
-        .locator('.theme-switch input[value="' + theme + '"]').check();
-      expect(
-        await page.evaluate(
-          () => document.documentElement.scrollWidth <= window.innerWidth,
-        ),
-      ).toBe(true);
-      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    }
+    await page.goto(`/${locale}/demo`);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect(page.locator('.site-nav')).not.toBeVisible();
+    const island = page.locator('.mobile-bottom-nav');
+    await expect(island).toBeVisible();
+    const islandBounds = await island.evaluate((el) => {
+      const rect = el.getBoundingClientRect();
+      return { left: rect.left, right: rect.right, innerWidth: window.innerWidth };
+    });
+    expect(islandBounds.left).toBeGreaterThanOrEqual(0);
+    expect(islandBounds.right).toBeLessThanOrEqual(islandBounds.innerWidth);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   }
 });
 
@@ -254,7 +280,7 @@ test('mobile category showcase renders a stable 2x2 touch grid without vanishing
 
 test('streamlined homepage keeps 3-step workflow while How it works page hosts features and FAQ in both locales', async ({
   page,
-}) => {
+}, info) => {
   await page.goto('/en/demo');
   await expect(page.locator('.inspection-section')).toHaveCount(0);
   await expect(page.locator('.features-section')).toHaveCount(0);
@@ -262,14 +288,22 @@ test('streamlined homepage keeps 3-step workflow while How it works page hosts f
   await expect(page.locator('.workflow-section')).toBeVisible();
   await expect(page.locator('.community-banner')).toBeVisible();
 
-  await page
-    .getByRole('navigation', { name: 'Main navigation' })
-    .getByRole('link', { name: 'How it works', exact: true })
-    .click();
-  await expect(page).toHaveURL(/\/en\/about$/);
-  await expect(
-    page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'How it works', exact: true }),
-  ).toHaveAttribute('aria-current', 'page');
+  if (info.project.name === 'mobile') {
+    await page
+      .locator('footer.site-footer')
+      .getByRole('link', { name: 'How it works', exact: true })
+      .click();
+    await expect(page).toHaveURL(/\/en\/about$/);
+  } else {
+    await page
+      .getByRole('navigation', { name: 'Main navigation' })
+      .getByRole('link', { name: 'How it works', exact: true })
+      .click();
+    await expect(page).toHaveURL(/\/en\/about$/);
+    await expect(
+      page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'How it works', exact: true }),
+    ).toHaveAttribute('aria-current', 'page');
+  }
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('How Raketna works');
   await expect(page.locator('#safety-tips')).toBeVisible();
   await expect(page.locator('#support')).toBeVisible();
@@ -331,26 +365,23 @@ test('auth recovery and OAuth callback routes fail closed and fit EN/AR narrow t
     await expect(page.locator('main')).not.toContainText('InjectedText');
   }
 
-  // Narrow-viewport EN/AR light/dark check on forgot-password.
+  // Narrow-viewport EN/AR dark-only check on forgot-password.
   await page.setViewportSize({ width: 320, height: 780 });
   for (const locale of ['en', 'ar']) {
     await page.goto(`/${locale}/auth/forgot-password`);
-    const themeControls = page.locator('.theme-switch');
-    for (const theme of ['light', 'dark']) {
-      await themeControls.locator('input[value="' + theme + '"]').check();
-      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-      expect(
-        await page.evaluate(
-          () => document.documentElement.scrollWidth <= window.innerWidth,
-        ),
-      ).toBe(true);
-    }
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
   }
 });
 
 test('sticky header clears #equipment-heading anchor in LTR and RTL and preserves skip-link keyboard focus', async ({
   page,
-}) => {
+}, info) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
 
   for (const locale of ['en', 'ar'] as const) {
@@ -366,7 +397,9 @@ test('sticky header clears #equipment-heading anchor in LTR and RTL and preserve
       return { htmlPaddingTop, headingMarginTop, tabPanelMarginTop };
     });
     expect(['auto', '0px']).toContain(scrollStyles.htmlPaddingTop);
-    expect(scrollStyles.headingMarginTop).toBeGreaterThanOrEqual(80);
+    expect(scrollStyles.headingMarginTop).toBeGreaterThanOrEqual(
+      info.project.name === 'mobile' ? 72 : 80,
+    );
     expect(scrollStyles.tabPanelMarginTop).toBe(0);
 
     // Verify skip-link keyboard focus is visible above the sticky header.
@@ -491,21 +524,18 @@ test('legal policies, EGP plans, structured support, and HTTP security headers w
   await supportCopyButton.click();
   await expect(supportCopyButton).toContainText('Email copied');
 
-  // Narrow-screen 320px EN/AR light/dark check with zero horizontal overflow.
+  // Narrow-screen 320px EN/AR dark-only check with zero horizontal overflow.
   await page.setViewportSize({ width: 320, height: 780 });
   for (const route of ['privacy', 'terms', 'refund-policy', 'plans', 'about'] as const) {
     for (const locale of ['en', 'ar'] as const) {
       await page.goto(`/${locale}/${route}`);
-      const themeControls = page.locator('.theme-switch');
-      for (const theme of ['light', 'dark']) {
-        await themeControls.locator('input[value="' + theme + '"]').check();
-        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-        expect(
-          await page.evaluate(
-            () => document.documentElement.scrollWidth <= window.innerWidth,
-          ),
-        ).toBe(true);
-      }
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth,
+        ),
+      ).toBe(true);
     }
   }
 });
