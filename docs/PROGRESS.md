@@ -1,5 +1,22 @@
 # PadelHub progress
 
+## Admin Semantic Color Hierarchy (`shadcn/ui` + Tailwind v4) — 2026-12-08
+
+- Branch: `feat/withdraw-and-moderation-emails` (rebased cleanly onto `origin/main` commit `1870255`, in isolated worktree `E:\projects\padelHub\.cache\kashier-policies-copy`; primary `E:\projects\padelHub` left untouched).
+- **Zero Custom CSS / Zero Perf Impact**: Layered entirely onto `1870255`'s `.admin-root` tokens, `shadcn/ui` (`Badge`, `Card`, `Button`), and Tailwind v4 utilities (`src/app/globals.css`, `package.json`, and DB RPCs remain untouched — 0 new dependencies, 0 extra client JS, 0 extra DB queries).
+- **Overview, Sidebar & Moderation Queues (`src/features/admin/{shell,overview-sections,pages,forms,inventory-page,sellers-page,seller-detail-page}.tsx`, `src/features/reports/admin-page.tsx`)**:
+  - **Sidebar & Attention**: Semantic `warning` (amber) pending badge vs `destructive` (crimson) open reports badge in `AdminShell`; amber/crimson/violet attention icon chips and non-zero counts in `NeedsAttentionPanel`.
+  - **Headline & Mix KPIs**: Top color accents (`amber` Pending ads, `emerald` Active ads, `violet` Total sellers, `sky` Views) plus semantic metric counts across secondary tiles (`Sold/Traded`, `Rejected`, `Suspended`, `Open reports`, `Contacts`).
+  - **Ad Review & Moderation Actions**: 2-column Bento `.listing-detail-fields` grid highlighting EGP formatted `price_egp` (emerald), `condition` (`new` emerald / `used` amber), `offer_type` (violet), and wear/damage disclosures (`border-s-4` amber callout); sky-accented Seller Eligibility card with status/visibility `<Badge>` pills; distinct Emerald **Approve ad** vs `variant="destructive"` **Reject / Remove ad** buttons.
+  - **Inventory, Sellers & Reports**: Amber pending row highlighting & review buttons, category `<Badge variant="info">` pills, emerald/violet price cells, inline seller quota progress meters (`ok`/`warn`/`over`), risk/readiness start accents on Seller Detail, and crimson/amber framed report cards with localized target + reason badges.
+- **Exact checks (after final edits)**:
+  - `git diff -- src/app/globals.css package.json`: empty (`0` lines added).
+  - `npm run check`: **passed** (`eslint .` clean, `next typegen && tsc --noEmit` clean, `next build --webpack` **`44/44` static pages**).
+  - `npm run test:unit`: **`80 / 80` passed**.
+  - Full CI Playwright Chrome run (`CI=true PLAYWRIGHT_CHANNEL=chrome npm run test:e2e`): **`28 passed` (`43.7s`), `14 skipped`**.
+- **Limitations**:
+  - Local Docker / Supabase (`127.0.0.1:54321`) was not running here, so the 14 auth- and Supabase-gated Playwright E2E specs (including `/admin` TOTP interactive flows) skipped locally; authenticated visual QA should be verified on production after deploy.
+
 ## Admin & Route Skeleton Responsive + Cascade Layer Fix — 2026-12-08
 
 - **Root cause (`src/app/globals.css`, `src/components/ui/route-skeletons.tsx`, `src/features/admin/{pages,inventory-page,sellers-page}.tsx`)**:

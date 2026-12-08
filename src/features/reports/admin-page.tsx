@@ -24,6 +24,8 @@ export default async function ReportsPage({
   const query = await searchParams;
   const t = await getTranslations('reports');
   const a = await getTranslations('admin');
+  const invT = await getTranslations('admin.inventory');
+  const sellersT = await getTranslations('admin.sellers.columns');
   const gate = await requireAdminAccess(locale, { requireMfa: true });
 
   if (gate.status === 'unavailable') {
@@ -80,12 +82,19 @@ export default async function ReportsPage({
         ) : (
           <div className="flex flex-col gap-4">
             {reportsPage.items.map((item) => (
-              <Card as="section" key={item.id} className="admin-report-card flex flex-col gap-3.5 p-5 sm:p-6">
+              <Card
+                as="section"
+                key={item.id}
+                className="admin-report-card flex flex-col gap-3.5 border-s-4 border-s-rose-600 p-5 dark:border-s-rose-400 sm:p-6"
+              >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex min-w-0 flex-col gap-1.5">
-                    <Badge variant="warning" className="self-start">
-                      {t(item.reason_code)}
-                    </Badge>
+                    <div className="flex flex-wrap gap-1.5">
+                      <Badge variant={item.target_type === 'listing' ? 'warning' : 'violet'}>
+                        {item.target_type === 'listing' ? invT('listing') : sellersT('seller')}
+                      </Badge>
+                      <Badge variant="destructive">{t(item.reason_code)}</Badge>
+                    </div>
                     <h2 className="text-lg font-bold">
                       <bdi>{item.title || `@${item.username}`}</bdi>
                     </h2>
@@ -106,7 +115,7 @@ export default async function ReportsPage({
                 </div>
 
                 {item.details && (
-                  <p className="user-copy rounded-xl bg-background px-3.5 py-3 text-sm">
+                  <p className="user-copy rounded-xl border-s-[3px] border-s-amber-500 bg-background px-3.5 py-3 text-sm dark:border-s-amber-400">
                     {item.details}
                   </p>
                 )}

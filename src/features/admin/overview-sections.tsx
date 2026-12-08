@@ -122,7 +122,7 @@ export async function NeedsAttentionPanel({
           <article className="flex min-w-0 flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
             <div className="flex min-w-0 items-start gap-3">
               <span
-                className="mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground"
+                className="mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-status-warn-bg text-status-warn"
                 aria-hidden
               >
                 <Clock size={16} />
@@ -135,7 +135,12 @@ export async function NeedsAttentionPanel({
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-3.5">
-              <strong className="text-xl font-bold tabular-nums text-foreground">
+              <strong
+                className={cn(
+                  'text-xl font-bold tabular-nums text-foreground',
+                  attention.pending_listings > 0 && 'text-status-warn',
+                )}
+              >
                 {attention.pending_listings.toLocaleString(locale)}
               </strong>
               <Link
@@ -150,7 +155,7 @@ export async function NeedsAttentionPanel({
           <article className="flex min-w-0 flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
             <div className="flex min-w-0 items-start gap-3">
               <span
-                className="mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-status-warn-bg text-status-warn"
+                className="mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-status-danger-bg text-status-danger"
                 aria-hidden
               >
                 <Flag size={16} />
@@ -163,7 +168,12 @@ export async function NeedsAttentionPanel({
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-3.5">
-              <strong className="text-xl font-bold tabular-nums text-foreground">
+              <strong
+                className={cn(
+                  'text-xl font-bold tabular-nums text-foreground',
+                  attention.open_reports > 0 && 'text-status-danger',
+                )}
+              >
                 {attention.open_reports.toLocaleString(locale)}
               </strong>
               <Link
@@ -178,7 +188,7 @@ export async function NeedsAttentionPanel({
           <article className="flex min-w-0 flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
             <div className="flex min-w-0 items-start gap-3">
               <span
-                className="mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-status-danger-bg text-status-danger"
+                className="mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-status-violet-bg text-status-violet"
                 aria-hidden
               >
                 <ShieldAlert size={16} />
@@ -189,7 +199,12 @@ export async function NeedsAttentionPanel({
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-3.5">
-              <strong className="text-xl font-bold tabular-nums text-foreground">
+              <strong
+                className={cn(
+                  'text-xl font-bold tabular-nums text-foreground',
+                  attention.suspended_sellers > 0 && 'text-status-violet',
+                )}
+              >
                 {attention.suspended_sellers.toLocaleString(locale)}
               </strong>
               <Link
@@ -222,19 +237,27 @@ export async function KpiSummaryGrid({ kpis }: { kpis: AdminOverviewKpis }) {
 
       {/* Primary 4-card Bento KPI strip matching reference dashboard */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Card as="article" className="admin-kpi-card flex flex-col gap-1.5 p-5">
+        <Card
+          as="article"
+          className="admin-kpi-card flex flex-col gap-1.5 border-t-[3px] border-t-amber-500 p-5 dark:border-t-amber-400"
+        >
           <div className="flex items-center justify-between gap-2.5">
             <span className="admin-kpi-label text-[13px] font-semibold text-muted-foreground">
               {t('kpiListingsPending')}
             </span>
             <span
-              className="inline-flex size-8.5 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground"
+              className="inline-flex size-8.5 shrink-0 items-center justify-center rounded-xl bg-status-warn-bg text-status-warn"
               aria-hidden
             >
               <Clock size={16} />
             </span>
           </div>
-          <strong className="text-[clamp(1.75rem,2.7vw,2.15rem)] font-bold leading-tight tracking-tight tabular-nums text-foreground">
+          <strong
+            className={cn(
+              'text-[clamp(1.75rem,2.7vw,2.15rem)] font-bold leading-tight tracking-tight tabular-nums text-foreground',
+              kpis.listings_pending > 0 && 'text-status-warn',
+            )}
+          >
             {kpis.listings_pending.toLocaleString(locale)}
           </strong>
           <Link
@@ -245,7 +268,10 @@ export async function KpiSummaryGrid({ kpis }: { kpis: AdminOverviewKpis }) {
           </Link>
         </Card>
 
-        <Card as="article" className="admin-kpi-card flex flex-col gap-1.5 p-5">
+        <Card
+          as="article"
+          className="admin-kpi-card flex flex-col gap-1.5 border-t-[3px] border-t-emerald-600 p-5 dark:border-t-emerald-400"
+        >
           <div className="flex items-center justify-between gap-2.5">
             <span className="admin-kpi-label text-[13px] font-semibold text-muted-foreground">
               {t('kpiListingsActive')}
@@ -257,7 +283,7 @@ export async function KpiSummaryGrid({ kpis }: { kpis: AdminOverviewKpis }) {
               <CheckCircle2 size={16} />
             </span>
           </div>
-          <strong className="text-[clamp(1.75rem,2.7vw,2.15rem)] font-bold leading-tight tracking-tight tabular-nums text-foreground">
+          <strong className="text-[clamp(1.75rem,2.7vw,2.15rem)] font-bold leading-tight tracking-tight tabular-nums text-status-success">
             {kpis.listings_active.toLocaleString(locale)}
           </strong>
           <span className="text-xs leading-snug text-muted-foreground">
@@ -265,7 +291,10 @@ export async function KpiSummaryGrid({ kpis }: { kpis: AdminOverviewKpis }) {
           </span>
         </Card>
 
-        <Card as="article" className="admin-kpi-card flex flex-col gap-1.5 p-5">
+        <Card
+          as="article"
+          className="admin-kpi-card flex flex-col gap-1.5 border-t-[3px] border-t-violet-600 p-5 dark:border-t-violet-400"
+        >
           <div className="flex items-center justify-between gap-2.5">
             <span className="admin-kpi-label text-[13px] font-semibold text-muted-foreground">
               {t('kpiSellersTotal')}
@@ -277,7 +306,7 @@ export async function KpiSummaryGrid({ kpis }: { kpis: AdminOverviewKpis }) {
               <Users size={16} />
             </span>
           </div>
-          <strong className="text-[clamp(1.75rem,2.7vw,2.15rem)] font-bold leading-tight tracking-tight tabular-nums text-foreground">
+          <strong className="text-[clamp(1.75rem,2.7vw,2.15rem)] font-bold leading-tight tracking-tight tabular-nums text-status-violet">
             {kpis.sellers_total.toLocaleString(locale)}
           </strong>
           <span className="text-xs leading-snug text-muted-foreground">
@@ -289,19 +318,22 @@ export async function KpiSummaryGrid({ kpis }: { kpis: AdminOverviewKpis }) {
           </span>
         </Card>
 
-        <Card as="article" className="admin-kpi-card flex flex-col gap-1.5 p-5">
+        <Card
+          as="article"
+          className="admin-kpi-card flex flex-col gap-1.5 border-t-[3px] border-t-sky-600 p-5 dark:border-t-sky-400"
+        >
           <div className="flex items-center justify-between gap-2.5">
             <span className="admin-kpi-label text-[13px] font-semibold text-muted-foreground">
               {analyticsT('views')}
             </span>
             <span
-              className="inline-flex size-8.5 shrink-0 items-center justify-center rounded-xl bg-secondary text-foreground"
+              className="inline-flex size-8.5 shrink-0 items-center justify-center rounded-xl bg-sky-500/12 text-sky-700 dark:bg-sky-400/15 dark:text-sky-300"
               aria-hidden
             >
               <Eye size={16} />
             </span>
           </div>
-          <strong className="text-[clamp(1.75rem,2.7vw,2.15rem)] font-bold leading-tight tracking-tight tabular-nums text-foreground">
+          <strong className="text-[clamp(1.75rem,2.7vw,2.15rem)] font-bold leading-tight tracking-tight tabular-nums text-sky-700 dark:text-sky-300">
             {kpis.views_30d.toLocaleString(locale)}
           </strong>
           <span className="text-xs leading-snug text-muted-foreground">{t('kpiWindow30d')}</span>
@@ -733,7 +765,7 @@ export async function InventoryMixCard({ kpis }: { kpis: AdminOverviewKpis }) {
               <span className="admin-kpi-label text-xs font-semibold text-muted-foreground">
                 {t('kpiListingsSoldTraded')}
               </span>
-              <strong className="text-xl font-bold leading-tight tabular-nums text-foreground">
+              <strong className="text-xl font-bold leading-tight tabular-nums text-status-violet">
                 {soldOrTraded.toLocaleString(locale)}
               </strong>
               <span className="text-xs text-muted-foreground">
@@ -748,7 +780,12 @@ export async function InventoryMixCard({ kpis }: { kpis: AdminOverviewKpis }) {
               <span className="admin-kpi-label text-xs font-semibold text-muted-foreground">
                 {t('kpiListingsRejected')}
               </span>
-              <strong className="text-xl font-bold leading-tight tabular-nums text-foreground">
+              <strong
+                className={cn(
+                  'text-xl font-bold leading-tight tabular-nums text-foreground',
+                  kpis.listings_rejected > 0 && 'text-status-danger',
+                )}
+              >
                 {kpis.listings_rejected.toLocaleString(locale)}
               </strong>
             </div>
@@ -757,7 +794,7 @@ export async function InventoryMixCard({ kpis }: { kpis: AdminOverviewKpis }) {
               <span className="admin-kpi-label text-xs font-semibold text-muted-foreground">
                 {t('kpiSellersActive')}
               </span>
-              <strong className="text-xl font-bold leading-tight tabular-nums text-foreground">
+              <strong className="text-xl font-bold leading-tight tabular-nums text-status-success">
                 {kpis.sellers_active.toLocaleString(locale)}
               </strong>
             </div>
@@ -766,7 +803,12 @@ export async function InventoryMixCard({ kpis }: { kpis: AdminOverviewKpis }) {
               <span className="admin-kpi-label text-xs font-semibold text-muted-foreground">
                 {t('kpiSellersSuspended')}
               </span>
-              <strong className="text-xl font-bold leading-tight tabular-nums text-foreground">
+              <strong
+                className={cn(
+                  'text-xl font-bold leading-tight tabular-nums text-foreground',
+                  kpis.sellers_suspended > 0 && 'text-status-danger',
+                )}
+              >
                 {kpis.sellers_suspended.toLocaleString(locale)}
               </strong>
             </div>
@@ -776,7 +818,12 @@ export async function InventoryMixCard({ kpis }: { kpis: AdminOverviewKpis }) {
                 {t('kpiOpenReports')}
               </span>
               <div className="flex items-baseline justify-between gap-2">
-                <strong className="text-xl font-bold leading-tight tabular-nums text-foreground">
+                <strong
+                  className={cn(
+                    'text-xl font-bold leading-tight tabular-nums text-foreground',
+                    kpis.open_reports > 0 && 'text-status-danger',
+                  )}
+                >
                   {kpis.open_reports.toLocaleString(locale)}
                 </strong>
                 <Link
@@ -792,7 +839,7 @@ export async function InventoryMixCard({ kpis }: { kpis: AdminOverviewKpis }) {
               <span className="admin-kpi-label text-xs font-semibold text-muted-foreground">
                 {analyticsT('contacts')}
               </span>
-              <strong className="text-xl font-bold leading-tight tabular-nums text-foreground">
+              <strong className="text-xl font-bold leading-tight tabular-nums text-status-success">
                 {kpis.contacts_30d.toLocaleString(locale)}
               </strong>
               <span className="text-xs text-muted-foreground">{t('kpiContactsCaveat')}</span>

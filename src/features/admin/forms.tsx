@@ -105,6 +105,7 @@ export function ReviewForm({
             name="intent"
             value="approve"
             disabled={busy || state.message === 'conflict'}
+            className="bg-emerald-700 text-white hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-500"
           >
             {t('approve')}
           </Button>
@@ -114,7 +115,7 @@ export function ReviewForm({
           name="intent"
           value={removal ? 'remove' : 'reject'}
           disabled={busy || state.message === 'conflict'}
-          variant={removal ? 'destructive' : 'outline'}
+          variant="destructive"
         >
           {t(removal ? 'inventory.remove' : 'reject')}
         </Button>

@@ -161,23 +161,23 @@ async function AdminSellersContent({
             <Link
               href="/admin/sellers"
               className={cn(
-                'admin-kpi-card flex min-w-0 flex-col gap-1 rounded-2xl bg-card p-3.5 shadow-[0_2px_10px_rgba(20,35,75,0.04)] transition-colors hover:bg-secondary dark:shadow-none',
+                'admin-kpi-card flex min-w-0 flex-col gap-1 rounded-2xl border-t-[3px] border-t-violet-600 bg-card p-3.5 shadow-[0_2px_10px_rgba(20,35,75,0.04)] transition-colors hover:bg-secondary dark:border-t-violet-400 dark:shadow-none',
                 !query.account && !query.status && !query.visibility && !query.governorate && !query.q && 'bg-accent text-accent-foreground hover:bg-accent',
               )}
             >
               <span className="admin-kpi-label text-xs font-semibold text-muted-foreground">{t('counts.total')}</span>
-              <strong className="text-xl font-bold tabular-nums text-foreground">{data.counts.total.toLocaleString(locale)}</strong>
+              <strong className="text-xl font-bold tabular-nums text-status-violet">{data.counts.total.toLocaleString(locale)}</strong>
               <span className="text-[11px] leading-snug text-muted-foreground">{t('counts.totalMeta')}</span>
             </Link>
             <Link
               href={sellersHref({ ...query, account: query.account === 'individual' ? '' : 'individual' }, 1)}
               className={cn(
-                'admin-kpi-card flex min-w-0 flex-col gap-1 rounded-2xl bg-card p-3.5 shadow-[0_2px_10px_rgba(20,35,75,0.04)] transition-colors hover:bg-secondary dark:shadow-none',
+                'admin-kpi-card flex min-w-0 flex-col gap-1 rounded-2xl border-t-[3px] border-t-sky-600 bg-card p-3.5 shadow-[0_2px_10px_rgba(20,35,75,0.04)] transition-colors hover:bg-secondary dark:border-t-sky-400 dark:shadow-none',
                 query.account === 'individual' && 'bg-accent text-accent-foreground hover:bg-accent',
               )}
             >
               <span className="admin-kpi-label text-xs font-semibold text-muted-foreground">{t('counts.personal')}</span>
-              <strong className="text-xl font-bold tabular-nums text-foreground">{data.counts.individual.toLocaleString(locale)}</strong>
+              <strong className="text-xl font-bold tabular-nums text-sky-700 dark:text-sky-300">{data.counts.individual.toLocaleString(locale)}</strong>
               <span className="text-[11px] leading-snug text-muted-foreground">
                 {t('counts.defaultAllowanceMeta', { limit: data.defaults.individual.toLocaleString(locale) })}
               </span>
@@ -185,12 +185,12 @@ async function AdminSellersContent({
             <Link
               href={sellersHref({ ...query, account: query.account === 'business' ? '' : 'business' }, 1)}
               className={cn(
-                'admin-kpi-card flex min-w-0 flex-col gap-1 rounded-2xl bg-card p-3.5 shadow-[0_2px_10px_rgba(20,35,75,0.04)] transition-colors hover:bg-secondary dark:shadow-none',
+                'admin-kpi-card flex min-w-0 flex-col gap-1 rounded-2xl border-t-[3px] border-t-violet-600 bg-card p-3.5 shadow-[0_2px_10px_rgba(20,35,75,0.04)] transition-colors hover:bg-secondary dark:border-t-violet-400 dark:shadow-none',
                 query.account === 'business' && 'bg-accent text-accent-foreground hover:bg-accent',
               )}
             >
               <span className="admin-kpi-label text-xs font-semibold text-muted-foreground">{t('counts.business')}</span>
-              <strong className="text-xl font-bold tabular-nums text-foreground">{data.counts.business.toLocaleString(locale)}</strong>
+              <strong className="text-xl font-bold tabular-nums text-status-violet">{data.counts.business.toLocaleString(locale)}</strong>
               <span className="text-[11px] leading-snug text-muted-foreground">
                 {t('counts.defaultAllowanceMeta', { limit: data.defaults.business.toLocaleString(locale) })}
               </span>
@@ -198,32 +198,32 @@ async function AdminSellersContent({
             <Link
               href={sellersHref({ ...query, status: query.status === 'active' ? '' : 'active' }, 1)}
               className={cn(
-                'admin-kpi-card flex min-w-0 flex-col gap-1 rounded-2xl bg-card p-3.5 shadow-[0_2px_10px_rgba(20,35,75,0.04)] transition-colors hover:bg-secondary dark:shadow-none',
+                'admin-kpi-card flex min-w-0 flex-col gap-1 rounded-2xl border-t-[3px] border-t-emerald-600 bg-card p-3.5 shadow-[0_2px_10px_rgba(20,35,75,0.04)] transition-colors hover:bg-secondary dark:border-t-emerald-400 dark:shadow-none',
                 query.status === 'active' && 'bg-accent text-accent-foreground hover:bg-accent',
               )}
             >
               <span className="admin-kpi-label text-xs font-semibold text-muted-foreground">{t('counts.active')}</span>
-              <strong className="text-xl font-bold tabular-nums text-foreground">{data.counts.active.toLocaleString(locale)}</strong>
+              <strong className="text-xl font-bold tabular-nums text-status-success">{data.counts.active.toLocaleString(locale)}</strong>
             </Link>
             <Link
               href={sellersHref({ ...query, status: query.status === 'suspended' ? '' : 'suspended' }, 1)}
               className={cn(
-                'admin-kpi-card flex min-w-0 flex-col gap-1 rounded-2xl bg-card p-3.5 shadow-[0_2px_10px_rgba(20,35,75,0.04)] transition-colors hover:bg-secondary dark:shadow-none',
+                'admin-kpi-card flex min-w-0 flex-col gap-1 rounded-2xl border-t-[3px] border-t-rose-600 bg-card p-3.5 shadow-[0_2px_10px_rgba(20,35,75,0.04)] transition-colors hover:bg-secondary dark:border-t-rose-400 dark:shadow-none',
                 query.status === 'suspended' && 'bg-accent text-accent-foreground hover:bg-accent',
               )}
             >
               <span className="admin-kpi-label text-xs font-semibold text-muted-foreground">{t('counts.suspended')}</span>
-              <strong className="text-xl font-bold tabular-nums text-foreground">{data.counts.suspended.toLocaleString(locale)}</strong>
+              <strong className="text-xl font-bold tabular-nums text-status-danger">{data.counts.suspended.toLocaleString(locale)}</strong>
             </Link>
             <Link
               href={sellersHref({ ...query, status: query.status === 'hidden' ? '' : 'hidden' }, 1)}
               className={cn(
-                'admin-kpi-card flex min-w-0 flex-col gap-1 rounded-2xl bg-card p-3.5 shadow-[0_2px_10px_rgba(20,35,75,0.04)] transition-colors hover:bg-secondary dark:shadow-none',
+                'admin-kpi-card flex min-w-0 flex-col gap-1 rounded-2xl border-t-[3px] border-t-amber-500 bg-card p-3.5 shadow-[0_2px_10px_rgba(20,35,75,0.04)] transition-colors hover:bg-secondary dark:border-t-amber-400 dark:shadow-none',
                 query.status === 'hidden' && 'bg-accent text-accent-foreground hover:bg-accent',
               )}
             >
               <span className="admin-kpi-label text-xs font-semibold text-muted-foreground">{t('counts.hidden')}</span>
-              <strong className="text-xl font-bold tabular-nums text-foreground">{data.counts.hidden.toLocaleString(locale)}</strong>
+              <strong className="text-xl font-bold tabular-nums text-status-warn">{data.counts.hidden.toLocaleString(locale)}</strong>
             </Link>
           </div>
         </section>
@@ -342,6 +342,18 @@ async function AdminSellersContent({
               <TableBody>
                 {data.items.map((seller) => {
                   const used = seller.active_listings + seller.pending_listings;
+                  const usagePct =
+                    seller.effective_listing_limit > 0
+                      ? Math.min(100, Math.round((used / seller.effective_listing_limit) * 100))
+                      : used > 0
+                        ? 100
+                        : 0;
+                  const meterTone =
+                    used > seller.effective_listing_limit || usagePct >= 100
+                      ? 'bg-status-danger'
+                      : usagePct >= 75
+                        ? 'bg-status-warn'
+                        : 'bg-status-success';
                   const detailHref = `/admin/sellers/${seller.public_id}?returnTo=${encodeURIComponent(returnToHref)}`;
                   return (
                     <TableRow key={seller.public_id}>
@@ -359,14 +371,21 @@ async function AdminSellersContent({
                         <Badge variant={sellerStatusVariant(seller.account_status)}>
                           {inv(`accounts.${seller.account_status}`)}
                         </Badge>
-                        <small className="mt-1 block text-xs text-muted-foreground">{p(seller.account_type)}</small>
+                        <small className="mt-1.5 block">
+                          <Badge
+                            variant={seller.account_type === 'business' ? 'violet' : 'info'}
+                            className="rounded-md px-2 py-0.5 text-[11px]"
+                          >
+                            {p(seller.account_type)}
+                          </Badge>
+                        </small>
                       </TableCell>
                       <TableCell>
                         <Badge variant={seller.public_profile_visible ? 'success' : 'secondary'}>
                           {seller.is_public ? t('visibilityOptions.public') : t('visibilityOptions.private')}
                         </Badge>
                         {seller.is_public && !seller.public_profile_visible && (
-                          <small className="mt-1 block text-xs text-muted-foreground">{t('visibilityBlockedByStatus')}</small>
+                          <small className="mt-1 block text-xs font-semibold text-status-warn">{t('visibilityBlockedByStatus')}</small>
                         )}
                       </TableCell>
                       <TableCell className="tabular-nums">
@@ -377,6 +396,12 @@ async function AdminSellersContent({
                               pending: seller.pending_listings.toLocaleString(locale),
                             })}
                           </span>
+                          <div className="my-1 h-1.5 w-full max-w-[140px] overflow-hidden rounded-full bg-chart-track" aria-hidden="true">
+                            <span
+                              className={cn('block h-full rounded-full', meterTone)}
+                              style={{ width: `${usagePct}%` }}
+                            />
+                          </div>
                           <small className="text-xs text-muted-foreground">
                             {t('rowAllowanceSummary', {
                               used: used.toLocaleString(locale),

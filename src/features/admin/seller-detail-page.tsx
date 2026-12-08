@@ -203,7 +203,9 @@ export async function AdminSellerDetailPage({
               <Badge variant={sellerStatusVariant(profile.account_status)}>
                 {inv(`accounts.${profile.account_status}`)}
               </Badge>
-              <Badge variant="secondary">{p(profile.account_type)}</Badge>
+              <Badge variant={profile.account_type === 'business' ? 'violet' : 'info'}>
+                {p(profile.account_type)}
+              </Badge>
               <Badge variant={profile.public_profile_visible ? 'success' : 'secondary'}>
                 {profile.public_profile_visible ? t('storefrontLive') : t('storefrontNotPublic')}
               </Badge>
@@ -247,20 +249,40 @@ export async function AdminSellerDetailPage({
             <dl className="seller-profile-dl m-0 grid grid-cols-1 gap-x-6 gap-y-3 md:grid-cols-2">
               <div className="min-w-0 border-b border-border/45 pb-2.5">
                 <dt className="mb-0.5 text-[12.5px] font-bold text-muted-foreground">{t('accountTypeFilter')}</dt>
-                <dd className="m-0 text-sm">{p(profile.account_type)}</dd>
+                <dd className="m-0 text-sm">
+                  <Badge variant={profile.account_type === 'business' ? 'violet' : 'info'}>
+                    {p(profile.account_type)}
+                  </Badge>
+                </dd>
               </div>
               <div className="min-w-0 border-b border-border/45 pb-2.5">
                 <dt className="mb-0.5 text-[12.5px] font-bold text-muted-foreground">{t('statusFilter')}</dt>
-                <dd className="m-0 text-sm">{inv(`accounts.${profile.account_status}`)}</dd>
+                <dd className="m-0 text-sm">
+                  <Badge variant={sellerStatusVariant(profile.account_status)}>
+                    {inv(`accounts.${profile.account_status}`)}
+                  </Badge>
+                </dd>
               </div>
-              <div className="min-w-0 border-b border-border/45 pb-2.5">
+              <div
+                className={cn(
+                  'min-w-0 border-b border-border/45 pb-2.5',
+                  profile.public_profile_visible && 'border-s-[3px] border-s-emerald-600 ps-2.5 dark:border-s-emerald-400',
+                )}
+              >
                 <dt className="mb-0.5 text-[12.5px] font-bold text-muted-foreground">{t('publicVisibilityLabel')}</dt>
                 <dd className="m-0 text-sm">
                   {profile.is_public ? a('yes') : a('no')} ·{' '}
                   {profile.public_profile_visible ? t('storefrontLive') : t('storefrontNotPublic')}
                 </dd>
               </div>
-              <div className="min-w-0 border-b border-border/45 pb-2.5">
+              <div
+                className={cn(
+                  'min-w-0 border-b border-border/45 pb-2.5 border-s-[3px] ps-2.5',
+                  profile.public_contact_consent && profile.has_contact
+                    ? 'border-s-emerald-600 dark:border-s-emerald-400'
+                    : 'border-s-amber-500 dark:border-s-amber-400',
+                )}
+              >
                 <dt className="mb-0.5 text-[12.5px] font-bold text-muted-foreground">{t('contactConsentLabel')}</dt>
                 <dd className="m-0 text-sm">
                   {profile.public_contact_consent ? a('yes') : a('no')} ·{' '}
@@ -293,9 +315,14 @@ export async function AdminSellerDetailPage({
                   </time>
                 </dd>
               </div>
-              <div className="min-w-0 border-b border-border/45 pb-2.5">
+              <div
+                className={cn(
+                  'min-w-0 border-b border-border/45 pb-2.5',
+                  open_reports_count > 0 && 'border-s-[3px] border-s-rose-600 ps-2.5 dark:border-s-rose-400',
+                )}
+              >
                 <dt className="mb-0.5 text-[12.5px] font-bold text-muted-foreground">{t('openReportsLabel')}</dt>
-                <dd className="m-0 text-sm tabular-nums">
+                <dd className={cn('m-0 text-sm tabular-nums', open_reports_count > 0 && 'font-bold text-status-danger')}>
                   {open_reports_count.toLocaleString(locale)}
                   {open_reports_count > 0 && (
                     <>
@@ -346,9 +373,9 @@ export async function AdminSellerDetailPage({
 
           <CardContent className="flex flex-col gap-4">
             <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="admin-kpi-card flex flex-col gap-1 rounded-2xl bg-background p-4">
+              <div className="admin-kpi-card flex flex-col gap-1 rounded-2xl border-t-[3px] border-t-violet-600 bg-background p-4 dark:border-t-violet-400">
                 <span className="admin-kpi-label text-[13px] font-semibold text-muted-foreground">{t('effectiveAllowanceLabel')}</span>
-                <strong className="text-2xl font-bold tabular-nums">{allowance.effective_limit.toLocaleString(locale)}</strong>
+                <strong className="text-2xl font-bold tabular-nums text-status-violet">{allowance.effective_limit.toLocaleString(locale)}</strong>
                 <span className="text-xs text-muted-foreground">
                   {allowance.override_limit !== null
                     ? t('customAllowanceActive', {
@@ -357,9 +384,9 @@ export async function AdminSellerDetailPage({
                     : t('defaultAllowanceActive')}
                 </span>
               </div>
-              <div className="admin-kpi-card flex flex-col gap-1 rounded-2xl bg-background p-4">
+              <div className="admin-kpi-card flex flex-col gap-1 rounded-2xl border-t-[3px] border-t-sky-600 bg-background p-4 dark:border-t-sky-400">
                 <span className="admin-kpi-label text-[13px] font-semibold text-muted-foreground">{t('currentUsageLabel')}</span>
-                <strong className="text-2xl font-bold tabular-nums">{allowance.used_count.toLocaleString(locale)}</strong>
+                <strong className="text-2xl font-bold tabular-nums text-sky-700 dark:text-sky-300">{allowance.used_count.toLocaleString(locale)}</strong>
                 <span className="text-xs text-muted-foreground">
                   {t('usageBreakdown', {
                     active: allowance.active_count.toLocaleString(locale),
@@ -367,16 +394,30 @@ export async function AdminSellerDetailPage({
                   })}
                 </span>
               </div>
-              <div className="admin-kpi-card flex flex-col gap-1 rounded-2xl bg-background p-4">
+              <div
+                className={cn(
+                  'admin-kpi-card flex flex-col gap-1 rounded-2xl border-t-[3px] bg-background p-4',
+                  allowance.over_limit
+                    ? 'border-t-rose-600 dark:border-t-rose-400'
+                    : 'border-t-emerald-600 dark:border-t-emerald-400',
+                )}
+              >
                 <span className="admin-kpi-label text-[13px] font-semibold text-muted-foreground">{t('remainingCapacityLabel')}</span>
-                <strong className="text-2xl font-bold tabular-nums">{allowance.remaining_count.toLocaleString(locale)}</strong>
+                <strong
+                  className={cn(
+                    'text-2xl font-bold tabular-nums',
+                    allowance.over_limit ? 'text-status-danger' : 'text-status-success',
+                  )}
+                >
+                  {allowance.remaining_count.toLocaleString(locale)}
+                </strong>
                 <span className="text-xs text-muted-foreground">
                   {allowance.over_limit ? t('overLimitNote') : t('capacityRuleNote')}
                 </span>
               </div>
-              <div className="admin-kpi-card flex flex-col gap-1 rounded-2xl bg-background p-4">
+              <div className="admin-kpi-card flex flex-col gap-1 rounded-2xl border-t-[3px] border-t-emerald-600 bg-background p-4 dark:border-t-emerald-400">
                 <span className="admin-kpi-label text-[13px] font-semibold text-muted-foreground">{t('publicListingsCountLabel')}</span>
-                <strong className="text-2xl font-bold tabular-nums">
+                <strong className="text-2xl font-bold tabular-nums text-status-success">
                   {listing_counts.public_visible.toLocaleString(locale)}
                 </strong>
                 <span className="text-xs text-muted-foreground">
@@ -425,14 +466,14 @@ export async function AdminSellerDetailPage({
 
           <CardContent className="flex flex-col gap-3">
             <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-              <div className="admin-kpi-card flex flex-col gap-1 rounded-2xl bg-background p-4">
+              <div className="admin-kpi-card flex flex-col gap-1 rounded-2xl border-t-[3px] border-t-sky-600 bg-background p-4 dark:border-t-sky-400">
                 <span className="admin-kpi-label text-[13px] font-semibold text-muted-foreground">{analyticsT('views')}</span>
-                <strong className="text-2xl font-bold tabular-nums">{engagement_30d.views.toLocaleString(locale)}</strong>
+                <strong className="text-2xl font-bold tabular-nums text-sky-700 dark:text-sky-300">{engagement_30d.views.toLocaleString(locale)}</strong>
                 <span className="text-xs text-muted-foreground">{ov('kpiWindow30d')}</span>
               </div>
-              <div className="admin-kpi-card flex flex-col gap-1 rounded-2xl bg-background p-4">
+              <div className="admin-kpi-card flex flex-col gap-1 rounded-2xl border-t-[3px] border-t-emerald-600 bg-background p-4 dark:border-t-emerald-400">
                 <span className="admin-kpi-label text-[13px] font-semibold text-muted-foreground">{analyticsT('contacts')}</span>
-                <strong className="text-2xl font-bold tabular-nums">{engagement_30d.contacts.toLocaleString(locale)}</strong>
+                <strong className="text-2xl font-bold tabular-nums text-status-success">{engagement_30d.contacts.toLocaleString(locale)}</strong>
                 <span className="text-xs text-muted-foreground">{ov('kpiContactsCaveat')}</span>
               </div>
             </div>

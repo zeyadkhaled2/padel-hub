@@ -27,9 +27,10 @@ import { INVENTORY_SORTS, inventoryHref, inventoryPageSchema, parseInventoryQuer
 
 function statusBadgeVariant(status: string) {
   if (status === 'active') return 'success';
-  if (status === 'pending') return 'info';
+  if (status === 'pending') return 'warning';
   if (status === 'rejected' || status === 'removed') return 'destructive';
   if (status === 'sold' || status === 'traded') return 'violet';
+  if (status === 'reserved') return 'info';
   return 'secondary';
 }
 
@@ -234,7 +235,10 @@ async function AdminInventoryContent({
               </TableHeader>
               <TableBody>
                 {inventory.items.map(item => (
-                  <TableRow key={item.id}>
+                  <TableRow
+                    key={item.id}
+                    className={item.status === 'pending' ? 'bg-status-warn-bg/45' : undefined}
+                  >
                     <TableCell>
                       <div className="flex items-start gap-2.5">
                         {item.cover_media_id ? (
@@ -246,7 +250,11 @@ async function AdminInventoryContent({
                         )}
                         <div className="min-w-0">
                           <bdi className="font-medium text-foreground">{item.title || a('overview.untitledListing')}</bdi>
-                          <small className="mt-1 block text-xs text-muted-foreground">{photos(item.category)}</small>
+                          <small className="mt-1 block">
+                            <Badge variant="info" className="rounded-md px-2 py-0.5 text-[11px]">
+                              {photos(item.category)}
+                            </Badge>
+                          </small>
                         </div>
                       </div>
                     </TableCell>
@@ -260,7 +268,14 @@ async function AdminInventoryContent({
                       )}
                       {item.username && <small className="mt-1 block text-xs text-muted-foreground"><bdi dir="ltr">@{item.username}</bdi></small>}
                     </TableCell>
-                    <TableCell className="font-semibold tabular-nums">
+                    <TableCell
+                      className={cn(
+                        'font-bold tabular-nums',
+                        item.price_egp === null && item.offer_type === 'swap'
+                          ? 'text-status-violet'
+                          : 'text-status-success',
+                      )}
+                    >
                       {item.price_egp === null
                         ? (item.offer_type === 'swap' ? e('swap') : '—')
                         : new Intl.NumberFormat(locale, { style: 'currency', currency: 'EGP', maximumFractionDigits: 0 }).format(item.price_egp)}
@@ -270,7 +285,14 @@ async function AdminInventoryContent({
                       <Badge variant={statusBadgeVariant(item.status)} className="sm:whitespace-nowrap">
                         {statusLabel(item.status)}
                       </Badge>
-                      <small className="mt-1 block text-xs text-muted-foreground">{t(item.public_visible ? 'visible' : 'private')}</small>
+                      <small
+                        className={cn(
+                          'mt-1 block text-xs font-semibold',
+                          item.public_visible ? 'text-status-success' : 'text-muted-foreground',
+                        )}
+                      >
+                        {t(item.public_visible ? 'visible' : 'private')}
+                      </small>
                     </TableCell>
                     <TableCell>
                       <small className="block text-xs text-muted-foreground">
@@ -283,7 +305,10 @@ async function AdminInventoryContent({
                     <TableCell>
                       <Link
                         prefetch={false}
-                        className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                        className={cn(
+                          buttonVariants({ variant: item.status === 'pending' ? 'secondary' : 'outline', size: 'sm' }),
+                          item.status === 'pending' && 'bg-status-warn-bg text-status-warn hover:opacity-90',
+                        )}
                         href={`/admin/listings/${item.id}?returnTo=${encodeURIComponent(inventoryHref(query))}`}
                       >
                         {item.status === 'pending' ? a('review') : t('inspect')}

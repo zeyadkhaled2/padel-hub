@@ -33,20 +33,23 @@ type NavItemConfig = {
   Icon: LucideIcon;
   href?: string;
   count?: number | Promise<number | undefined>;
+  tone?: 'warning' | 'destructive';
 };
 
 async function NavCountBadge({
   count,
   locale,
+  tone = 'warning',
 }: {
   count: number | Promise<number | undefined>;
   locale: string;
+  tone?: 'warning' | 'destructive';
 }) {
   const resolved = await count;
   if (typeof resolved !== 'number') return null;
   return (
     <Badge
-      variant={resolved > 0 ? 'default' : 'outline'}
+      variant={resolved > 0 ? tone : 'outline'}
       className="min-w-6 justify-center tabular-nums"
     >
       {resolved.toLocaleString(locale)}
@@ -72,9 +75,9 @@ export async function AdminShell({
 
   const liveItems: NavItemConfig[] = [
     { id: 'overview', href: '/admin', Icon: LayoutDashboard },
-    { id: 'listings', href: '/admin/listings', Icon: Package, count: pendingCount },
+    { id: 'listings', href: '/admin/listings', Icon: Package, count: pendingCount, tone: 'warning' },
     { id: 'sellers', href: '/admin/sellers', Icon: Users },
-    { id: 'reports', href: '/admin/reports', Icon: Flag, count: openReportsCount },
+    { id: 'reports', href: '/admin/reports', Icon: Flag, count: openReportsCount, tone: 'destructive' },
   ];
 
   return (
@@ -126,7 +129,7 @@ export async function AdminShell({
                       </span>
                       {item.count !== undefined && (
                         <Suspense fallback={null}>
-                          <NavCountBadge count={item.count} locale={locale} />
+                          <NavCountBadge count={item.count} locale={locale} tone={item.tone} />
                         </Suspense>
                       )}
                     </Link>

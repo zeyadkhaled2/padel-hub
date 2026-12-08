@@ -179,15 +179,19 @@ async function AdminOverviewContent({
                                 <Link
                                   href={`/admin/listings/${item.id}`}
                                   prefetch={false}
-                                  className="inline-flex min-h-9 items-center font-semibold text-primary underline-offset-4 hover:underline"
+                                  className="inline-flex min-h-9 items-center gap-2 font-semibold text-primary underline-offset-4 hover:underline"
                                 >
+                                  <span
+                                    className="size-2 shrink-0 rounded-full bg-amber-500 dark:bg-amber-400"
+                                    aria-hidden
+                                  />
                                   <bdi>{item.title || t('overview.untitledListing')}</bdi>
                                 </Link>
                                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[12.5px] text-muted-foreground">
                                   <span className="font-semibold text-foreground">
                                     <bdi>{item.display_name}</bdi>
                                   </span>
-                                  <Badge variant="outline" className="font-medium">
+                                  <Badge variant="info" className="font-semibold">
                                     {photos(item.category)}
                                   </Badge>
                                   {submittedLabel && (
@@ -408,12 +412,14 @@ export async function AdminReviewPage({
     snapshot.listing.status === 'active'
       ? 'success'
       : snapshot.listing.status === 'pending'
-        ? 'info'
+        ? 'warning'
         : snapshot.listing.status === 'rejected' || snapshot.listing.status === 'removed'
           ? 'destructive'
           : snapshot.listing.status === 'sold' || snapshot.listing.status === 'traded'
             ? 'violet'
-            : 'secondary';
+            : snapshot.listing.status === 'reserved'
+              ? 'info'
+              : 'secondary';
 
   return (
     <AdminShell active="listings">
@@ -484,36 +490,88 @@ export async function AdminReviewPage({
             </Card>
 
             <Card as="section" className="p-5 sm:p-6">
-              <dl className="listing-detail-fields m-0 divide-y divide-border/45">
-                {detailRows.map(({ key, value }) => (
-                  <div key={key} className="py-2.5 first:pt-0 last:pb-0">
-                    <dt className="mb-0.5 text-[12.5px] font-bold text-muted-foreground">
-                      {e.has(key) ? e(key) : t(key)}
-                    </dt>
-                    <dd className="m-0 text-sm whitespace-pre-wrap [overflow-wrap:anywhere]">
-                      <bdi>
-                        {key === 'category'
-                          ? photoText(String(value))
-                          : key === 'governorate_slug'
-                            ? profileText(`governorates.${value}`)
-                            : key === 'condition' || key === 'offer_type'
-                              ? e(String(value))
-                              : key === 'racket_shape'
-                                ? e(`shapes.${String(value)}`)
-                                : typeof value === 'boolean'
-                                  ? t(value ? 'yes' : 'no')
-                                  : String(value)}
-                      </bdi>
-                    </dd>
-                  </div>
-                ))}
+              <dl className="listing-detail-fields m-0 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                {detailRows.map(({ key, value }) => {
+                  const isDisclosure =
+                    key === 'condition_disclosure' || key === 'racket_damage_repair_disclosure';
+                  const tileClass =
+                    key === 'price_egp'
+                      ? 'bg-status-success-bg'
+                      : key === 'condition'
+                        ? value === 'new'
+                          ? 'bg-status-success-bg'
+                          : 'bg-status-warn-bg'
+                        : key === 'offer_type'
+                          ? 'bg-status-violet-bg'
+                          : isDisclosure
+                            ? 'sm:col-span-2 border-s-4 border-s-amber-500 bg-status-warn-bg dark:border-s-amber-400'
+                            : key === 'description'
+                              ? 'sm:col-span-2 bg-background'
+                              : 'bg-background';
+                  const dtClass = isDisclosure
+                    ? 'mb-0.5 text-[12.5px] font-bold text-status-warn'
+                    : 'mb-0.5 text-[12.5px] font-bold text-muted-foreground';
+                  const ddClass =
+                    key === 'price_egp'
+                      ? 'm-0 text-base font-extrabold tabular-nums text-status-success whitespace-pre-wrap [overflow-wrap:anywhere]'
+                      : key === 'condition'
+                        ? cn(
+                            'm-0 text-sm font-bold whitespace-pre-wrap [overflow-wrap:anywhere]',
+                            value === 'new' ? 'text-status-success' : 'text-status-warn',
+                          )
+                        : key === 'offer_type'
+                          ? 'm-0 text-sm font-bold text-status-violet whitespace-pre-wrap [overflow-wrap:anywhere]'
+                          : 'm-0 text-sm whitespace-pre-wrap [overflow-wrap:anywhere]';
+                  return (
+                    <div key={key} className={cn('rounded-xl px-3.5 py-2.5', tileClass)}>
+                      <dt className={dtClass}>{e.has(key) ? e(key) : t(key)}</dt>
+                      <dd className={ddClass}>
+                        <bdi>
+                          {key === 'category'
+                            ? photoText(String(value))
+                            : key === 'governorate_slug'
+                              ? profileText(`governorates.${value}`)
+                              : key === 'condition' || key === 'offer_type'
+                                ? e(String(value))
+                                : key === 'racket_shape'
+                                  ? e(`shapes.${String(value)}`)
+                                  : typeof value === 'boolean'
+                                    ? t(value ? 'yes' : 'no')
+                                    : key === 'price_egp' && typeof value === 'number'
+                                      ? new Intl.NumberFormat(locale, {
+                                          style: 'currency',
+                                          currency: 'EGP',
+                                          maximumFractionDigits: 0,
+                                        }).format(value)
+                                      : String(value)}
+                        </bdi>
+                      </dd>
+                    </div>
+                  );
+                })}
               </dl>
             </Card>
           </div>
 
           <aside className="flex min-w-0 flex-col gap-5">
-            <Card as="section" className="p-5 sm:p-6">
-              <div className="mb-3 flex flex-col gap-1 border-b border-border/45 pb-3.5">
+            <Card as="section" className="border-s-4 border-s-sky-600 p-5 dark:border-s-sky-400 sm:p-6">
+              <div className="mb-3 flex flex-col gap-1.5 border-b border-border/45 pb-3.5">
+                <div className="flex flex-wrap gap-1.5">
+                  <Badge
+                    variant={
+                      snapshot.profile.account_status === 'active'
+                        ? 'success'
+                        : snapshot.profile.account_status === 'suspended'
+                          ? 'destructive'
+                          : 'warning'
+                    }
+                  >
+                    {inventory(`accounts.${snapshot.profile.account_status}`)}
+                  </Badge>
+                  <Badge variant={snapshot.profile.is_public ? 'success' : 'secondary'}>
+                    {profileText(snapshot.profile.is_public ? 'public' : 'private')}
+                  </Badge>
+                </div>
                 <p className="text-[15px] font-bold">
                   {inspection.seller_public_id ? (
                     <Link href={`/admin/sellers/${inspection.seller_public_id}`} className="text-link">
