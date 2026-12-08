@@ -15,7 +15,6 @@ test.describe('local verified accounts', () => {
       page.waitForResponse(response => response.request().method() === 'POST' && response.url().includes('/account')),
       page.getByRole('button', { name, exact: true }).click(),
     ]);
-    await expect(page.getByRole('heading', { name: 'Profile details' })).toBeVisible();
   }
 
   async function confirmation(request: APIRequestContext, email: string) {
@@ -83,36 +82,39 @@ test.describe('local verified accounts', () => {
     await expect(page.getByLabel('Display name')).toHaveCount(0);
 
     await expect(page.getByLabel('Username', { exact: true })).toHaveCount(0);
-    await expect(page.getByText('Your username is fixed after profile creation.', { exact: true })).toBeVisible();
+    await expect(page.locator('.profile-hub-row', { hasText: 'Username' }).getByText('Fixed', { exact: true })).toBeVisible();
     expect((await request.get(`/en/@${username}`)).status()).toBe(404);
 
-    await page.getByRole('button', { name: 'Edit profile details', exact: true }).click();
-    await expect(page.getByLabel('Allow my seller profile to be public')).not.toBeChecked();
+    await page.locator('.profile-hub-row', { hasText: 'WhatsApp contact' }).getByRole('button').click();
     await expect(page.getByLabel(/I agree to let buyers/)).not.toBeChecked();
 
     await page.getByLabel('WhatsApp number (optional)').fill('not-a-number');
-    await page.getByLabel('About you (optional)').fill('Unsaved biography remains across validation errors.');
     await page.getByLabel(/I agree to let buyers/).check();
-    await save(page, 'Save profile details');
-    await expect(page.getByRole('status')).toContainText('Check the highlighted fields');
+    await save(page, 'Save contact preferences');
+    await expect(page.getByRole('dialog').getByRole('alert')).toContainText('Check the highlighted fields');
     await expect(page.getByLabel('WhatsApp number (optional)')).toHaveValue('not-a-number');
-    await expect(page.getByLabel('About you (optional)')).toHaveValue('Unsaved biography remains across validation errors.');
     await expect(page.getByLabel(/I agree to let buyers/)).toBeChecked();
     await page.getByLabel('WhatsApp number (optional)').fill('+201000000000');
+    await save(page, 'Save contact preferences');
+    await expect(page.getByRole('status')).toContainText('Saved successfully');
+    // Sheet closes automatically on save.
+    await expect(page.getByLabel('WhatsApp number (optional)')).toHaveCount(0);
+    await expect(page.locator('.profile-hub-row', { hasText: 'WhatsApp contact' })).toContainText('Active');
+    await page.reload();
+    await page.locator('.profile-hub-row', { hasText: 'WhatsApp contact' }).getByRole('button').click();
+    await expect(page.getByLabel(/I agree to let buyers/)).toBeChecked();
+    await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click();
+
+    await page.locator('.profile-hub-row', { hasText: 'About you' }).getByRole('button').click();
+    await page.getByLabel('About you (optional)').fill('Unsaved biography remains across validation errors.');
     await save(page, 'Save profile details');
     await expect(page.getByRole('status')).toContainText('Saved successfully');
-    // Collapses back to summarized profile card automatically on save.
-    await expect(page.getByLabel('WhatsApp number (optional)')).toHaveCount(0);
-    await expect(page.getByText('WhatsApp active', { exact: false })).toBeVisible();
-    await page.reload();
-    await page.getByRole('button', { name: 'Edit profile details', exact: true }).click();
-    await expect(page.getByLabel(/I agree to let buyers/)).toBeChecked();
-    await expect(page.getByLabel('Allow my seller profile to be public')).not.toBeChecked();
 
     const stale = await context.newPage();
     await stale.goto('/en/account');
-    await stale.getByRole('button', { name: 'Edit profile details', exact: true }).click();
+    await stale.locator('.profile-hub-row', { hasText: 'Display name' }).getByRole('button').click();
     await stale.getByLabel('Display name').fill('Stale edit must remain');
+    await page.locator('.profile-hub-row', { hasText: 'Display name' }).getByRole('button').click();
     await page.getByLabel('Display name').fill('Latest saved player');
     await save(page, 'Save profile details');
     await expect(page.getByRole('status')).toContainText('Saved successfully');
@@ -120,30 +122,32 @@ test.describe('local verified accounts', () => {
       page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Latest saved player', exact: true }),
     ).toBeVisible();
     await stale.getByRole('button', { name: 'Save profile details' }).click();
-    await expect(stale.getByRole('status')).toContainText('profile changed in another session');
+    await expect(stale.getByRole('dialog').getByRole('alert')).toContainText('profile changed in another session');
     await expect(stale.getByLabel('Display name')).toHaveValue('Stale edit must remain');
     await expect(stale.getByRole('button', { name: 'Save profile details' })).toBeDisabled();
     await stale.getByRole('link', { name: 'Reload saved profile' }).click();
-    await stale.getByRole('button', { name: 'Edit profile details', exact: true }).click();
-    await expect(stale.getByLabel('Display name')).toHaveValue('Latest saved player');
+    await expect(stale.locator('.profile-hub-name')).toHaveText('Latest saved player');
     await stale.close();
 
     await page.reload();
-    await page.getByRole('button', { name: 'Edit profile details', exact: true }).click();
+    await page.locator('.profile-hub-row', { hasText: 'Public storefront' }).getByRole('button').click();
     await page.getByLabel('Allow my seller profile to be public').check();
     await save(page, 'Save profile details');
     await expect(page.getByRole('status')).toContainText('Saved successfully');
     await page.reload();
-    await page.getByRole('button', { name: 'Edit profile details', exact: true }).click();
+    await page.locator('.profile-hub-row', { hasText: 'Public storefront' }).getByRole('button').click();
     await expect(page.getByLabel('Allow my seller profile to be public')).toBeChecked();
     await page.getByLabel('Allow my seller profile to be public').uncheck();
-    await page.getByLabel(/I agree to let buyers/).uncheck();
     await save(page, 'Save profile details');
     await expect(page.getByRole('status')).toContainText('Saved successfully');
+    await page.locator('.profile-hub-row', { hasText: 'WhatsApp contact' }).getByRole('button').click();
+    await page.getByLabel(/I agree to let buyers/).uncheck();
+    await save(page, 'Save contact preferences');
+    await expect(page.getByRole('status')).toContainText('Saved successfully');
     await page.reload();
-    await page.getByRole('button', { name: 'Edit profile details', exact: true }).click();
-    await expect(page.getByLabel(/I agree to let buyers/)).not.toBeChecked();
+    await page.locator('.profile-hub-row', { hasText: 'Public storefront' }).getByRole('button').click();
     await expect(page.getByLabel('Allow my seller profile to be public')).not.toBeChecked();
+    await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click();
 
     // A separate verified account gets its own empty profile, never this profile.
     const other = await browser.newContext({ baseURL: 'http://127.0.0.1:3100' });
@@ -160,11 +164,11 @@ test.describe('local verified accounts', () => {
     await expect(page).toHaveURL(/\/ar\/account$/);
     await expect(page).toHaveTitle('ملفي الشخصي — راكتنا');
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
-    await expect(page.getByLabel('الاسم الظاهر')).toHaveValue('Latest saved player');
+    await expect(page.locator('.profile-hub-name')).toHaveText('Latest saved player');
     await expect(
       page.getByRole('navigation', { name: 'القائمة الرئيسية' }).getByRole('link', { name: 'Latest saved player', exact: true }),
     ).toBeVisible();
-    await page.getByRole('button', { name: 'تسجيل الخروج' }).click();
+    await page.locator('.profile-hub-rail .profile-hub-signout-btn').click();
     await expect(page).toHaveURL(/\/ar\/auth\/signin$/);
     await expect(
       page.getByRole('navigation', { name: 'القائمة الرئيسية' }).getByRole('link', { name: 'صفحتي', exact: true }),
@@ -175,7 +179,7 @@ test.describe('local verified accounts', () => {
     await page.getByLabel('Password', { exact: true }).fill(password);
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await expect(page).toHaveURL(/\/en\/account$/);
-    await expect(page.getByLabel('Display name')).toHaveValue('Latest saved player');
+    await expect(page.locator('.profile-hub-name')).toHaveText('Latest saved player');
     const sessionCookies = (await context.cookies()).filter(cookie => /^sb-.*-auth-token(?:\.\d+)?$/.test(cookie.name));
     expect(sessionCookies.length).toBeGreaterThan(0);
     expect(sessionCookies.every(cookie => cookie.httpOnly && cookie.sameSite === 'Lax')).toBe(true);
@@ -190,7 +194,7 @@ test.describe('local verified accounts', () => {
     const chunks = expired.match(/.{1,3000}/g)!;
     await context.addCookies(chunks.map((value, index) => ({ ...sessionCookies[0], name: chunks.length === 1 ? cookieName : `${cookieName}.${index}`, value })));
     await page.reload();
-    await expect(page.getByLabel('Display name')).toHaveValue('Latest saved player');
+    await expect(page.locator('.profile-hub-name')).toHaveText('Latest saved player');
     const renewed = (await context.cookies()).filter(cookie => /^sb-.*-auth-token(?:\.\d+)?$/.test(cookie.name)).sort((a,b)=>a.name.localeCompare(b.name)).map(cookie=>cookie.value).join('');
     expect(JSON.parse(Buffer.from(renewed.replace(/^base64-/, ''), 'base64url').toString()).expires_at).toBeGreaterThan(Date.now() / 1000);
     // Actual synchronous photo upload, durable attachment and metadata stripping.
@@ -336,10 +340,12 @@ test.describe('local verified accounts', () => {
     await page.getByRole('button', { name: 'Submit for review', exact: true }).click();
     await expect(page.getByRole('status')).toContainText('Submission needs');
     await page.goto('/en/account');
-    await page.getByRole('button', { name: 'Edit profile details', exact: true }).click();
+    await page.locator('.profile-hub-row', { hasText: 'Public storefront' }).getByRole('button').click();
     await page.getByLabel('Allow my seller profile to be public').check();
-    await page.getByLabel(/I agree to let buyers/).check();
     await save(page, 'Save profile details');
+    await page.locator('.profile-hub-row', { hasText: 'WhatsApp contact' }).getByRole('button').click();
+    await page.getByLabel(/I agree to let buyers/).check();
+    await save(page, 'Save contact preferences');
     await page.goto(editorUrl);
     await page.getByRole('button', { name: 'Submit for review', exact: true }).click();
     await expect(page.getByRole('status')).toContainText('Submitted.');
@@ -601,9 +607,10 @@ test.describe('local verified accounts', () => {
     await page.getByLabel('Password', { exact: true }).fill(nextPassword);
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await expect(page).toHaveURL(/\/en\/account$/);
-    await expect(page.getByLabel('Display name')).toHaveValue('Latest saved player');
+    await expect(page.locator('.profile-hub-name')).toHaveText('Latest saved player');
 
-    // Authenticated account deletion request: starts collapsed, expands on tap, unlocks submit on check, and persists pending state.
+    // Authenticated account deletion request: lives under Privacy & Account tab (and auto-selects on #account-deletion).
+    await page.getByRole('tab', { name: 'Privacy & Account', exact: true }).click();
     const deletionSection = page.locator('#account-deletion');
     await expect(deletionSection).toBeVisible();
     const deletionTrigger = deletionSection.getByRole('button', { name: /Delete account/i });

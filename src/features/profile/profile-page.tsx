@@ -34,6 +34,26 @@ export async function ProfilePage({ locale }: { locale: string }) {
   const adminAccess = accessResponse.error ? null : parseAdminAccess(accessResponse.data);
   const profile = bundle.profile;
   const isPendingDeletion = deletion.request?.status === 'pending';
+  const hasLoadError = Boolean(bundle.error || deletion.error);
+  const showHub = Boolean(profile && !isPendingDeletion && !hasLoadError);
+
+  if (showHub && profile) {
+    return (
+      <main id="main" className="container seller-page seller-profile-page profile-hub-page">
+        <ProfileForm
+          initial={profile}
+          isAdmin={Boolean(adminAccess?.is_admin)}
+          signOutAction={signOut.bind(null, locale)}
+          listingsLabel={listings('myListings')}
+          adminQueueLabel={admin('queue')}
+          deletionSlot={
+            <AccountDeletionCard initial={deletion.request} loadError={deletion.error} />
+          }
+        />
+      </main>
+    );
+  }
+
   const showHeroSignOut = Boolean(profile || isPendingDeletion);
 
   return (
@@ -95,7 +115,7 @@ export async function ProfilePage({ locale }: { locale: string }) {
         </div>
       </div>
 
-      {bundle.error || deletion.error ? (
+      {hasLoadError ? (
         <div role="alert" className="seller-feedback-banner is-error">
           <AlertTriangle size={16} aria-hidden />
           <div>

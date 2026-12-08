@@ -12,6 +12,8 @@ type AvatarEditBaseProps = {
   displayName: string;
   size?: number;
   disabled?: boolean;
+  readinessPercent?: number;
+  readinessLabel?: string;
 };
 
 type AvatarEditDraftProps = AvatarEditBaseProps & {
@@ -47,6 +49,16 @@ export function AvatarEditButton(props: AvatarEditButtonProps) {
       savedAt !== openedAtToken
     );
 
+  const showReadiness =
+    props.readinessPercent !== undefined && props.readinessPercent < 100;
+  const ringGap = showReadiness ? 14 : 0;
+  const frameSize = size + ringGap;
+  const radius = size / 2 + 5;
+  const circumference = 2 * Math.PI * radius;
+  const dashOffset = showReadiness
+    ? circumference * (1 - Math.max(0, Math.min(100, props.readinessPercent ?? 0)) / 100)
+    : 0;
+
   function handleOpenChange(nextOpen: boolean) {
     if (nextOpen) {
       setDraftSelection(selectedKey);
@@ -62,36 +74,67 @@ export function AvatarEditButton(props: AvatarEditButtonProps) {
     }
   }
 
-  const previewLabel = draftSelection
-    ? t(`avatars.${draftSelection}`)
-    : t('avatarDefault');
-
   return (
     <DialogPrimitive.Root open={isDialogOpen} onOpenChange={handleOpenChange}>
       {props.mode === 'draft' && (
         <input type="hidden" name="avatar_preset" value={selectedKey} />
       )}
 
-      <DialogPrimitive.Trigger asChild>
-        <button
-          type="button"
-          className="avatar-edit-trigger"
-          style={{ width: size, height: size }}
-          aria-label={t('changeAvatar')}
-          disabled={props.disabled}
-        >
-          <SellerAvatar
-            avatarPreset={selectedKey || null}
-            displayName={props.displayName}
-            size={size}
-            className="avatar avatar-edit-avatar"
-            priority
-          />
-          <span className="avatar-edit-badge" aria-hidden="true">
-            <Pencil size={13} strokeWidth={2.25} />
-          </span>
-        </button>
-      </DialogPrimitive.Trigger>
+      <div className="avatar-ring-wrap">
+        <DialogPrimitive.Trigger asChild>
+          <button
+            type="button"
+            className="avatar-edit-trigger"
+            style={{ width: frameSize, height: frameSize }}
+            aria-label={t('changeAvatar')}
+            disabled={props.disabled}
+          >
+            {showReadiness && (
+              <svg
+                className="avatar-ring-svg"
+                width={frameSize}
+                height={frameSize}
+                viewBox={`0 0 ${frameSize} ${frameSize}`}
+                aria-hidden="true"
+              >
+                <circle
+                  cx={frameSize / 2}
+                  cy={frameSize / 2}
+                  r={radius}
+                  className="avatar-ring-track"
+                />
+                <circle
+                  cx={frameSize / 2}
+                  cy={frameSize / 2}
+                  r={radius}
+                  className="avatar-ring-progress"
+                  strokeDasharray={circumference}
+                  strokeDashoffset={dashOffset}
+                />
+              </svg>
+            )}
+            <span
+              className="avatar-edit-inner"
+              style={{ width: size, height: size }}
+            >
+              <SellerAvatar
+                avatarPreset={selectedKey || null}
+                displayName={props.displayName}
+                size={size}
+                className="avatar avatar-edit-avatar"
+                priority
+              />
+            </span>
+            <span className="avatar-edit-badge" aria-hidden="true">
+              <Pencil size={13} strokeWidth={2.25} />
+            </span>
+          </button>
+        </DialogPrimitive.Trigger>
+
+        {showReadiness && props.readinessLabel && (
+          <span className="avatar-ring-pill">{props.readinessLabel}</span>
+        )}
+      </div>
 
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="avatar-dialog-overlay" />
@@ -112,11 +155,10 @@ export function AvatarEditButton(props: AvatarEditButtonProps) {
             <SellerAvatar
               avatarPreset={draftSelection || null}
               displayName={props.displayName}
-              size={64}
+              size={68}
               className="avatar avatar-dialog-preview-img"
               priority
             />
-            <span className="avatar-dialog-preview-name">{previewLabel}</span>
           </div>
 
           <div
@@ -128,6 +170,7 @@ export function AvatarEditButton(props: AvatarEditButtonProps) {
               type="button"
               role="radio"
               aria-checked={draftSelection === ''}
+              aria-label={t('avatarDefault')}
               className={`avatar-dialog-tile ${draftSelection === '' ? 'is-selected' : ''}`}
               onClick={() => setDraftSelection('')}
             >
@@ -135,7 +178,7 @@ export function AvatarEditButton(props: AvatarEditButtonProps) {
                 <SellerAvatar
                   avatarPreset={null}
                   displayName={props.displayName}
-                  size={52}
+                  size={60}
                   className="avatar avatar-dialog-thumb"
                 />
                 {draftSelection === '' && (
@@ -144,7 +187,6 @@ export function AvatarEditButton(props: AvatarEditButtonProps) {
                   </span>
                 )}
               </span>
-              <span className="avatar-dialog-label">{t('avatarDefault')}</span>
             </button>
 
             {AVATAR_PRESET_KEYS.map((key) => {
@@ -155,6 +197,7 @@ export function AvatarEditButton(props: AvatarEditButtonProps) {
                   type="button"
                   role="radio"
                   aria-checked={isSelected}
+                  aria-label={t(`avatars.${key}`)}
                   className={`avatar-dialog-tile ${isSelected ? 'is-selected' : ''}`}
                   onClick={() => setDraftSelection(key)}
                 >
@@ -162,7 +205,7 @@ export function AvatarEditButton(props: AvatarEditButtonProps) {
                     <SellerAvatar
                       avatarPreset={key}
                       displayName={props.displayName}
-                      size={52}
+                      size={60}
                       className="avatar avatar-dialog-thumb"
                     />
                     {isSelected && (
@@ -171,7 +214,6 @@ export function AvatarEditButton(props: AvatarEditButtonProps) {
                       </span>
                     )}
                   </span>
-                  <span className="avatar-dialog-label">{t(`avatars.${key}`)}</span>
                 </button>
               );
             })}

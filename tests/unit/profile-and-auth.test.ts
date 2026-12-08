@@ -6,6 +6,7 @@ import {
   isAvatarPresetKey,
 } from '@/lib/avatars';
 import {
+  computeProfileReadiness,
   hasProfileContactDiff,
   hasProfileDetailsDiff,
   mapProfileRpcError,
@@ -1021,5 +1022,41 @@ test('avatar preset allowlist, path resolution, and profile mutation parsing enf
   assert.deepEqual(
     parseProfileMutation({ intent: 'avatar', version: '4', avatar_preset: 'tariq' }, false),
     { ok: false, message: 'conflict' },
+  );
+
+  assert.deepEqual(computeProfileReadiness(parsed), {
+    completed: 1,
+    total: 5,
+    percent: 20,
+    isComplete: false,
+  });
+  assert.deepEqual(
+    computeProfileReadiness({
+      ...parsed,
+      avatar_preset: 'tariq',
+      bio: 'Left side player',
+    }),
+    {
+      completed: 3,
+      total: 5,
+      percent: 60,
+      isComplete: false,
+    },
+  );
+  assert.deepEqual(
+    computeProfileReadiness({
+      ...parsed,
+      avatar_preset: 'mekhallil',
+      favorite_racket: 'NOX AT10',
+      is_public: true,
+      whatsapp_e164: '+201012345678',
+      public_contact_consent: true,
+    }),
+    {
+      completed: 5,
+      total: 5,
+      percent: 100,
+      isComplete: true,
+    },
   );
 });

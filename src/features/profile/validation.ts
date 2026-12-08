@@ -444,6 +444,29 @@ export function parseProfileBundle(raw: unknown): Profile | null {
   return parsed.success ? parsed.data : null;
 }
 
+export function computeProfileReadiness(profile: Profile): {
+  completed: number;
+  total: 5;
+  percent: number;
+  isComplete: boolean;
+} {
+  const checks = [
+    Boolean(profile.display_name.trim() && profile.governorate_slug),
+    profile.avatar_preset !== null,
+    Boolean(profile.bio?.trim() || profile.favorite_racket?.trim()),
+    profile.is_public,
+    Boolean(profile.whatsapp_e164 && profile.public_contact_consent),
+  ];
+  const completed = checks.filter(Boolean).length;
+  const percent = completed * 20;
+  return {
+    completed,
+    total: 5,
+    percent,
+    isComplete: completed === 5,
+  };
+}
+
 export function resolveViewerDisplayName(
   profile: Pick<Profile, 'display_name'> | null | undefined,
 ): string | null {

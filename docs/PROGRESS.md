@@ -1,5 +1,21 @@
 # PadelHub progress
 
+## Borderless Desktop & Mobile Profile Hub + Name-Free Avatar Grid — 2026-12-09
+
+- Redesigned `/[locale]/account` around a borderless shadcn + Tailwind Profile Hub across Desktop (`1080px` sticky identity rail + pill-tabbed borderless row workspace) and Mobile (single hero avatar + horizontal pill tabs + hairline rows), and removed all visible text names under avatar tiles inside the picker modal:
+  - **Name-free avatar picker & cobalt readiness ring (`src/features/profile/avatar-picker.tsx`, `src/features/profile/validation.ts`)**: Removed the modal preview name and per-tile labels (`aria-label` retained for accessibility; `60px` circular thumbs). Added `computeProfileReadiness()` (5 real items at 20% each: profile created, avatar preset, bio/favourite racket, public storefront, WhatsApp contact) driving a cobalt SVG ring + `{percent}% ready` pill that auto-hides at `100%`.
+  - **Focused slide-over Sheet row editing (`src/features/profile/profile-edit-sheet.tsx`)**: Created `<ProfileEditSheet>` using `@/components/ui/sheet` for 6 focused targets (`display_name`, `location`, `favorite_racket`, `bio`, `visibility`, `whatsapp`) preserving `version`/`contact_version` optimistic locking and inline error/conflict recovery.
+  - **Borderless Profile Hub & single hero avatar (`src/features/profile/{profile-page,profile-form}.tsx`, `src/app/globals.css`, `messages/{en,ar}.json`, `tests/e2e/account.spec.ts`)**: Removed the duplicate top hero avatar on existing profiles, grouped settings under 3 pill tabs (`Profile`, `Storefront & QR`, `Privacy & Account`, auto-selecting `Privacy & Account` on `#account-deletion`), and updated `tests/unit/profile-and-auth.test.ts` + `tests/e2e/account.spec.ts` selectors.
+- **Exact checks (after final edit)**:
+  - EN/AR ICU key parity (`messages/en.json` vs `messages/ar.json`): **`1,398 / 1,398` keys matched** (`0` missing).
+  - `npm run test:unit`: **`90 / 90` passed** (including `computeProfileReadiness` 20% / 60% / 100% assertions).
+  - `npm run check` (`eslint .` 0 errors/0 warnings, `next typegen && tsc --noEmit`, `next build --webpack` **`44 / 44`** routes): **passed**.
+  - Chrome Playwright E2E (`foundation.spec.ts` + `preferences.spec.ts`): **`24 / 24` passed**.
+  - Authenticated loopback `next start` Chrome verification (`verify-profile-hub.mjs`): **`0` horizontal overflow** on `1440px` EN dark/light, `1440px` AR RTL dark, and `390px` mobile dark; verified zero visible text under the 15 avatar tiles, single hero avatar, cobalt `60% ready` ring, and open `<ProfileEditSheet>` across inspected screenshots.
+  - `git diff --check`: **passed**.
+- **Not run / next**:
+  - Live Supabase Auth + Mailpit `PADELHUB_AUTH_E2E=1` run of `tests/e2e/account.spec.ts` was not executed against a local Auth container; ready to commit and push to `origin/main` when requested.
+
 ## Account Hero `<SellerAvatar>` Fix — 2026-12-08
 
 - Replaced the remaining single-letter initial in `src/features/profile/profile-page.tsx` (the `/[locale]/account` top hero header) with `<SellerAvatar>` (`size={60}`, `priority`, preserving `<UserRound size={24} />` when the user has not created a seller profile yet).

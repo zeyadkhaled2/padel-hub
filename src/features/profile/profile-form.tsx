@@ -1,30 +1,33 @@
 'use client';
 
-import { useActionState, useEffect, useRef, useState } from 'react';
+import { useActionState, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   AlertTriangle,
+  AtSign,
   CheckCircle2,
-  ChevronDown,
   CircleDot,
   ExternalLink,
-  Eye,
+  FileText,
   Globe,
   Heart,
   Info,
+  LayoutGrid,
   Lock,
+  LogOut,
   MapPin,
   MessageCircle,
-  Pencil,
   Shield,
+  ShieldCheck,
+  User,
   UserCheck,
-  X,
 } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import { EGYPT_GOVERNORATES } from '@/lib/domain/equipment';
 import { formatAmount } from '@/lib/format';
 import { saveProfile } from './actions';
 import { AvatarEditButton } from './avatar-picker';
+import { ProfileEditSheet, type ProfileEditTarget } from './profile-edit-sheet';
 import { ShareProfile } from './share-profile';
 import {
   PROFILE_TEXT_LIMITS,
@@ -33,39 +36,84 @@ import {
   type ProfileIntent,
   type ProfileState,
 } from './types';
+import { computeProfileReadiness } from './validation';
 
-export function ProfileForm({ initial }: { initial: Profile | null }) {
+type ProfileHubTab = 'profile' | 'storefront' | 'privacy';
+
+function subscribeHash(onStoreChange: () => void) {
+  window.addEventListener('hashchange', onStoreChange);
+  return () => window.removeEventListener('hashchange', onStoreChange);
+}
+
+function getHashIsDeletion(): boolean {
+  return typeof window !== 'undefined' && window.location.hash === '#account-deletion';
+}
+
+function getServerHashIsDeletion(): boolean {
+  return false;
+}
+
+export function ProfileForm({
+  initial,
+  isAdmin = false,
+  signOutAction,
+  deletionSlot,
+  listingsLabel,
+  adminQueueLabel,
+}: {
+  initial: Profile | null;
+  isAdmin?: boolean;
+  signOutAction?: () => Promise<void>;
+  deletionSlot?: ReactNode;
+  listingsLabel?: string;
+  adminQueueLabel?: string;
+}) {
   const t = useTranslations('account');
   const publicText = useTranslations('publicProfile');
   const locale = useLocale();
   const [state, action, pending] = useActionState<ProfileState, FormData>(saveProfile, {
     profile: initial,
   });
-  // Controlled drafts survive validation/conflict errors while editing.
   const [draft, setDraft] = useState<Partial<Record<ProfileFormField, string>>>({});
-  const [editingTargetSavedAt, setEditingTargetSavedAt] = useState<number | null>(null);
   const change = (name: ProfileFormField, value: string) =>
     setDraft((previous) => ({ ...previous, [name]: value }));
   const status = useRef<HTMLDivElement>(null);
+
+  const hashIsDeletion = useSyncExternalStore(
+    subscribeHash,
+    getHashIsDeletion,
+    getServerHashIsDeletion,
+  );
+  const [tab, setTab] = useState<ProfileHubTab>('profile');
+  const [userPickedTab, setUserPickedTab] = useState(false);
+  const activeTab: ProfileHubTab = !userPickedTab && hashIsDeletion ? 'privacy' : tab;
+
+  const [sheetTarget, setSheetTarget] = useState<ProfileEditTarget | null>(null);
+  const [sheetOpenedAtSaved, setSheetOpenedAtSaved] = useState<number | undefined>(undefined);
 
   useEffect(() => {
     if (state.message) status.current?.focus();
   }, [state]);
 
   const p = state.profile;
-  const currentSavedToken = state.savedAt ?? 0;
-  const isEditing = editingTargetSavedAt !== null && editingTargetSavedAt === currentSavedToken;
   const isErrorMessage = Boolean(state.message && state.message !== 'saved');
-  const bioValue = draft.bio ?? p?.bio ?? '';
+  const sheetOpen =
+    sheetTarget !== null &&
+    !(
+      state.savedAt !== undefined &&
+      sheetOpenedAtSaved !== undefined &&
+      state.savedAt !== sheetOpenedAtSaved
+    );
 
-  function openEditor() {
-    setDraft({});
-    setEditingTargetSavedAt(currentSavedToken);
+  function openSheet(target: ProfileEditTarget) {
+    setSheetOpenedAtSaved(state.savedAt);
+    setSheetTarget(target);
   }
 
-  function cancelEditor() {
-    setDraft({});
-    setEditingTargetSavedAt(null);
+  function handleSheetOpenChange(nextOpen: boolean) {
+    if (!nextOpen) {
+      setSheetTarget(null);
+    }
   }
 
   const field = (
@@ -112,108 +160,6 @@ export function ProfileForm({ initial }: { initial: Profile | null }) {
     );
   };
 
-  const basics = (
-    <>
-      {field('display_name', p?.display_name, {
-        required: true,
-        maxLength: PROFILE_TEXT_LIMITS.display_name,
-      })}
-      <div className="form-field">
-        <div className="field-header">
-          <label htmlFor="governorate_slug">{t('governorate_slug')}</label>
-          <span className="field-badge is-required">{t('requiredTag')}</span>
-        </div>
-        <select
-          id="governorate_slug"
-          name="governorate_slug"
-          value={draft.governorate_slug ?? p?.governorate_slug ?? ''}
-          onChange={(event) => change('governorate_slug', event.target.value)}
-          required
-          aria-invalid={!!state.errors?.governorate_slug}
-          aria-describedby={state.errors?.governorate_slug ? 'governorate_slug-error' : undefined}
-        >
-          <option value="">{t('chooseLocation')}</option>
-          {EGYPT_GOVERNORATES.map((slug) => (
-            <option key={slug} value={slug}>
-              {t(`governorates.${slug}`)}
-            </option>
-          ))}
-        </select>
-        {state.errors?.governorate_slug && (
-          <p className="field-error" id="governorate_slug-error">
-            {t(state.errors.governorate_slug)}
-          </p>
-        )}
-      </div>
-      {(!p || p.account_type === 'individual') && (
-        <p className="seller-inline-hint">
-          <Info size={14} aria-hidden />
-          <span>
-            {t.rich('businessUpgradeHint', {
-              plans: (chunks) => (
-                <Link href="/plans" className="text-link">
-                  {chunks}
-                </Link>
-              ),
-              email: (chunks) => (
-                <a href="mailto:support@raketna.com" className="text-link">
-                  {chunks}
-                </a>
-              ),
-            })}
-          </span>
-        </p>
-      )}
-    </>
-  );
-
-  const contactFields = (defaultPhone: string, defaultConsent: boolean, isCreate = false) => (
-    <div className="profile-contact-subsection">
-      <div className="detail-panel-head">
-        <span className="detail-panel-icon" aria-hidden>
-          <MessageCircle size={18} />
-        </span>
-        <div>
-          <div className="profile-contact-title-row">
-            <h3>{t('contactTitle')}</h3>
-            {isCreate && (
-              <span className="field-badge is-optional">{t('optionalTag')}</span>
-            )}
-          </div>
-          <p className="detail-panel-subtitle">{t('contactSubtitle')}</p>
-        </div>
-      </div>
-
-      {field('whatsapp_e164', defaultPhone, {
-        dir: 'ltr',
-        maxLength: PROFILE_TEXT_LIMITS.whatsapp_e164,
-        hint: 'phoneHint',
-        placeholder: '010XXXXXXXX',
-      })}
-
-      <div className="seller-consent-box">
-        <label className="check-field">
-          <input
-            type="checkbox"
-            name="public_contact_consent"
-            checked={
-              draft.public_contact_consent === undefined
-                ? state.values?.public_contact_consent === 'on' || defaultConsent
-                : draft.public_contact_consent === 'on'
-            }
-            onChange={(event) =>
-              change('public_contact_consent', event.target.checked ? 'on' : '')
-            }
-          />
-          <span className="seller-consent-copy">
-            <strong>{t(isCreate ? 'createPublicContactConsent' : 'public_contact_consent')}</strong>
-            <span className="field-hint">{t('contactHint')}</span>
-          </span>
-        </label>
-      </div>
-    </div>
-  );
-
   const button = (intent: ProfileIntent, label: string) => (
     <button
       className="button primary"
@@ -225,48 +171,51 @@ export function ProfileForm({ initial }: { initial: Profile | null }) {
     </button>
   );
 
-  return (
-    <>
-      <div
-        ref={status}
-        tabIndex={-1}
-        role="status"
-        aria-live="polite"
-        className={
-          state.message
-            ? `seller-feedback-banner ${isErrorMessage ? 'is-error' : 'is-success'}`
-            : 'sr-only'
-        }
-      >
-        {state.message && (
-          <>
-            {isErrorMessage ? (
-              <AlertTriangle size={16} aria-hidden />
-            ) : (
-              <CheckCircle2 size={16} aria-hidden />
+  const feedbackBanner = (
+    <div
+      ref={status}
+      tabIndex={-1}
+      role="status"
+      aria-live="polite"
+      className={
+        state.message
+          ? `seller-feedback-banner ${isErrorMessage ? 'is-error' : 'is-success'}`
+          : 'sr-only'
+      }
+    >
+      {state.message && (
+        <>
+          {isErrorMessage ? (
+            <AlertTriangle size={16} aria-hidden />
+          ) : (
+            <CheckCircle2 size={16} aria-hidden />
+          )}
+          <div>
+            <p>{t(state.message)}</p>
+            {state.message === 'conflict' && (
+              <p className="seller-status-action">
+                <a href="" className="text-link">
+                  {t('reload')}
+                </a>
+              </p>
             )}
-            <div>
-              <p>{t(state.message)}</p>
-              {state.message === 'conflict' && (
-                <p className="seller-status-action">
-                  <a href="" className="text-link">
-                    {t('reload')}
-                  </a>
-                </p>
-              )}
-              {state.message === 'sessionExpired' && (
-                <p className="seller-status-action">
-                  <a href="./auth/signin" className="text-link">
-                    {t('signin')}
-                  </a>
-                </p>
-              )}
-            </div>
-          </>
-        )}
-      </div>
+            {state.message === 'sessionExpired' && (
+              <p className="seller-status-action">
+                <a href="./auth/signin" className="text-link">
+                  {t('signin')}
+                </a>
+              </p>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  );
 
-      {!p ? (
+  if (!p) {
+    return (
+      <>
+        {feedbackBanner}
         <div className="profile-create-layout">
           <form action={action} className="account-form seller-card" key={`create-${state.message}`}>
             <div className="detail-panel-head">
@@ -284,7 +233,7 @@ export function ProfileForm({ initial }: { initial: Profile | null }) {
                 mode="draft"
                 value={draft.avatar_preset ?? state.values?.avatar_preset ?? ''}
                 displayName={draft.display_name ?? state.values?.display_name ?? ''}
-                size={80}
+                size={84}
                 onChange={(next) => change('avatar_preset', next)}
               />
             </div>
@@ -295,9 +244,97 @@ export function ProfileForm({ initial }: { initial: Profile | null }) {
               maxLength: PROFILE_TEXT_LIMITS.username,
               hint: 'usernameHint',
             })}
-            {basics}
+            {field('display_name', '', {
+              required: true,
+              maxLength: PROFILE_TEXT_LIMITS.display_name,
+            })}
+            <div className="form-field">
+              <div className="field-header">
+                <label htmlFor="governorate_slug">{t('governorate_slug')}</label>
+                <span className="field-badge is-required">{t('requiredTag')}</span>
+              </div>
+              <select
+                id="governorate_slug"
+                name="governorate_slug"
+                value={draft.governorate_slug ?? ''}
+                onChange={(event) => change('governorate_slug', event.target.value)}
+                required
+                aria-invalid={!!state.errors?.governorate_slug}
+                aria-describedby={state.errors?.governorate_slug ? 'governorate_slug-error' : undefined}
+              >
+                <option value="">{t('chooseLocation')}</option>
+                {EGYPT_GOVERNORATES.map((slug) => (
+                  <option key={slug} value={slug}>
+                    {t(`governorates.${slug}`)}
+                  </option>
+                ))}
+              </select>
+              {state.errors?.governorate_slug && (
+                <p className="field-error" id="governorate_slug-error">
+                  {t(state.errors.governorate_slug)}
+                </p>
+              )}
+            </div>
+            <p className="seller-inline-hint">
+              <Info size={14} aria-hidden />
+              <span>
+                {t.rich('businessUpgradeHint', {
+                  plans: (chunks) => (
+                    <Link href="/plans" className="text-link">
+                      {chunks}
+                    </Link>
+                  ),
+                  email: (chunks) => (
+                    <a href="mailto:support@raketna.com" className="text-link">
+                      {chunks}
+                    </a>
+                  ),
+                })}
+              </span>
+            </p>
             <div className="profile-edit-divider" role="separator" />
-            {contactFields('', false, true)}
+            <div className="profile-contact-subsection">
+              <div className="detail-panel-head">
+                <span className="detail-panel-icon" aria-hidden>
+                  <MessageCircle size={18} />
+                </span>
+                <div>
+                  <div className="profile-contact-title-row">
+                    <h3>{t('contactTitle')}</h3>
+                    <span className="field-badge is-optional">{t('optionalTag')}</span>
+                  </div>
+                  <p className="detail-panel-subtitle">{t('contactSubtitle')}</p>
+                </div>
+              </div>
+
+              {field('whatsapp_e164', '', {
+                dir: 'ltr',
+                maxLength: PROFILE_TEXT_LIMITS.whatsapp_e164,
+                hint: 'phoneHint',
+                placeholder: '010XXXXXXXX',
+              })}
+
+              <div className="seller-consent-box">
+                <label className="check-field">
+                  <input
+                    type="checkbox"
+                    name="public_contact_consent"
+                    checked={
+                      draft.public_contact_consent === undefined
+                        ? state.values?.public_contact_consent === 'on'
+                        : draft.public_contact_consent === 'on'
+                    }
+                    onChange={(event) =>
+                      change('public_contact_consent', event.target.checked ? 'on' : '')
+                    }
+                  />
+                  <span className="seller-consent-copy">
+                    <strong>{t('createPublicContactConsent')}</strong>
+                    <span className="field-hint">{t('contactHint')}</span>
+                  </span>
+                </label>
+              </div>
+            </div>
             <div className="seller-form-footer">{button('create', 'createProfile')}</div>
           </form>
 
@@ -314,312 +351,447 @@ export function ProfileForm({ initial }: { initial: Profile | null }) {
             <div className="seller-privacy-columns">
               <div className="seller-privacy-block">
                 <h3>
+                  <Globe size={15} aria-hidden />
+                  <span>{t('privacyPublicHeading')}</span>
+                </h3>
+                <p>{t('privacyPublicBody')}</p>
+              </div>
+              <div className="seller-privacy-block">
+                <h3>
                   <Lock size={15} aria-hidden />
                   <span>{t('privacyPrivateHeading')}</span>
                 </h3>
                 <p>{t('privacyPrivateBody')}</p>
               </div>
-              <div className="seller-privacy-block">
-                <h3>
-                  <Eye size={15} aria-hidden />
-                  <span>{t('privacyPublicHeading')}</span>
-                </h3>
-                <p>{t('privacyPublicBody')}</p>
-              </div>
             </div>
           </aside>
         </div>
-      ) : (
-        <div className="profile-workspace-grid">
-          <div className="profile-main-column">
-            {p.account_status !== 'active' && (
-              <div role="alert" className="seller-feedback-banner is-error">
-                <AlertTriangle size={16} aria-hidden />
-                <span>{t('notAllowed')}</span>
-              </div>
-            )}
+      </>
+    );
+  }
 
-            {!isEditing ? (
-              <section className="seller-card profile-summary-card" aria-labelledby="profile-summary-heading">
-                <div className="profile-summary-head">
-                  <div className="detail-panel-head">
-                    <span className="detail-panel-icon" aria-hidden>
-                      <UserCheck size={18} />
-                    </span>
-                    <div>
-                      <h2 id="profile-summary-heading">{t('profileDetails')}</h2>
-                      <p className="detail-panel-subtitle">{t('usernameFixed')}</p>
-                    </div>
-                  </div>
+  const readiness = computeProfileReadiness(p);
+  const canEdit = p.account_status === 'active';
+  const locationValue = p.district_text
+    ? `${t(`governorates.${p.governorate_slug}`)} · ${p.district_text}`
+    : t(`governorates.${p.governorate_slug}`);
+  const whatsappSummary =
+    p.public_contact_consent && p.whatsapp_e164
+      ? p.whatsapp_e164
+      : p.whatsapp_e164
+        ? `${t('whatsappSavedOffSummary')} · ${p.whatsapp_e164}`
+        : t('whatsappOffSummary');
+  const likesText = publicText('likesCount', {
+    count: p.likes_count,
+    formatted: formatAmount(p.likes_count, locale),
+  });
 
-                  <button
-                    type="button"
-                    className="button secondary seller-compact-btn profile-edit-trigger"
-                    onClick={openEditor}
-                  >
-                    <Pencil size={15} aria-hidden />
-                    <span>{t('editProfile')}</span>
-                  </button>
-                </div>
+  const tabs: { id: ProfileHubTab; label: string }[] = [
+    { id: 'profile', label: t('tabProfile') },
+    { id: 'storefront', label: t('tabStorefront') },
+    { id: 'privacy', label: t('tabPrivacy') },
+  ];
 
-                <div className="profile-summary-body">
-                  <div className="profile-summary-identity-row">
-                    <AvatarEditButton
-                      mode="save"
-                      value={p.avatar_preset ?? ''}
-                      displayName={p.display_name}
-                      size={68}
-                      version={p.version}
-                      formAction={action}
-                      pending={pending}
-                      savedAt={state.savedAt}
-                      disabled={p.account_status !== 'active'}
-                    />
-                    <div className="profile-summary-identity">
-                      <p className="profile-summary-name">
-                        <bdi>{p.display_name}</bdi>
-                      </p>
-                      <div className="storefront-meta-row profile-summary-meta">
-                      <span className="storefront-meta-item">
-                        <MapPin size={15} aria-hidden />
-                        <span>
-                          {t(`governorates.${p.governorate_slug}`)}
-                          {p.district_text && (
-                            <>
-                              {' · '}
-                              <bdi>{p.district_text}</bdi>
-                            </>
-                          )}
-                        </span>
-                      </span>
+  return (
+    <div className="profile-hub-shell">
+      {!sheetOpen && feedbackBanner}
 
-                      <span className="storefront-meta-item profile-summary-likes">
-                        <Heart size={15} aria-hidden />
-                        <span>
-                          {publicText('likesCount', {
-                            count: p.likes_count,
-                            formatted: formatAmount(p.likes_count, locale),
-                          })}
-                        </span>
-                      </span>
+      {!canEdit && (
+        <div role="alert" className="seller-feedback-banner is-error">
+          <AlertTriangle size={16} aria-hidden />
+          <span>{t('notAllowed')}</span>
+        </div>
+      )}
 
-                      {p.favorite_racket && (
-                        <span className="storefront-meta-item">
-                          <CircleDot size={15} aria-hidden />
-                          <span>
-                            {publicText('favoriteRacket')}: <bdi>{p.favorite_racket}</bdi>
-                          </span>
-                        </span>
-                      )}
-                    </div>
-                    </div>
-                  </div>
+      {/* Mobile compact header */}
+      <div className="profile-hub-mobile-bar">
+        <h1>{t('title')}</h1>
+        <div className="profile-hub-mobile-actions">
+          <Link className="button primary seller-compact-btn" href="/account/listings">
+            <LayoutGrid size={15} aria-hidden />
+            <span>{listingsLabel ?? t('tabProfile')}</span>
+          </Link>
+          {isAdmin && (
+            <Link className="button secondary seller-compact-btn" href="/admin">
+              <ShieldCheck size={15} aria-hidden />
+              <span>{adminQueueLabel}</span>
+            </Link>
+          )}
+        </div>
+      </div>
 
-                  {p.bio && (
-                    <p className="user-copy profile-summary-bio">
-                      <bdi>{p.bio}</bdi>
-                    </p>
-                  )}
+      <div className="profile-hub">
+        {/* Identity Rail (left sticky column on desktop, centered hero on mobile) */}
+        <aside className="profile-hub-rail">
+          <AvatarEditButton
+            mode="save"
+            value={p.avatar_preset ?? ''}
+            displayName={p.display_name}
+            size={96}
+            version={p.version}
+            formAction={action}
+            pending={pending}
+            savedAt={state.savedAt}
+            disabled={!canEdit}
+            readinessPercent={readiness.percent}
+            readinessLabel={t('readinessBadge', { percent: readiness.percent })}
+          />
 
-                  <div className="profile-summary-statuses">
-                    <span className={`seller-pill ${p.is_public ? 'is-ready' : 'is-muted'}`}>
-                      {p.is_public ? <Globe size={14} aria-hidden /> : <Lock size={14} aria-hidden />}
-                      <span>{t(p.is_public ? 'publicSelected' : 'privateSelected')}</span>
-                    </span>
+          <div className="profile-hub-identity">
+            <div className="profile-hub-name-row">
+              <h2 className="profile-hub-name">
+                <bdi>{p.display_name}</bdi>
+              </h2>
+              <span className="condition">{t(p.account_type)}</span>
+            </div>
+            <p className="profile-hub-meta">
+              <bdi>@{p.username}</bdi>
+              {' · '}
+              <span className="profile-hub-likes">
+                <Heart size={13} aria-hidden />
+                <span>{likesText}</span>
+              </span>
+            </p>
+          </div>
 
-                    <span
-                      className={`seller-pill ${
-                        p.public_contact_consent && p.whatsapp_e164 ? 'is-ready' : 'is-muted'
-                      }`}
-                    >
-                      <MessageCircle size={14} aria-hidden />
-                      <span>
-                        {p.public_contact_consent && p.whatsapp_e164 ? (
-                          <>
-                            {t('whatsappActiveSummary')} · <bdi dir="ltr">{p.whatsapp_e164}</bdi>
-                          </>
-                        ) : p.whatsapp_e164 ? (
-                          <>
-                            {t('whatsappSavedOffSummary')} · <bdi dir="ltr">{p.whatsapp_e164}</bdi>
-                          </>
-                        ) : (
-                          t('whatsappOffSummary')
-                        )}
-                      </span>
-                    </span>
-                  </div>
-                </div>
-              </section>
-            ) : (
-              <form
-                action={action}
-                className="account-form seller-card profile-unified-edit"
-                key={`unified-${p.version}-${p.contact_version}-${state.message ?? 'open'}`}
+          <div className="profile-hub-rail-actions">
+            <Link className="button primary profile-hub-rail-btn" href="/account/listings">
+              <LayoutGrid size={16} aria-hidden />
+              <span>{listingsLabel}</span>
+            </Link>
+            {p.is_public && p.account_status === 'active' && (
+              <Link
+                href={`/@${p.username}`}
+                prefetch={false}
+                className="button secondary profile-hub-rail-btn"
               >
-                <div className="profile-summary-head">
-                  <div className="detail-panel-head">
-                    <span className="detail-panel-icon" aria-hidden>
-                      <UserCheck size={18} />
-                    </span>
-                    <div>
-                      <h2>{t('profileDetails')}</h2>
-                      <p className="detail-panel-subtitle">{t('profileDetailsSubtitle')}</p>
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    className="button secondary seller-compact-btn"
-                    disabled={pending}
-                    onClick={cancelEditor}
-                  >
-                    <X size={15} aria-hidden />
-                    <span>{t('cancelEdit')}</span>
-                  </button>
-                </div>
-
-                <input type="hidden" name="version" value={p.version} />
-                <input type="hidden" name="contact_version" value={p.contact_version} />
-
-                <p className="field-hint">{t('usernameFixed')}</p>
-
-                <div className="avatar-edit-row">
-                  <AvatarEditButton
-                    mode="draft"
-                    value={draft.avatar_preset ?? state.values?.avatar_preset ?? (p.avatar_preset ?? '')}
-                    displayName={draft.display_name ?? state.values?.display_name ?? p.display_name}
-                    size={76}
-                    onChange={(next) => change('avatar_preset', next)}
-                  />
-                </div>
-
-                {basics}
-
-                <div className="form-columns">
-                  {field('district_text', p.district_text ?? '', {
-                    maxLength: PROFILE_TEXT_LIMITS.district_text,
-                  })}
-                  {field('favorite_racket', p.favorite_racket ?? '', {
-                    maxLength: PROFILE_TEXT_LIMITS.favorite_racket,
-                  })}
-                </div>
-
-                <div className="form-field">
-                  <div className="field-header">
-                    <label htmlFor="bio">{t('bio')}</label>
-                    <span className="report-char-count" dir="ltr">
-                      {bioValue.length} / {PROFILE_TEXT_LIMITS.bio}
-                    </span>
-                  </div>
-                  <textarea
-                    id="bio"
-                    name="bio"
-                    maxLength={PROFILE_TEXT_LIMITS.bio}
-                    rows={4}
-                    value={bioValue}
-                    onChange={(event) => change('bio', event.target.value)}
-                  />
-                </div>
-
-                <div className="seller-consent-box">
-                  <label className="check-field">
-                    <input
-                      type="checkbox"
-                      name="is_public"
-                      checked={draft.is_public === undefined ? p.is_public : draft.is_public === 'on'}
-                      onChange={(event) => change('is_public', event.target.checked ? 'on' : '')}
-                    />
-                    <span className="seller-consent-copy">
-                      <strong>{t('is_public')}</strong>
-                      <span className="field-hint">{t('visibilityHint')}</span>
-                    </span>
-                  </label>
-                </div>
-
-                <div className="profile-edit-divider" role="separator" />
-
-                {contactFields(p.whatsapp_e164 ?? '', p.public_contact_consent)}
-
-                <div className="seller-form-footer profile-edit-actions">
-                  {button('save', 'saveDetails')}
-                  <button
-                    type="button"
-                    className="button secondary"
-                    disabled={pending}
-                    onClick={cancelEditor}
-                  >
-                    <span>{t('cancelEdit')}</span>
-                  </button>
-                </div>
+                <ExternalLink size={15} aria-hidden />
+                <span>{publicText('view')}</span>
+              </Link>
+            )}
+            {isAdmin && (
+              <Link className="button secondary profile-hub-rail-btn" href="/admin">
+                <ShieldCheck size={16} aria-hidden />
+                <span>{adminQueueLabel}</span>
+              </Link>
+            )}
+            {signOutAction && (
+              <form action={signOutAction} className="profile-hub-signout-form">
+                <button type="submit" className="profile-hub-signout-btn">
+                  <LogOut size={15} aria-hidden />
+                  <span>{t('signout')}</span>
+                </button>
               </form>
             )}
           </div>
+        </aside>
 
-          <aside className="profile-side-column">
-            <section className="seller-card seller-storefront-card">
-              <div className="detail-panel-head">
-                <span className="detail-panel-icon" aria-hidden>
-                  <Globe size={18} />
-                </span>
-                <div>
-                  <h2>{t('usernameTitle')}</h2>
-                  <p className="seller-handle-pill">
-                    <bdi>@{p.username}</bdi>
-                  </p>
-                </div>
-              </div>
+        {/* Main Workspace: Pill tabs + Borderless sectioned rows */}
+        <div className="profile-hub-main">
+          <div className="profile-hub-tabs" role="tablist" aria-label={t('title')}>
+            {tabs.map((item) => {
+              const selected = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  className={`profile-hub-tab ${selected ? 'is-active' : ''}`}
+                  onClick={() => {
+                    setUserPickedTab(true);
+                    setTab(item.id);
+                  }}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
 
-              {p.is_public && p.account_status === 'active' ? (
-                <div className="seller-storefront-share">
-                  <Link
-                    href={`/@${p.username}`}
-                    prefetch={false}
-                    className="button primary seller-storefront-link"
-                  >
-                    <ExternalLink size={16} aria-hidden />
-                    <span>{publicText('view')}</span>
-                  </Link>
-                  <div className="seller-qr-embed">
-                    <p className="seller-qr-heading">{publicText('shareHeading')}</p>
-                    <ShareProfile username={p.username} publicId={p.public_id} />
+          {activeTab === 'profile' && (
+            <section className="profile-hub-surface" aria-label={t('tabProfile')}>
+              <div className="profile-hub-strip">{t('sectionBasics')}</div>
+
+              <div className="profile-hub-row">
+                <div className="profile-hub-row-main">
+                  <span className="profile-hub-row-icon" aria-hidden>
+                    <User size={16} />
+                  </span>
+                  <div className="profile-hub-row-copy">
+                    <span className="profile-hub-row-label">{t('display_name')}</span>
+                    <strong className="profile-hub-row-value">
+                      <bdi>{p.display_name}</bdi>
+                    </strong>
                   </div>
                 </div>
-              ) : (
-                <p className="seller-private-storefront-note">
-                  <Lock size={15} aria-hidden />
-                  <span>{t('storefrontPrivateNote')}</span>
-                </p>
-              )}
-            </section>
+                <button
+                  type="button"
+                  className="profile-hub-row-btn"
+                  disabled={!canEdit}
+                  onClick={() => openSheet('display_name')}
+                >
+                  {t('editAction')}
+                </button>
+              </div>
 
-            <details className="seller-card seller-privacy-guide profile-privacy-disclosure">
-              <summary className="editor-optional-summary profile-privacy-summary">
-                <span className="profile-privacy-summary-title">
-                  <Shield size={16} aria-hidden />
-                  <span>{t('privacyGuideTitle')}</span>
-                </span>
-                <ChevronDown size={18} aria-hidden />
-              </summary>
-              <div className="seller-privacy-columns profile-privacy-body">
-                <div className="seller-privacy-block">
-                  <h3>
-                    <Eye size={15} aria-hidden />
-                    <span>{t('privacyPublicHeading')}</span>
-                  </h3>
-                  <p>{t('privacyPublicBody')}</p>
+              <div className="profile-hub-row">
+                <div className="profile-hub-row-main">
+                  <span className="profile-hub-row-icon" aria-hidden>
+                    <AtSign size={16} />
+                  </span>
+                  <div className="profile-hub-row-copy">
+                    <span className="profile-hub-row-label">{t('username')}</span>
+                    <strong className="profile-hub-row-value">
+                      <bdi>@{p.username}</bdi>
+                    </strong>
+                  </div>
                 </div>
-                <div className="seller-privacy-block">
-                  <h3>
-                    <Lock size={15} aria-hidden />
-                    <span>{t('privacyPrivateHeading')}</span>
-                  </h3>
-                  <p>{t('privacyPrivateBody')}</p>
+                <span className="profile-hub-fixed-pill">{t('fixedTag')}</span>
+              </div>
+
+              <div className="profile-hub-row">
+                <div className="profile-hub-row-main">
+                  <span className="profile-hub-row-icon" aria-hidden>
+                    <MapPin size={16} />
+                  </span>
+                  <div className="profile-hub-row-copy">
+                    <span className="profile-hub-row-label">{t('rowLocation')}</span>
+                    <strong className="profile-hub-row-value">
+                      <bdi>{locationValue}</bdi>
+                    </strong>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="profile-hub-row-btn"
+                  disabled={!canEdit}
+                  onClick={() => openSheet('location')}
+                >
+                  {t('editAction')}
+                </button>
+              </div>
+
+              <div className="profile-hub-strip">{t('sectionPadelBio')}</div>
+
+              <div className="profile-hub-row">
+                <div className="profile-hub-row-main">
+                  <span className="profile-hub-row-icon" aria-hidden>
+                    <CircleDot size={16} />
+                  </span>
+                  <div className="profile-hub-row-copy">
+                    <span className="profile-hub-row-label">{t('favorite_racket')}</span>
+                    <strong
+                      className={`profile-hub-row-value ${p.favorite_racket ? '' : 'is-empty'}`}
+                    >
+                      <bdi>{p.favorite_racket || t('notSet')}</bdi>
+                    </strong>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="profile-hub-row-btn"
+                  disabled={!canEdit}
+                  onClick={() => openSheet('favorite_racket')}
+                >
+                  {t(p.favorite_racket ? 'editAction' : 'addAction')}
+                </button>
+              </div>
+
+              <div className="profile-hub-row">
+                <div className="profile-hub-row-main">
+                  <span className="profile-hub-row-icon" aria-hidden>
+                    <FileText size={16} />
+                  </span>
+                  <div className="profile-hub-row-copy">
+                    <span className="profile-hub-row-label">{t('bio')}</span>
+                    <strong className={`profile-hub-row-value ${p.bio ? '' : 'is-empty'}`}>
+                      <bdi>{p.bio || t('notSet')}</bdi>
+                    </strong>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="profile-hub-row-btn"
+                  disabled={!canEdit}
+                  onClick={() => openSheet('bio')}
+                >
+                  {t(p.bio ? 'editAction' : 'addAction')}
+                </button>
+              </div>
+
+              <div className="profile-hub-strip">{t('sectionContactVisibility')}</div>
+
+              <div className="profile-hub-row">
+                <div className="profile-hub-row-main">
+                  <span className="profile-hub-row-icon" aria-hidden>
+                    {p.is_public ? <Globe size={16} /> : <Lock size={16} />}
+                  </span>
+                  <div className="profile-hub-row-copy">
+                    <span className="profile-hub-row-label">{t('rowVisibility')}</span>
+                    <strong className="profile-hub-row-value">
+                      {t(p.is_public ? 'publicSelected' : 'privateSelected')}
+                    </strong>
+                  </div>
+                </div>
+                <div className="profile-hub-row-end">
+                  <span className={`seller-pill ${p.is_public ? 'is-ready' : 'is-muted'}`}>
+                    {t(p.is_public ? 'statusLive' : 'statusPrivate')}
+                  </span>
+                  <button
+                    type="button"
+                    className="profile-hub-row-btn"
+                    onClick={() => openSheet('visibility')}
+                  >
+                    {t('editAction')}
+                  </button>
                 </div>
               </div>
-            </details>
-          </aside>
+
+              <div className="profile-hub-row">
+                <div className="profile-hub-row-main">
+                  <span className="profile-hub-row-icon" aria-hidden>
+                    <MessageCircle size={16} />
+                  </span>
+                  <div className="profile-hub-row-copy">
+                    <span className="profile-hub-row-label">{t('contactTitle')}</span>
+                    <strong className="profile-hub-row-value">
+                      <bdi dir="ltr">{whatsappSummary}</bdi>
+                    </strong>
+                  </div>
+                </div>
+                <div className="profile-hub-row-end">
+                  <span
+                    className={`seller-pill ${
+                      p.public_contact_consent && p.whatsapp_e164 ? 'is-ready' : 'is-muted'
+                    }`}
+                  >
+                    {t(
+                      p.public_contact_consent && p.whatsapp_e164
+                        ? 'statusActive'
+                        : 'statusOff',
+                    )}
+                  </span>
+                  <button
+                    type="button"
+                    className="profile-hub-row-btn"
+                    disabled={!canEdit}
+                    onClick={() => openSheet('whatsapp')}
+                  >
+                    {t(p.whatsapp_e164 ? 'editAction' : 'addAction')}
+                  </button>
+                </div>
+              </div>
+            </section>
+          )}
+
+          {activeTab === 'storefront' && (
+            <section className="profile-hub-surface" aria-label={t('tabStorefront')}>
+              <div className="profile-hub-strip">{t('usernameTitle')}</div>
+              <div className="profile-hub-storefront-box">
+                {p.is_public && p.account_status === 'active' ? (
+                  <>
+                    <div className="profile-hub-storefront-head">
+                      <div>
+                        <strong className="profile-hub-row-value">
+                          <bdi>@{p.username}</bdi>
+                        </strong>
+                        <p className="field-hint">{publicText('shareHeading')}</p>
+                      </div>
+                      <Link
+                        href={`/@${p.username}`}
+                        prefetch={false}
+                        className="button primary seller-compact-btn"
+                      >
+                        <ExternalLink size={15} aria-hidden />
+                        <span>{publicText('view')}</span>
+                      </Link>
+                    </div>
+                    <ShareProfile username={p.username} publicId={p.public_id} />
+                  </>
+                ) : (
+                  <div className="profile-hub-storefront-private">
+                    <p className="seller-private-storefront-note">
+                      <Lock size={15} aria-hidden />
+                      <span>{t('storefrontPrivateNote')}</span>
+                    </p>
+                    <button
+                      type="button"
+                      className="button secondary seller-compact-btn"
+                      onClick={() => openSheet('visibility')}
+                    >
+                      {t('enablePublicAction')}
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div className="profile-hub-strip">{t('account_type')}</div>
+              <div className="profile-hub-row">
+                <div className="profile-hub-row-main">
+                  <span className="profile-hub-row-icon" aria-hidden>
+                    <UserCheck size={16} />
+                  </span>
+                  <div className="profile-hub-row-copy">
+                    <span className="profile-hub-row-label">{t('account_type')}</span>
+                    <strong className="profile-hub-row-value">{t(p.account_type)}</strong>
+                  </div>
+                </div>
+                {p.account_type === 'individual' && (
+                  <Link href="/plans" className="profile-hub-row-btn">
+                    {t('plansLinkLabel')}
+                  </Link>
+                )}
+              </div>
+            </section>
+          )}
+
+          {activeTab === 'privacy' && (
+            <div className="profile-hub-privacy-stack">
+              <section className="profile-hub-surface" aria-label={t('privacyGuideTitle')}>
+                <div className="profile-hub-strip">{t('privacyGuideTitle')}</div>
+                <div className="profile-hub-privacy-rows">
+                  <div className="seller-privacy-block">
+                    <h3>
+                      <Globe size={15} aria-hidden />
+                      <span>{t('privacyPublicHeading')}</span>
+                    </h3>
+                    <p>{t('privacyPublicBody')}</p>
+                  </div>
+                  <div className="seller-privacy-block">
+                    <h3>
+                      <Lock size={15} aria-hidden />
+                      <span>{t('privacyPrivateHeading')}</span>
+                    </h3>
+                    <p>{t('privacyPrivateBody')}</p>
+                  </div>
+                </div>
+              </section>
+
+              {deletionSlot}
+
+              {signOutAction && (
+                <form action={signOutAction} className="profile-hub-mobile-signout">
+                  <button type="submit" className="button secondary profile-hub-rail-btn">
+                    <LogOut size={15} aria-hidden />
+                    <span>{t('signout')}</span>
+                  </button>
+                </form>
+              )}
+            </div>
+          )}
         </div>
-      )}
-    </>
+      </div>
+
+      <ProfileEditSheet
+        open={sheetOpen}
+        target={sheetTarget}
+        profile={p}
+        formAction={action}
+        pending={pending}
+        state={state}
+        onOpenChange={handleSheetOpenChange}
+      />
+    </div>
   );
 }
