@@ -603,12 +603,20 @@ test.describe('local verified accounts', () => {
     await expect(page).toHaveURL(/\/en\/account$/);
     await expect(page.getByLabel('Display name')).toHaveValue('Latest saved player');
 
-    // Authenticated account deletion request: immediately hides public profile/WhatsApp and persists pending state.
+    // Authenticated account deletion request: starts collapsed, expands on tap, unlocks submit on check, and persists pending state.
     const deletionSection = page.locator('#account-deletion');
     await expect(deletionSection).toBeVisible();
+    const deletionTrigger = deletionSection.getByRole('button', { name: /Delete account/i });
+    await expect(deletionTrigger).toHaveAttribute('aria-expanded', 'false');
+    await expect(deletionSection.getByLabel(/Reason for leaving/i)).toHaveCount(0);
+    await deletionTrigger.click();
+    await expect(deletionTrigger).toHaveAttribute('aria-expanded', 'true');
+    const submitDeletion = deletionSection.getByRole('button', { name: 'Request account deletion', exact: true });
+    await expect(submitDeletion).toBeDisabled();
     await deletionSection.getByLabel(/Reason for leaving/i).fill('Finished testing local pilot account');
     await deletionSection.getByLabel(/I understand my public profile/i).check();
-    await deletionSection.getByRole('button', { name: 'Request account deletion', exact: true }).click();
+    await expect(submitDeletion).toBeEnabled();
+    await submitDeletion.click();
     await expect(deletionSection.getByRole('status')).toContainText('Account deletion request received');
     await expect(page.locator('.seller-profile-page input:not([type="hidden"]), .seller-profile-page textarea')).toHaveCount(0);
     await page.reload();
@@ -658,8 +666,14 @@ test.describe('local verified accounts', () => {
     await page.goto(await confirmation(request, email));
     await expect(page.getByRole('heading', { name: 'Create profile', exact: true })).toBeVisible();
     const deletionSection = page.locator('#account-deletion');
+    const deletionTrigger = deletionSection.getByRole('button', { name: /Delete account/i });
+    await expect(deletionTrigger).toHaveAttribute('aria-expanded', 'false');
+    await deletionTrigger.click();
+    const submitDeletion = deletionSection.getByRole('button', { name: 'Request account deletion', exact: true });
+    await expect(submitDeletion).toBeDisabled();
     await deletionSection.getByLabel(/I understand my public profile/i).check();
-    await deletionSection.getByRole('button', { name: 'Request account deletion', exact: true }).click();
+    await expect(submitDeletion).toBeEnabled();
+    await submitDeletion.click();
     await expect(deletionSection.getByRole('status')).toContainText('Account deletion request received');
     await expect(page.locator('.seller-profile-page input:not([type="hidden"]), .seller-profile-page textarea')).toHaveCount(0);
     await page.reload();

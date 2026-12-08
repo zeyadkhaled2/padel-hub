@@ -1,5 +1,21 @@
 # PadelHub progress
 
+## Compact Tap-to-Expand Delete Account Disclosure (`feat/compact-account-deletion`) — 2026-12-08
+
+- Implemented a compact, progressive-disclosure **Delete account** experience on clean branch `feat/compact-account-deletion` (off `origin/main` commit `acfa621` in `E:\projects\padelHub\.cache\compact-account-deletion`; primary `E:\projects\padelHub` left untouched):
+  - **Collapsed-by-default entry (`src/features/profile/account-deletion-card.tsx`, `src/app/globals.css`, `messages/{en,ar}.json`)**: Replaced the permanently open danger box with a quiet borderless row (`74px` desktop, `70–90px` mobile, `aria-expanded`, `aria-controls`, RTL-safe chevron) that expands on tap, auto-expands on `/account#account-deletion` hash navigation (via `useSyncExternalStore`) or submission errors, and renders directly expanded with the status/error banner when deletion is pending or fails to load.
+  - **Intentional friction & escape hatch**: Inside the expanded panel, renders a 3-bullet consequence summary (`Before you continue` + inline `Read privacy policy` link), compact controlled `Reason for leaving (optional)` textarea with `0 / 500` counter, required confirmation checkbox that keeps `Request account deletion` disabled (`opacity: 0.45`) until checked, restored `.seller-danger-button` styles (`#a4261f` light / `#c53b31` dark), and a `Cancel` button that collapses and resets both the checkbox and reason/counter.
+  - **E2E tests updated (`tests/e2e/account.spec.ts`)**: Updated both deletion flows to assert collapsed-by-default (`aria-expanded="false"`, hidden inputs), expand on click, verify disabled-until-checked submit state, and submit to pending state.
+- **Exact checks (after final code/CSS edit)**:
+  - EN/AR ICU key parity (`messages/en.json` vs `messages/ar.json`): **`1,313 / 1,313` keys matched** (`0` missing).
+  - `npm run test:unit`: **`80 / 80` passed** (`0` failures, `0` skipped).
+  - `npm run check`: **passed** (`eslint .` clean, `next typegen && tsc --noEmit` clean, `next build --webpack` **`44 / 44` routes**).
+  - Loopback mock-Supabase + production Next.js (`next start --port 3102`) Playwright Chrome matrix (`verify-account-deletion.mjs` across `1440px`, `768px`, `390px` × `EN`/`AR`): **passed** (`70–90px` collapsed, `44px` submit button, `0.45` -> `1` opacity, `Cancel` resets checkbox & reason/`0 / 500` counter, `#account-deletion` hash auto-expand, pending-deletion read-only state with `0` inputs, `0` page/console errors, `0` horizontal overflow); visually inspected rebuilt `1440px` EN and `390px` AR screenshots.
+  - Public Chrome Playwright E2E (`CI=true PLAYWRIGHT_CHANNEL=chrome npx playwright test tests/e2e/foundation.spec.ts tests/e2e/preferences.spec.ts`): **`22 / 22` passed** (`32.5s`) across `[desktop]` and `[mobile]`.
+- **Limitations & next steps**:
+  - Authenticated Docker-backed `tests/e2e/account.spec.ts` did not run here because local Supabase Docker was not started (covered instead by the unit validators and loopback mock-Supabase Playwright matrix).
+  - Next: push `feat/compact-account-deletion` to `origin` and open a PR into protected `main` (so CI `check` runs and you can squash-merge) when ready.
+
 ## Admin Semantic Color Hierarchy (`shadcn/ui` + Tailwind v4) — 2026-12-08
 
 - Branch: `feat/withdraw-and-moderation-emails` (rebased cleanly onto `origin/main` commit `1870255`, in isolated worktree `E:\projects\padelHub\.cache\kashier-policies-copy`; primary `E:\projects\padelHub` left untouched).
