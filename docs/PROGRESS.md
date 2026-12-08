@@ -1,5 +1,10 @@
 # PadelHub progress
 
+## Account Hero `<SellerAvatar>` Fix — 2026-12-08
+
+- Replaced the remaining single-letter initial in `src/features/profile/profile-page.tsx` (the `/[locale]/account` top hero header) with `<SellerAvatar>` (`size={60}`, `priority`, preserving `<UserRound size={24} />` when the user has not created a seller profile yet).
+- **Exact checks (after edit):** `npm run test:unit` (`90 / 90` passed) and `npm run check` (`eslint .` 0 errors/0 warnings, `next typegen && tsc --noEmit`, `next build --webpack` `44 / 44` routes) passed.
+
 ## Desktop Split Auth Shell & WhatsApp-Style Avatar Modal UX — 2026-12-08
 
 - Upgraded desktop authentication layout, replaced the inline avatar grid with a WhatsApp-style pen-on-avatar modal, and verified the `avatar_preset` SQL migration in Docker Postgres:

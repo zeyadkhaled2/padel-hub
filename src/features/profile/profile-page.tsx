@@ -7,6 +7,7 @@ import {
   ShieldCheck,
   UserRound,
 } from 'lucide-react';
+import { SellerAvatar } from '@/components/ui/seller-avatar';
 import { parseAdminAccess } from '@/features/admin/validation';
 import { signOut } from '@/features/auth/actions';
 import { localeValue } from '@/features/auth/types';
@@ -34,15 +35,24 @@ export async function ProfilePage({ locale }: { locale: string }) {
   const profile = bundle.profile;
   const isPendingDeletion = deletion.request?.status === 'pending';
   const showHeroSignOut = Boolean(profile || isPendingDeletion);
-  const initial = profile?.display_name.trim().charAt(0).toUpperCase() || '@';
 
   return (
     <main id="main" className="container seller-page seller-profile-page">
       <div className="seller-profile-hero">
         <div className="seller-profile-hero-main">
-          <span className="avatar seller-hero-avatar" aria-hidden>
-            {profile ? initial : <UserRound size={24} />}
-          </span>
+          {profile ? (
+            <SellerAvatar
+              avatarPreset={profile.avatar_preset}
+              displayName={profile.display_name}
+              size={60}
+              className="avatar seller-hero-avatar"
+              priority
+            />
+          ) : (
+            <span className="avatar seller-hero-avatar" aria-hidden>
+              <UserRound size={24} />
+            </span>
+          )}
           <div className="seller-profile-hero-copy">
             <div className="storefront-eyebrow-row">
               {profile ? (
