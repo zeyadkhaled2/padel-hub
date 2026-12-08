@@ -1,5 +1,10 @@
 # PadelHub progress
 
+## Add Blue Palette Research Doc & Ignore Local Business Plan (`docs/blue-palette-and-gitignore`) — 2026-12-08
+
+- Added [BLUE_PALETTE_RESEARCH.md](BLUE_PALETTE_RESEARCH.md) to `docs/` and ignored `/docs/BUSINESS_SUBSCRIPTIONS_PLAN.md` in `.gitignore` on clean branch `docs/blue-palette-and-gitignore` (off `origin/main` `a0192f1` in `E:\projects\padelHub\.cache\docs-cleanup-pr`), keeping `docs/BUSINESS_SUBSCRIPTIONS_PLAN.md` strictly local/untracked.
+- Exact checks (post-edit): `npm run test:unit` (`86/86` passed), `npm run check` (`eslint .`, `next typegen && tsc --noEmit`, `next build --webpack` `44/44` routes), `git check-ignore -v docs/BUSINESS_SUBSCRIPTIONS_PLAN.md`, and `git diff --check` passed.
+
 ## SEO Indexing, Robots/Sitemap, Rich Link Previews & JSON-LD (`feat/seo-and-rich-previews`) — 2026-12-08
 
 - Enabled search indexing on production (`raketna.com`) while keeping previews and non-public routes locked down, and added rich Open Graph / Twitter link previews + schema.org JSON-LD for coach storefronts and equipment listings on clean branch `feat/seo-and-rich-previews` (off `origin/main` `ec66286` in `E:\projects\padelHub\.cache\seo-and-rich-previews`; primary `E:\projects\padelHub` left untouched):
