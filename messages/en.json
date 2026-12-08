@@ -118,6 +118,7 @@
     "supportResponseLabel": "Typical response",
     "supportResponseValue": "Within 1–2 business days",
     "supportEmailCta": "Email support@raketna.com",
+    "supportWhatsAppCta": "Chat on WhatsApp",
     "supportPlansCta": "Plans & pricing",
     "supportRefundCta": "Refund & cancellation policy",
     "openSourceHeading": "Open-source software notices",
@@ -1409,87 +1410,98 @@
   },
   "plans": {
     "metaTitle": "Plans & Services (EGP)",
-    "metaDescription": "Transparent EGP pricing for Raketna’s free Personal marketplace tier, Starter & Pro plans, and optional ad add-ons for padel sellers in Egypt.",
-    "eyebrow": "Plans & digital services",
+    "metaDescription": "Simple EGP plans for Raketna players, padel coaches, and shops in Egypt with 0% deal commission.",
+    "eyebrow": "Plans & pricing",
     "title": "Simple EGP plans for players and padel shops.",
-    "subtitle": "Peer-to-peer equipment deals on Raketna always carry 0% deal commission. Shops, academies, and active sellers can choose optional digital tools priced clearly in Egyptian Pounds (EGP).",
-    "gatewayNoticeTitle": "Online checkout launching soon",
-    "gatewayNoticeBody": "Self-serve card and mobile-wallet checkout in EGP is being finalized with a licensed Egyptian payment gateway partner. Starter, Pro, and add-ons open for online payment once activation completes; contact <email>support@raketna.com</email> for shop inquiries.",
+    "subtitle": "0% commission on all gear deals. Start free, or upgrade for higher limits, priority review, and shop insights.",
+    "gatewayNoticeTitle": "Direct coach & shop onboarding",
+    "gatewayNoticeBody": "Online EGP card & wallet checkout is launching soon. Contact us anytime via WhatsApp or <email>support@raketna.com</email>.",
+    "whatsappCta": "Chat on WhatsApp",
+    "trialBadge": "14-day free trial",
+    "startsAt": "Starts at",
     "tiersHeading": "Seller plans",
     "tiers": {
       "personal": {
         "badge": "Free forever",
         "name": "Personal",
+        "kicker": "Starts at",
         "price": "0 EGP",
         "period": "/ month",
-        "description": "Everything individual players need to buy, sell, or swap padel gear directly on WhatsApp.",
-        "f1": "Up to 5 active ads",
-        "f2": "Ads go through manual review before publishing (pending ads count toward your 5-ad cap)",
-        "f3": "Public /@username storefront & printable QR card",
-        "f4": "Direct WhatsApp inquiries with 0% deal commission",
+        "description": "Everything individual players need to buy, sell, or swap padel gear.",
+        "featuresHeading": "Free, forever",
+        "f1": "Up to 5 active or pending ads",
+        "f2": "Manual safety review before publishing",
+        "f3": "Public /@username storefront & QR card",
+        "f4": "Direct WhatsApp inquiries (0% commission)",
         "f5": "30-day ad view summary",
-        "cta": "Create free account"
+        "cta": "Get started free"
       },
       "starter": {
-        "badge": "For coaches & shops · Founder offer",
+        "badge": "For coaches & shops",
         "name": "Starter",
+        "kicker": "Founder: 299 EGP / mo (6 mos)",
         "price": "349 EGP",
         "period": "/ month",
-        "founderNote": "Founder price: 299 EGP / month for 6 months (first 30 businesses)",
-        "description": "Built for padel coaches, independent resellers, and growing pro shops managing larger inventory.",
+        "founderNote": "First 30 shops lock 299 EGP / mo for 6 months",
+        "description": "Built for padel coaches and active resellers managing steady inventory.",
+        "featuresHeading": "Personal features, plus:",
         "f1": "Up to 40 active ads",
         "f2": "Priority ad review in moderation queue",
-        "f3": "Business badge & permanent Founding Business badge while subscribed",
-        "f4": "Business Insights: per-ad views & WhatsApp tap analytics",
-        "f5": "1 × 3-day monthly Featured credit (Founders: 1 × 7-day for 6 months) · cancel anytime",
-        "cta": "Inquire for Starter"
+        "f3": "Business & Founding Business badges",
+        "f4": "Per-ad views & WhatsApp tap insights",
+        "f5": "1 × 3-day monthly Featured boost (7-day for Founders)",
+        "cta": "Inquire for Starter",
+        "whatsappCta": "Start Starter on WhatsApp"
       },
       "pro": {
-        "badge": "For high-volume shops · Founder offer",
+        "badge": "For high-volume shops",
         "name": "Pro",
+        "kicker": "Founder: 499 EGP / mo (6 mos)",
         "price": "599 EGP",
         "period": "/ month",
-        "founderNote": "Founder price: 499 EGP / month for 6 months (first 30 businesses)",
-        "description": "Designed for established padel retailers, multi-branch shops, and club stores with high catalog turnover.",
+        "founderNote": "First 30 shops lock 499 EGP / mo for 6 months",
+        "description": "Designed for padel shops and multi-branch club stores with high turnover.",
+        "featuresHeading": "Starter features, plus:",
         "f1": "Up to 100 active ads",
         "f2": "Priority ad review in moderation queue",
-        "f3": "Business badge, Business Insights & Featured boost summary",
-        "f4": "2 × 7-day + 1 × 3-day monthly Featured credits (Founders: 3 × 7-day + 1 × 3-day for 6 months)",
-        "f5": "Cancel anytime with gentle freeze (existing ads & photos stay intact)",
-        "cta": "Inquire for Pro"
+        "f3": "Featured boost ROI & performance summary",
+        "f4": "2 × 7-day + 1 × 3-day monthly Featured boosts",
+        "f5": "Cancel anytime (existing ads & photos stay safe)",
+        "cta": "Inquire for Pro",
+        "whatsappCta": "Start Pro on WhatsApp"
       }
     },
     "addons": {
-      "heading": "Optional digital add-ons (EGP)",
-      "subtitle": "One-time or annual digital visibility and capacity upgrades available once online EGP checkout launches.",
+      "heading": "Optional EGP add-ons",
+      "subtitle": "Boost visibility or add slots anytime without changing your plan.",
       "featured": {
         "title": "Featured Ad Boost",
         "price": "49 EGP / 3 days · 99 EGP / 7 days",
-        "body": "Highlights an approved active ad in dedicated category featured spots with clear Featured labeling.",
-        "meta": "Available for Personal, Starter & Pro sellers"
+        "body": "Pin an approved ad at the top of its category with a clear Featured tag.",
+        "meta": "Personal, Starter & Pro"
       },
       "extraSlots": {
         "title": "Extra Ad Slots (+5)",
         "price": "79 EGP / 30 days",
-        "body": "Adds 5 extra ad slots to a Personal account for 30 days without requiring a monthly shop plan.",
-        "meta": "Personal accounts only · maximum 1 boost per 3 months"
+        "body": "Add 5 extra ad slots to a Personal account for 30 days—no monthly subscription.",
+        "meta": "Personal only · up to 1 per 3 months"
       },
       "verifiedBadge": {
         "title": "Verified Shop Badge",
-        "price": "699 EGP / year (349 EGP Founder year 1)",
-        "body": "Optional store identity verification using a verify-first process: administrative document approval before payment opens.",
-        "meta": "Requires an active Starter or Pro plan"
+        "price": "699 EGP / year (349 EGP Founder)",
+        "body": "Official shop verification badge—reviewed and approved before payment.",
+        "meta": "Starter & Pro plans"
       }
     },
     "trust": {
-      "heading": "Billing, payment & marketplace boundaries",
-      "subtitle": "How Raketna handles EGP platform fees safely and transparently.",
-      "item1Title": "First-party digital services only",
-      "item1Body": "Payments to Raketna cover software subscriptions and optional digital visibility tools only. Raketna never collects escrow or handles buyer-to-seller equipment payments.",
-      "item2Title": "Encrypted gateway processing (PCI-DSS)",
-      "item2Body": "Once live, EGP card and wallet checkouts run through a licensed, PCI-DSS compliant Egyptian payment gateway. Raketna never stores raw card numbers, CVVs, or wallet PINs.",
-      "item3Title": "Fair cancellation & refund rules",
-      "item3Body": "Cancel subscriptions anytime before renewal with zero photo or ad deletion. Billing errors and duplicate charges are refunded to the original payment method within 7–14 business days."
+      "heading": "Billing & marketplace rules",
+      "subtitle": "Clear boundaries that protect both players and shops.",
+      "item1Title": "0% deal commission",
+      "item1Body": "Raketna never takes a cut from gear sales or handles buyer-to-seller payments.",
+      "item2Title": "Encrypted EGP checkout",
+      "item2Body": "Online card and mobile-wallet payments run through a licensed PCI-DSS gateway.",
+      "item3Title": "Cancel anytime, keep your ads",
+      "item3Body": "Cancellation never deletes uploaded photos or live ads, with 7–14 day error refunds."
     }
   }
 }
