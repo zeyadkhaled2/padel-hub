@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  AVATAR_PRESET_KEYS,
+  getAvatarPresetSrc,
+  isAvatarPresetKey,
+} from '@/lib/avatars';
+import {
   hasProfileContactDiff,
   hasProfileDetailsDiff,
   mapProfileRpcError,
@@ -188,7 +193,7 @@ test('parseProfileMutation validates profile creation, details and contact updat
     'individual',
   );
   assert.equal(details.ok, true);
-  if (!details.ok || details.rpc !== 'update_seller_profile') return;
+  if (!details.ok || details.rpc !== 'update_seller_profile' || !('account_type' in details.args.p_patch)) return;
   assert.equal(details.args.p_expected_version, 2);
   assert.equal(details.args.p_patch.account_type, 'individual');
   assert.equal(details.args.p_patch.bio, 'Club shop');
@@ -207,7 +212,7 @@ test('parseProfileMutation validates profile creation, details and contact updat
     'business',
   );
   assert.equal(businessDetails.ok, true);
-  if (!businessDetails.ok || businessDetails.rpc !== 'update_seller_profile') return;
+  if (!businessDetails.ok || businessDetails.rpc !== 'update_seller_profile' || !('account_type' in businessDetails.args.p_patch)) return;
   assert.equal(businessDetails.args.p_patch.account_type, 'business');
 
   // Contact rejects consent without a phone number and malformed E.164 numbers.
@@ -821,4 +826,200 @@ test('hasSupabaseAuthCookie and resolveViewerDisplayName handle anonymous, unpro
   assert.equal(resolveViewerDisplayName({ display_name: 'a'.repeat(81) }), null);
   assert.equal(resolveViewerDisplayName({ display_name: '  Ziad Khaled  ' }), 'Ziad Khaled');
   assert.equal(resolveViewerDisplayName({ display_name: 'عمر حسن' }), 'عمر حسن');
+});
+
+test('avatar preset allowlist, path resolution, and profile mutation parsing enforce safe static keys', () => {
+  assert.equal(AVATAR_PRESET_KEYS.length, 15);
+  assert.equal(isAvatarPresetKey('tariq'), true);
+  assert.equal(isAvatarPresetKey('mekhallil'), true);
+  assert.equal(isAvatarPresetKey('not-an-avatar'), false);
+  assert.equal(isAvatarPresetKey(null), false);
+
+  assert.equal(getAvatarPresetSrc('tariq'), '/avatars/v1/tariq.svg');
+  assert.equal(getAvatarPresetSrc('mekhallil'), '/avatars/v1/mekhallil.svg');
+  assert.equal(getAvatarPresetSrc('../etc/passwd'), null);
+  assert.equal(getAvatarPresetSrc(''), null);
+  assert.equal(getAvatarPresetSrc(null), null);
+
+  // Create accepts a valid preset and rejects unknown ones.
+  const createdWithAvatar = parseProfileMutation(
+    {
+      intent: 'create',
+      username: 'new_player',
+      display_name: 'New Player',
+      governorate_slug: 'cairo',
+      avatar_preset: 'nour',
+    },
+    false,
+  );
+  assert.equal(createdWithAvatar.ok, true);
+  if (createdWithAvatar.ok && createdWithAvatar.rpc === 'create_seller_profile') {
+    assert.equal(createdWithAvatar.avatarPreset, 'nour');
+  }
+
+  const createdInvalidAvatar = parseProfileMutation(
+    {
+      intent: 'create',
+      username: 'new_player',
+      display_name: 'New Player',
+      governorate_slug: 'cairo',
+      avatar_preset: 'evil_svg',
+    },
+    false,
+  );
+  assert.deepEqual(createdInvalidAvatar, {
+    ok: false,
+    message: 'invalidFields',
+    errors: { avatar_preset: 'invalidField' },
+  });
+
+  // Save/details handle selecting, clearing (empty -> null), and rejecting unknown keys.
+  const saveValid = parseProfileMutation(
+    {
+      intent: 'save',
+      version: '2',
+      contact_version: '1',
+      display_name: 'Omar',
+      governorate_slug: 'cairo',
+      avatar_preset: 'zizo',
+    },
+    true,
+    'individual',
+  );
+  assert.equal(saveValid.ok, true);
+  if (saveValid.ok && saveValid.rpc === 'save_profile_and_contact') {
+    assert.equal(saveValid.detailsArgs.p_patch.avatar_preset, 'zizo');
+  }
+
+  const saveClear = parseProfileMutation(
+    {
+      intent: 'details',
+      version: '2',
+      display_name: 'Omar',
+      governorate_slug: 'cairo',
+      avatar_preset: '',
+    },
+    true,
+    'individual',
+  );
+  assert.equal(saveClear.ok, true);
+  if (saveClear.ok && saveClear.rpc === 'update_seller_profile') {
+    assert.equal(saveClear.args.p_patch.avatar_preset, null);
+  }
+
+  const saveInvalid = parseProfileMutation(
+    {
+      intent: 'details',
+      version: '2',
+      display_name: 'Omar',
+      governorate_slug: 'cairo',
+      avatar_preset: 'bad_key',
+    },
+    true,
+    'individual',
+  );
+  assert.deepEqual(saveInvalid, {
+    ok: false,
+    message: 'invalidFields',
+    errors: { avatar_preset: 'invalidField' },
+  });
+
+  // Bundle/public parsers default missing avatar_preset to null and detect diffs cleanly.
+  const parsed = parseProfileBundle({
+    public_id: '22222222-2222-4222-8222-222222222222',
+    username: 'omar_padel',
+    display_name: 'Omar',
+    governorate_slug: 'cairo',
+    account_type: 'individual',
+    bio: null,
+    district_text: null,
+    favorite_racket: null,
+    is_public: false,
+    account_status: 'active',
+    version: 1,
+    contact_version: 1,
+    whatsapp_e164: null,
+    public_contact_consent: false,
+  });
+  assert.ok(parsed);
+  assert.equal(parsed.avatar_preset, null);
+  assert.equal(
+    hasProfileDetailsDiff(parsed, {
+      display_name: 'Omar',
+      governorate_slug: 'cairo',
+      account_type: 'individual',
+      bio: null,
+      district_text: null,
+      favorite_racket: null,
+      avatar_preset: 'tariq',
+      is_public: false,
+    }),
+    true,
+  );
+  assert.equal(
+    hasProfileDetailsDiff(parsed, {
+      display_name: 'Omar',
+      governorate_slug: 'cairo',
+      account_type: 'individual',
+      bio: null,
+      district_text: null,
+      favorite_racket: null,
+      avatar_preset: null,
+      is_public: false,
+    }),
+    false,
+  );
+
+  // Direct WhatsApp-style avatar modal intent ('avatar') saves or clears avatar_preset with version check.
+  const avatarSave = parseProfileMutation(
+    { intent: 'avatar', version: '4', avatar_preset: 'salma' },
+    true,
+  );
+  assert.deepEqual(avatarSave, {
+    ok: true,
+    rpc: 'update_seller_profile',
+    args: {
+      p_expected_version: 4,
+      p_patch: { avatar_preset: 'salma' },
+    },
+  });
+
+  const avatarClear = parseProfileMutation(
+    { intent: 'avatar', version: '4', avatar_preset: '' },
+    true,
+  );
+  assert.deepEqual(avatarClear, {
+    ok: true,
+    rpc: 'update_seller_profile',
+    args: {
+      p_expected_version: 4,
+      p_patch: { avatar_preset: null },
+    },
+  });
+
+  assert.deepEqual(
+    parseProfileMutation(
+      { intent: 'avatar', version: '4', avatar_preset: 'invalid' },
+      true,
+    ),
+    {
+      ok: false,
+      message: 'invalidFields',
+      errors: { avatar_preset: 'invalidField' },
+    },
+  );
+
+  assert.deepEqual(
+    parseProfileMutation({ intent: 'avatar', version: '4' }, true),
+    {
+      ok: false,
+      message: 'invalidFields',
+      errors: { avatar_preset: 'invalidField' },
+    },
+  );
+
+  assert.deepEqual(
+    parseProfileMutation({ intent: 'avatar', version: '4', avatar_preset: 'tariq' }, false),
+    { ok: false, message: 'conflict' },
+  );
 });

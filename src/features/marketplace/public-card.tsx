@@ -1,5 +1,6 @@
 import { getLocale, getTranslations } from 'next-intl/server';
 import { MapPin } from 'lucide-react';
+import { SellerAvatar } from '@/components/ui/seller-avatar';
 import { Link } from '@/i18n/navigation';
 import { formatAmount, formatRelativeTime } from '@/lib/format';
 import { ListingCardPhoto } from './listing-card-photo';
@@ -14,8 +15,6 @@ export async function PublicCard({ listing }: { listing: PublicListing }) {
     getLocale(),
   ]);
 
-  const sellerInitial =
-    listing.seller.display_name.trim().charAt(0).toUpperCase() || '@';
   const relativePosted = formatRelativeTime(listing.published_at, locale);
 
   return (
@@ -85,9 +84,12 @@ export async function PublicCard({ listing }: { listing: PublicListing }) {
             prefetch={false}
             className="seller-link"
           >
-            <span className="avatar small" aria-hidden>
-              {sellerInitial}
-            </span>
+            <SellerAvatar
+              avatarPreset={listing.seller.avatar_preset}
+              displayName={listing.seller.display_name}
+              size={24}
+              className="avatar small"
+            />
             <span className="seller-name">
               <bdi>{listing.seller.display_name}</bdi>
             </span>

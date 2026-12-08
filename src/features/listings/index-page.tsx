@@ -11,6 +11,7 @@ import {
   Plus,
   UserRound,
 } from 'lucide-react';
+import { SellerAvatar } from '@/components/ui/seller-avatar';
 import { AnalyticsSummary } from '@/features/analytics/summary';
 import { localeValue } from '@/features/auth/types';
 import { MutationNotice } from '@/features/profile/mutation-notice';
@@ -54,7 +55,6 @@ export default async function ListingIndex({
   ]);
 
   const profile = profileBundle.profile;
-  const initial = profile?.display_name.trim().charAt(0).toUpperCase() || '@';
   const profileReadyForPublic = Boolean(
     profile &&
       profile.account_status === 'active' &&
@@ -91,9 +91,13 @@ export default async function ListingIndex({
         <div className="seller-hero-identity">
           <div className="seller-hero-title-row">
             {profile ? (
-              <span className="avatar seller-hero-avatar" aria-hidden>
-                {initial}
-              </span>
+              <SellerAvatar
+                avatarPreset={profile.avatar_preset}
+                displayName={profile.display_name}
+                size={60}
+                className="avatar seller-hero-avatar"
+                priority
+              />
             ) : (
               <span className="avatar seller-hero-avatar" aria-hidden>
                 <UserRound size={24} />

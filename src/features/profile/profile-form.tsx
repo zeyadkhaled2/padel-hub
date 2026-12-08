@@ -24,6 +24,7 @@ import { Link } from '@/i18n/navigation';
 import { EGYPT_GOVERNORATES } from '@/lib/domain/equipment';
 import { formatAmount } from '@/lib/format';
 import { saveProfile } from './actions';
+import { AvatarEditButton } from './avatar-picker';
 import { ShareProfile } from './share-profile';
 import {
   PROFILE_TEXT_LIMITS,
@@ -278,6 +279,16 @@ export function ProfileForm({ initial }: { initial: Profile | null }) {
               </div>
             </div>
 
+            <div className="avatar-edit-row">
+              <AvatarEditButton
+                mode="draft"
+                value={draft.avatar_preset ?? state.values?.avatar_preset ?? ''}
+                displayName={draft.display_name ?? state.values?.display_name ?? ''}
+                size={80}
+                onChange={(next) => change('avatar_preset', next)}
+              />
+            </div>
+
             {field('username', '', {
               dir: 'ltr',
               required: true,
@@ -352,11 +363,23 @@ export function ProfileForm({ initial }: { initial: Profile | null }) {
                 </div>
 
                 <div className="profile-summary-body">
-                  <div className="profile-summary-identity">
-                    <p className="profile-summary-name">
-                      <bdi>{p.display_name}</bdi>
-                    </p>
-                    <div className="storefront-meta-row profile-summary-meta">
+                  <div className="profile-summary-identity-row">
+                    <AvatarEditButton
+                      mode="save"
+                      value={p.avatar_preset ?? ''}
+                      displayName={p.display_name}
+                      size={68}
+                      version={p.version}
+                      formAction={action}
+                      pending={pending}
+                      savedAt={state.savedAt}
+                      disabled={p.account_status !== 'active'}
+                    />
+                    <div className="profile-summary-identity">
+                      <p className="profile-summary-name">
+                        <bdi>{p.display_name}</bdi>
+                      </p>
+                      <div className="storefront-meta-row profile-summary-meta">
                       <span className="storefront-meta-item">
                         <MapPin size={15} aria-hidden />
                         <span>
@@ -388,6 +411,7 @@ export function ProfileForm({ initial }: { initial: Profile | null }) {
                           </span>
                         </span>
                       )}
+                    </div>
                     </div>
                   </div>
 
@@ -458,6 +482,16 @@ export function ProfileForm({ initial }: { initial: Profile | null }) {
                 <input type="hidden" name="contact_version" value={p.contact_version} />
 
                 <p className="field-hint">{t('usernameFixed')}</p>
+
+                <div className="avatar-edit-row">
+                  <AvatarEditButton
+                    mode="draft"
+                    value={draft.avatar_preset ?? state.values?.avatar_preset ?? (p.avatar_preset ?? '')}
+                    displayName={draft.display_name ?? state.values?.display_name ?? p.display_name}
+                    size={76}
+                    onChange={(next) => change('avatar_preset', next)}
+                  />
+                </div>
 
                 {basics}
 

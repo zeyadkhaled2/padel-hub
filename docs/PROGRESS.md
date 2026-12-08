@@ -1,8 +1,53 @@
 # PadelHub progress
 
+## Desktop Split Auth Shell & WhatsApp-Style Avatar Modal UX — 2026-12-08
+
+- Upgraded desktop authentication layout, replaced the inline avatar grid with a WhatsApp-style pen-on-avatar modal, and verified the `avatar_preset` SQL migration in Docker Postgres:
+  - **SQL grant fix & `test:db` (`supabase/migrations/20261208233000_profile_avatar_presets.sql`)**: Added missing `grant update(avatar_preset) on public.seller_profiles to padelhub_profile_writer;`. Verified `avatar-presets.test.sql` passes **`10 / 10`** assertions (plus `account-deletion`, `admin-access`, `admin-inventory`, `admin-overview`, `admin-sellers`, and `analytics` suites).
+  - **Pro desktop split auth shell (`src/features/auth/auth-page.tsx`, `src/app/globals.css`, `messages/{en,ar}.json`)**: Upgraded `/[locale]/auth/signin` and `/[locale]/auth/signup` to a `980px` two-column `.auth-shell` on `>= 900px` pairing a cobalt-navy brand panel (subtle vector court geometry, `<BrandLogo tone="light" />`, 3 product benefits, and 5 overlapping Style B avatars) with the form panel, collapsing cleanly to a `460px` single-column card with compact icon mark on mobile and full RTL mirroring in Arabic.
+  - **WhatsApp-style pen-on-avatar modal (`src/features/profile/{avatar-picker,profile-form,types,validation}.ts`, `tests/unit/profile-and-auth.test.ts`, `src/app/globals.css`)**: Replaced the inline 16-tile picker with `<AvatarEditButton>` (circular avatar + floating `Pencil` badge, zero clutter text) opening a Radix Dialog 4-column avatar grid across:
+    - **Create Profile (`mode="draft"`)**: sets hidden `avatar_preset` before submit.
+    - **Profile Summary (`mode="save"`)**: saves/clears directly via `intent="avatar"` (`update_seller_profile` + `PT409` optimistic version check) without entering full edit mode.
+    - **Edit Profile (`mode="draft"`)**: previews and stages `avatar_preset` alongside profile details.
+- **Exact checks (after final edits)**:
+  - `npm run test:db`: `avatar-presets.test.sql` passed **`10 / 10`** assertions (`account-deletion` `56/56`, `admin-access` `21/21`, `admin-inventory` `78/78`, `admin-overview` `40/40`, `admin-sellers` `151/151`, `analytics` `18/18` passed); stopped at pre-existing `supabase/tests/categories.test.sql` (`listings_category_check` error on legacy `'bags'` fixture from before migration `032`).
+  - EN/AR ICU key parity (`messages/en.json` vs `messages/ar.json`): **`1,379 / 1,379` keys matched** (`0` missing).
+  - `npm run test:unit`: **`90 / 90` passed** (including `intent: 'avatar'` save, clear, invalid, missing-key, and conflict cases).
+  - `npm run check` (`eslint .`, `next typegen && tsc --noEmit`, `next build --webpack` **`44 / 44` routes**): **passed** (`0` errors, `0` warnings).
+  - Chrome Playwright E2E (`CI=true PLAYWRIGHT_CHANNEL=chrome npx playwright test tests/e2e/foundation.spec.ts tests/e2e/preferences.spec.ts`): **`24 / 24` passed** (`45.2s`).
+  - Headless Chrome auth UI verification (`verify-auth-ui.mjs` on `next start` with synthetic auth env): **`0` horizontal overflow** across `1440px` EN dark/light, `1440px` EN signup, `1440px` AR RTL dark, and `390px` mobile dark; all 5 screenshots visually inspected.
+  - `git diff --check`: **passed**; `raketna-avatars/` remains local-only in `.git/info/exclude`.
+- **Limitations & next steps**:
+  - Authenticated `/account` live browser walkthrough of the `<AvatarEditButton>` modal (`mode="draft"` and `mode="save"`) was not run against a live Supabase Auth + Mailpit instance (requires `PADELHUB_AUTH_E2E=1` launcher).
+  - Update or retire legacy `'bags'` assertions in `supabase/tests/categories.test.sql` separately if needed so full `npm run test:db` exits `0`.
+  - Push `supabase/migrations/20261208233000_profile_avatar_presets.sql` to staging/production Supabase when deploying.
+
+## Static Style B Preset Avatars (`public/avatars/v1` + `avatar_preset`) — 2026-12-08
+
+- Wired the 15 Style B player SVG avatars (`tariq`, `youssef`, `karim`, `omar`, `hany`, `nour`, `salma`, `amira`, `mariam`, `farah`, `kimo`, `boody`, `tota`, `zizo`, `mekhallil`) end-to-end across static CDN assets, Postgres RPCs, Server Components, and the bilingual profile form:
+  - **Static CDN delivery (`public/avatars/v1/*.svg`, `next.config.ts`)**: Copied all 15 flat-color SVGs (~4.1–4.9 KB raw each; 18.21 KB gzipped total) into `public/avatars/v1/` and configured `Cache-Control: public, max-age=31536000, immutable` for `/avatars/v1/:path*` in `next.config.ts`, avoiding Next.js `/_next/image` optimization and Supabase Storage egress. Cleaned `Rakit.com`/`Rakit` references in the local-only `raketna-avatars/` bundle (`README.md`, `avatars.json`, sample SQL, preview pages, `Avatar.tsx`) to `Raketna`/`raketna.com` and kept `/raketna-avatars/` excluded locally in `.git/info/exclude` (`.gitignore` untouched).
+  - **Database & RPCs (`supabase/migrations/20261208233000_profile_avatar_presets.sql`, `supabase/tests/avatar-presets.test.sql`)**: Added nullable `public.seller_profiles.avatar_preset` with `seller_profiles_avatar_preset_check` allowlisting the 15 keys, extended `update_seller_profile` (allowlist + JSON `null` clear + existing `PT409` version check), and included `avatar_preset` directly in `get_my_profile_bundle`, `private.market_item`, `get_public_profile`, and `admin_seller_detail` (zero extra DB joins/round-trips). Added 10 pgTAP assertions in `supabase/tests/avatar-presets.test.sql`.
+  - **Shared allowlist, Zod validation & actions (`src/lib/avatars.ts`, `src/lib/validation/shared.ts`, `src/features/profile/{types,validation,actions}.ts`, `src/features/marketplace/{types,search}.ts`, `src/features/admin/sellers.ts`)**: Exported `AVATAR_PRESET_KEYS`, `isAvatarPresetKey`, `getAvatarPresetSrc`, and `avatarPresetSchema` (defaulting missing/unknown keys to `null` for graceful fallback before migration rollout); wired `avatar_preset` into profile create (`create_seller_profile` + `update_seller_profile` follow-up when selected) and edit (`save` / `details`) flows.
+  - **Zero-JS `<SellerAvatar>` & accessible `<AvatarPicker>` (`src/components/ui/seller-avatar.tsx`, `src/features/profile/{avatar-picker,profile-form,public-page}.tsx`, `src/features/marketplace/{public-card,public-detail}.tsx`, `src/features/listings/index-page.tsx`, `src/features/admin/seller-detail-page.tsx`, `src/app/globals.css`, `messages/{en,ar}.json`)**: Built a Server-Component `<SellerAvatar>` rendering static `<img>` tags with initials fallback across marketplace cards, listing details, `/@username` storefront hero, `/sell` dashboard hero, `/account` profile summary, and `/admin/sellers/[id]`; built a client `<AvatarPicker>` (`fieldset` + native `radio` grid with live preview, reset-to-initials button, RTL/mobile 4-column grid, and EN/AR player names).
+- **Exact checks**:
+  - `GET http://localhost:3000/avatars/v1/tariq.svg`: HTTP `200`, `Content-Type: image/svg+xml`, `Cache-Control: public, max-age=31536000, immutable`.
+  - EN/AR ICU key parity (`messages/en.json` vs `messages/ar.json`): **`1,368 / 1,368` keys matched** (`0` missing).
+  - `npm run test:unit` (including new avatar allowlist/path/mutation tests and updated `tests/unit/seo.test.ts` fixture): **`90 / 90` passed**.
+  - `npm run check` (`eslint .`, `next typegen && tsc --noEmit`, `next build --webpack` **`44 / 44` routes**): **passed** (`0` errors); subsequent `npm run lint` after silencing `@next/next/no-img-element` in local `raketna-avatars/rakit-avatars/components/Avatar.tsx` passed with **`0` errors, `0` warnings**.
+  - Chrome Playwright E2E (`CI=true PLAYWRIGHT_CHANNEL=chrome npx playwright test tests/e2e/foundation.spec.ts tests/e2e/preferences.spec.ts`): **`24 / 24` passed** (`35.5s`).
+  - `git diff --check`: **passed**; `git status --short` confirms `raketna-avatars/` remains local-only.
+- **Limitations & blocked checks**:
+  - `npm run test:db` (`supabase/tests/avatar-presets.test.sql` + existing SQL suite) was **not run** because local Docker Desktop is not running (`npipe:////./pipe/dockerDesktopLinuxEngine` unavailable).
+  - `20261208233000_profile_avatar_presets.sql` has not been pushed to staging/production Supabase yet; existing profiles gracefully fall back to initials (`null`) until applied.
+  - Authenticated `/account` profile-form visual/E2E walkthrough (EN/AR, light/dark, mobile) with the live picker was not executed in a live Supabase session.
+- **Next**:
+  1. Start Docker Desktop and run `npm run test:db` to execute `supabase/tests/avatar-presets.test.sql` and the full SQL suite.
+  2. Apply `supabase/migrations/20261208233000_profile_avatar_presets.sql` to staging/production Supabase when deploying.
+  3. Optionally wire `avatar_preset` (or `png-256/` fallback) into printable QR cards (`src/features/profile/qr-card.ts`) if desired.
+
 ## Self-Explanatory Plans Copy, Prototype Badges & Structured WhatsApp Activation (`feat/plans-clarity-and-whatsapp-copy`) — 2026-12-08
 
-- Deepened `/[locale]/plans` clarity, aligned promises with live pilot capabilities, added bespoke prototype badge SVGs, and upgraded the WhatsApp onboarding flow locally on `feat/plans-clarity-and-whatsapp-copy` (off `main` `65781bf`):
+- Deepened `/[locale]/plans` clarity, aligned promises with live pilot capabilities, added bespoke prototype badge SVGs, and upgraded the WhatsApp onboarding flow in **PR #23** (`https://github.com/zeyadkhaled2/padel-hub/pull/23`, squash-merged into `main` at `fd713ff`):
   - **Plans copy & pricing hierarchy (`messages/{en,ar}.json`, `src/features/legal/plans-page.tsx`, `src/app/globals.css`)**:
     - Replaced generic CTAs with `"Request 14-day Starter/Pro trial"` (`Activates via WhatsApp · No card needed` hints), updated the H1 to `"Flat monthly plans. Zero cuts on your gear sales."` / `"باقات شهرية ثابتة. بدون أي عمولة على مبيعاتك."`, and replaced unshipped views/taps claims and `"Coming soon"` tags with concise live outcomes.
     - Updated Starter to `299 EGP` beside struck-through `<del>399 EGP</del>` (`Save 100 EGP/mo`, `Founding Coach offer · first 15 coaches`, optimistic 6-month note, and `Earn a Coach page (first 15 coaches)`) and Pro to `499 EGP` beside struck-through `<del>699 EGP</del>` (`Save 200 EGP/mo`, `Founder offer · first 10 shops`, split Founding & Year-1 Verified Shop discount onto two lines).
@@ -11,13 +56,26 @@
   - **Prototype brand badges (`src/features/legal/plan-badges.tsx`)**: Added bespoke inline SVGs `FoundingBusinessBadgeSvg`, `FoundingCoachBadgeSvg` (shield + padel racket), and `VerifiedShopBadgeSvg` (scalloped verification seal containing Raketna's geometric `R` mark via `var(--accent-text)`).
   - **Structured WhatsApp payloads & signed-in `@username` auto-fill (`src/features/legal/support-whatsapp.ts`, `src/app/api/support-contact/route.ts`)**: Replaced `"Hi Raketna team..."` with structured EN & Egyptian-friendly AR onboarding templates (`Account`, `Coach / shop name`, `Approx. items to list`), safely pre-filling valid `@username` for signed-in sellers via `hasSupabaseAuthCookie()` (`0` DB cost for guests) with `307`, `Referrer-Policy: no-referrer`, and `Cache-Control: private, no-store`.
   - **Tests (`tests/unit/support-whatsapp.test.ts`, `tests/e2e/foundation.spec.ts`)**: Expanded unit coverage for valid/invalid/omitted handles across EN/AR topics and updated `/en/plans` E2E assertions.
-- **Exact checks (after final code/CSS edit)**:
+- **Owner decisions recorded (2026-12-08)**:
+  - **Starter:** `399 EGP/mo` regular, `299 EGP/mo` Founding Coach offer (6 months, first 15 coaches), `Earn a Coach page` + `Coach` badge, 40 active/pending ads, `1 × 3-day` monthly Featured spot.
+  - **Pro:** `699 EGP/mo` regular, `499 EGP/mo` Founder offer (6 months, first 10 shops), `Founding Business` badge exclusive to Pro (first 10 shops), 50% off Year-1 Verified Shop Badge inside the Pro bundle only, 100 active/pending ads, `2 × 7d + 1 × 3d` monthly Featured spots.
+  - **Verified Shop Badge add-on:** `699 EGP/year` standalone, **Pro plan only** (no standalone discount outside Pro), using Raketna's geometric `R` seal.
+  - **Locale URLs:** Keep `/en` and `/ar` URL prefixes intact for Google bilingual SEO and `sitemap.xml` indexing.
+- **Exact checks (after final code/copy/CSS edit)**:
   - EN/AR ICU key parity: **`1,349 / 1,349` keys matched** (`0` missing).
   - `npm run test:unit`: **`89 / 89` passed**.
   - `npm run check`: **passed** (`eslint .`, `next typegen && tsc --noEmit`, `next build --webpack` **`44 / 44` routes**).
   - Public Chrome Playwright E2E (`CI=true PLAYWRIGHT_CHANNEL=chrome npx playwright test tests/e2e/foundation.spec.ts tests/e2e/preferences.spec.ts`): **`24 / 24` passed** (`34.3s`).
-  - Live dev verification (`verify-plans-clarity.mjs` on `http://localhost:3000` with process-scoped `PADELHUB_SUPPORT_WHATSAPP_E164`): **`307` -> `wa.me` with decoded multi-line EN/AR payloads, `0` overflow across `1440px`/`390px` dark/light/RTL, `44px` CTAs, `0` console/page errors**; visually inspected dark, light, and Arabic mobile screenshots.
-- **Next**: Note that `docs/BUSINESS_SUBSCRIPTIONS_PLAN.md` (gitignored) and future billing tables/coach profile flags will need updating before Phase 1–3 launch; commit and open a PR when ready.
+  - Live dev verification (`verify-plans-clarity.mjs` on `http://localhost:3000` with process-scoped `PADELHUB_SUPPORT_WHATSAPP_E164`, prior to final H1 copy update): **`307` -> `wa.me` with decoded multi-line EN/AR payloads, `0` overflow across `1440px`/`390px` dark/light/RTL, `44px` CTAs, `0` console/page errors**; visually inspected dark, light, and Arabic mobile screenshots (`.plan-trial-pill` contrast re-verified via 2x dark/light closeups after `--accent-text` fix).
+  - PR #23 (`88450f1`) squash-merged into `main` at **`fd713ff`** after all CI checks + Vercel Preview passed; remote and local `feat/plans-clarity-and-whatsapp-copy` branches deleted; local `main` fast-forwarded to `fd713ff` (`0` diff); post-merge `Foundation checks / check (push)` passed on `fd713ff`.
+  - **Vercel Production deployment (`CkwFA2vbBbgTkVCRd8n1DWTdMoBw`) & live verification**:
+    - Cause of initial delay: Vercel missed the GitHub `main` push webhook for `fd713ff` (no `fd713ff` deployment entry existed on Vercel; manual **Redeploy** on `65781bf` would only rebuild the older commit). Triggered **Create Deployment** for `main` (`fd713ff`) via Vercel Dashboard -> reported **`success`** (`Deployment has completed`).
+    - Verified live `GET https://raketna.com/en/plans` (`200`, new headline, `299`/`399`/`499`/`699`, `Earn a Coach page`, Coach/Founding/Verified `R` badge previews, `Add-ons`, `Pro plan only`, `Need help picking a plan?`, `.plans-custom-strip`, `0` `"coming soon"`), `GET https://raketna.com/ar/plans` (`200`), and `GET https://raketna.com/api/support-contact?plan=starter&locale=en` (`307` -> `https://wa.me/...` with `Referrer-Policy: no-referrer`, `Cache-Control: private, no-store`, and structured 14-day trial text).
+- **Next**:
+  1. Onboard the first 10–15 Founding Coaches and Shops (manual 14-day WhatsApp trial activation via `/admin/sellers/[id]`).
+  2. Update `docs/BUSINESS_SUBSCRIPTIONS_PLAN.md` (gitignored, updated locally on 2026-12-08) targets when implementing Phase 1–3 billing & Coach profile flags.
+  3. Optional follow-up GEO PR: add `public/llms.txt`, `/plans` `OfferCatalog`/`FAQPage` JSON-LD, and official social `sameAs` links in `src/lib/seo.ts`.
+  *(Note: this post-deploy handoff update in `docs/PROGRESS.md` sits cleanly on local `main` ready to be included in the next PR branch.)*
 
 ## Cal-Inspired Borderless Plans Redesign & WhatsApp Support Redirect (`feat/plans-redesign-and-whatsapp`) — 2026-12-08
 
@@ -32,7 +90,7 @@
   - Loopback production Chrome visual & redirect check (`verify-plans-redesign.mjs` with `PADELHUB_SUPPORT_WHATSAPP_E164=+201001234567`): **passed** (`307` -> `wa.me` with `no-referrer` + `no-store`, `1440px`/`768px`/`390px` RTL `0` overflow, `44px` CTAs, `0` console/page errors); visually inspected `plans-en-desktop.png` & `plans-ar-mobile.png`.
   - Public Chrome Playwright E2E (`CI=true PLAYWRIGHT_CHANNEL=chrome npx playwright test tests/e2e/foundation.spec.ts tests/e2e/preferences.spec.ts`): **`24 / 24` passed** (`56.4s`).
   - `git diff --check`: **passed**.
-- **Next**: Open PR into `main`, wait for CI `check` + deploy, and set `PADELHUB_SUPPORT_WHATSAPP_E164` in Vercel Production env vars.
+- **Outcome**: Merged into `main` at **`65781bf`** (after re-running transiently timed-out `check (push)`), deployed to Vercel Production (`success`), and verified live on `https://raketna.com` (`/en/plans`, `/ar/plans`, `/en/about`, and `/api/support-contact` `307` -> `https://wa.me/...` with `Referrer-Policy: no-referrer` and `Cache-Control: private, no-store`, confirming `PADELHUB_SUPPORT_WHATSAPP_E164` is active in Production). Superseded by PR #23 (`fd713ff`).
 
 ## Add Blue Palette Research Doc & Ignore Local Business Plan (`docs/blue-palette-and-gitignore`) — 2026-12-08
 

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { ArrowLeft, CircleDot, Info, MapPin, PackageOpen } from 'lucide-react';
+import { SellerAvatar } from '@/components/ui/seller-avatar';
 import { PublicCard } from '@/features/marketplace/public-card';
 import { ReportForm } from '@/features/reports/forms';
 import { Link } from '@/i18n/navigation';
@@ -91,7 +92,6 @@ export async function PublicProfilePage({
   const { profile, isAuthenticated } = lookup;
   const seo = await resolveProfileSeo(profile, locale);
   const href = `/@${profile.username}`;
-  const initial = profile.display_name.trim().charAt(0).toUpperCase() || '@';
   const totalPages = Math.max(1, Math.ceil(profile.total / PAGE_SIZE));
   const hasPagination = profile.total > PAGE_SIZE;
 
@@ -110,9 +110,13 @@ export async function PublicProfilePage({
 
       <header className="storefront-header">
         <div className="storefront-identity">
-          <span className="avatar storefront-avatar" aria-hidden>
-            {initial}
-          </span>
+          <SellerAvatar
+            avatarPreset={profile.avatar_preset}
+            displayName={profile.display_name}
+            size={76}
+            className="avatar storefront-avatar"
+            priority
+          />
 
           <div className="storefront-copy">
             <div className="storefront-eyebrow-row">

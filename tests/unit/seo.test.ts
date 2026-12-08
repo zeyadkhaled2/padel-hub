@@ -59,6 +59,7 @@ const SAMPLE_PROFILE: PublicProfile = {
   governorate_slug: 'cairo',
   district_text: 'Maadi',
   favorite_racket: 'Bullpadel Vertex 04',
+  avatar_preset: null,
   likes_count: 19,
   viewer_has_liked: false,
   is_own_profile: false,

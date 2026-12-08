@@ -10,6 +10,7 @@ import {
 } from '@/lib/domain/equipment';
 import {
   accountTypeSchema,
+  avatarPresetSchema,
   brandSlugSchema,
   equipmentCategorySchema,
   governorateSlugSchema,
@@ -45,6 +46,7 @@ const publicSellerSchema = z.object({
   display_name: z.string(),
   username: z.string(),
   account_type: accountTypeSchema,
+  avatar_preset: avatarPresetSchema.nullable().optional().default(null),
 });
 
 const basePublicListingSchema = z.object({

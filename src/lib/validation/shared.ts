@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { AVATAR_PRESET_KEYS } from '@/lib/avatars';
 import {
   ACCOUNT_STATUSES,
   ACCOUNT_TYPES,
@@ -56,6 +57,7 @@ export const brandSlugSchema = z.enum(CURATED_BRANDS);
 export const governorateSlugSchema = z.enum(EGYPT_GOVERNORATES);
 export const accountTypeSchema = z.enum(ACCOUNT_TYPES);
 export const accountStatusSchema = z.enum(ACCOUNT_STATUSES);
+export const avatarPresetSchema = z.enum(AVATAR_PRESET_KEYS);
 
 export const listingPriceSchema = z
   .number()

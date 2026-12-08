@@ -1,3 +1,4 @@
+import type { AvatarPresetKey } from '@/lib/avatars';
 import {
   EGYPT_GOVERNORATES,
   type AccountStatus,
@@ -24,6 +25,7 @@ export type Profile = {
   bio: string | null;
   district_text: string | null;
   favorite_racket: string | null;
+  avatar_preset: AvatarPresetKey | null;
   likes_count: number;
   is_public: boolean;
   account_status: AccountStatus;
@@ -42,6 +44,7 @@ export type PublicProfile = {
   governorate_slug: GovernorateSlug;
   district_text: string | null;
   favorite_racket: string | null;
+  avatar_preset: AvatarPresetKey | null;
   likes_count: number;
   viewer_has_liked: boolean;
   is_own_profile: boolean;
@@ -49,7 +52,7 @@ export type PublicProfile = {
   total: number;
 };
 
-export type ProfileIntent = 'create' | 'save' | 'details' | 'contact';
+export type ProfileIntent = 'create' | 'save' | 'details' | 'contact' | 'avatar';
 
 export type ProfileMessage =
   | 'saved'
@@ -69,6 +72,7 @@ export type ProfileFormField =
   | 'district_text'
   | 'bio'
   | 'favorite_racket'
+  | 'avatar_preset'
   | 'whatsapp_e164'
   | 'is_public'
   | 'public_contact_consent';

@@ -1,3 +1,4 @@
+import type { AvatarPresetKey } from '@/lib/avatars';
 import type {
   AccountType,
   BrandSlug,
@@ -14,6 +15,7 @@ export type PublicSellerSummary = {
   display_name: string;
   username: string;
   account_type: AccountType;
+  avatar_preset?: AvatarPresetKey | null;
 };
 
 type BasePublicListing = {

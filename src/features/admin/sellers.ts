@@ -11,6 +11,7 @@ import { classifyRpcError, type RpcErrorLike } from '@/lib/errors/domain';
 import {
   accountStatusSchema,
   accountTypeSchema,
+  avatarPresetSchema,
   governorateSlugSchema,
   nonNegativeIntSchema,
   strictPositiveIntSchema,
@@ -141,6 +142,7 @@ export const sellerDetailSchema = z.object({
     district_text: z.string().nullable(),
     bio: z.string().nullable(),
     favorite_racket: z.string().nullable(),
+    avatar_preset: avatarPresetSchema.nullable().optional().default(null),
     is_public: z.boolean(),
     public_profile_visible: z.boolean(),
     public_contact_consent: z.boolean(),

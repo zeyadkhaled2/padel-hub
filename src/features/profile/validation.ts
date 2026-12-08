@@ -1,9 +1,11 @@
 import { z } from 'zod';
 import { publicListingSchema } from '@/features/marketplace/search';
+import type { AvatarPresetKey } from '@/lib/avatars';
 import { classifyRpcError, type RpcErrorLike } from '@/lib/errors/domain';
 import {
   accountStatusSchema,
   accountTypeSchema,
+  avatarPresetSchema,
   governorateSlugSchema,
   nonNegativeIntSchema,
   normalizeEgyptWhatsappInput,
@@ -55,6 +57,7 @@ const profileBundleSchema = z.object({
   bio: z.string().nullable(),
   district_text: z.string().nullable(),
   favorite_racket: z.string().nullable(),
+  avatar_preset: avatarPresetSchema.nullable().optional().default(null),
   likes_count: nonNegativeIntSchema.default(0),
   is_public: z.boolean(),
   account_status: accountStatusSchema,
@@ -73,6 +76,7 @@ const publicProfileSchema = z.object({
   governorate_slug: governorateSlugSchema,
   district_text: z.string().nullable(),
   favorite_racket: z.string().nullable(),
+  avatar_preset: avatarPresetSchema.nullable().optional().default(null),
   likes_count: nonNegativeIntSchema.default(0),
   viewer_has_liked: z.boolean().default(false),
   is_own_profile: z.boolean().default(false),
@@ -93,6 +97,7 @@ export type ProfileDetailsPatch = {
   bio: string | null;
   district_text: string | null;
   favorite_racket: string | null;
+  avatar_preset?: AvatarPresetKey | null;
   is_public: boolean;
 };
 
@@ -106,6 +111,7 @@ export type ProfileMutationCommand =
         p_governorate_slug: Profile['governorate_slug'];
         p_account_type: 'individual';
       };
+      avatarPreset: AvatarPresetKey | null;
       contact: {
         p_whatsapp_e164: string | null;
         p_public_contact_consent: boolean;
@@ -116,7 +122,7 @@ export type ProfileMutationCommand =
       rpc: 'update_seller_profile';
       args: {
         p_expected_version: number;
-        p_patch: ProfileDetailsPatch;
+        p_patch: ProfileDetailsPatch | { avatar_preset: AvatarPresetKey | null };
       };
     }
   | {
@@ -176,6 +182,26 @@ function parseContactFields(values: Record<string, string>):
   return { ok: true, phone: phone || null, consent };
 }
 
+function parseAvatarPresetField(
+  values: Record<string, string>,
+):
+  | { present: false }
+  | { present: true; ok: true; value: AvatarPresetKey | null }
+  | { present: true; ok: false; errors: ProfileFieldErrors } {
+  if (!('avatar_preset' in values)) {
+    return { present: false };
+  }
+  const trimmed = values.avatar_preset.trim();
+  if (trimmed === '') {
+    return { present: true, ok: true, value: null };
+  }
+  const parsed = avatarPresetSchema.safeParse(trimmed);
+  if (!parsed.success) {
+    return { present: true, ok: false, errors: { avatar_preset: 'invalidField' } };
+  }
+  return { present: true, ok: true, value: parsed.data };
+}
+
 export function hasProfileDetailsDiff(current: Profile, next: ProfileDetailsPatch): boolean {
   return (
     current.display_name !== next.display_name ||
@@ -184,6 +210,7 @@ export function hasProfileDetailsDiff(current: Profile, next: ProfileDetailsPatc
     current.bio !== next.bio ||
     current.district_text !== next.district_text ||
     current.favorite_racket !== next.favorite_racket ||
+    (next.avatar_preset !== undefined && current.avatar_preset !== next.avatar_preset) ||
     current.is_public !== next.is_public
   );
 }
@@ -210,7 +237,8 @@ export function parseProfileMutation(
   if (intent === 'create') {
     const parsed = createProfileSchema.safeParse(values);
     const parsedContact = parseContactFields(values);
-    if (!parsed.success || !parsedContact.ok) {
+    const parsedAvatar = parseAvatarPresetField(values);
+    if (!parsed.success || !parsedContact.ok || (parsedAvatar.present && !parsedAvatar.ok)) {
       return {
         ok: false,
         message: 'invalidFields',
@@ -219,6 +247,7 @@ export function parseProfileMutation(
             ? {}
             : mapIssuesToFieldErrors(parsed.error.issues, { username: 'usernameHint' })),
           ...(parsedContact.ok ? {} : parsedContact.errors),
+          ...(parsedAvatar.present && !parsedAvatar.ok ? parsedAvatar.errors : {}),
         },
       };
     }
@@ -231,6 +260,7 @@ export function parseProfileMutation(
         p_governorate_slug: parsed.data.governorate_slug,
         p_account_type: 'individual',
       },
+      avatarPreset: parsedAvatar.present && parsedAvatar.ok ? parsedAvatar.value : null,
       contact: {
         p_whatsapp_e164: parsedContact.phone,
         p_public_contact_consent: parsedContact.consent,
@@ -250,13 +280,15 @@ export function parseProfileMutation(
     }
     const parsedDetails = updateProfileDetailsSchema.safeParse(values);
     const parsedContact = parseContactFields(values);
-    if (!parsedDetails.success || !parsedContact.ok) {
+    const parsedAvatar = parseAvatarPresetField(values);
+    if (!parsedDetails.success || !parsedContact.ok || (parsedAvatar.present && !parsedAvatar.ok)) {
       return {
         ok: false,
         message: 'invalidFields',
         errors: {
           ...(parsedDetails.success ? {} : mapIssuesToFieldErrors(parsedDetails.error.issues)),
           ...(parsedContact.ok ? {} : parsedContact.errors),
+          ...(parsedAvatar.present && !parsedAvatar.ok ? parsedAvatar.errors : {}),
         },
       };
     }
@@ -268,6 +300,9 @@ export function parseProfileMutation(
         p_patch: {
           ...parsedDetails.data,
           account_type: currentAccountType,
+          ...(parsedAvatar.present && parsedAvatar.ok
+            ? { avatar_preset: parsedAvatar.value }
+            : {}),
           is_public: values.is_public === 'on',
         },
       },
@@ -282,11 +317,15 @@ export function parseProfileMutation(
 
   if (intent === 'details') {
     const parsed = updateProfileDetailsSchema.safeParse(values);
-    if (!parsed.success) {
+    const parsedAvatar = parseAvatarPresetField(values);
+    if (!parsed.success || (parsedAvatar.present && !parsedAvatar.ok)) {
       return {
         ok: false,
         message: 'invalidFields',
-        errors: mapIssuesToFieldErrors(parsed.error.issues),
+        errors: {
+          ...(parsed.success ? {} : mapIssuesToFieldErrors(parsed.error.issues)),
+          ...(parsedAvatar.present && !parsedAvatar.ok ? parsedAvatar.errors : {}),
+        },
       };
     }
     return {
@@ -297,6 +336,9 @@ export function parseProfileMutation(
         p_patch: {
           ...parsed.data,
           account_type: currentAccountType,
+          ...(parsedAvatar.present && parsedAvatar.ok
+            ? { avatar_preset: parsedAvatar.value }
+            : {}),
           is_public: values.is_public === 'on',
         },
       },
@@ -324,6 +366,27 @@ export function parseProfileMutation(
         p_expected_contact_version: contactVersion.data,
         p_whatsapp_e164: parsedContact.phone,
         p_public_contact_consent: parsedContact.consent,
+      },
+    };
+  }
+
+  if (intent === 'avatar') {
+    const parsedAvatar = parseAvatarPresetField(values);
+    if (!parsedAvatar.present || !parsedAvatar.ok) {
+      return {
+        ok: false,
+        message: 'invalidFields',
+        errors: parsedAvatar.present && !parsedAvatar.ok ? parsedAvatar.errors : { avatar_preset: 'invalidField' },
+      };
+    }
+    return {
+      ok: true,
+      rpc: 'update_seller_profile',
+      args: {
+        p_expected_version: expectedVersion.data,
+        p_patch: {
+          avatar_preset: parsedAvatar.value,
+        },
       },
     };
   }

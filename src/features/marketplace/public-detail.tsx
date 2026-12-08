@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import { ScrollToTop } from '@/components/navigation/scroll-to-top';
+import { SellerAvatar } from '@/components/ui/seller-avatar';
 import { ViewTracker } from '@/features/analytics/view-tracker';
 import { ReportForm } from '@/features/reports/forms';
 import { formatBrandLabel } from '@/lib/domain/equipment';
@@ -101,7 +102,6 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
   const brandLabel = listing.brand_custom || formatBrandLabel(listing.brand_slug);
   const isCuratedBrand = !listing.brand_custom;
   const governorateLabel = account(`governorates.${listing.governorate_slug}`);
-  const sellerInitial = listing.seller.display_name.trim().charAt(0).toUpperCase() || '@';
 
   const priceDisplay =
     listing.price_egp === null
@@ -268,9 +268,12 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
               prefetch={false}
               className="detail-seller-link"
             >
-              <span className="avatar" aria-hidden>
-                {sellerInitial}
-              </span>
+              <SellerAvatar
+                avatarPreset={listing.seller.avatar_preset}
+                displayName={listing.seller.display_name}
+                size={48}
+                className="avatar"
+              />
               <div className="detail-seller-info">
                 <span className="detail-seller-eyebrow">{t('seller')}</span>
                 <strong className="detail-seller-name">

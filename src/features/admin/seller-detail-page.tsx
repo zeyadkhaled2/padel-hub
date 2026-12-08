@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
+import { SellerAvatar } from '@/components/ui/seller-avatar';
 import {
   Card,
   CardAction,
@@ -154,7 +155,6 @@ export async function AdminSellerDetailPage({
         : 0;
 
   const statusLabel = (status: string) => (status === 'active' ? inv('active') : e(status));
-  const initial = (profile.display_name || profile.username || '?').trim().charAt(0).toUpperCase();
   const { todayKey, yesterdayKey } = getCairoRelativeDayKeys();
 
   return (
@@ -192,12 +192,13 @@ export async function AdminSellerDetailPage({
         </div>
 
         <Card as="header" className="flex flex-wrap items-start gap-4.5 p-5 sm:p-6">
-          <div
-            className="grid size-14 shrink-0 place-items-center rounded-2xl bg-accent text-xl font-bold text-accent-foreground"
-            aria-hidden
-          >
-            {initial}
-          </div>
+          <SellerAvatar
+            avatarPreset={profile.avatar_preset}
+            displayName={profile.display_name || profile.username || '?'}
+            size={56}
+            className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-2xl bg-accent text-xl font-bold text-accent-foreground"
+            priority
+          />
           <div className="min-w-0 flex-[1_1_260px]">
             <div className="mb-2.5 flex flex-wrap gap-2">
               <Badge variant={sellerStatusVariant(profile.account_status)}>
