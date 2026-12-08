@@ -1,5 +1,23 @@
 # PadelHub progress
 
+## Admin & Route Skeleton Responsive + Cascade Layer Fix — 2026-12-08
+
+- **Root cause (`src/app/globals.css`, `src/components/ui/route-skeletons.tsx`, `src/features/admin/{pages,inventory-page,sellers-page}.tsx`)**:
+  - Unlayered `.page-loading { display: grid; place-items: center; }` at the top of `src/app/globals.css` overrode `@layer components .route-skeleton-page { display: flex; align-items: stretch; }`, causing `RouteSkeletonShell` loading screens on desktop to shrink-wrap to narrow phone-sized widths. Additionally, `AdminWorkspaceSkeleton` (`loading.tsx`) still rendered `<RouteSkeletonShell>` without `.admin-skeleton-grid`/`.admin-skeleton-card` styles.
+- **Fixes**:
+  - Moved `.page-loading`, `.page-loading-status`, `.page-loading-spinner`, and `.route-progress` inside `@layer components` before `.route-skeleton-page` in `src/app/globals.css` (and removed the dead `.admin-skeleton-card` selector), restoring full `1240px` desktop stretch across all `RouteSkeletonShell` routes (`about`, `account`, `account/listings`, `account/photos`, `plans`, `privacy`, `refund-policy`, `terms`).
+  - Rebuilt `AdminWorkspaceSkeleton` (`src/components/ui/route-skeletons.tsx`) to match the full-width responsive Admin App Shell (`lg:w-[264px]` borderless sidebar skeleton + `1440px` 4-KPI, trends/activity, and donut/queue Bento skeleton rows, collapsing cleanly on mobile).
+  - Upgraded in-shell `<Suspense>` fallbacks (`AdminOverviewFallback` in `src/features/admin/pages.tsx`, plus filter/table skeletons in `src/features/admin/{inventory-page,sellers-page}.tsx`) to full-width borderless `motion-safe:animate-pulse` cards.
+- **Exact checks (skeleton-fix worktree on `3aebeac`)**:
+  - `npm run test:unit`: **`80/80` passed** (`0` failures, `0` skipped).
+  - `npm run check`: **passed** (`eslint .` clean, `next typegen && tsc --noEmit` clean, `next build --webpack` **`44/44` routes**).
+  - Public Playwright Chrome E2E (`foundation.spec.ts`, `preferences.spec.ts`, `shoe-search.spec.ts` against local `next start --port 3100`): **`24/24` passed** across `[desktop]` and `[mobile]`.
+  - Loopback Playwright Chrome skeleton geometry + cascade + 48-check dark-only admin matrix (`verify-skeleton-fix.mjs`):
+    - `AdminOverviewFallback` @ `1440px`: `busyWidth: 1120px`, 4 equal `268px` cards in 1 row, `scroll: 1440`, `0` overflow.
+    - `AdminWorkspaceSkeleton` (`loading.tsx`) @ `1440px`: `asideWidth: 264px`, `mainWidth: 1176px`, 4 equal `266px` cards in 1 row, `0` overflow; @ `390px` `AR`: `asideWidth: 390px`, `mainWidth: 390px`, `dir: rtl`, `0` overflow; visually inspected desktop & mobile screenshots.
+    - `.route-skeleton-page` cascade @ `1440px`: `display: flex`, `alignItems: stretch`, `width: 1240px`.
+    - Full **48**-check admin matrix passed (`0` console/page errors, `0` overflow).
+
 ## Admin Borderless Surfaces & Reference-Style Overview Charts — 2026-12-08
 
 - Rolled out Raketna's borderless aesthetic across shared `shadcn/ui` primitives and all `/[locale]/admin/*` routes, while upgrading the Admin Overview charts to reduce visual clutter and preserve every real DB-derived metric:

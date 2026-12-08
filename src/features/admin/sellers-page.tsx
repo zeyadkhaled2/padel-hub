@@ -70,8 +70,15 @@ export async function AdminSellersPage({
     <AdminShell active="sellers">
       <Suspense
         fallback={
-          <div aria-busy="true">
+          <div className="flex w-full flex-col gap-5" aria-busy="true">
             <p role="status" className="text-sm text-muted-foreground">{admin('overview.loading')}</p>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6" aria-hidden="true">
+              {Array.from({ length: 6 }, (_, index) => (
+                <div key={index} className="h-24 rounded-2xl bg-card shadow-[0_2px_10px_rgba(20,35,75,0.04)] dark:shadow-none motion-safe:animate-pulse" />
+              ))}
+            </div>
+            <div className="h-24 rounded-[20px] bg-card shadow-[0_2px_14px_rgba(20,35,75,0.045)] dark:shadow-none motion-safe:animate-pulse" aria-hidden="true" />
+            <div className="h-80 rounded-[20px] bg-card shadow-[0_2px_14px_rgba(20,35,75,0.045)] dark:shadow-none motion-safe:animate-pulse" aria-hidden="true" />
           </div>
         }
       >

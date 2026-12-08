@@ -45,11 +45,17 @@ function AdminOverviewFallback({ label }: { label: string }) {
   return (
     <div className="flex w-full flex-col gap-5" aria-busy="true">
       <p role="status" className="text-sm text-muted-foreground">{label}</p>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-hidden="true">
-        <div className="h-28 rounded-2xl border border-border bg-card" />
-        <div className="h-28 rounded-2xl border border-border bg-card" />
-        <div className="h-28 rounded-2xl border border-border bg-card" />
-        <div className="h-28 rounded-2xl border border-border bg-card" />
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-hidden="true">
+        {Array.from({ length: 4 }, (_, index) => (
+          <div
+            key={index}
+            className="h-28 rounded-[20px] bg-card shadow-[0_2px_14px_rgba(20,35,75,0.045)] dark:shadow-none motion-safe:animate-pulse"
+          />
+        ))}
+      </div>
+      <div className="grid grid-cols-1 items-stretch gap-5 xl:grid-cols-[minmax(0,1.42fr)_minmax(0,1fr)]" aria-hidden="true">
+        <div className="h-72 rounded-[20px] bg-card shadow-[0_2px_14px_rgba(20,35,75,0.045)] dark:shadow-none motion-safe:animate-pulse" />
+        <div className="h-72 rounded-[20px] bg-card shadow-[0_2px_14px_rgba(20,35,75,0.045)] dark:shadow-none motion-safe:animate-pulse" />
       </div>
     </div>
   );

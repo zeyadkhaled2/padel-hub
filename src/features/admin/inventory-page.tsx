@@ -74,7 +74,20 @@ export async function AdminInventoryPage({ params, searchParams }: {
 
   return (
     <AdminShell active="listings" pendingCount={pendingCountPromise}>
-      <Suspense fallback={<div aria-busy="true"><p role="status" className="text-sm text-muted-foreground">{admin('overview.loading')}</p></div>}>
+      <Suspense
+        fallback={
+          <div className="flex w-full flex-col gap-5" aria-busy="true">
+            <p role="status" className="text-sm text-muted-foreground">{admin('overview.loading')}</p>
+            <div className="flex flex-wrap gap-2.5" aria-hidden="true">
+              {Array.from({ length: 5 }, (_, index) => (
+                <div key={index} className="h-10 w-24 rounded-full bg-card shadow-[0_2px_10px_rgba(20,35,75,0.04)] dark:shadow-none motion-safe:animate-pulse" />
+              ))}
+            </div>
+            <div className="h-24 rounded-[20px] bg-card shadow-[0_2px_14px_rgba(20,35,75,0.045)] dark:shadow-none motion-safe:animate-pulse" aria-hidden="true" />
+            <div className="h-80 rounded-[20px] bg-card shadow-[0_2px_14px_rgba(20,35,75,0.045)] dark:shadow-none motion-safe:animate-pulse" aria-hidden="true" />
+          </div>
+        }
+      >
         <AdminInventoryContent locale={locale} raw={raw} query={query} inventoryPromise={inventoryPromise} />
       </Suspense>
     </AdminShell>
