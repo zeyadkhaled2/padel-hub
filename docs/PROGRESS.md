@@ -1,5 +1,20 @@
 # PadelHub progress
 
+## Cal-Inspired Borderless Plans Redesign & WhatsApp Support Redirect (`feat/plans-redesign-and-whatsapp`) — 2026-12-08
+
+- Redesigned `/[locale]/plans` and added a zero-API server-side WhatsApp support redirect on `feat/plans-redesign-and-whatsapp` (off `main` `9ff3838`):
+  - **Borderless Cal-inspired `/plans` layout (`src/features/legal/plans-page.tsx`, `src/app/[locale]/plans/page.tsx`, `src/app/globals.css`, `messages/{en,ar}.json`)**: Applied borderless dark-mode cards using Raketna semantic tokens with subtle CSS corner mesh washes (`is-tier-{personal,starter,pro}`), floating `14-day free trial` / `تجربة مجانية ١٤ يومًا` pills on **Starter** & **Pro** (`0` on **Personal**), compact price/founder kickers, full-width CTAs above a hairline divider, and tightened self-explanatory EN/AR bullets (`Free, forever` / `Personal features, plus:` / `Starter features, plus:`).
+  - **WhatsApp Business support redirect (`src/features/legal/support-whatsapp.ts`, `src/app/api/support-contact/route.ts`, `src/app/[locale]/about/page.tsx`, `next.config.ts`, `src/app/robots.ts`, `.env.example`)**: Added `GET /api/support-contact?plan=starter|pro|general&locale=en|ar` reading server-only `PADELHUB_SUPPORT_WHATSAPP_E164` (never hardcoded in Git/HTML), redirecting `307` with `Cache-Control: private, no-store` and `Referrer-Policy: no-referrer` to pre-filled `https://wa.me/...` links (or falling back to `/${locale}/about#support` when unset), and surfaced WhatsApp CTAs on `/plans` and `/about#support` alongside `support@raketna.com`.
+  - **Tests (`tests/unit/support-whatsapp.test.ts`, `tests/e2e/foundation.spec.ts`)**: Added 3 unit tests for topic parsing, E.164 validation, and EN/AR links plus E2E assertions for the 2 trial pills, `Free, forever`, and `/api/support-contact` `no-referrer` fallback.
+- **Exact checks (after final code/CSS edit)**:
+  - EN/AR ICU key parity: **`1,325 / 1,325` keys matched** (`0` missing).
+  - `npm run test:unit`: **`89 / 89` passed**.
+  - `npm run check`: **passed** (`eslint .` clean, `next typegen && tsc --noEmit` clean, `next build --webpack` **`44 / 44` routes**).
+  - Loopback production Chrome visual & redirect check (`verify-plans-redesign.mjs` with `PADELHUB_SUPPORT_WHATSAPP_E164=+201001234567`): **passed** (`307` -> `wa.me` with `no-referrer` + `no-store`, `1440px`/`768px`/`390px` RTL `0` overflow, `44px` CTAs, `0` console/page errors); visually inspected `plans-en-desktop.png` & `plans-ar-mobile.png`.
+  - Public Chrome Playwright E2E (`CI=true PLAYWRIGHT_CHANNEL=chrome npx playwright test tests/e2e/foundation.spec.ts tests/e2e/preferences.spec.ts`): **`24 / 24` passed** (`56.4s`).
+  - `git diff --check`: **passed**.
+- **Next**: Open PR into `main`, wait for CI `check` + deploy, and set `PADELHUB_SUPPORT_WHATSAPP_E164` in Vercel Production env vars.
+
 ## Add Blue Palette Research Doc & Ignore Local Business Plan (`docs/blue-palette-and-gitignore`) — 2026-12-08
 
 - Added [BLUE_PALETTE_RESEARCH.md](BLUE_PALETTE_RESEARCH.md) to `docs/` and ignored `/docs/BUSINESS_SUBSCRIPTIONS_PLAN.md` in `.gitignore` on clean branch `docs/blue-palette-and-gitignore` (off `origin/main` `a0192f1` in `E:\projects\padelHub\.cache\docs-cleanup-pr`), keeping `docs/BUSINESS_SUBSCRIPTIONS_PLAN.md` strictly local/untracked.

@@ -8699,64 +8699,180 @@ nav a:hover,
   font-weight: 600;
 }
 
-.plans-status-copy .copy-email-btn {
-  align-self: flex-start;
-  margin-block-start: 6px;
+.plans-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-block-start: 8px;
+}
+
+.plans-status-copy .copy-email-btn,
+.plans-whatsapp-btn.button {
+  min-block-size: 40px;
+  padding: 6px 12px;
+  font-size: 0.85rem;
+  margin-block-start: 0;
 }
 
 .plans-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
+  gap: 20px;
+  padding-block-start: 16px;
   align-items: stretch;
 }
 
 .plan-card {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 24px;
+  padding: 28px 24px 24px;
   background: var(--surface);
   border: 0;
+  border-radius: var(--radius-panel);
   box-shadow: none;
+  overflow: visible;
 }
 
 .plan-card.is-featured {
-  background: var(--surface);
-  border: 0;
-  border-block-start: 3px solid var(--accent);
+  background: color-mix(in srgb, var(--surface) 88%, var(--accent) 12%);
   box-shadow: var(--shadow-card-hover);
 }
 
-.plan-card-head {
+.plan-card-mesh {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.plan-card-mesh::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  inline-size: 82%;
+  block-size: 170px;
+  opacity: 0.85;
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--text) 7%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--text) 7%, transparent) 1px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(ellipse 92% 92% at 100% 0%, #000 0%, transparent 72%);
+  -webkit-mask-image: radial-gradient(ellipse 92% 92% at 100% 0%, #000 0%, transparent 72%);
+}
+
+[dir='rtl'] .plan-card-mesh::before {
+  mask-image: radial-gradient(ellipse 92% 92% at 0% 0%, #000 0%, transparent 72%);
+  -webkit-mask-image: radial-gradient(ellipse 92% 92% at 0% 0%, #000 0%, transparent 72%);
+}
+
+.plan-card-mesh::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.plan-card.is-tier-personal .plan-card-mesh::after {
+  background: radial-gradient(
+    ellipse 85% 58% at 88% 0%,
+    rgba(235, 180, 76, 0.14) 0%,
+    transparent 74%
+  );
+}
+
+.plan-card.is-tier-starter .plan-card-mesh::after {
+  background: radial-gradient(
+    ellipse 88% 62% at 88% 0%,
+    color-mix(in srgb, var(--accent) 24%, transparent) 0%,
+    transparent 76%
+  );
+}
+
+.plan-card.is-tier-pro .plan-card-mesh::after {
+  background: radial-gradient(
+    ellipse 88% 62% at 88% 0%,
+    color-mix(in srgb, var(--status-new-text) 18%, transparent) 0%,
+    transparent 76%
+  );
+}
+
+[dir='rtl'] .plan-card.is-tier-personal .plan-card-mesh::after {
+  background: radial-gradient(
+    ellipse 85% 58% at 12% 0%,
+    rgba(235, 180, 76, 0.14) 0%,
+    transparent 74%
+  );
+}
+
+[dir='rtl'] .plan-card.is-tier-starter .plan-card-mesh::after {
+  background: radial-gradient(
+    ellipse 88% 62% at 12% 0%,
+    color-mix(in srgb, var(--accent) 24%, transparent) 0%,
+    transparent 76%
+  );
+}
+
+[dir='rtl'] .plan-card.is-tier-pro .plan-card-mesh::after {
+  background: radial-gradient(
+    ellipse 88% 62% at 12% 0%,
+    color-mix(in srgb, var(--status-new-text) 18%, transparent) 0%,
+    transparent 76%
+  );
+}
+
+.plan-trial-pill {
+  position: absolute;
+  inset-block-start: 0;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+  padding: 5px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 0.78rem;
+  font-weight: 720;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.36);
+}
+
+.plan-card-inner {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
+  gap: 14px;
+  flex: 1 1 auto;
 }
 
-.plan-card-head h3 {
+.plan-card-inner h3 {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: 1.18rem;
   font-weight: 720;
+  color: var(--text);
 }
 
-.plan-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 10px;
-  border-radius: var(--radius-pill);
-  background: var(--surface-soft);
-  border: 0;
+.plan-price-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.plan-kicker {
+  margin: 0;
+  font-size: 0.84rem;
+  font-weight: 500;
   color: var(--muted);
-  font-size: 0.78rem;
-  font-weight: 650;
 }
 
-.plan-badge.is-featured {
-  background: var(--accent-soft);
-  border: 0;
-  color: var(--accent);
+.plan-kicker.is-founder {
+  color: var(--status-new-text);
+  font-weight: 600;
 }
 
 .plan-price-row {
@@ -8767,9 +8883,9 @@ nav a:hover,
 }
 
 .plan-price {
-  font-size: 1.85rem;
+  font-size: 2.15rem;
   font-weight: 800;
-  line-height: 1.1;
+  line-height: 1.08;
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
@@ -8779,30 +8895,41 @@ nav a:hover,
   color: var(--muted);
 }
 
-.plan-founder-note {
-  margin: 0;
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 10px 12px;
-  border-radius: var(--radius-control);
-  background: var(--status-new-bg);
-  color: var(--status-new-text);
-  font-size: 0.86rem;
-  font-weight: 600;
-  line-height: 1.45;
-}
-
-.plan-founder-note svg {
-  flex-shrink: 0;
-  margin-block-start: 2px;
-}
-
 .plan-description {
   margin: 0;
-  font-size: 0.94rem;
-  line-height: 1.58;
+  font-size: 0.92rem;
+  line-height: 1.55;
   color: var(--muted);
+  min-block-size: 2.9em;
+}
+
+.plan-cta {
+  width: 100%;
+  min-block-size: 44px;
+  justify-content: center;
+  gap: 8px;
+}
+
+.plan-card:not(.is-featured) .plan-cta.secondary {
+  background: var(--surface-soft);
+  border: 0;
+}
+
+.plan-card:not(.is-featured) .plan-cta.secondary:hover {
+  background: color-mix(in srgb, var(--surface-soft) 80%, var(--accent) 20%);
+}
+
+.plan-divider {
+  border: 0;
+  border-block-start: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+  margin: 4px 0 0;
+}
+
+.plan-features-lead {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 650;
+  color: var(--text);
 }
 
 .plan-features {
@@ -8812,15 +8939,14 @@ nav a:hover,
   display: flex;
   flex-direction: column;
   gap: 10px;
-  flex: 1 1 auto;
 }
 
 .plan-features li {
   display: flex;
   align-items: flex-start;
   gap: 9px;
-  font-size: 0.92rem;
-  line-height: 1.5;
+  font-size: 0.9rem;
+  line-height: 1.48;
   color: var(--text);
 }
 
@@ -8828,12 +8954,6 @@ nav a:hover,
   flex-shrink: 0;
   margin-block-start: 3px;
   color: var(--accent);
-}
-
-.plan-cta {
-  width: 100%;
-  justify-content: center;
-  margin-block-start: 6px;
 }
 
 .plans-addons-section {
@@ -8941,6 +9061,14 @@ nav a:hover,
   .plans-trust-grid {
     grid-template-columns: 1fr;
   }
+
+  .plans-grid {
+    gap: 28px;
+  }
+
+  .plan-description {
+    min-block-size: auto;
+  }
 }
 
 @media (max-width: 600px) {
@@ -8948,9 +9076,12 @@ nav a:hover,
     padding: 20px 0;
   }
 
-  .legal-contact-card,
-  .plan-card {
+  .legal-contact-card {
     padding: 18px 16px;
+  }
+
+  .plan-card {
+    padding: 26px 18px 20px;
   }
 
   .about-page .seller-card {

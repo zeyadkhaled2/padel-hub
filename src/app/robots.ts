@@ -33,6 +33,7 @@ export default function robots(): MetadataRoute.Robots {
         '/api/admin/',
         '/api/analytics/',
         '/api/contact/',
+        '/api/support-contact',
         '/api/listings/',
         '/api/profiles/',
       ],

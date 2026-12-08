@@ -1,7 +1,12 @@
 import type { Metadata } from 'next';
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
+import { MessageCircle } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import { CopyEmailButton } from '@/components/ui/copy-email-button';
+import {
+  buildSupportContactApiHref,
+  isSupportWhatsAppConfigured,
+} from '@/features/legal/support-whatsapp';
 import { HowItWorksSection } from '@/components/sections/how-it-works-section';
 import { FeaturesSection } from '@/components/sections/features-section';
 import { FaqSection } from '@/components/sections/faq-section';
@@ -12,6 +17,8 @@ import {
   resolveSeoLocale,
   serializeJsonLd,
 } from '@/lib/seo';
+
+export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({
   params,
@@ -41,12 +48,15 @@ export async function generateMetadata({
 }
 
 export default async function AboutPage() {
-  const [t, b, shell, faq] = await Promise.all([
+  const [rawLocale, t, b, shell, faq] = await Promise.all([
+    getLocale(),
     getTranslations('market'),
     getTranslations('buyer'),
     getTranslations('shell'),
     getTranslations('marketing.faq'),
   ]);
+  const safeLocale = resolveSeoLocale(rawLocale);
+  const hasWhatsApp = isSupportWhatsAppConfigured();
 
   const faqJsonLd = buildFaqJsonLd([
     { question: faq('q1'), answer: faq('a1') },
@@ -116,6 +126,17 @@ export default async function AboutPage() {
         </dl>
 
         <div className="photo-upload-actions">
+          {hasWhatsApp && (
+            <a
+              href={buildSupportContactApiHref('general', safeLocale)}
+              target="_blank"
+              rel="noreferrer"
+              className="button primary"
+            >
+              <MessageCircle size={16} aria-hidden />
+              <span>{t('supportWhatsAppCta')}</span>
+            </a>
+          )}
           <a href="mailto:support@raketna.com" className="button secondary">
             {t('supportEmailCta')}
           </a>

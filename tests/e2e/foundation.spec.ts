@@ -586,6 +586,19 @@ test('legal policies, EGP plans, structured support, and HTTP security headers w
   await expect(page.getByText('349 EGP', { exact: true })).toBeVisible();
   await expect(page.getByText('599 EGP', { exact: true })).toBeVisible();
   await expect(page.getByText('79 EGP / 30 days', { exact: true })).toBeVisible();
+  await expect(page.locator('.plan-trial-pill')).toHaveCount(2);
+  await expect(page.locator('.is-tier-personal .plan-trial-pill')).toHaveCount(0);
+  await expect(page.locator('.is-tier-starter .plan-trial-pill')).toContainText('14-day free trial');
+  await expect(page.locator('.is-tier-pro .plan-trial-pill')).toContainText('14-day free trial');
+  await expect(page.locator('.is-tier-personal')).toContainText('Free, forever');
+
+  const fallbackRes = await request.get('/api/support-contact?plan=starter&locale=en', {
+    maxRedirects: 0,
+  });
+  expect(fallbackRes.status()).toBe(307);
+  expect(fallbackRes.headers()['location']).toMatch(/\/en\/about#support$/);
+  expect(fallbackRes.headers()['referrer-policy']).toBe('no-referrer');
+  expect(fallbackRes.headers()['cache-control']).toContain('no-store');
 
   const plansCopyButton = page.locator('.plans-status-banner').getByRole('button', { name: /Copy/i });
   await plansCopyButton.click();
