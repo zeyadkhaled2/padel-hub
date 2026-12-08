@@ -73,7 +73,7 @@ export default async function ReportsPage({
           </Alert>
         ) : reportsPage.items.length === 0 ? (
           <Card className="p-6">
-            <p className="rounded-xl border border-dashed border-input bg-background p-4 text-sm text-muted-foreground">
+            <p className="rounded-xl bg-background p-4 text-sm text-muted-foreground">
               {t('empty')}
             </p>
           </Card>
@@ -106,7 +106,7 @@ export default async function ReportsPage({
                 </div>
 
                 {item.details && (
-                  <p className="user-copy rounded-xl border border-border bg-background px-3.5 py-3 text-sm">
+                  <p className="user-copy rounded-xl bg-background px-3.5 py-3 text-sm">
                     {item.details}
                   </p>
                 )}

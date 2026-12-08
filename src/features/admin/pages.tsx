@@ -114,7 +114,7 @@ async function AdminOverviewContent({
         <>
           <KpiSummaryGrid kpis={overview.kpis} />
 
-          <div className="grid grid-cols-1 items-stretch gap-5 xl:grid-cols-[minmax(0,1.38fr)_minmax(0,1fr)]">
+          <div className="grid grid-cols-1 items-stretch gap-5 xl:grid-cols-[minmax(0,1.42fr)_minmax(0,1fr)]">
             <MarketplaceTrendsSection
               trends={overview.trends}
               windowEndUtc={overview.window_end_utc}
@@ -122,7 +122,7 @@ async function AdminOverviewContent({
             <RecentActivitySection items={overview.recent_activity} />
           </div>
 
-          <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,0.92fr)_minmax(0,1.28fr)]">
+          <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1.02fr)_minmax(0,1.18fr)]">
             <InventoryMixCard kpis={overview.kpis} />
 
             <div className="flex min-w-0 flex-col gap-5">
@@ -156,18 +156,18 @@ async function AdminOverviewContent({
                       {t('unavailable')}
                     </Alert>
                   ) : pending.page.total === 0 ? (
-                    <p className="rounded-xl border border-dashed border-input bg-background p-4 text-sm text-muted-foreground">
+                    <p className="rounded-xl bg-background p-4 text-sm text-muted-foreground">
                       {t('overview.pendingEmpty')}
                     </p>
                   ) : (
                     <>
-                      <ul className="m-0 flex list-none flex-col gap-2 p-0">
+                      <ul className="m-0 flex list-none flex-col divide-y divide-border/45 p-0">
                         {pending.page.items.map((item) => {
                           const submittedLabel = formatCairoTimestamp(item.submitted_at, locale);
                           return (
                             <li
                               key={item.id}
-                              className="rounded-xl border border-border bg-background px-3.5 py-3"
+                              className="py-3 first:pt-0 last:pb-0"
                             >
                               <div className="flex min-w-0 flex-col gap-1">
                                 <Link
@@ -181,7 +181,7 @@ async function AdminOverviewContent({
                                   <span className="font-semibold text-foreground">
                                     <bdi>{item.display_name}</bdi>
                                   </span>
-                                  <Badge variant="outline" className="bg-card font-medium">
+                                  <Badge variant="outline" className="font-medium">
                                     {photos(item.category)}
                                   </Badge>
                                   {submittedLabel && (
@@ -255,7 +255,7 @@ export async function AdminPage({
     const factors = await gate.client.auth.mfa.listFactors();
     return (
       <div className="flex min-h-dvh flex-col bg-background">
-        <header className="flex flex-wrap items-center justify-between gap-3.5 border-b border-border bg-card px-4 py-3 sm:px-7 sm:py-4">
+        <header className="flex flex-wrap items-center justify-between gap-3.5 bg-card/85 px-4 py-3 backdrop-blur-md sm:px-7 sm:py-4">
           <Link
             href="/"
             className="inline-flex min-h-11 items-center gap-2.5"
@@ -415,7 +415,7 @@ export async function AdminReviewPage({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             href={returnTo}
-            className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'rounded-full text-primary')}
+            className={cn(buttonVariants({ variant: 'secondary', size: 'sm' }), 'rounded-full text-primary')}
           >
             {inventory('title')}
           </Link>
@@ -471,14 +471,14 @@ export async function AdminReviewPage({
                 ))}
               </div>
               {snapshot.media_manifest.length === 0 && (
-                <p className="rounded-xl border border-dashed border-input bg-background p-4 text-sm text-muted-foreground">
+                <p className="rounded-xl bg-background p-4 text-sm text-muted-foreground">
                   {inventory('noPhoto')}
                 </p>
               )}
             </Card>
 
             <Card as="section" className="p-5 sm:p-6">
-              <dl className="listing-detail-fields m-0 divide-y divide-border">
+              <dl className="listing-detail-fields m-0 divide-y divide-border/45">
                 {detailRows.map(({ key, value }) => (
                   <div key={key} className="py-2.5 first:pt-0 last:pb-0">
                     <dt className="mb-0.5 text-[12.5px] font-bold text-muted-foreground">
@@ -507,7 +507,7 @@ export async function AdminReviewPage({
 
           <aside className="flex min-w-0 flex-col gap-5">
             <Card as="section" className="p-5 sm:p-6">
-              <div className="mb-3 flex flex-col gap-1 border-b border-border pb-3.5">
+              <div className="mb-3 flex flex-col gap-1 border-b border-border/45 pb-3.5">
                 <p className="text-[15px] font-bold">
                   {inspection.seller_public_id ? (
                     <Link href={`/admin/sellers/${inspection.seller_public_id}`} className="text-link">
@@ -533,7 +533,7 @@ export async function AdminReviewPage({
                 </p>
               </div>
 
-              <dl className="m-0 divide-y divide-border">
+              <dl className="m-0 divide-y divide-border/45">
                 {(['created_at', 'updated_at', 'approved_at', 'published_at'] as const).map((key) => {
                   const rawTs = inspection[key];
                   const formatted = formatCairoTimestamp(rawTs, locale);
@@ -585,7 +585,7 @@ export async function AdminReviewPage({
               ) : (
                 <p
                   role="status"
-                  className="rounded-xl border border-dashed border-input bg-background p-4 text-sm text-muted-foreground"
+                  className="rounded-xl bg-background p-4 text-sm text-muted-foreground"
                 >
                   {inventory('noActions')}
                 </p>

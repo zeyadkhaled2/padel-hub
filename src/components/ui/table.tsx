@@ -12,7 +12,7 @@ function Table({ className, ...props }: React.TableHTMLAttributes<HTMLTableEleme
 }
 
 function TableHeader({ className, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) {
-  return <thead data-slot="table-header" className={cn('[&_tr]:border-b [&_tr]:border-border', className)} {...props} />;
+  return <thead data-slot="table-header" className={cn('[&_tr]:border-b [&_tr]:border-border/45', className)} {...props} />;
 }
 
 function TableBody({ className, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) {
@@ -23,7 +23,7 @@ function TableRow({ className, ...props }: React.HTMLAttributes<HTMLTableRowElem
   return (
     <tr
       data-slot="table-row"
-      className={cn('border-b border-border transition-colors hover:bg-muted/40', className)}
+      className={cn('border-b border-border/45 transition-colors hover:bg-muted/35', className)}
       {...props}
     />
   );

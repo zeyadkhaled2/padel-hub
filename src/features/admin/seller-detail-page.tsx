@@ -163,7 +163,7 @@ export async function AdminSellerDetailPage({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             href={returnTo}
-            className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'rounded-full text-primary')}
+            className={cn(buttonVariants({ variant: 'secondary', size: 'sm' }), 'rounded-full text-primary')}
           >
             {t('backToSellers')}
           </Link>
@@ -222,7 +222,7 @@ export async function AdminSellerDetailPage({
             </p>
             <p className="mt-1.5 text-sm text-muted-foreground [overflow-wrap:anywhere]">
               {t('sellerProfileIdLabel')}:{' '}
-              <code className="break-all rounded-md border border-border bg-background px-2 py-0.5 text-xs">
+              <code className="break-all rounded-md bg-background px-2 py-0.5 text-xs">
                 {profile.public_id}
               </code>
             </p>
@@ -245,22 +245,22 @@ export async function AdminSellerDetailPage({
 
           <CardContent>
             <dl className="seller-profile-dl m-0 grid grid-cols-1 gap-x-6 gap-y-3 md:grid-cols-2">
-              <div className="min-w-0 border-b border-border pb-2.5">
+              <div className="min-w-0 border-b border-border/45 pb-2.5">
                 <dt className="mb-0.5 text-[12.5px] font-bold text-muted-foreground">{t('accountTypeFilter')}</dt>
                 <dd className="m-0 text-sm">{p(profile.account_type)}</dd>
               </div>
-              <div className="min-w-0 border-b border-border pb-2.5">
+              <div className="min-w-0 border-b border-border/45 pb-2.5">
                 <dt className="mb-0.5 text-[12.5px] font-bold text-muted-foreground">{t('statusFilter')}</dt>
                 <dd className="m-0 text-sm">{inv(`accounts.${profile.account_status}`)}</dd>
               </div>
-              <div className="min-w-0 border-b border-border pb-2.5">
+              <div className="min-w-0 border-b border-border/45 pb-2.5">
                 <dt className="mb-0.5 text-[12.5px] font-bold text-muted-foreground">{t('publicVisibilityLabel')}</dt>
                 <dd className="m-0 text-sm">
                   {profile.is_public ? a('yes') : a('no')} ·{' '}
                   {profile.public_profile_visible ? t('storefrontLive') : t('storefrontNotPublic')}
                 </dd>
               </div>
-              <div className="min-w-0 border-b border-border pb-2.5">
+              <div className="min-w-0 border-b border-border/45 pb-2.5">
                 <dt className="mb-0.5 text-[12.5px] font-bold text-muted-foreground">{t('contactConsentLabel')}</dt>
                 <dd className="m-0 text-sm">
                   {profile.public_contact_consent ? a('yes') : a('no')} ·{' '}
@@ -268,7 +268,7 @@ export async function AdminSellerDetailPage({
                 </dd>
               </div>
               {profile.public_contact_consented_at && (
-                <div className="min-w-0 border-b border-border pb-2.5">
+                <div className="min-w-0 border-b border-border/45 pb-2.5">
                   <dt className="mb-0.5 text-[12.5px] font-bold text-muted-foreground">{t('contactConsentedAtLabel')}</dt>
                   <dd className="m-0 text-sm tabular-nums">
                     <time dateTime={profile.public_contact_consented_at}>
@@ -277,7 +277,7 @@ export async function AdminSellerDetailPage({
                   </dd>
                 </div>
               )}
-              <div className="min-w-0 border-b border-border pb-2.5">
+              <div className="min-w-0 border-b border-border/45 pb-2.5">
                 <dt className="mb-0.5 text-[12.5px] font-bold text-muted-foreground">{t('createdAtLabel')}</dt>
                 <dd className="m-0 text-sm tabular-nums">
                   <time dateTime={profile.created_at}>
@@ -285,7 +285,7 @@ export async function AdminSellerDetailPage({
                   </time>
                 </dd>
               </div>
-              <div className="min-w-0 border-b border-border pb-2.5">
+              <div className="min-w-0 border-b border-border/45 pb-2.5">
                 <dt className="mb-0.5 text-[12.5px] font-bold text-muted-foreground">{t('updatedAtLabel')}</dt>
                 <dd className="m-0 text-sm tabular-nums">
                   <time dateTime={profile.updated_at}>
@@ -293,7 +293,7 @@ export async function AdminSellerDetailPage({
                   </time>
                 </dd>
               </div>
-              <div className="min-w-0 border-b border-border pb-2.5">
+              <div className="min-w-0 border-b border-border/45 pb-2.5">
                 <dt className="mb-0.5 text-[12.5px] font-bold text-muted-foreground">{t('openReportsLabel')}</dt>
                 <dd className="m-0 text-sm tabular-nums">
                   {open_reports_count.toLocaleString(locale)}
@@ -309,7 +309,7 @@ export async function AdminSellerDetailPage({
                 </dd>
               </div>
               {profile.favorite_racket && (
-                <div className="min-w-0 border-b border-border pb-2.5">
+                <div className="min-w-0 border-b border-border/45 pb-2.5">
                   <dt className="mb-0.5 text-[12.5px] font-bold text-muted-foreground">{t('favoriteRacketLabel')}</dt>
                   <dd className="m-0 text-sm">
                     <bdi>{profile.favorite_racket}</bdi>
@@ -346,7 +346,7 @@ export async function AdminSellerDetailPage({
 
           <CardContent className="flex flex-col gap-4">
             <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="admin-kpi-card flex flex-col gap-1 rounded-xl border border-border bg-background p-4">
+              <div className="admin-kpi-card flex flex-col gap-1 rounded-2xl bg-background p-4">
                 <span className="admin-kpi-label text-[13px] font-semibold text-muted-foreground">{t('effectiveAllowanceLabel')}</span>
                 <strong className="text-2xl font-bold tabular-nums">{allowance.effective_limit.toLocaleString(locale)}</strong>
                 <span className="text-xs text-muted-foreground">
@@ -357,7 +357,7 @@ export async function AdminSellerDetailPage({
                     : t('defaultAllowanceActive')}
                 </span>
               </div>
-              <div className="admin-kpi-card flex flex-col gap-1 rounded-xl border border-border bg-background p-4">
+              <div className="admin-kpi-card flex flex-col gap-1 rounded-2xl bg-background p-4">
                 <span className="admin-kpi-label text-[13px] font-semibold text-muted-foreground">{t('currentUsageLabel')}</span>
                 <strong className="text-2xl font-bold tabular-nums">{allowance.used_count.toLocaleString(locale)}</strong>
                 <span className="text-xs text-muted-foreground">
@@ -367,14 +367,14 @@ export async function AdminSellerDetailPage({
                   })}
                 </span>
               </div>
-              <div className="admin-kpi-card flex flex-col gap-1 rounded-xl border border-border bg-background p-4">
+              <div className="admin-kpi-card flex flex-col gap-1 rounded-2xl bg-background p-4">
                 <span className="admin-kpi-label text-[13px] font-semibold text-muted-foreground">{t('remainingCapacityLabel')}</span>
                 <strong className="text-2xl font-bold tabular-nums">{allowance.remaining_count.toLocaleString(locale)}</strong>
                 <span className="text-xs text-muted-foreground">
                   {allowance.over_limit ? t('overLimitNote') : t('capacityRuleNote')}
                 </span>
               </div>
-              <div className="admin-kpi-card flex flex-col gap-1 rounded-xl border border-border bg-background p-4">
+              <div className="admin-kpi-card flex flex-col gap-1 rounded-2xl bg-background p-4">
                 <span className="admin-kpi-label text-[13px] font-semibold text-muted-foreground">{t('publicListingsCountLabel')}</span>
                 <strong className="text-2xl font-bold tabular-nums">
                   {listing_counts.public_visible.toLocaleString(locale)}
@@ -402,7 +402,7 @@ export async function AdminSellerDetailPage({
                   <Link
                     key={status}
                     href={`/admin/listings?seller=${profile.public_id}&status=${status}`}
-                    className="inline-flex min-h-10 items-center gap-2 rounded-full border border-border bg-background px-3 py-1.5 text-[13px] font-semibold transition-colors hover:border-primary"
+                    className="inline-flex min-h-10 items-center gap-2 rounded-full bg-background px-3.5 py-1.5 text-[13px] font-semibold transition-colors hover:bg-accent hover:text-accent-foreground"
                   >
                     <span>{statusLabel(status)}</span>
                     <strong className="tabular-nums">{listing_counts[status].toLocaleString(locale)}</strong>
@@ -425,12 +425,12 @@ export async function AdminSellerDetailPage({
 
           <CardContent className="flex flex-col gap-3">
             <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-              <div className="admin-kpi-card flex flex-col gap-1 rounded-xl border border-border bg-background p-4">
+              <div className="admin-kpi-card flex flex-col gap-1 rounded-2xl bg-background p-4">
                 <span className="admin-kpi-label text-[13px] font-semibold text-muted-foreground">{analyticsT('views')}</span>
                 <strong className="text-2xl font-bold tabular-nums">{engagement_30d.views.toLocaleString(locale)}</strong>
                 <span className="text-xs text-muted-foreground">{ov('kpiWindow30d')}</span>
               </div>
-              <div className="admin-kpi-card flex flex-col gap-1 rounded-xl border border-border bg-background p-4">
+              <div className="admin-kpi-card flex flex-col gap-1 rounded-2xl bg-background p-4">
                 <span className="admin-kpi-label text-[13px] font-semibold text-muted-foreground">{analyticsT('contacts')}</span>
                 <strong className="text-2xl font-bold tabular-nums">{engagement_30d.contacts.toLocaleString(locale)}</strong>
                 <span className="text-xs text-muted-foreground">{ov('kpiContactsCaveat')}</span>
@@ -474,7 +474,7 @@ export async function AdminSellerDetailPage({
           </Card>
         </div>
 
-        <Card as="section" className="border-status-danger-bg" aria-labelledby="seller-moderation-heading">
+        <Card as="section" className="bg-card" aria-labelledby="seller-moderation-heading">
           <CardHeader>
             <div>
               <CardTitle id="seller-moderation-heading">{t('moderationSectionHeading')}</CardTitle>
@@ -495,7 +495,7 @@ export async function AdminSellerDetailPage({
           </CardHeader>
           <CardContent>
             {recent_activity.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-input bg-background p-4 text-sm text-muted-foreground">
+              <p className="rounded-xl bg-background p-4 text-sm text-muted-foreground">
                 {t('recentActivityEmpty')}
               </p>
             ) : (
@@ -524,14 +524,14 @@ export async function AdminSellerDetailPage({
                       {showDayHeader && groupLabel && (
                         <p
                           className={cn(
-                            'border-b border-border pb-1.5 text-[11.5px] font-bold text-muted-foreground',
-                            index === 0 ? 'pt-0' : 'mt-1 pt-2.5',
+                            'pb-1.5 text-[11.5px] font-bold text-muted-foreground',
+                            index === 0 ? 'pt-0' : 'mt-1.5 pt-2.5',
                           )}
                         >
                           {groupLabel}
                         </p>
                       )}
-                      <div className="flex min-w-0 flex-col gap-1 border-b border-border py-2.5 group-last:border-b-0 group-last:pb-0">
+                      <div className="flex min-w-0 flex-col gap-1 border-b border-border/40 py-2.5 group-last:border-b-0 group-last:pb-0">
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">
                           <Badge variant={roleVariant} className="text-[11.5px]">
                             {ov(`roles.${item.actor_role}`)}

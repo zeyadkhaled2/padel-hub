@@ -88,3 +88,30 @@ export function formatUtcDay(isoDay: string, locale: string): string {
     timeZone: 'UTC',
   }).format(parsed);
 }
+
+export function buildNiceScaleTicks(maxValue: number): { scaleTop: number; ticks: number[] } {
+  const safeMax = Number.isFinite(maxValue) && maxValue > 0 ? maxValue : 0;
+  if (safeMax === 0) {
+    return { scaleTop: 4, ticks: [4, 3, 2, 1, 0] };
+  }
+  const rawStep = safeMax / 4;
+  const magnitude = 10 ** Math.floor(Math.log10(rawStep));
+  const fraction = rawStep / magnitude;
+  const niceFraction = fraction <= 1 ? 1 : fraction <= 2 ? 2 : fraction <= 2.5 ? 2.5 : fraction <= 5 ? 5 : 10;
+  const step = niceFraction * magnitude;
+  const scaleTop = step * 4;
+  return {
+    scaleTop,
+    ticks: [scaleTop, step * 3, step * 2, step, 0],
+  };
+}
+
+export function formatAxisTick(value: number, locale: string): string {
+  if (value >= 1000 && locale.startsWith('en')) {
+    return new Intl.NumberFormat(locale, {
+      notation: 'compact',
+      maximumFractionDigits: 1,
+    }).format(value);
+  }
+  return value.toLocaleString(locale);
+}

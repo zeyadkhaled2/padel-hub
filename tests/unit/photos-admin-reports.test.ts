@@ -21,6 +21,8 @@ import {
   parseTotpVerification,
 } from '@/features/admin/validation';
 import {
+  buildNiceScaleTicks,
+  formatAxisTick,
   formatCairoDate,
   formatCairoGroupDay,
   formatCairoTime,
@@ -624,4 +626,14 @@ test('admin formatters convert exact timestamps to Africa/Cairo while keeping UT
   // UTC daily engagement bucket labels must stay on their UTC calendar day.
   const utcDay = formatUtcDay('2026-11-21', 'en');
   assert.ok(utcDay.includes('Nov') && utcDay.includes('21'));
+
+  // Y-axis chart scale helper produces 5 nice descending intervals ending at 0.
+  assert.deepEqual(buildNiceScaleTicks(0), { scaleTop: 4, ticks: [4, 3, 2, 1, 0] });
+  assert.deepEqual(buildNiceScaleTicks(88), { scaleTop: 100, ticks: [100, 75, 50, 25, 0] });
+  assert.deepEqual(buildNiceScaleTicks(40000), {
+    scaleTop: 40000,
+    ticks: [40000, 30000, 20000, 10000, 0],
+  });
+  assert.equal(formatAxisTick(50000, 'en'), '50K');
+  assert.equal(formatAxisTick(75, 'en'), '75');
 });

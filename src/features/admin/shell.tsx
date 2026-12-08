@@ -78,13 +78,13 @@ export async function AdminShell({
   ];
 
   return (
-    <div className="grid min-h-dvh grid-cols-1 lg:grid-cols-[264px_minmax(0,1fr)]">
+    <div className="grid min-h-dvh grid-cols-1 lg:grid-cols-[256px_minmax(0,1fr)]">
       <aside
-        className="min-w-0 self-stretch border-b border-border bg-card lg:border-b-0 lg:border-e"
+        className="min-w-0 self-stretch bg-card lg:shadow-[1px_0_24px_rgba(20,35,75,0.03)] dark:lg:shadow-none"
         aria-label={t('navLabel')}
       >
         <div className="flex flex-col gap-3.5 p-4 lg:sticky lg:top-0 lg:h-dvh lg:gap-5 lg:overflow-y-auto lg:px-4 lg:py-6">
-          <div className="flex items-center justify-between border-b border-border pb-3 lg:px-2 lg:pb-4">
+          <div className="flex items-center justify-between pb-1 lg:px-2">
             <Link
               href="/admin"
               className="inline-flex min-h-11 items-center gap-2.5"
@@ -101,7 +101,7 @@ export async function AdminShell({
             className="flex w-full flex-col items-stretch gap-3 lg:gap-5"
             aria-label={t('navLabel')}
           >
-            <ul className="m-0 flex list-none flex-row flex-wrap gap-2 p-0 lg:flex-col lg:gap-1">
+            <ul className="m-0 flex list-none flex-row flex-wrap gap-1.5 p-0 lg:flex-col lg:gap-1">
               {liveItems.map((item) => {
                 const isCurrent = active === item.id;
                 const Icon = item.Icon;
@@ -110,16 +110,16 @@ export async function AdminShell({
                     <Link
                       href={item.href ?? '/admin'}
                       className={cn(
-                        'flex min-h-11 w-auto items-center justify-between gap-2.5 rounded-xl border border-border bg-background px-3 py-2 text-sm font-semibold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground lg:w-full lg:border-transparent lg:bg-transparent',
+                        'flex min-h-11 w-auto items-center justify-between gap-2.5 rounded-xl bg-background px-3 py-2 text-sm font-semibold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground lg:w-full lg:bg-transparent',
                         isCurrent &&
-                          'border-primary/30 bg-accent font-bold text-accent-foreground hover:bg-accent hover:text-accent-foreground lg:border-transparent',
+                          'bg-accent font-bold text-accent-foreground hover:bg-accent hover:text-accent-foreground',
                       )}
                       aria-current={isCurrent ? 'page' : undefined}
                     >
                       <span className="inline-flex min-w-0 items-center gap-2.5">
                         <Icon
                           size={17}
-                          className={cn('shrink-0', isCurrent ? 'opacity-100' : 'opacity-85')}
+                          className={cn('shrink-0', isCurrent ? 'opacity-100' : 'opacity-80')}
                           aria-hidden
                         />
                         <span>{t(`nav.${item.id}`)}</span>
@@ -135,21 +135,21 @@ export async function AdminShell({
               })}
             </ul>
 
-            <Separator />
+            <Separator className="opacity-45" />
 
             <div>
-              <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground lg:px-3 rtl:text-xs rtl:normal-case rtl:tracking-normal">
+              <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80 lg:px-3 rtl:text-xs rtl:normal-case rtl:tracking-normal">
                 {t('nav.upcomingHeading')}
               </p>
-              <ul className="m-0 flex list-none flex-row flex-wrap gap-2 p-0 lg:flex-col lg:gap-1">
+              <ul className="m-0 flex list-none flex-row flex-wrap gap-1.5 p-0 lg:flex-col lg:gap-0.5">
                 {PLANNED_SECTIONS.map(({ id, Icon }) => (
                   <li key={id}>
                     <span
-                      className="admin-nav-planned flex min-h-9.5 cursor-default items-center justify-between gap-2 rounded-xl border border-dashed border-border px-2.5 py-1.5 text-[13px] font-medium text-muted-foreground opacity-75 lg:border-transparent lg:px-3"
+                      className="admin-nav-planned flex min-h-9.5 cursor-default items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-[13px] font-medium text-muted-foreground opacity-70 lg:px-3"
                       aria-disabled="true"
                     >
                       <span className="inline-flex min-w-0 items-center gap-2.5">
-                        <Icon size={16} className="shrink-0 opacity-85" aria-hidden />
+                        <Icon size={16} className="shrink-0 opacity-80" aria-hidden />
                         <span>{t(`nav.${id}`)}</span>
                       </span>
                       <Badge variant="outline" className="text-[11px] font-semibold">
@@ -162,7 +162,7 @@ export async function AdminShell({
             </div>
           </nav>
 
-          <div className="mt-0 flex flex-row flex-wrap items-center justify-between gap-3 border-t border-border pt-3 lg:mt-auto lg:flex-col lg:items-stretch lg:pt-4">
+          <div className="mt-0 flex flex-row flex-wrap items-center justify-between gap-3 pt-2 lg:mt-auto lg:flex-col lg:items-stretch lg:pt-4">
             <div className="flex items-center">
               <Suspense fallback={null}>
                 <Preferences />

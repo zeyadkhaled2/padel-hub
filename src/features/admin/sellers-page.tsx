@@ -150,73 +150,73 @@ async function AdminSellersContent({
 
       {data && (
         <section aria-label={t('summaryHeading')}>
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
             <Link
               href="/admin/sellers"
               className={cn(
-                'admin-kpi-card flex min-w-0 flex-col gap-1.5 rounded-2xl border border-border bg-card p-4.5 shadow-[0_1px_2px_rgba(20,35,75,0.04)] transition-colors hover:border-primary hover:bg-secondary',
-                !query.account && !query.status && !query.visibility && !query.governorate && !query.q && 'border-primary bg-accent',
+                'admin-kpi-card flex min-w-0 flex-col gap-1 rounded-2xl bg-card p-3.5 shadow-[0_2px_10px_rgba(20,35,75,0.04)] transition-colors hover:bg-secondary dark:shadow-none',
+                !query.account && !query.status && !query.visibility && !query.governorate && !query.q && 'bg-accent text-accent-foreground hover:bg-accent',
               )}
             >
-              <span className="admin-kpi-label text-[13px] font-semibold text-muted-foreground">{t('counts.total')}</span>
-              <strong className="text-2xl font-bold tabular-nums text-foreground">{data.counts.total.toLocaleString(locale)}</strong>
-              <span className="text-xs text-muted-foreground">{t('counts.totalMeta')}</span>
+              <span className="admin-kpi-label text-xs font-semibold text-muted-foreground">{t('counts.total')}</span>
+              <strong className="text-xl font-bold tabular-nums text-foreground">{data.counts.total.toLocaleString(locale)}</strong>
+              <span className="text-[11px] leading-snug text-muted-foreground">{t('counts.totalMeta')}</span>
             </Link>
             <Link
               href={sellersHref({ ...query, account: query.account === 'individual' ? '' : 'individual' }, 1)}
               className={cn(
-                'admin-kpi-card flex min-w-0 flex-col gap-1.5 rounded-2xl border border-border bg-card p-4.5 shadow-[0_1px_2px_rgba(20,35,75,0.04)] transition-colors hover:border-primary hover:bg-secondary',
-                query.account === 'individual' && 'border-primary bg-accent',
+                'admin-kpi-card flex min-w-0 flex-col gap-1 rounded-2xl bg-card p-3.5 shadow-[0_2px_10px_rgba(20,35,75,0.04)] transition-colors hover:bg-secondary dark:shadow-none',
+                query.account === 'individual' && 'bg-accent text-accent-foreground hover:bg-accent',
               )}
             >
-              <span className="admin-kpi-label text-[13px] font-semibold text-muted-foreground">{t('counts.personal')}</span>
-              <strong className="text-2xl font-bold tabular-nums text-foreground">{data.counts.individual.toLocaleString(locale)}</strong>
-              <span className="text-xs text-muted-foreground">
+              <span className="admin-kpi-label text-xs font-semibold text-muted-foreground">{t('counts.personal')}</span>
+              <strong className="text-xl font-bold tabular-nums text-foreground">{data.counts.individual.toLocaleString(locale)}</strong>
+              <span className="text-[11px] leading-snug text-muted-foreground">
                 {t('counts.defaultAllowanceMeta', { limit: data.defaults.individual.toLocaleString(locale) })}
               </span>
             </Link>
             <Link
               href={sellersHref({ ...query, account: query.account === 'business' ? '' : 'business' }, 1)}
               className={cn(
-                'admin-kpi-card flex min-w-0 flex-col gap-1.5 rounded-2xl border border-border bg-card p-4.5 shadow-[0_1px_2px_rgba(20,35,75,0.04)] transition-colors hover:border-primary hover:bg-secondary',
-                query.account === 'business' && 'border-primary bg-accent',
+                'admin-kpi-card flex min-w-0 flex-col gap-1 rounded-2xl bg-card p-3.5 shadow-[0_2px_10px_rgba(20,35,75,0.04)] transition-colors hover:bg-secondary dark:shadow-none',
+                query.account === 'business' && 'bg-accent text-accent-foreground hover:bg-accent',
               )}
             >
-              <span className="admin-kpi-label text-[13px] font-semibold text-muted-foreground">{t('counts.business')}</span>
-              <strong className="text-2xl font-bold tabular-nums text-foreground">{data.counts.business.toLocaleString(locale)}</strong>
-              <span className="text-xs text-muted-foreground">
+              <span className="admin-kpi-label text-xs font-semibold text-muted-foreground">{t('counts.business')}</span>
+              <strong className="text-xl font-bold tabular-nums text-foreground">{data.counts.business.toLocaleString(locale)}</strong>
+              <span className="text-[11px] leading-snug text-muted-foreground">
                 {t('counts.defaultAllowanceMeta', { limit: data.defaults.business.toLocaleString(locale) })}
               </span>
             </Link>
             <Link
               href={sellersHref({ ...query, status: query.status === 'active' ? '' : 'active' }, 1)}
               className={cn(
-                'admin-kpi-card flex min-w-0 flex-col gap-1.5 rounded-2xl border border-border bg-card p-4.5 shadow-[0_1px_2px_rgba(20,35,75,0.04)] transition-colors hover:border-primary hover:bg-secondary',
-                query.status === 'active' && 'border-primary bg-accent',
+                'admin-kpi-card flex min-w-0 flex-col gap-1 rounded-2xl bg-card p-3.5 shadow-[0_2px_10px_rgba(20,35,75,0.04)] transition-colors hover:bg-secondary dark:shadow-none',
+                query.status === 'active' && 'bg-accent text-accent-foreground hover:bg-accent',
               )}
             >
-              <span className="admin-kpi-label text-[13px] font-semibold text-muted-foreground">{t('counts.active')}</span>
-              <strong className="text-2xl font-bold tabular-nums text-foreground">{data.counts.active.toLocaleString(locale)}</strong>
+              <span className="admin-kpi-label text-xs font-semibold text-muted-foreground">{t('counts.active')}</span>
+              <strong className="text-xl font-bold tabular-nums text-foreground">{data.counts.active.toLocaleString(locale)}</strong>
             </Link>
             <Link
               href={sellersHref({ ...query, status: query.status === 'suspended' ? '' : 'suspended' }, 1)}
               className={cn(
-                'admin-kpi-card flex min-w-0 flex-col gap-1.5 rounded-2xl border border-border bg-card p-4.5 shadow-[0_1px_2px_rgba(20,35,75,0.04)] transition-colors hover:border-primary hover:bg-secondary',
-                query.status === 'suspended' && 'border-primary bg-accent',
+                'admin-kpi-card flex min-w-0 flex-col gap-1 rounded-2xl bg-card p-3.5 shadow-[0_2px_10px_rgba(20,35,75,0.04)] transition-colors hover:bg-secondary dark:shadow-none',
+                query.status === 'suspended' && 'bg-accent text-accent-foreground hover:bg-accent',
               )}
             >
-              <span className="admin-kpi-label text-[13px] font-semibold text-muted-foreground">{t('counts.suspended')}</span>
-              <strong className="text-2xl font-bold tabular-nums text-foreground">{data.counts.suspended.toLocaleString(locale)}</strong>
+              <span className="admin-kpi-label text-xs font-semibold text-muted-foreground">{t('counts.suspended')}</span>
+              <strong className="text-xl font-bold tabular-nums text-foreground">{data.counts.suspended.toLocaleString(locale)}</strong>
             </Link>
             <Link
               href={sellersHref({ ...query, status: query.status === 'hidden' ? '' : 'hidden' }, 1)}
               className={cn(
-                'admin-kpi-card flex min-w-0 flex-col gap-1.5 rounded-2xl border border-border bg-card p-4.5 shadow-[0_1px_2px_rgba(20,35,75,0.04)] transition-colors hover:border-primary hover:bg-secondary',
-                query.status === 'hidden' && 'border-primary bg-accent',
+                'admin-kpi-card flex min-w-0 flex-col gap-1 rounded-2xl bg-card p-3.5 shadow-[0_2px_10px_rgba(20,35,75,0.04)] transition-colors hover:bg-secondary dark:shadow-none',
+                query.status === 'hidden' && 'bg-accent text-accent-foreground hover:bg-accent',
               )}
             >
-              <span className="admin-kpi-label text-[13px] font-semibold text-muted-foreground">{t('counts.hidden')}</span>
-              <strong className="text-2xl font-bold tabular-nums text-foreground">{data.counts.hidden.toLocaleString(locale)}</strong>
+              <span className="admin-kpi-label text-xs font-semibold text-muted-foreground">{t('counts.hidden')}</span>
+              <strong className="text-xl font-bold tabular-nums text-foreground">{data.counts.hidden.toLocaleString(locale)}</strong>
             </Link>
           </div>
         </section>
@@ -311,7 +311,7 @@ async function AdminSellersContent({
           </p>
 
           {data.items.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-input bg-background p-4 text-sm text-muted-foreground">
+            <div className="rounded-xl bg-background p-4 text-sm text-muted-foreground">
               <p>{currentTotal > 0 ? t('noResults') : t('empty')}</p>
               {currentTotal > 0 && (
                 <Link href="/admin/sellers" className="mt-2 inline-flex min-h-9 items-center font-semibold text-primary underline-offset-4 hover:underline">

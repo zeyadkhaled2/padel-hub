@@ -151,8 +151,8 @@ async function AdminInventoryContent({
                 href={inventoryHref({ ...query, status }, 1)}
                 aria-current={isCurrent ? 'page' : undefined}
                 className={cn(
-                  'inline-flex min-h-10 items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-[13px] font-semibold transition-colors hover:border-primary',
-                  isCurrent && 'border-primary bg-accent text-accent-foreground',
+                  'inline-flex min-h-10 items-center gap-2 rounded-full bg-card px-3.5 py-1.5 text-[13px] font-semibold text-muted-foreground shadow-[0_1px_6px_rgba(20,35,75,0.04)] transition-colors hover:bg-secondary hover:text-foreground dark:shadow-none',
+                  isCurrent && 'bg-accent font-bold text-accent-foreground hover:bg-accent hover:text-accent-foreground',
                 )}
               >
                 <span>{statusLabel(status)}</span>
@@ -200,7 +200,7 @@ async function AdminInventoryContent({
             {t('results', { count: inventory.total, page: query.page })}
           </p>
           {inventory.items.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-input bg-background p-4 text-sm text-muted-foreground">
+            <div className="rounded-xl bg-background p-4 text-sm text-muted-foreground">
               <p>{Object.values(inventory.counts ?? {}).some(Boolean) ? t('noResults') : t('empty')}</p>
               <Link href="/admin/listings" className="mt-2 inline-flex min-h-9 items-center font-semibold text-primary underline-offset-4 hover:underline">{t('clear')}</Link>
             </div>

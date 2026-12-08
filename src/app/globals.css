@@ -3003,11 +3003,11 @@ nav a:hover,
 /* Compact Preferences & responsive mobile table stacking for /admin (Tailwind + shadcn) */
 .admin-root .preferences { gap: 8px; flex-wrap: wrap; }
 .admin-root .theme-option-face { width: 40px; height: 40px; }
-.admin-root .language { min-height: 40px; padding-inline: 10px; background: var(--canvas); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.admin-root .language { min-height: 40px; padding-inline: 10px; background: var(--canvas); border: 0; border-radius: var(--radius-sm); }
 @media (max-width: 1000px) {
   .admin-responsive-table, .admin-responsive-table tbody { display: block; }
   .admin-responsive-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .admin-responsive-table tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; padding-block: 14px; border-block-start: 1px solid var(--border); }
+  .admin-responsive-table tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; padding-block: 14px; border-block-start: 1px solid color-mix(in srgb, var(--border) 45%, transparent); }
   .admin-responsive-table td { border: 0; padding: 2px 0; min-width: 0; }
   .admin-responsive-table td:first-child { grid-column: 1 / -1; }
 }

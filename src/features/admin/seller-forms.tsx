@@ -213,8 +213,8 @@ export function SellerModerationForm({
       </div>
 
       {currentStatus === 'active' ? (
-        <fieldset className="m-0 flex max-w-full min-w-0 flex-col gap-2.5 rounded-xl border border-border p-3.5">
-          <legend className="px-1.5 text-[13.5px] font-semibold">{t('moderationActionLegend')}</legend>
+        <fieldset className="m-0 flex max-w-full min-w-0 flex-col gap-2.5 rounded-2xl border-0 bg-background p-4">
+          <legend className="mb-1 text-[13.5px] font-semibold">{t('moderationActionLegend')}</legend>
           <label className="flex min-h-11 min-w-0 cursor-pointer items-start gap-2.5 py-1">
             <input
               type="radio"
