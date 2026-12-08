@@ -1,4 +1,5 @@
 import 'server-only';
+import { cache } from 'react';
 import { classifyRpcError } from '@/lib/errors/domain';
 import { uuidSchema } from '@/lib/validation/shared';
 import { anonClient } from '@/server/supabase/clients';
@@ -64,7 +65,9 @@ export async function searchPublic(
   return { status: 'ok', items: response.items, total: response.total };
 }
 
-export async function publicListing(id: string): Promise<PublicListingLookupResult> {
+export const publicListing = cache(async function publicListing(
+  id: string,
+): Promise<PublicListingLookupResult> {
   if (!uuidSchema.safeParse(id).success) {
     return { status: 'not_found' };
   }
@@ -87,4 +90,4 @@ export async function publicListing(id: string): Promise<PublicListingLookupResu
     return { status: 'unavailable' };
   }
   return { status: 'ok', listing };
-}
+});

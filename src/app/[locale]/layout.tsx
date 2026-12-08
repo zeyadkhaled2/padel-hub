@@ -4,6 +4,12 @@ import { NextIntlClientProvider, hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { routing } from '@/i18n/routing';
+import {
+  defaultOgImagePath,
+  getSiteOrigin,
+  isIndexableEnvironment,
+  resolveSeoLocale,
+} from '@/lib/seo';
 import { fetchViewerHeaderState } from '@/features/profile/server';
 import { ThemeProvider } from '@/components/providers/theme-provider';
 import { SiteHeader } from '@/components/layout/site-header';
@@ -32,18 +38,16 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const resolvedLocale = hasLocale(routing.locales, locale)
-    ? locale
+    ? resolveSeoLocale(locale)
     : routing.defaultLocale;
   const t = await getTranslations({ locale: resolvedLocale, namespace: 'shell' });
   const title = t('metaTitle');
   const description = t('metaDescription');
   const brandName = t('brandName');
 
-  const appOrigin = process.env.PADELHUB_APP_ORIGIN?.trim() || 'https://raketna.com';
-  const ogImagePath =
-    resolvedLocale === 'ar'
-      ? '/images/og/raketna-og-ar.jpg'
-      : '/images/og/raketna-og-en.jpg';
+  const appOrigin = getSiteOrigin();
+  const ogImagePath = defaultOgImagePath(resolvedLocale);
+  const indexable = isIndexableEnvironment();
 
   return {
     metadataBase: new URL(appOrigin),
@@ -61,6 +65,7 @@ export async function generateMetadata({
       siteName: brandName,
       type: 'website',
       locale: resolvedLocale === 'ar' ? 'ar_EG' : 'en_EG',
+      alternateLocale: resolvedLocale === 'ar' ? 'en_EG' : 'ar_EG',
       images: [
         {
           url: ogImagePath,
@@ -76,7 +81,9 @@ export async function generateMetadata({
       description,
       images: [ogImagePath],
     },
-    robots: { index: false, follow: false },
+    robots: indexable
+      ? { index: true, follow: true }
+      : { index: false, follow: false },
   };
 }
 

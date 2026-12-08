@@ -1,5 +1,21 @@
 # PadelHub progress
 
+## SEO Indexing, Robots/Sitemap, Rich Link Previews & JSON-LD (`feat/seo-and-rich-previews`) — 2026-12-08
+
+- Enabled search indexing on production (`raketna.com`) while keeping previews and non-public routes locked down, and added rich Open Graph / Twitter link previews + schema.org JSON-LD for coach storefronts and equipment listings on clean branch `feat/seo-and-rich-previews` (off `origin/main` `ec66286` in `E:\projects\padelHub\.cache\seo-and-rich-previews`; primary `E:\projects\padelHub` left untouched):
+  - **Environment-aware indexing & `/demo` guard (`src/lib/seo.ts`, `src/app/[locale]/layout.tsx`, `src/app/[locale]/demo/layout.tsx`)**: Switched default public `robots` from hardcoded `noindex` to `isIndexableEnvironment()` (`index: true, follow: true` on `raketna.com`; `noindex, nofollow` when `VERCEL_ENV === 'preview'` or `PADELHUB_APP_ORIGIN` hosts `*.vercel.app`), and explicitly locked `src/app/[locale]/demo/layout.tsx` to `robots: { index: false, follow: false }`.
+  - **`robots.txt` & dynamic `sitemap.xml` (`src/app/robots.ts`, `src/app/sitemap.ts`)**: Serves `robots.txt` allowing public routes + `/api/media/` while disallowing `/admin`, `/account`, `/auth`, `/demo`, `/preview`, and private API endpoints (or `Disallow: /` on preview origins); serves dynamic bilingual `sitemap.xml` (`en`/`ar`/`x-default` alternates) for static pages plus up to 5 pages of active public listings (with XML-escaped `escapeXmlText()` image URLs) and public `/@username` storefronts.
+  - **Rich link previews, canonicals/`hreflang` & JSON-LD (`src/app/[locale]/page.tsx`, `src/app/[locale]/equipment/[id]/page.tsx`, `src/features/marketplace/{public-data,public-detail}.tsx`, `src/app/[locale]/[handle]/page.tsx`, `src/features/profile/{server,public-page}.tsx`, `src/app/[locale]/about/page.tsx`, `src/features/legal/{plans-page,legal-page}.tsx`)**: Wrapped `publicListing` and `fetchPublicProfile` in React `cache()` for single-fetch SSR; added canonical + `en`/`ar`/`x-default` alternates across public routes; wired dynamic listing OG/Twitter cards (cover photo + EGP price) + `Product`/`Offer` JSON-LD, coach storefront OG/Twitter cards + `ProfilePage` JSON-LD, homepage `Organization`/`WebSite` + `SearchAction` JSON-LD, and About `FAQPage` JSON-LD (XSS-safe `\u003c` escaping via `serializeJsonLd`).
+  - **Tests (`tests/unit/seo.test.ts`, `tests/e2e/foundation.spec.ts`)**: Added 6 unit tests for origin/preview guards, alternates, escaping, listing/profile SEO, and JSON-LD builders plus E2E assertions for `/robots.txt`, `/sitemap.xml`, canonical/`hreflang`, JSON-LD, and `/demo` `noindex`.
+- **Exact checks (after final code edit)**:
+  - `npm run test:unit`: **`86 / 86` passed** (`0` failures, `0` skipped).
+  - `npm run check`: **passed** (`eslint .` clean, `next typegen && tsc --noEmit` clean, `next build --webpack` **`44 / 44` routes**, `/robots.txt` + `/sitemap.xml` dynamic).
+  - Loopback mock-Supabase + production Next.js Chrome verification (`verify-seo-dynamic.mjs`): **passed** (`robots.txt`, dynamic `sitemap.xml` with zero unescaped `&`, `/en` & `/ar` equipment `Product` JSON-LD + `/api/media/` OG image + no phone leakage, `/en` & `/ar` `/@coach_karim` `ProfilePage` JSON-LD + OG preview, `/en/demo` & `/ar/demo` `noindex, nofollow`, `0` page/console/HTTP errors).
+  - Public Chrome Playwright E2E (`CI=true PLAYWRIGHT_CHANNEL=chrome npx playwright test tests/e2e/foundation.spec.ts tests/e2e/preferences.spec.ts`): **`24 / 24` passed** (`36.7s`) across `[desktop]` and `[mobile]`.
+  - `git diff --check`: **passed**.
+- **Limitations & next steps**:
+  - Google Search Console property verification and `https://raketna.com/sitemap.xml` submission remain manual owner steps after merging/deploying this PR to `main`.
+
 ## Compact Tap-to-Expand Delete Account Disclosure (`feat/compact-account-deletion`) — 2026-12-08
 
 - Implemented a compact, progressive-disclosure **Delete account** experience on clean branch `feat/compact-account-deletion` (off `origin/main` commit `acfa621` in `E:\projects\padelHub\.cache\compact-account-deletion`; primary `E:\projects\padelHub` left untouched):

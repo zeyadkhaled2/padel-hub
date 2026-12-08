@@ -2,8 +2,15 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { CopyEmailButton } from '@/components/ui/copy-email-button';
+import { buildLocaleAlternates, getSiteOrigin, resolveSeoLocale } from '@/lib/seo';
 
 export type LegalDocumentKind = 'privacy' | 'terms' | 'refund';
+
+const LEGAL_PATHS: Record<LegalDocumentKind, string> = {
+  privacy: '/privacy',
+  terms: '/terms',
+  refund: '/refund-policy',
+};
 
 const PRIVACY_SECTIONS = [
   'collect',
@@ -48,11 +55,22 @@ export async function legalMetadata(
   locale: string,
   kind: LegalDocumentKind,
 ): Promise<Metadata> {
-  const t = await getTranslations({ locale, namespace: `legal.${kind}` });
-  const shell = await getTranslations({ locale, namespace: 'shell' });
+  const safeLocale = resolveSeoLocale(locale);
+  const t = await getTranslations({ locale: safeLocale, namespace: `legal.${kind}` });
+  const shell = await getTranslations({ locale: safeLocale, namespace: 'shell' });
+  const title = `${t('title')} — ${shell('brandName')}`;
+  const description = t('subtitle');
+  const origin = getSiteOrigin();
+  const path = LEGAL_PATHS[kind];
   return {
-    title: `${t('title')} — ${shell('brandName')}`,
-    description: t('subtitle'),
+    title,
+    description,
+    alternates: buildLocaleAlternates(safeLocale, path, origin),
+    openGraph: {
+      title,
+      description,
+      url: `${origin}/${safeLocale}${path}`,
+    },
   };
 }
 
