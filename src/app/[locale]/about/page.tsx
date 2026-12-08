@@ -5,6 +5,13 @@ import { CopyEmailButton } from '@/components/ui/copy-email-button';
 import { HowItWorksSection } from '@/components/sections/how-it-works-section';
 import { FeaturesSection } from '@/components/sections/features-section';
 import { FaqSection } from '@/components/sections/faq-section';
+import {
+  buildFaqJsonLd,
+  buildLocaleAlternates,
+  getSiteOrigin,
+  resolveSeoLocale,
+  serializeJsonLd,
+} from '@/lib/seo';
 
 export async function generateMetadata({
   params,
@@ -12,26 +19,48 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const { locale } = await params;
+  const safeLocale = resolveSeoLocale(locale);
   const [t, shell] = await Promise.all([
-    getTranslations({ locale, namespace: 'market' }),
-    getTranslations({ locale, namespace: 'shell' }),
+    getTranslations({ locale: safeLocale, namespace: 'market' }),
+    getTranslations({ locale: safeLocale, namespace: 'shell' }),
   ]);
+  const title = `${t('aboutMetaTitle')} — ${shell('brandName')}`;
+  const description = t('aboutMetaDescription');
+  const origin = getSiteOrigin();
 
   return {
-    title: `${t('aboutMetaTitle')} — ${shell('brandName')}`,
-    description: t('aboutMetaDescription'),
+    title,
+    description,
+    alternates: buildLocaleAlternates(safeLocale, '/about', origin),
+    openGraph: {
+      title,
+      description,
+      url: `${origin}/${safeLocale}/about`,
+    },
   };
 }
 
 export default async function AboutPage() {
-  const [t, b, shell] = await Promise.all([
+  const [t, b, shell, faq] = await Promise.all([
     getTranslations('market'),
     getTranslations('buyer'),
     getTranslations('shell'),
+    getTranslations('marketing.faq'),
+  ]);
+
+  const faqJsonLd = buildFaqJsonLd([
+    { question: faq('q1'), answer: faq('a1') },
+    { question: faq('q2'), answer: faq('a2') },
+    { question: faq('q3'), answer: faq('a3') },
+    { question: faq('q4'), answer: b('availabilityAnswer') },
   ]);
 
   return (
     <main id="main" className="container detail-page about-page">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqJsonLd) }}
+      />
       <h1>{t('aboutTitle')}</h1>
       <p className="hero-intro">{t('aboutIntro')}</p>
 

@@ -616,3 +616,43 @@ test('legal policies, EGP plans, structured support, and HTTP security headers w
     }
   }
 });
+
+test('SEO endpoints, canonical/hreflang tags, JSON-LD, and demo noindex guards work cleanly', async ({ page, request }) => {
+  const robotsRes = await request.get('/robots.txt');
+  expect(robotsRes.status()).toBe(200);
+  const robotsText = await robotsRes.text();
+  expect(robotsText).toContain('Allow: /api/media/');
+  expect(robotsText).toContain('Disallow: /en/admin');
+  expect(robotsText).toContain('Disallow: /en/account');
+  expect(robotsText).toContain('Disallow: /en/demo');
+  expect(robotsText).toContain('Sitemap:');
+
+  const sitemapRes = await request.get('/sitemap.xml');
+  expect(sitemapRes.status()).toBe(200);
+  const sitemapXml = await sitemapRes.text();
+  expect(sitemapXml).toContain('<urlset');
+  expect(sitemapXml).toContain('/en</loc>');
+  expect(sitemapXml).toContain('/ar</loc>');
+  expect(sitemapXml).toContain('/en/about</loc>');
+  expect(sitemapXml).toContain('/en/plans</loc>');
+  expect(sitemapXml).toContain('hreflang="ar"');
+
+  for (const locale of ['en', 'ar'] as const) {
+    await page.goto(`/${locale}`);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /index,\s*follow/);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', new RegExp(`/${locale}$`));
+    await expect(page.locator('link[rel="alternate"][hreflang="en"]')).toHaveAttribute('href', /\/en$/);
+    await expect(page.locator('link[rel="alternate"][hreflang="ar"]')).toHaveAttribute('href', /\/ar$/);
+    await expect(page.locator('link[rel="alternate"][hreflang="x-default"]')).toHaveAttribute('href', /\/en$/);
+    const homeLd = await page.locator('script[type="application/ld+json"]').first().textContent();
+    expect(homeLd).toContain('"@type":"WebSite"');
+
+    await page.goto(`/${locale}/demo`);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+  }
+
+  await page.goto('/en/about');
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/en\/about$/);
+  const faqLd = await page.locator('script[type="application/ld+json"]').first().textContent();
+  expect(faqLd).toContain('"@type":"FAQPage"');
+});

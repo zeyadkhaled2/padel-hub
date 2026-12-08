@@ -3,13 +3,24 @@ import { getTranslations } from 'next-intl/server';
 import { Check, CreditCard, Info, ShieldCheck, Sparkles } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import { CopyEmailButton } from '@/components/ui/copy-email-button';
+import { buildLocaleAlternates, getSiteOrigin, resolveSeoLocale } from '@/lib/seo';
 
 export async function plansMetadata(locale: string): Promise<Metadata> {
-  const t = await getTranslations({ locale, namespace: 'plans' });
-  const shell = await getTranslations({ locale, namespace: 'shell' });
+  const safeLocale = resolveSeoLocale(locale);
+  const t = await getTranslations({ locale: safeLocale, namespace: 'plans' });
+  const shell = await getTranslations({ locale: safeLocale, namespace: 'shell' });
+  const title = `${t('metaTitle')} — ${shell('brandName')}`;
+  const description = t('metaDescription');
+  const origin = getSiteOrigin();
   return {
-    title: `${t('metaTitle')} — ${shell('brandName')}`,
-    description: t('metaDescription'),
+    title,
+    description,
+    alternates: buildLocaleAlternates(safeLocale, '/plans', origin),
+    openGraph: {
+      title,
+      description,
+      url: `${origin}/${safeLocale}/plans`,
+    },
   };
 }
 

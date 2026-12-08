@@ -1,4 +1,5 @@
 import 'server-only';
+import { cache } from 'react';
 import { cookies } from 'next/headers';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { hasSupabaseAuthCookie } from '@/features/auth/validation';
@@ -63,7 +64,7 @@ export async function fetchMyProfileBundle(
   return { profile, error: false };
 }
 
-export async function fetchPublicProfile(
+export const fetchPublicProfile = cache(async function fetchPublicProfile(
   username: string,
   page: number,
 ): Promise<
@@ -88,7 +89,7 @@ export async function fetchPublicProfile(
   const profile = parsePublicProfile(data);
   if (!profile) return { status: 'unavailable' };
   return { status: 'ok', profile, isAuthenticated: authedClient !== null };
-}
+});
 
 export async function resolvePublicProfileUsername(
   publicId: string,

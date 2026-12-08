@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import {
@@ -18,12 +19,56 @@ import { ViewTracker } from '@/features/analytics/view-tracker';
 import { ReportForm } from '@/features/reports/forms';
 import { formatBrandLabel } from '@/lib/domain/equipment';
 import { formatAmount } from '@/lib/format';
+import { buildListingSeoData, serializeJsonLd } from '@/lib/seo';
 import { DetailBackLink } from './detail-back-link';
 import { MobileContactBar } from './mobile-contact-bar';
 import { ProductGallery } from './product-gallery';
 import { publicListing } from './public-data';
 import { getPublicRacketSpecRows } from './search';
 import { ShareListingButton } from './share-listing-button';
+import type { PublicListing } from './types';
+
+async function resolveListingSeo(listing: PublicListing, locale: string) {
+  const [t, e, market, account, shell] = await Promise.all([
+    getTranslations({ locale, namespace: 'buyer' }),
+    getTranslations({ locale, namespace: 'listingEditor' }),
+    getTranslations({ locale, namespace: 'market' }),
+    getTranslations({ locale, namespace: 'account' }),
+    getTranslations({ locale, namespace: 'shell' }),
+  ]);
+
+  const brandLabel = listing.brand_custom || formatBrandLabel(listing.brand_slug);
+  const governorateLabel = account(`governorates.${listing.governorate_slug}`);
+  const conditionLabel = e(listing.condition);
+  const priceDisplay =
+    listing.price_egp === null
+      ? t('swapOnlyLabel')
+      : market('price', { amount: formatAmount(listing.price_egp, locale) });
+
+  return buildListingSeoData({
+    listing,
+    locale,
+    brandLabel,
+    governorateLabel,
+    conditionLabel,
+    priceDisplay,
+    brandName: shell('brandName'),
+  });
+}
+
+export async function listingMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string; id: string }>;
+}): Promise<Metadata> {
+  const { locale, id } = await params;
+  const lookup = await publicListing(id);
+  if (lookup.status !== 'ok') {
+    return { robots: { index: false, follow: false } };
+  }
+  const seo = await resolveListingSeo(lookup.listing, locale);
+  return seo.metadata;
+}
 
 export async function PublicDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -50,6 +95,7 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
   if (lookup.status === 'not_found') notFound();
 
   const { listing } = lookup;
+  const seo = await resolveListingSeo(listing, locale);
   const racketSpecRows = getPublicRacketSpecRows(listing);
   const isActive = listing.status === 'active';
   const brandLabel = listing.brand_custom || formatBrandLabel(listing.brand_slug);
@@ -99,6 +145,10 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
       id="main"
       className={`container detail-page${isActive ? ' has-mobile-bar' : ''}`}
     >
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(seo.jsonLd) }}
+      />
       <ScrollToTop />
       <ViewTracker id={id} />
 

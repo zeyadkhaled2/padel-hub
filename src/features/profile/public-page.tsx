@@ -1,14 +1,54 @@
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 import { ArrowLeft, CircleDot, Info, MapPin, PackageOpen } from 'lucide-react';
 import { PublicCard } from '@/features/marketplace/public-card';
 import { ReportForm } from '@/features/reports/forms';
 import { Link } from '@/i18n/navigation';
 import { PAGE_SIZE } from '@/lib/domain/equipment';
+import { buildProfileSeoData, serializeJsonLd } from '@/lib/seo';
 import { parsePageParam, parseProfileHandle } from '@/lib/validation/shared';
 import { LikeProfileButton } from './like-profile-button';
 import { fetchPublicProfile } from './server';
 import { ShareProfile } from './share-profile';
+import type { PublicProfile } from './types';
+
+async function resolveProfileSeo(profile: PublicProfile, locale: string) {
+  const [a, market, shell] = await Promise.all([
+    getTranslations({ locale, namespace: 'account' }),
+    getTranslations({ locale, namespace: 'market' }),
+    getTranslations({ locale, namespace: 'shell' }),
+  ]);
+
+  return buildProfileSeoData({
+    profile,
+    locale,
+    governorateLabel: a(`governorates.${profile.governorate_slug}`),
+    accountTypeLabel: a(profile.account_type),
+    brandName: shell('brandName'),
+    adsSummary: market('count', { count: profile.total }),
+  });
+}
+
+export async function profileMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string; handle: string }>;
+}): Promise<Metadata> {
+  const { locale, handle: rawHandle } = await params;
+  const username = parseProfileHandle(rawHandle);
+  if (!username) {
+    return { robots: { index: false, follow: false } };
+  }
+
+  const lookup = await fetchPublicProfile(username, 1);
+  if (lookup.status !== 'ok') {
+    return { robots: { index: false, follow: false } };
+  }
+
+  const seo = await resolveProfileSeo(lookup.profile, locale);
+  return seo.metadata;
+}
 
 export async function PublicProfilePage({
   params,
@@ -26,9 +66,12 @@ export async function PublicProfilePage({
   if (!parsedPage.ok) notFound();
   const { page } = parsedPage;
 
-  const t = await getTranslations('publicProfile');
-  const a = await getTranslations('account');
-  const market = await getTranslations('market');
+  const [locale, t, a, market] = await Promise.all([
+    getLocale(),
+    getTranslations('publicProfile'),
+    getTranslations('account'),
+    getTranslations('market'),
+  ]);
   const lookup = await fetchPublicProfile(username, page);
 
   if (lookup.status === 'unavailable') {
@@ -46,6 +89,7 @@ export async function PublicProfilePage({
   if (lookup.status === 'not_found') notFound();
 
   const { profile, isAuthenticated } = lookup;
+  const seo = await resolveProfileSeo(profile, locale);
   const href = `/@${profile.username}`;
   const initial = profile.display_name.trim().charAt(0).toUpperCase() || '@';
   const totalPages = Math.max(1, Math.ceil(profile.total / PAGE_SIZE));
@@ -53,6 +97,10 @@ export async function PublicProfilePage({
 
   return (
     <main id="main" className="container storefront-page">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(seo.jsonLd) }}
+      />
       <div className="detail-breadcrumb">
         <Link href="/" className="detail-back-link">
           <ArrowLeft size={16} className="icon-directional" aria-hidden />
