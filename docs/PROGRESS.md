@@ -1,5 +1,14 @@
 # PadelHub progress
 
+## Restore `.container` responsive gutters via `@utility container` — 2026-12-08
+
+- **Root cause (`82dc8e9`)**: Wrapping legacy `src/app/globals.css` rules inside `@layer components` caused Tailwind v4's built-in `@layer utilities` `.container` utility (`width: 100%`) to override `.container` (`width: min(1240px, calc(100% - 48px))`, `calc(100% - 28px)` `<= 700px`, `calc(100% - 20px)` `<= 380px`), removing horizontal gutters on mobile/desktop.
+- **Fix (`src/app/globals.css`)**: Replaced the `@layer components` `.container` rules with a Tailwind v4 `@utility container` block (preserving `max-width: none`, `margin-inline: auto`, and the `700px`/`380px` mobile gutters).
+- Exact checks (`main` hotfix worktree `.cache/main-container-fix`):
+  - `npm run check`: **passed** (`eslint .` clean, `next typegen && tsc --noEmit` clean, `next build --webpack` **`44/44` routes**).
+  - Container gutter measurement across `320`/`390`/`768`/`1440px` × `EN`/`AR` on local production `next start`: **`8/8` passed** (`300px`/`10px` at `320px`, `362px`/`14px` at `390px`, `720px`/`24px` at `768px`, `1240px`/`100px` at `1440px`, `0` overflow; visually inspected `390px` screenshot).
+  - Public Playwright Chrome E2E (`foundation.spec.ts`, `preferences.spec.ts`, `shoe-search.spec.ts`): **`24/24` passed** across `[desktop]` and `[mobile]`.
+
 ## Admin Dashboard Electric Cobalt Bento Redesign, shadcn/ui Phase 1 & Cairo Time Display (UI-only) — 2026-12-07
 
 - Ported Phase 1 `shadcn/ui` + Tailwind CSS v4 Admin Dashboard standardization onto clean `main`:

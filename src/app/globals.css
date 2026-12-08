@@ -75,6 +75,20 @@
   --ease-calm: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+@utility container {
+  width: min(1240px, calc(100% - 48px));
+  max-width: none;
+  margin-inline: auto;
+
+  @media (max-width: 700px) {
+    width: calc(100% - 28px);
+  }
+
+  @media (max-width: 380px) {
+    width: calc(100% - 20px);
+  }
+}
+
 :root {
   color-scheme: light;
   --sticky-header-offset: 92px;
@@ -386,11 +400,6 @@
   align-items: center;
   gap: 10px 14px;
   margin-block: 10px 14px;
-}
-
-.container {
-  width: min(1240px, calc(100% - 48px));
-  margin-inline: auto;
 }
 
 .skip-link {
@@ -2355,10 +2364,6 @@ nav a:hover,
 }
 
 @media (max-width: 700px) {
-  .container {
-    width: calc(100% - 28px);
-  }
-
   .header-inner {
     min-height: 56px;
     padding-block: 6px;
@@ -2681,10 +2686,6 @@ nav a:hover,
 }
 
 @media (max-width: 380px) {
-  .container {
-    width: calc(100% - 20px);
-  }
-
   .brand-logo {
     height: 22px;
   }
