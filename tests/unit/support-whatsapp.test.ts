@@ -2,9 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildSupportContactApiHref,
+  buildSupportWhatsAppMessage,
   buildSupportWhatsAppUrl,
   getSupportWhatsAppPhone,
   isSupportWhatsAppConfigured,
+  normalizeOptionalUsername,
   parseSupportTopic,
 } from '@/features/legal/support-whatsapp';
 
@@ -28,7 +30,7 @@ test('getSupportWhatsAppPhone validates E.164 format and fails closed', () => {
   assert.equal(isSupportWhatsAppConfigured({ PADELHUB_SUPPORT_WHATSAPP_E164: '+201001234567' }), true);
 });
 
-test('buildSupportWhatsAppUrl and buildSupportContactApiHref build safe EN/AR links', () => {
+test('buildSupportWhatsAppUrl and buildSupportContactApiHref build structured EN/AR links', () => {
   const enStarter = buildSupportWhatsAppUrl({
     phone: '+201001234567',
     topic: 'starter',
@@ -36,18 +38,39 @@ test('buildSupportWhatsAppUrl and buildSupportContactApiHref build safe EN/AR li
   });
   assert.ok(enStarter?.startsWith('https://wa.me/201001234567?text='));
   const enText = new URL(enStarter!).searchParams.get('text') ?? '';
-  assert.ok(enText.includes('Starter plan'));
-  assert.ok(enText.includes('14-day free trial'));
+  assert.ok(enText.includes('14-day free Starter trial (up to 40 ads)'));
+  assert.ok(enText.includes('Account: @ (or "not signed up yet")'));
+  assert.ok(enText.includes('Coach / shop name:'));
+  assert.ok(enText.includes('Approx. items to list:'));
+
+  const enStarterSignedIn = buildSupportWhatsAppUrl({
+    phone: '+201001234567',
+    topic: 'starter',
+    locale: 'en',
+    username: '@Coach_Ziad',
+  });
+  const enSignedInText = new URL(enStarterSignedIn!).searchParams.get('text') ?? '';
+  assert.ok(enSignedInText.includes('Account: @coach_ziad'));
 
   const arPro = buildSupportWhatsAppUrl({
     phone: '+201001234567',
     topic: 'pro',
     locale: 'ar',
+    username: 'bad handle!!',
   });
   assert.ok(arPro?.startsWith('https://wa.me/201001234567?text='));
   const arText = new URL(arPro!).searchParams.get('text') ?? '';
   assert.ok(arText.includes('Pro'));
-  assert.ok(arText.includes('١٤ يومًا'));
+  assert.ok(arText.includes('١٠٠ إعلان'));
+  assert.ok(arText.includes('الحساب: @ (أو "لسه مسجلتش")'));
+
+  const arGeneralSignedIn = buildSupportWhatsAppMessage('general', 'ar', 'padel_club');
+  assert.ok(arGeneralSignedIn.includes('@padel_club'));
+  const enGeneralGuest = buildSupportWhatsAppMessage('general', 'en');
+  assert.ok(!enGeneralGuest.includes('@'));
+
+  assert.equal(normalizeOptionalUsername('  @My_Shop_1  '), 'my_shop_1');
+  assert.equal(normalizeOptionalUsername('ab'), null);
 
   assert.equal(
     buildSupportWhatsAppUrl({ phone: 'invalid', topic: 'general', locale: 'en' }),

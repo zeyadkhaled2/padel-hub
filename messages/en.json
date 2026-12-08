@@ -1412,13 +1412,18 @@
     "metaTitle": "Plans & Services (EGP)",
     "metaDescription": "Simple EGP plans for Raketna players, padel coaches, and shops in Egypt with 0% deal commission.",
     "eyebrow": "Plans & pricing",
-    "title": "Simple EGP plans for players and padel shops.",
-    "subtitle": "0% commission on all gear deals. Start free, or upgrade for higher limits, priority review, and shop insights.",
-    "gatewayNoticeTitle": "Direct coach & shop onboarding",
-    "gatewayNoticeBody": "Online EGP card & wallet checkout is launching soon. Contact us anytime via WhatsApp or <email>support@raketna.com</email>.",
-    "whatsappCta": "Chat on WhatsApp",
+    "title": "Flat monthly plans. Zero cuts on your gear sales.",
+    "subtitle": "Start free as a player, or try Starter or Pro free for 14 days — no card needed and 0% commission on every deal.",
+    "gatewayNoticeTitle": "Need help picking a plan?",
+    "gatewayNoticeBody": "Message us directly on WhatsApp or <email>support@raketna.com</email> — we're real padel folks in Cairo, happy to answer questions and set up your 14-day trial personally while online card & wallet checkout rolls out.",
+    "whatsappCta": "Message us on WhatsApp",
     "trialBadge": "14-day free trial",
     "startsAt": "Starts at",
+    "badgePreviews": {
+      "foundingLabel": "Founding",
+      "foundingCoachLabel": "Coach",
+      "verifiedLabel": "Verified"
+    },
     "tiersHeading": "Seller plans",
     "tiers": {
       "personal": {
@@ -1427,6 +1432,7 @@
         "kicker": "Starts at",
         "price": "0 EGP",
         "period": "/ month",
+        "priceNote": "No hidden fees · 0% deal commission",
         "description": "Everything individual players need to buy, sell, or swap padel gear.",
         "featuresHeading": "Free, forever",
         "f1": "Up to 5 active or pending ads",
@@ -1434,46 +1440,65 @@
         "f3": "Public /@username storefront & QR card",
         "f4": "Direct WhatsApp inquiries (0% commission)",
         "f5": "30-day ad view summary",
-        "cta": "Get started free"
+        "cta": "Get started free",
+        "ctaHint": "Free forever · No subscription"
       },
       "starter": {
         "badge": "For coaches & shops",
         "name": "Starter",
-        "kicker": "Founder: 299 EGP / mo (6 mos)",
-        "price": "349 EGP",
+        "kicker": "Founding Coach offer · first 15 coaches",
+        "savingsBadge": "Save 100 EGP/mo",
+        "price": "299 EGP",
+        "regularPrice": "399 EGP",
+        "regularPriceSr": "Regular price",
         "period": "/ month",
-        "founderNote": "First 30 shops lock 299 EGP / mo for 6 months",
+        "priceNote": "Enjoy this rate for 6 full months · regular 399 EGP/mo after",
+        "founderNote": "First 15 coaches enjoy 299 EGP / mo for 6 months",
         "description": "Built for padel coaches and active resellers managing steady inventory.",
         "featuresHeading": "Personal features, plus:",
-        "f1": "Up to 40 active ads",
-        "f2": "Priority ad review in moderation queue",
-        "f3": "Business & Founding Business badges",
-        "f4": "Per-ad views & WhatsApp tap insights",
-        "f5": "1 × 3-day monthly Featured boost (7-day for Founders)",
-        "cta": "Inquire for Starter",
-        "whatsappCta": "Start Starter on WhatsApp"
+        "f1": "Up to 40 active or pending ads",
+        "f2": "Earn a Coach page (first 15 coaches)",
+        "f3": "Priority review before publishing",
+        "f4": "1 monthly Featured ad spot (3 days)",
+        "cta": "Request 14-day Starter trial",
+        "whatsappCta": "Request 14-day Starter trial",
+        "ctaHint": "Activates via WhatsApp · No card needed"
       },
       "pro": {
         "badge": "For high-volume shops",
         "name": "Pro",
-        "kicker": "Founder: 499 EGP / mo (6 mos)",
-        "price": "599 EGP",
+        "kicker": "Founder offer · first 10 shops",
+        "savingsBadge": "Save 200 EGP/mo",
+        "price": "499 EGP",
+        "regularPrice": "699 EGP",
+        "regularPriceSr": "Regular price",
         "period": "/ month",
-        "founderNote": "First 30 shops lock 499 EGP / mo for 6 months",
+        "priceNote": "Enjoy this rate for 6 full months · regular 699 EGP/mo after",
+        "founderNote": "First 10 shops enjoy 499 EGP / mo for 6 months",
         "description": "Designed for padel shops and multi-branch club stores with high turnover.",
         "featuresHeading": "Starter features, plus:",
-        "f1": "Up to 100 active ads",
-        "f2": "Priority ad review in moderation queue",
-        "f3": "Featured boost ROI & performance summary",
-        "f4": "2 × 7-day + 1 × 3-day monthly Featured boosts",
-        "f5": "Cancel anytime (existing ads & photos stay safe)",
-        "cta": "Inquire for Pro",
-        "whatsappCta": "Start Pro on WhatsApp"
+        "f1": "Up to 100 active or pending ads",
+        "f2": "3 monthly Featured ad spots (two 7-day + one 3-day)",
+        "f3": "Founding Business badge (first 10 shops)",
+        "f4": "50% off Year-1 Verified Shop badge",
+        "f5": "Direct founder onboarding for catalog setup",
+        "cta": "Request 14-day Pro trial",
+        "whatsappCta": "Request 14-day Pro trial",
+        "ctaHint": "Activates via WhatsApp · No card needed"
       }
     },
+    "explainer": {
+      "heading": "Featured ads & 14-day trial explained",
+      "featuredPill": "Featured · Top of Rackets",
+      "featuredTitle": "What is a Featured ad?",
+      "featuredBody": "It pins one of your approved ads into the top 3–4 rotating spots of its category with a clear Featured label so buyers see it first. Included monthly credits unlock automatically when Featured spots launch.",
+      "trialPill": "14-day trial · No card",
+      "trialTitle": "What happens when you request a trial?",
+      "trialBody": "Tap WhatsApp to message us with your @username — we raise your ad limit to 40 or 100 manually. No card required, and if you don't continue after 14 days, all live ads and photos stay safe."
+    },
     "addons": {
-      "heading": "Optional EGP add-ons",
-      "subtitle": "Boost visibility or add slots anytime without changing your plan.",
+      "heading": "Add-ons",
+      "subtitle": "Flexible upgrades you can add anytime — no plan switch required.",
       "featured": {
         "title": "Featured Ad Boost",
         "price": "49 EGP / 3 days · 99 EGP / 7 days",
@@ -1488,9 +1513,9 @@
       },
       "verifiedBadge": {
         "title": "Verified Shop Badge",
-        "price": "699 EGP / year (349 EGP Founder)",
+        "price": "699 EGP / year",
         "body": "Official shop verification badge—reviewed and approved before payment.",
-        "meta": "Starter & Pro plans"
+        "meta": "Pro plan only"
       }
     },
     "trust": {
@@ -1499,9 +1524,12 @@
       "item1Title": "0% deal commission",
       "item1Body": "Raketna never takes a cut from gear sales or handles buyer-to-seller payments.",
       "item2Title": "Encrypted EGP checkout",
-      "item2Body": "Online card and mobile-wallet payments run through a licensed PCI-DSS gateway.",
+      "item2Body": "When online billing launches, card and mobile-wallet payments will run through a licensed Egyptian PCI-DSS gateway. No payment is taken during your 14-day trial.",
       "item3Title": "Cancel anytime, keep your ads",
-      "item3Body": "Cancellation never deletes uploaded photos or live ads, with 7–14 day error refunds."
+      "item3Body": "Cancellation never deletes uploaded photos or live ads, with 7–14 day error refunds.",
+      "customNote": "Running a larger club, academy, or custom setup? Message us anytime and we'll tailor a plan around your gear.",
+      "customCta": "Talk to us on WhatsApp",
+      "customFallbackCta": "Contact our team"
     }
   }
 }

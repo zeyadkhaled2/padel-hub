@@ -1,7 +1,16 @@
 import { buildWhatsAppDestination } from '@/features/marketplace/search';
-import { whatsappE164Schema } from '@/lib/validation/shared';
+import { usernameSchema, whatsappE164Schema } from '@/lib/validation/shared';
 
 export type SupportContactTopic = 'starter' | 'pro' | 'general';
+
+export function normalizeOptionalUsername(
+  raw: string | null | undefined,
+): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim().replace(/^@/, '');
+  const parsed = usernameSchema.safeParse(trimmed);
+  return parsed.success ? parsed.data.toLowerCase() : null;
+}
 
 export function parseSupportTopic(
   raw: string | null | undefined,
@@ -28,27 +37,60 @@ export function isSupportWhatsAppConfigured(
 export function buildSupportWhatsAppMessage(
   topic: SupportContactTopic,
   locale: 'en' | 'ar',
+  username?: string | null,
 ): string {
+  const cleanHandle = normalizeOptionalUsername(username);
+
   if (locale === 'ar') {
+    const accountLine = cleanHandle
+      ? `الحساب: @${cleanHandle}`
+      : 'الحساب: @ (أو "لسه مسجلتش")';
     switch (topic) {
       case 'starter':
-        return 'مرحبًا فريق راكتنا، مهتم بباقة Starter (التجربة المجانية ١٤ يومًا) لإدارة إعلاناتي.';
+        return [
+          'أهلاً فريق راكتنا، حابب أفعّل تجربة باقة Starter المجانية (١٤ يوم — حتى ٤٠ إعلان).',
+          accountLine,
+          'اسم المدرب أو المتجر:',
+          'عدد المنتجات التقريبي:',
+        ].join('\n');
       case 'pro':
-        return 'مرحبًا فريق راكتنا، مهتم بباقة Pro (التجربة المجانية ١٤ يومًا) لمتجر البادل.';
+        return [
+          'أهلاً فريق راكتنا، حابب أفعّل تجربة باقة Pro المجانية (١٤ يوم — حتى ١٠٠ إعلان).',
+          accountLine,
+          'اسم المتجر أو النادي:',
+          'عدد المنتجات التقريبي:',
+        ].join('\n');
       case 'general':
       default:
-        return 'مرحبًا فريق راكتنا، لدي استفسار بخصوص باقات راكتنا والانضمام.';
+        return cleanHandle
+          ? `أهلاً فريق راكتنا، عندي استفسار بخصوص الباقات وتفعيل الحساب (الحساب: @${cleanHandle}).`
+          : 'أهلاً فريق راكتنا، عندي استفسار بخصوص باقات راكتنا وتفعيل الحساب.';
     }
   }
 
+  const accountLine = cleanHandle
+    ? `Account: @${cleanHandle}`
+    : 'Account: @ (or "not signed up yet")';
   switch (topic) {
     case 'starter':
-      return "Hi Raketna team, I'm interested in the Starter plan (14-day free trial) for my padel inventory.";
+      return [
+        "Hi Raketna, I'd like to activate the 14-day free Starter trial (up to 40 ads).",
+        accountLine,
+        'Coach / shop name:',
+        'Approx. items to list:',
+      ].join('\n');
     case 'pro':
-      return "Hi Raketna team, I'm interested in the Pro plan (14-day free trial) for our padel shop.";
+      return [
+        "Hi Raketna, I'd like to activate the 14-day free Pro trial (up to 100 ads).",
+        accountLine,
+        'Shop / club name:',
+        'Approx. items to list:',
+      ].join('\n');
     case 'general':
     default:
-      return 'Hi Raketna team, I have a question about Raketna plans & onboarding.';
+      return cleanHandle
+        ? `Hi Raketna, I have a question about plans & seller onboarding (Account: @${cleanHandle}).`
+        : 'Hi Raketna, I have a question about Raketna plans & seller onboarding.';
   }
 }
 
@@ -56,10 +98,11 @@ export function buildSupportWhatsAppUrl(input: {
   phone: string;
   topic: SupportContactTopic;
   locale: 'en' | 'ar';
+  username?: string | null;
 }): string | null {
   return buildWhatsAppDestination(
     input.phone,
-    buildSupportWhatsAppMessage(input.topic, input.locale),
+    buildSupportWhatsAppMessage(input.topic, input.locale, input.username),
   );
 }
 

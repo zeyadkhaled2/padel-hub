@@ -578,19 +578,44 @@ test('legal policies, EGP plans, structured support, and HTTP security headers w
 
   await page.locator('footer.site-footer').getByRole('link', { name: 'Plans & pricing', exact: true }).click();
   await expect(page).toHaveURL(/\/en\/plans$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Simple EGP plans for players and padel shops.' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Flat monthly plans. Zero cuts on your gear sales.' })).toBeVisible();
   await expect(page.getByRole('heading', { level: 3, name: 'Personal', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { level: 3, name: 'Starter', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { level: 3, name: 'Pro', exact: true })).toBeVisible();
-  await expect(page.getByText('Priority ad review in moderation queue').first()).toBeVisible();
-  await expect(page.getByText('349 EGP', { exact: true })).toBeVisible();
-  await expect(page.getByText('599 EGP', { exact: true })).toBeVisible();
+  await expect(page.getByText('Priority review before publishing')).toBeVisible();
+  await expect(page.locator('.is-tier-pro')).not.toContainText('Priority review before publishing');
+  await expect(page.locator('.is-tier-starter')).not.toContainText('WhatsApp tap insights');
+  await expect(page.locator('.is-tier-pro')).not.toContainText('views & taps');
+  await expect(page.locator('.is-tier-starter .plan-price')).toHaveText('299 EGP');
+  await expect(page.locator('.is-tier-starter .plan-price-regular')).toContainText('399 EGP');
+  await expect(page.locator('.is-tier-starter')).toContainText('Earn a Coach page (first 15 coaches)');
+  await expect(page.locator('.is-tier-starter [data-badge-preview="founding-coach"]')).toContainText('Coach');
+  await expect(page.locator('.is-tier-pro .plan-price')).toHaveText('499 EGP');
+  await expect(page.locator('.is-tier-pro .plan-price-regular')).toContainText('699 EGP');
   await expect(page.getByText('79 EGP / 30 days', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Add-ons', exact: true })).toBeVisible();
+  await expect(page.locator('.addons-grid')).toContainText('699 EGP / year');
+  await expect(page.locator('.addons-grid')).toContainText('Pro plan only');
+  await expect(page.locator('.addons-grid')).not.toContainText('349 EGP Founder');
   await expect(page.locator('.plan-trial-pill')).toHaveCount(2);
+  await expect(page.locator('.plan-feature-soon')).toHaveCount(0);
+  await expect(page.locator('#main')).not.toContainText(/coming soon/i);
+  await expect(page.locator('#main')).not.toContainText(/shop insights/i);
   await expect(page.locator('.is-tier-personal .plan-trial-pill')).toHaveCount(0);
   await expect(page.locator('.is-tier-starter .plan-trial-pill')).toContainText('14-day free trial');
   await expect(page.locator('.is-tier-pro .plan-trial-pill')).toContainText('14-day free trial');
   await expect(page.locator('.is-tier-personal')).toContainText('Free, forever');
+  await expect(page.locator('.is-tier-pro li [data-badge-preview="founding"]')).toBeVisible();
+  await expect(page.locator('.is-tier-pro li [data-badge-preview="verified"]')).toBeVisible();
+  await expect(
+    page
+      .locator('.is-tier-pro .plan-features li')
+      .filter({ has: page.locator('[data-badge-preview="founding"]') })
+      .locator('[data-badge-preview="verified"]'),
+  ).toHaveCount(0);
+  await expect(page.locator('.plans-explainer')).toContainText('What is a Featured ad?');
+  await expect(page.locator('.plans-explainer')).toContainText('What happens when you request a trial?');
+  await expect(page.locator('.plans-custom-strip')).toBeVisible();
 
   const fallbackRes = await request.get('/api/support-contact?plan=starter&locale=en', {
     maxRedirects: 0,
@@ -605,7 +630,7 @@ test('legal policies, EGP plans, structured support, and HTTP security headers w
   await expect(plansCopyButton).toContainText('Email copied');
 
   // Starter/Pro CTAs route users to /about#support where support email and copy button live.
-  await page.getByRole('link', { name: 'Inquire for Starter', exact: true }).click();
+  await page.getByRole('link', { name: 'Request 14-day Starter trial', exact: true }).click();
   await expect(page).toHaveURL(/\/en\/about#support$/);
   await expect(page.locator('#support')).toContainText('Cairo, Egypt');
   await expect(page.locator('#support')).toContainText('support@raketna.com');
