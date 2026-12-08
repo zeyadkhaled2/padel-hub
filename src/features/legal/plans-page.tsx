@@ -1,6 +1,15 @@
 import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
-import { Check, CreditCard, Info, MessageCircle, ShieldCheck } from 'lucide-react';
+import {
+  Check,
+  Clock,
+  CreditCard,
+  Info,
+  MessageCircle,
+  PlusCircle,
+  ShieldCheck,
+  Sparkles,
+} from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import { CopyEmailButton } from '@/components/ui/copy-email-button';
 import { buildLocaleAlternates, getSiteOrigin, resolveSeoLocale } from '@/lib/seo';
@@ -8,6 +17,11 @@ import {
   buildSupportContactApiHref,
   isSupportWhatsAppConfigured,
 } from './support-whatsapp';
+import {
+  FoundingBusinessBadgeSvg,
+  FoundingCoachBadgeSvg,
+  VerifiedShopBadgeSvg,
+} from './plan-badges';
 
 export async function plansMetadata(locale: string): Promise<Metadata> {
   const safeLocale = resolveSeoLocale(locale);
@@ -39,9 +53,30 @@ export async function PlansPage() {
   const safeLocale = resolveSeoLocale(rawLocale);
   const hasWhatsApp = isSupportWhatsAppConfigured();
 
-  const tiers = [
+  type TierFeature = { text: string; badgePreview?: 'founding' | 'verified' | 'foundingCoach' };
+  const tiers: Array<{
+    key: 'personal' | 'starter' | 'pro';
+    featured: boolean;
+    hasTrial: boolean;
+    isFounder: boolean;
+    title: string;
+    kicker: string;
+    savingsBadge?: string;
+    price: string;
+    regularPrice?: string;
+    regularPriceSr?: string;
+    period: string;
+    priceNote: string;
+    description: string;
+    featuresHeading: string;
+    features: TierFeature[];
+    ctaLabel: string;
+    ctaHint: string;
+    internalHref: '/auth/signup' | '/about#support';
+    whatsappHref: string | null;
+  }> = [
     {
-      key: 'personal' as const,
+      key: 'personal',
       featured: false,
       hasTrial: false,
       isFounder: false,
@@ -49,68 +84,79 @@ export async function PlansPage() {
       kicker: t('tiers.personal.kicker'),
       price: t('tiers.personal.price'),
       period: t('tiers.personal.period'),
+      priceNote: t('tiers.personal.priceNote'),
       description: t('tiers.personal.description'),
       featuresHeading: t('tiers.personal.featuresHeading'),
       features: [
-        t('tiers.personal.f1'),
-        t('tiers.personal.f2'),
-        t('tiers.personal.f3'),
-        t('tiers.personal.f4'),
-        t('tiers.personal.f5'),
+        { text: t('tiers.personal.f1') },
+        { text: t('tiers.personal.f2') },
+        { text: t('tiers.personal.f3') },
+        { text: t('tiers.personal.f4') },
+        { text: t('tiers.personal.f5') },
       ],
       ctaLabel: t('tiers.personal.cta'),
-      internalHref: '/auth/signup' as const,
+      ctaHint: t('tiers.personal.ctaHint'),
+      internalHref: '/auth/signup',
       whatsappHref: null,
     },
     {
-      key: 'starter' as const,
+      key: 'starter',
       featured: true,
       hasTrial: true,
       isFounder: true,
       title: t('tiers.starter.name'),
       kicker: t('tiers.starter.kicker'),
+      savingsBadge: t('tiers.starter.savingsBadge'),
       price: t('tiers.starter.price'),
+      regularPrice: t('tiers.starter.regularPrice'),
+      regularPriceSr: t('tiers.starter.regularPriceSr'),
       period: t('tiers.starter.period'),
+      priceNote: t('tiers.starter.priceNote'),
       description: t('tiers.starter.description'),
       featuresHeading: t('tiers.starter.featuresHeading'),
       features: [
-        t('tiers.starter.f1'),
-        t('tiers.starter.f2'),
-        t('tiers.starter.f3'),
-        t('tiers.starter.f4'),
-        t('tiers.starter.f5'),
+        { text: t('tiers.starter.f1') },
+        { text: t('tiers.starter.f2'), badgePreview: 'foundingCoach' },
+        { text: t('tiers.starter.f3') },
+        { text: t('tiers.starter.f4') },
       ],
       ctaLabel: hasWhatsApp ? t('tiers.starter.whatsappCta') : t('tiers.starter.cta'),
-      internalHref: '/about#support' as const,
+      ctaHint: t('tiers.starter.ctaHint'),
+      internalHref: '/about#support',
       whatsappHref: hasWhatsApp
         ? buildSupportContactApiHref('starter', safeLocale)
         : null,
     },
     {
-      key: 'pro' as const,
+      key: 'pro',
       featured: false,
       hasTrial: true,
       isFounder: true,
       title: t('tiers.pro.name'),
       kicker: t('tiers.pro.kicker'),
+      savingsBadge: t('tiers.pro.savingsBadge'),
       price: t('tiers.pro.price'),
+      regularPrice: t('tiers.pro.regularPrice'),
+      regularPriceSr: t('tiers.pro.regularPriceSr'),
       period: t('tiers.pro.period'),
+      priceNote: t('tiers.pro.priceNote'),
       description: t('tiers.pro.description'),
       featuresHeading: t('tiers.pro.featuresHeading'),
       features: [
-        t('tiers.pro.f1'),
-        t('tiers.pro.f2'),
-        t('tiers.pro.f3'),
-        t('tiers.pro.f4'),
-        t('tiers.pro.f5'),
+        { text: t('tiers.pro.f1') },
+        { text: t('tiers.pro.f2') },
+        { text: t('tiers.pro.f3'), badgePreview: 'founding' },
+        { text: t('tiers.pro.f4'), badgePreview: 'verified' },
+        { text: t('tiers.pro.f5') },
       ],
       ctaLabel: hasWhatsApp ? t('tiers.pro.whatsappCta') : t('tiers.pro.cta'),
-      internalHref: '/about#support' as const,
+      ctaHint: t('tiers.pro.ctaHint'),
+      internalHref: '/about#support',
       whatsappHref: hasWhatsApp
         ? buildSupportContactApiHref('pro', safeLocale)
         : null,
     },
-  ] as const;
+  ];
 
   const addons = [
     {
@@ -201,36 +247,51 @@ export async function PlansPage() {
                 <h3>{tier.title}</h3>
 
                 <div className="plan-price-block">
-                  <p className={`plan-kicker${tier.isFounder ? ' is-founder' : ''}`}>
-                    {tier.kicker}
-                  </p>
+                  <div className="plan-kicker-row">
+                    <p className={`plan-kicker${tier.isFounder ? ' is-founder' : ''}`}>
+                      {tier.kicker}
+                    </p>
+                    {tier.savingsBadge && (
+                      <span className="plan-savings-pill">{tier.savingsBadge}</span>
+                    )}
+                  </div>
                   <div className="plan-price-row">
                     <span className="plan-price">{tier.price}</span>
                     <span className="plan-period">{tier.period}</span>
+                    {tier.regularPrice && (
+                      <del className="plan-price-regular">
+                        <span className="sr-only">{tier.regularPriceSr}: </span>
+                        {tier.regularPrice}
+                      </del>
+                    )}
                   </div>
+                  <p className="plan-price-note">{tier.priceNote}</p>
                 </div>
 
                 <p className="plan-description">{tier.description}</p>
 
-                {tier.whatsappHref ? (
-                  <a
-                    href={tier.whatsappHref}
-                    target="_blank"
-                    rel="noreferrer"
-                    className={`button ${tier.featured ? 'primary' : 'secondary'} plan-cta`}
-                  >
-                    <MessageCircle size={16} aria-hidden />
-                    <span>{tier.ctaLabel}</span>
-                  </a>
-                ) : (
-                  <Link
-                    href={tier.internalHref}
-                    prefetch={false}
-                    className={`button ${tier.featured ? 'primary' : 'secondary'} plan-cta`}
-                  >
-                    {tier.ctaLabel}
-                  </Link>
-                )}
+                <div className="plan-cta-group">
+                  {tier.whatsappHref ? (
+                    <a
+                      href={tier.whatsappHref}
+                      target="_blank"
+                      rel="noreferrer"
+                      className={`button ${tier.featured ? 'primary' : 'secondary'} plan-cta`}
+                    >
+                      <MessageCircle size={16} aria-hidden />
+                      <span>{tier.ctaLabel}</span>
+                    </a>
+                  ) : (
+                    <Link
+                      href={tier.internalHref}
+                      prefetch={false}
+                      className={`button ${tier.featured ? 'primary' : 'secondary'} plan-cta`}
+                    >
+                      {tier.ctaLabel}
+                    </Link>
+                  )}
+                  <p className="plan-cta-hint">{tier.ctaHint}</p>
+                </div>
 
                 <hr className="plan-divider" />
 
@@ -239,13 +300,67 @@ export async function PlansPage() {
                   {tier.features.map((feature, index) => (
                     <li key={`${tier.key}-f${index}`}>
                       <Check size={15} aria-hidden />
-                      <span>{feature}</span>
+                      <span className="plan-feature-text">
+                        <span>{feature.text}</span>
+                        {feature.badgePreview === 'foundingCoach' && (
+                          <span
+                            className="plan-badge-chip is-founding-coach"
+                            data-badge-preview="founding-coach"
+                          >
+                            <FoundingCoachBadgeSvg />
+                            <span>{t('badgePreviews.foundingCoachLabel')}</span>
+                          </span>
+                        )}
+                        {feature.badgePreview === 'founding' && (
+                          <span
+                            className="plan-badge-chip is-founding"
+                            data-badge-preview="founding"
+                          >
+                            <FoundingBusinessBadgeSvg />
+                            <span>{t('badgePreviews.foundingLabel')}</span>
+                          </span>
+                        )}
+                        {feature.badgePreview === 'verified' && (
+                          <span
+                            className="plan-badge-chip is-verified"
+                            data-badge-preview="verified"
+                          >
+                            <VerifiedShopBadgeSvg />
+                            <span>{t('badgePreviews.verifiedLabel')}</span>
+                          </span>
+                        )}
+                      </span>
                     </li>
                   ))}
                 </ul>
               </div>
             </article>
           ))}
+        </div>
+      </section>
+
+      <section className="plans-explainer" aria-labelledby="plans-explainer-heading">
+        <h2 id="plans-explainer-heading" className="sr-only">
+          {t('explainer.heading')}
+        </h2>
+        <div className="plans-explainer-grid">
+          <article className="plans-explainer-card">
+            <span className="plans-explainer-pill is-featured-mock">
+              <Sparkles size={13} aria-hidden />
+              <span>{t('explainer.featuredPill')}</span>
+            </span>
+            <h3>{t('explainer.featuredTitle')}</h3>
+            <p>{t('explainer.featuredBody')}</p>
+          </article>
+
+          <article className="plans-explainer-card">
+            <span className="plans-explainer-pill is-trial-mock">
+              <Clock size={13} aria-hidden />
+              <span>{t('explainer.trialPill')}</span>
+            </span>
+            <h3>{t('explainer.trialTitle')}</h3>
+            <p>{t('explainer.trialBody')}</p>
+          </article>
         </div>
       </section>
 
@@ -258,10 +373,20 @@ export async function PlansPage() {
         <div className="addons-grid">
           {addons.map((addon) => (
             <article key={addon.key} className="seller-card addon-card">
-              <h3>{addon.title}</h3>
+              <div className="addon-card-head">
+                <span
+                  className={`addon-icon-chip is-addon-${addon.key}`}
+                  aria-hidden="true"
+                >
+                  {addon.key === 'featured' && <Sparkles size={16} />}
+                  {addon.key === 'extraSlots' && <PlusCircle size={16} />}
+                  {addon.key === 'verifiedBadge' && <VerifiedShopBadgeSvg size={20} />}
+                </span>
+                <h3>{addon.title}</h3>
+              </div>
               <p className="addon-price">{addon.price}</p>
               <p className="addon-body">{addon.body}</p>
-              <p className="field-hint">{addon.meta}</p>
+              <p className="addon-meta">{addon.meta}</p>
             </article>
           ))}
         </div>
@@ -303,6 +428,29 @@ export async function PlansPage() {
               <p>{t('trust.item3Body')}</p>
             </div>
           </div>
+        </div>
+
+        <div className="plans-custom-strip">
+          <p className="plans-custom-note">{t('trust.customNote')}</p>
+          {hasWhatsApp ? (
+            <a
+              href={buildSupportContactApiHref('general', safeLocale)}
+              target="_blank"
+              rel="noreferrer"
+              className="button secondary plans-custom-btn"
+            >
+              <MessageCircle size={15} aria-hidden />
+              <span>{t('trust.customCta')}</span>
+            </a>
+          ) : (
+            <Link
+              href="/about#support"
+              prefetch={false}
+              className="button secondary plans-custom-btn"
+            >
+              {t('trust.customFallbackCta')}
+            </Link>
+          )}
         </div>
 
         <div className="plans-footer-links">

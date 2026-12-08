@@ -8833,7 +8833,7 @@ nav a:hover,
   padding: 5px 14px;
   border-radius: var(--radius-pill);
   background: var(--accent);
-  color: var(--accent-ink);
+  color: var(--accent-text);
   font-size: 0.78rem;
   font-weight: 720;
   letter-spacing: 0.01em;
@@ -8860,19 +8860,40 @@ nav a:hover,
 .plan-price-block {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
+}
+
+.plan-kicker-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .plan-kicker {
   margin: 0;
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   font-weight: 500;
   color: var(--muted);
 }
 
 .plan-kicker.is-founder {
   color: var(--status-new-text);
-  font-weight: 600;
+  font-weight: 620;
+}
+
+.plan-savings-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--status-new-text) 14%, transparent);
+  color: var(--status-new-text);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
 }
 
 .plan-price-row {
@@ -8895,6 +8916,24 @@ nav a:hover,
   color: var(--muted);
 }
 
+.plan-price-regular {
+  font-size: 1.02rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+  text-decoration-color: color-mix(in srgb, var(--muted) 78%, transparent);
+  font-variant-numeric: tabular-nums;
+  margin-inline-start: 4px;
+}
+
+.plan-price-note {
+  margin: 2px 0 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
 .plan-description {
   margin: 0;
   font-size: 0.92rem;
@@ -8903,11 +8942,25 @@ nav a:hover,
   min-block-size: 2.9em;
 }
 
+.plan-cta-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .plan-cta {
   width: 100%;
   min-block-size: 44px;
   justify-content: center;
   gap: 8px;
+}
+
+.plan-cta-hint {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--muted);
+  text-align: center;
 }
 
 .plan-card:not(.is-featured) .plan-cta.secondary {
@@ -8950,9 +9003,111 @@ nav a:hover,
   color: var(--text);
 }
 
-.plan-features li svg {
+.plan-features li > svg {
   flex-shrink: 0;
   margin-block-start: 3px;
+  color: var(--accent);
+}
+
+.plan-feature-text {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-inline-size: 0;
+}
+
+.plan-badge-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding-block: 2px;
+  padding-inline: 6px 8px;
+  border-radius: var(--radius-pill);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.plan-badge-chip.is-founding {
+  background: rgba(235, 180, 76, 0.16);
+  color: #f3c46b;
+}
+
+[data-theme='light'] .plan-badge-chip.is-founding {
+  background: rgba(180, 118, 12, 0.14);
+  color: #8f5700;
+}
+
+.plan-badge-chip.is-founding-coach {
+  background: color-mix(in srgb, var(--status-new-text) 16%, transparent);
+  color: var(--status-new-text);
+}
+
+.plan-badge-chip.is-verified {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+}
+
+.plan-badge-svg {
+  flex-shrink: 0;
+  color: inherit;
+}
+
+.plans-explainer {
+  margin-block-start: 4px;
+}
+
+.plans-explainer-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.plans-explainer-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 20px 22px;
+  background: color-mix(in srgb, var(--surface) 78%, var(--surface-soft) 22%);
+  border-radius: var(--radius-panel);
+  border: 0;
+}
+
+.plans-explainer-card h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.plans-explainer-card p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.58;
+  color: var(--muted);
+}
+
+.plans-explainer-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.plans-explainer-pill.is-featured-mock {
+  background: color-mix(in srgb, var(--status-new-text) 16%, transparent);
+  color: var(--status-new-text);
+}
+
+.plans-explainer-pill.is-trial-mock {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
   color: var(--accent);
 }
 
@@ -8981,34 +9136,75 @@ nav a:hover,
 .addon-card {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 18px 0 4px;
-  background: transparent;
+  gap: 12px;
+  padding: 22px 22px 18px;
+  background: color-mix(in srgb, var(--surface) 88%, var(--surface-soft) 12%);
   border: 0;
-  border-radius: 0;
+  border-radius: var(--radius-panel);
   box-shadow: none;
-  border-block-start: 1px solid var(--border);
+}
+
+.addon-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .addon-card h3 {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: 1.04rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.addon-icon-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 34px;
+  block-size: 34px;
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+
+.addon-icon-chip.is-addon-featured {
+  background: color-mix(in srgb, var(--status-new-text) 16%, transparent);
+  color: var(--status-new-text);
+}
+
+.addon-icon-chip.is-addon-extraSlots {
+  background: color-mix(in srgb, var(--surface-soft) 70%, var(--accent) 30%);
+  color: var(--text);
+}
+
+.addon-icon-chip.is-addon-verifiedBadge {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
 }
 
 .addon-price {
   margin: 0;
-  font-size: 1rem;
-  font-weight: 700;
-  color: var(--accent);
+  font-size: 1.12rem;
+  font-weight: 780;
+  color: var(--text);
   font-variant-numeric: tabular-nums;
 }
 
 .addon-body {
   margin: 0;
-  font-size: 0.92rem;
-  line-height: 1.55;
-  color: var(--text);
+  font-size: 0.91rem;
+  line-height: 1.56;
+  color: var(--muted);
   flex: 1 1 auto;
+}
+
+.addon-meta {
+  margin: 4px 0 0;
+  padding-block-start: 10px;
+  border-block-start: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
 }
 
 .plans-trust-panel {
@@ -9048,6 +9244,33 @@ nav a:hover,
   color: var(--muted);
 }
 
+.plans-custom-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding: 16px 20px;
+  border-radius: var(--radius-panel);
+  background: color-mix(in srgb, var(--surface) 80%, var(--surface-soft) 20%);
+}
+
+.plans-custom-note {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.52;
+  color: var(--muted);
+  flex: 1 1 280px;
+}
+
+.plans-custom-btn.button {
+  min-block-size: 40px;
+  padding: 8px 14px;
+  font-size: 0.86rem;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
 .plans-footer-links {
   display: flex;
   flex-wrap: wrap;
@@ -9057,6 +9280,7 @@ nav a:hover,
 
 @media (max-width: 980px) {
   .plans-grid,
+  .plans-explainer-grid,
   .addons-grid,
   .plans-trust-grid {
     grid-template-columns: 1fr;
@@ -9089,7 +9313,7 @@ nav a:hover,
   }
 
   .addon-card {
-    padding: 16px 0 4px;
+    padding: 18px 18px 16px;
   }
 
   .plans-trust-panel {
@@ -9113,7 +9337,7 @@ nav a:hover,
 
 .copy-email-btn.is-copied {
   border-color: color-mix(in srgb, var(--accent) 45%, var(--border-subtle));
-  color: var(--accent-ink);
+  color: var(--accent);
 }
 
 /* Animated filter bottom sheet + desktop side drawer */

@@ -1,5 +1,24 @@
 # PadelHub progress
 
+## Self-Explanatory Plans Copy, Prototype Badges & Structured WhatsApp Activation (`feat/plans-clarity-and-whatsapp-copy`) — 2026-12-08
+
+- Deepened `/[locale]/plans` clarity, aligned promises with live pilot capabilities, added bespoke prototype badge SVGs, and upgraded the WhatsApp onboarding flow locally on `feat/plans-clarity-and-whatsapp-copy` (off `main` `65781bf`):
+  - **Plans copy & pricing hierarchy (`messages/{en,ar}.json`, `src/features/legal/plans-page.tsx`, `src/app/globals.css`)**:
+    - Replaced generic CTAs with `"Request 14-day Starter/Pro trial"` (`Activates via WhatsApp · No card needed` hints), updated the H1 to `"Flat monthly plans. Zero cuts on your gear sales."` / `"باقات شهرية ثابتة. بدون أي عمولة على مبيعاتك."`, and replaced unshipped views/taps claims and `"Coming soon"` tags with concise live outcomes.
+    - Updated Starter to `299 EGP` beside struck-through `<del>399 EGP</del>` (`Save 100 EGP/mo`, `Founding Coach offer · first 15 coaches`, optimistic 6-month note, and `Earn a Coach page (first 15 coaches)`) and Pro to `499 EGP` beside struck-through `<del>699 EGP</del>` (`Save 200 EGP/mo`, `Founder offer · first 10 shops`, split Founding & Year-1 Verified Shop discount onto two lines).
+    - Fixed `.plan-trial-pill` and `.copy-email-btn.is-copied` contrast in `src/app/globals.css` by replacing undefined `--accent-ink` with `--accent-text` / `--accent`.
+    - Upgraded `.plans-explainer` (`What is a Featured ad?` + `What happens when you request a trial?`), styled the **Add-ons** cards with standalone `699 EGP / year` Verified Shop Badge pricing (`Pro plan only`), warmed the top hero/banner copy (`Need help picking a plan?`), and added `.plans-custom-strip` (`Running a larger club, academy, or custom setup?`).
+  - **Prototype brand badges (`src/features/legal/plan-badges.tsx`)**: Added bespoke inline SVGs `FoundingBusinessBadgeSvg`, `FoundingCoachBadgeSvg` (shield + padel racket), and `VerifiedShopBadgeSvg` (scalloped verification seal containing Raketna's geometric `R` mark via `var(--accent-text)`).
+  - **Structured WhatsApp payloads & signed-in `@username` auto-fill (`src/features/legal/support-whatsapp.ts`, `src/app/api/support-contact/route.ts`)**: Replaced `"Hi Raketna team..."` with structured EN & Egyptian-friendly AR onboarding templates (`Account`, `Coach / shop name`, `Approx. items to list`), safely pre-filling valid `@username` for signed-in sellers via `hasSupabaseAuthCookie()` (`0` DB cost for guests) with `307`, `Referrer-Policy: no-referrer`, and `Cache-Control: private, no-store`.
+  - **Tests (`tests/unit/support-whatsapp.test.ts`, `tests/e2e/foundation.spec.ts`)**: Expanded unit coverage for valid/invalid/omitted handles across EN/AR topics and updated `/en/plans` E2E assertions.
+- **Exact checks (after final code/CSS edit)**:
+  - EN/AR ICU key parity: **`1,349 / 1,349` keys matched** (`0` missing).
+  - `npm run test:unit`: **`89 / 89` passed**.
+  - `npm run check`: **passed** (`eslint .`, `next typegen && tsc --noEmit`, `next build --webpack` **`44 / 44` routes**).
+  - Public Chrome Playwright E2E (`CI=true PLAYWRIGHT_CHANNEL=chrome npx playwright test tests/e2e/foundation.spec.ts tests/e2e/preferences.spec.ts`): **`24 / 24` passed** (`34.3s`).
+  - Live dev verification (`verify-plans-clarity.mjs` on `http://localhost:3000` with process-scoped `PADELHUB_SUPPORT_WHATSAPP_E164`): **`307` -> `wa.me` with decoded multi-line EN/AR payloads, `0` overflow across `1440px`/`390px` dark/light/RTL, `44px` CTAs, `0` console/page errors**; visually inspected dark, light, and Arabic mobile screenshots.
+- **Next**: Note that `docs/BUSINESS_SUBSCRIPTIONS_PLAN.md` (gitignored) and future billing tables/coach profile flags will need updating before Phase 1–3 launch; commit and open a PR when ready.
+
 ## Cal-Inspired Borderless Plans Redesign & WhatsApp Support Redirect (`feat/plans-redesign-and-whatsapp`) — 2026-12-08
 
 - Redesigned `/[locale]/plans` and added a zero-API server-side WhatsApp support redirect on `feat/plans-redesign-and-whatsapp` (off `main` `9ff3838`):
