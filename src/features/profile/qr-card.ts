@@ -111,7 +111,7 @@ export async function buildRaketnaQrCardDataUrl({
 
   const qrCanvas = document.createElement('canvas');
   await toCanvas(qrCanvas, qrTargetUrl, {
-    width: 620,
+    width: 600,
     margin: 4,
     errorCorrectionLevel: 'M',
     color: { dark: '#000000', light: '#ffffff' },
@@ -130,22 +130,15 @@ export async function buildRaketnaQrCardDataUrl({
 
   const palette = resolveLightQrPalette(document);
 
-  // 1. Solid outer frame + crisp white inner card (safe on dark chat/story backgrounds)
-  ctx.fillStyle = palette.surfaceSoft;
+  // 1. Clean full-bleed white paper canvas (crisp in web preview and dark chat/story sheets)
+  ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, cardWidth, cardHeight);
 
-  drawRoundedRect(ctx, 24, 24, cardWidth - 48, cardHeight - 48, 36);
-  ctx.fillStyle = '#ffffff';
-  ctx.fill();
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = palette.border;
-  ctx.stroke();
-
-  // 2. Top official Raketna Direction B horizontal lockup (viewBox 114x32 scaled cleanly)
-  const logoScale = 1.85;
+  // 2. Top official Raketna Direction B horizontal lockup (viewBox 114x32 scaled sharply)
+  const logoScale = 2.2;
   const logoWidth = 114 * logoScale;
   const logoX = (cardWidth - logoWidth) / 2;
-  const logoY = 64;
+  const logoY = 54;
 
   ctx.save();
   ctx.translate(logoX, logoY);
@@ -166,42 +159,39 @@ export async function buildRaketnaQrCardDataUrl({
   ctx.restore();
   ctx.restore();
 
-  // 3. Crisp 620x620 QR code with full white quiet zone
-  const qrSize = 620;
+  // 3. Crisp 600x600 QR code with full white quiet zone
+  const qrSize = 600;
   const qrX = (cardWidth - qrSize) / 2;
-  const qrY = 144;
+  const qrY = 132;
   ctx.save();
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(qrCanvas, qrX, qrY, qrSize, qrSize);
   ctx.restore();
 
-  // 4. Bottom @username pill + clean domain caption (always LTR)
+  // 4. Bottom @username pill + crisp domain caption (always LTR)
   ctx.save();
   ctx.direction = 'ltr';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
   const handleLabel = `@${username}`;
-  ctx.font = '700 28px ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
+  ctx.font = '700 32px ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
   const handleMetrics = ctx.measureText(handleLabel);
-  const pillWidth = Math.min(cardWidth - 120, Math.max(240, Math.ceil(handleMetrics.width) + 64));
-  const pillHeight = 56;
+  const pillWidth = Math.min(cardWidth - 112, Math.max(260, Math.ceil(handleMetrics.width) + 72));
+  const pillHeight = 62;
   const pillX = (cardWidth - pillWidth) / 2;
-  const pillY = 784;
+  const pillY = 758;
 
   drawRoundedRect(ctx, pillX, pillY, pillWidth, pillHeight, pillHeight / 2);
   ctx.fillStyle = palette.surfaceSoft;
   ctx.fill();
-  ctx.lineWidth = 1.5;
-  ctx.strokeStyle = palette.border;
-  ctx.stroke();
 
   ctx.fillStyle = palette.brandInk;
   ctx.fillText(handleLabel, cardWidth / 2, pillY + pillHeight / 2 + 1);
 
-  ctx.font = '500 20px ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
+  ctx.font = '600 24px ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
   ctx.fillStyle = palette.muted;
-  ctx.fillText(formatShareHostPath(origin, username), cardWidth / 2, 882);
+  ctx.fillText(formatShareHostPath(origin, username), cardWidth / 2, 872);
   ctx.restore();
 
   return card.toDataURL('image/png');

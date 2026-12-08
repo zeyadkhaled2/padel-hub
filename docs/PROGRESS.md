@@ -1,5 +1,33 @@
 # PadelHub progress
 
+## Friendly Profile Copy, Compact Listing Cards & Swap Handshake Badges — 2026-12-09
+
+- Replaced stiff "storefront" phrasing with friendlier player-first wording, tightened listing card photo:text proportions without sacrificing readability, and added a 2-hands handshake SVG badge (`Handshake`) for swappable items:
+  - **Friendlier copy (`messages/en.json`, `messages/ar.json`, `tests/e2e/account.spec.ts`)**: Replaced `"Storefront & QR"` / `"المتجر ورمز QR"` with `"Share & QR"` / `"المشاركة ورمز QR"`, `"Public storefront"` / `"Make storefront public"` with `"Public profile"` / `"Make profile public"`, and supporting `"storefront"` strings with `"public profile"` / `"seller profile"` / `"profile link"` (keeping `"Verified Store badge"` / `"شارة المتجر الموثّق"` intact in plans/legal).
+  - **Compact listing cards (`src/features/marketplace/{public-card,listing-card}.tsx`, `src/app/globals.css`)**: Merged `.card-posted-time` into the end of `.card-topline`, placed `.card-overlay-pill` badges side-by-side (`flex-direction: row`), trimmed card padding (`11px 14px`), tightened desktop `.listing-card` typography (`15.5px` 2-line title, `18.5px` `.listing-card .price` scoped away from detail views, `22px` footer avatar), and adjusted `<= 700px` mobile spacing. Measured desktop photo:text height ratio improved to **`2.09:1`** EN / **`2.07:1`** AR (`299px : 143px`) and **`2.14:1`** on `/en/demo`.
+  - **Swap handshake SVG badge (`src/features/marketplace/public-card.tsx`, `src/features/listings/seller-listings-board.tsx`)**: Renders `"Sale"` / `"بيع"` + `<Handshake />` SVG (`title`/`aria-label` `"Sale or swap"`) when `offer_type === 'both'`, `"Swap"` / `"تبديل"` + `<Handshake />` SVG when `offer_type === 'swap'`, and plain `"Sale"` / `"بيع"` for sale-only listings.
+- **Exact checks**:
+  - EN/AR ICU key parity (`messages/en.json` vs `messages/ar.json`): **`1,398 / 1,398` keys matched** (`0` missing).
+  - `npm run test:unit`: **`90 / 90` passed**.
+  - `npm run check` (`eslint .` 0 errors/0 warnings, `next typegen && tsc --noEmit`, `next build --webpack` **`44 / 44`** routes): **passed** after final code/CSS edits.
+  - Loopback `next start` Chrome Playwright check (`verify-cards-and-copy.mjs`): **`ok: true`**, `0` overflow (`1440×900` & `390×844` EN/AR), verified `"Share & QR"` / `"المشاركة ورمز QR"` & zero `"storefront"` strings on `/en/account`, `2.07–2.14:1` card photo:text ratio, and exact offer-pill / `<Handshake />` rendering across dark/light/RTL/mobile screenshots.
+  - `git diff --check`: **run below after `PROGRESS.md` edit**.
+- **Limitations / not run**:
+  - Synthetic loopback `get_public_profile` cards did not stream `/api/media/...` images (tested real `EquipmentArt` cards on `/en/demo`); live `PADELHUB_AUTH_E2E=1` Mailpit E2E was not run.
+
+## Rounded Pill Unification, Crisp QR Card & Mobile Bottom Nav Avatar — 2026-12-09
+
+- Applied mobile's rounded pill button language to desktop `/[locale]/account` and public seller profiles (`/[locale]/[handle]`, `/[locale]/sellers/[username]`, `/[locale]/demo/sellers/[username]`), redesigned the storefront QR card and web preview, and added the signed-in user's circular avatar to the mobile bottom navigation bar:
+  - **Desktop & public profile rounded pills (`src/app/globals.css`)**: Updated desktop `.profile-hub-rail-btn`, `.profile-hub-signout-btn`, `.profile-hub-tab`, `.profile-hub-row-btn`, `.profile-hub-fixed-pill`, `.profile-hub-storefront-* .button`, `.profile-sheet-footer .button`, and `.avatar-dialog-footer .button` alongside public profile `.profile-like-btn`, `.profile-like-pill`, `.share-action-btn`, `.storefront-page .report-trigger`, `.storefront-empty .button`, and `.storefront-pagination .button` to `--radius-pill`.
+  - **Crisp QR card & preview panel (`src/features/profile/qr-card.ts`, `src/app/globals.css`)**: Simplified the `800×960` PNG canvas to a full-bleed `#ffffff` surface with scaled `2.2×` official Direction B logo lockup, borderless cobalt-soft `@username` pill (`32px`), and larger domain caption (`24px`); styled `.profile-qr` as a borderless `24px` tonal container hugging a `248px` `.profile-qr-frame`, replaced square action controls with `44×44px` circular buttons (primary Share + tonal Download/Enlarge), and smoothed `.profile-qr-dialog`.
+  - **Signed-in mobile bottom nav avatar (`src/features/profile/server.ts`, `src/app/[locale]/layout.tsx`, `src/components/layout/mobile-bottom-nav.tsx`, `src/app/globals.css`)**: Wrapped `fetchViewerHeaderState()` in `cache()`, returned `avatarPreset`, passed it to `<MobileBottomAccountTab>`, and rendered `<SellerAvatar size={22} className="avatar mobile-bottom-avatar" />` when signed in with an active cobalt ring on account routes (`<User>` fallback retained when signed out or before profile creation).
+- **Exact checks**:
+  - `npm run check` (`eslint .` 0 errors/0 warnings, `next typegen && tsc --noEmit`, `next build --webpack` **`44 / 44`** routes): **passed** after final code/CSS edits.
+  - Loopback `next start` Chrome Playwright verification (`verify-rounded-qr-nav.mjs`): **`ok: true`**, `0` overflow, pill radii `>= 900px` verified on desktop `/en/account` and `/en/@omar_padel`, `22×22px` `/avatars/v1/mekhallil.svg` verified on mobile bottom nav across `/en`, `/en/account`, and `/en/@omar_padel` (with `<User>` SVG confirmed when logged out), and visually inspected dark/light/mobile screenshots + enlarged QR dialog.
+  - `npm run test:unit` & `git diff --check`: run cleanly after updating `PROGRESS.md`.
+- **Limitations / not run**:
+  - Authenticated desktop/mobile/public-profile checks ran against loopback `next start` with synthetic Supabase RPC fixtures; live `PADELHUB_AUTH_E2E=1` Mailpit E2E against local Supabase containers was not executed.
+
 ## Desktop-Only Profile Hub Alignment & Spatial Redesign — 2026-12-09
 
 - Redesigned the desktop (`>= 768px`) spatial architecture of `/[locale]/account` (`src/features/profile/profile-form.tsx`, `src/app/globals.css`) while keeping mobile (`<= 767px`), existing sheet editors, Create Profile flow, pending-deletion guard, EN/AR copy parity, and all E2E selectors completely intact:

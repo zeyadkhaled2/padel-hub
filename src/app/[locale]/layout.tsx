@@ -22,8 +22,14 @@ import {
 import '../globals.css';
 
 async function MobileBottomAccountTabServer() {
-  const { authenticated, displayName } = await fetchViewerHeaderState();
-  return <MobileBottomAccountTab isAuthenticated={authenticated} displayName={displayName} />;
+  const { authenticated, displayName, avatarPreset } = await fetchViewerHeaderState();
+  return (
+    <MobileBottomAccountTab
+      isAuthenticated={authenticated}
+      displayName={displayName}
+      avatarPreset={avatarPreset}
+    />
+  );
 }
 
 export const viewport: Viewport = {

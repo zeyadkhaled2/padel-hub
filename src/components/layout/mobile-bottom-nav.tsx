@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { Home, PlusCircle, Search, User } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { SellerAvatar } from '@/components/ui/seller-avatar';
 import { Link, usePathname } from '@/i18n/navigation';
 
 interface MobileBottomNavProps {
@@ -20,9 +21,11 @@ type PendingTab = 'home' | 'sell' | 'account';
 export function MobileBottomAccountTab({
   isAuthenticated,
   displayName,
+  avatarPreset,
 }: {
   isAuthenticated: boolean;
   displayName?: string | null;
+  avatarPreset?: string | null;
 }) {
   const t = useTranslations('shell');
   const pathname = usePathname();
@@ -40,7 +43,17 @@ export function MobileBottomAccountTab({
       className={`mobile-bottom-tab${isAccountActive ? ' is-active' : ''}`}
       aria-current={isAccountActive ? 'page' : undefined}
     >
-      <User size={19} aria-hidden />
+      {isAuthenticated && (avatarPreset || displayName) ? (
+        <SellerAvatar
+          avatarPreset={avatarPreset}
+          displayName={displayName}
+          size={22}
+          className="avatar mobile-bottom-avatar"
+          priority
+        />
+      ) : (
+        <User size={19} aria-hidden />
+      )}
       <span>
         {isAuthenticated ? (displayName ? <bdi>{displayName}</bdi> : t('account')) : t('signIn')}
       </span>

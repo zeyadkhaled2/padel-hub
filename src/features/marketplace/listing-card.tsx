@@ -31,16 +31,15 @@ export async function ListingCard({ listing }: ListingCardProps) {
       </div>
 
       <div className="listing-content">
-        {relativePosted ? (
-          <p className="card-posted-time">
-            {b('postedAgo', { time: relativePosted })}
-          </p>
-        ) : null}
-
         <div className="card-topline">
           <div className="card-tags">
             <span className="card-meta-tag">{t(listing.category)}</span>
           </div>
+          {relativePosted ? (
+            <p className="card-posted-time">
+              {b('postedAgo', { time: relativePosted })}
+            </p>
+          ) : null}
         </div>
 
         <h3>

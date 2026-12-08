@@ -130,12 +130,12 @@ test.describe('local verified accounts', () => {
     await stale.close();
 
     await page.reload();
-    await page.locator('.profile-hub-row', { hasText: 'Public storefront' }).getByRole('button').click();
+    await page.locator('.profile-hub-row', { hasText: 'Public profile' }).getByRole('button').click();
     await page.getByLabel('Allow my seller profile to be public').check();
     await save(page, 'Save profile details');
     await expect(page.getByRole('status')).toContainText('Saved successfully');
     await page.reload();
-    await page.locator('.profile-hub-row', { hasText: 'Public storefront' }).getByRole('button').click();
+    await page.locator('.profile-hub-row', { hasText: 'Public profile' }).getByRole('button').click();
     await expect(page.getByLabel('Allow my seller profile to be public')).toBeChecked();
     await page.getByLabel('Allow my seller profile to be public').uncheck();
     await save(page, 'Save profile details');
@@ -145,7 +145,7 @@ test.describe('local verified accounts', () => {
     await save(page, 'Save contact preferences');
     await expect(page.getByRole('status')).toContainText('Saved successfully');
     await page.reload();
-    await page.locator('.profile-hub-row', { hasText: 'Public storefront' }).getByRole('button').click();
+    await page.locator('.profile-hub-row', { hasText: 'Public profile' }).getByRole('button').click();
     await expect(page.getByLabel('Allow my seller profile to be public')).not.toBeChecked();
     await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click();
 
@@ -340,7 +340,7 @@ test.describe('local verified accounts', () => {
     await page.getByRole('button', { name: 'Submit for review', exact: true }).click();
     await expect(page.getByRole('status')).toContainText('Submission needs');
     await page.goto('/en/account');
-    await page.locator('.profile-hub-row', { hasText: 'Public storefront' }).getByRole('button').click();
+    await page.locator('.profile-hub-row', { hasText: 'Public profile' }).getByRole('button').click();
     await page.getByLabel('Allow my seller profile to be public').check();
     await save(page, 'Save profile details');
     await page.locator('.profile-hub-row', { hasText: 'WhatsApp contact' }).getByRole('button').click();

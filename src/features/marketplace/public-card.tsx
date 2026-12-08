@@ -1,5 +1,5 @@
 import { getLocale, getTranslations } from 'next-intl/server';
-import { MapPin } from 'lucide-react';
+import { Handshake, MapPin } from 'lucide-react';
 import { SellerAvatar } from '@/components/ui/seller-avatar';
 import { Link } from '@/i18n/navigation';
 import { formatAmount, formatRelativeTime } from '@/lib/format';
@@ -24,9 +24,29 @@ export async function PublicCard({ listing }: { listing: PublicListing }) {
           <span className="card-overlay-pill is-primary">
             {e(listing.condition)}
           </span>
-          <span className="card-overlay-pill is-secondary">
-            {e(listing.offer_type)}
-          </span>
+          {listing.offer_type === 'both' ? (
+            <span
+              className="card-overlay-pill is-secondary is-swappable"
+              title={e('both')}
+              aria-label={e('both')}
+            >
+              <span>{e('sale')}</span>
+              <Handshake size={13} strokeWidth={2.25} className="card-swap-icon" aria-hidden />
+            </span>
+          ) : listing.offer_type === 'swap' ? (
+            <span
+              className="card-overlay-pill is-secondary is-swappable"
+              title={e('swap')}
+              aria-label={e('swap')}
+            >
+              <span>{e('swap')}</span>
+              <Handshake size={13} strokeWidth={2.25} className="card-swap-icon" aria-hidden />
+            </span>
+          ) : (
+            <span className="card-overlay-pill is-secondary">
+              {e('sale')}
+            </span>
+          )}
         </div>
         <ListingCardPhoto
           src={`/api/media/${listing.media_ids[0]}?listing=${listing.id}&variant=card`}
@@ -35,12 +55,6 @@ export async function PublicCard({ listing }: { listing: PublicListing }) {
       </div>
 
       <div className="listing-content">
-        {relativePosted ? (
-          <p className="card-posted-time">
-            {b('postedAgo', { time: relativePosted })}
-          </p>
-        ) : null}
-
         <div className="card-topline">
           <div className="card-tags">
             <span className="card-meta-tag">{t(listing.category)}</span>
@@ -54,6 +68,11 @@ export async function PublicCard({ listing }: { listing: PublicListing }) {
               </span>
             ) : null}
           </div>
+          {relativePosted ? (
+            <p className="card-posted-time">
+              {b('postedAgo', { time: relativePosted })}
+            </p>
+          ) : null}
         </div>
 
         <h3>
@@ -87,7 +106,7 @@ export async function PublicCard({ listing }: { listing: PublicListing }) {
             <SellerAvatar
               avatarPreset={listing.seller.avatar_preset}
               displayName={listing.seller.display_name}
-              size={24}
+              size={22}
               className="avatar small"
             />
             <span className="seller-name">

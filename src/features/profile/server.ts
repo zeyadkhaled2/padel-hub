@@ -14,28 +14,30 @@ import {
   resolveViewerDisplayName,
 } from './validation';
 
-export async function fetchViewerHeaderState(): Promise<{
+export const fetchViewerHeaderState = cache(async function fetchViewerHeaderState(): Promise<{
   authenticated: boolean;
   displayName: string | null;
+  avatarPreset: string | null;
 }> {
   const store = await cookies();
   if (!hasSupabaseAuthCookie(store.getAll())) {
-    return { authenticated: false, displayName: null };
+    return { authenticated: false, displayName: null, avatarPreset: null };
   }
 
   try {
     const client = await verifiedClient();
-    if (!client) return { authenticated: false, displayName: null };
+    if (!client) return { authenticated: false, displayName: null, avatarPreset: null };
 
     const { profile, error } = await fetchMyProfileBundle(client);
     return {
       authenticated: true,
       displayName: error ? null : resolveViewerDisplayName(profile),
+      avatarPreset: error ? null : (profile?.avatar_preset ?? null),
     };
   } catch {
-    return { authenticated: false, displayName: null };
+    return { authenticated: false, displayName: null, avatarPreset: null };
   }
-}
+});
 
 export async function fetchViewerDisplayName(): Promise<string | null> {
   const { displayName } = await fetchViewerHeaderState();

@@ -13,6 +13,7 @@ import {
   Clock,
   ExternalLink,
   FileEdit,
+  Handshake,
   ImagePlus,
   PackageOpen,
   RotateCcw,
@@ -383,9 +384,27 @@ export function SellerListingsBoard({
                               {t(item.condition)}
                             </span>
                           )}
-                          {item.offer_type && (
-                            <span className="card-meta-tag">{t(item.offer_type)}</span>
-                          )}
+                          {item.offer_type === 'both' ? (
+                            <span
+                              className="card-meta-tag is-swappable"
+                              title={t('both')}
+                              aria-label={t('both')}
+                            >
+                              <span>{t('sale')}</span>
+                              <Handshake size={12} strokeWidth={2.25} className="card-swap-icon" aria-hidden />
+                            </span>
+                          ) : item.offer_type === 'swap' ? (
+                            <span
+                              className="card-meta-tag is-swappable"
+                              title={t('swap')}
+                              aria-label={t('swap')}
+                            >
+                              <span>{t('swap')}</span>
+                              <Handshake size={12} strokeWidth={2.25} className="card-swap-icon" aria-hidden />
+                            </span>
+                          ) : item.offer_type === 'sale' ? (
+                            <span className="card-meta-tag">{t('sale')}</span>
+                          ) : null}
                         </div>
 
                         <p className="seller-listing-price">
