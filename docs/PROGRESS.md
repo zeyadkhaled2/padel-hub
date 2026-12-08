@@ -1,5 +1,24 @@
 # PadelHub progress
 
+## Desktop-Only Profile Hub Alignment & Spatial Redesign — 2026-12-09
+
+- Redesigned the desktop (`>= 768px`) spatial architecture of `/[locale]/account` (`src/features/profile/profile-form.tsx`, `src/app/globals.css`) while keeping mobile (`<= 767px`), existing sheet editors, Create Profile flow, pending-deletion guard, EN/AR copy parity, and all E2E selectors completely intact:
+  - **Unified container grid & borderless top identity header (`src/app/globals.css`)**: Removed `.profile-hub-page { max-width: 1080px; }` so `/account` aligns flush with navbar/footer `.container` (`1240px`), moved mobile breakpoints to `@media (max-width: 767px)`, and turned `.profile-hub-rail` on `>= 768px` into a horizontal borderless identity header band (`auto minmax(0, 1fr) auto`, `align-items: stretch` on `.profile-hub`) directly on `--canvas` with hairline separation, zero dead rail void, and top-end avatar pencil placement (`74px` clearance above the `{percent}% ready` pill vs. `-6px` overlap previously).
+  - **Two-column borderless settings workspace + 4-track tabular rows (`src/features/profile/profile-form.tsx`, `src/app/globals.css`)**: Replaced floating desktop pill tabs with a sticky left navigation rail (`220px` desktop, `184px` tablet `768–1023px`) with semantic `id`/`aria-controls`/`aria-labelledby` wiring and full RTL-aware arrow/Home/End keyboard navigation, aligned at `0px` top offset with a capped `720px` borderless `.profile-hub-panel`. Row content snaps to a `4`-track grid (`18px` icon, `210px` label, `minmax(0, 1fr)` value, `auto` status+action), `Storefront & QR` aligns flush-start with a restrained secondary public-profile action, `Privacy & Account` uses borderless tonal `.surface` blocks (`0` double borders), and Arabic `<bdi dir="ltr">` isolates `@username` plus separates governorate and district `<bdi>` spans.
+- **Measured Playwright DOM geometry (Before vs. After on loopback `next start`)**:
+  - Top baseline offset (`|tabs.t - panel.t|` / rail vs. content): **`48px–60px` → `0px`** across `768`, `1024`, `1280`, `1440`, and `1920px`.
+  - Outer keyline drift vs. header `.container`: **`[0, 0]`** (`outerDriftLeft: 0`, `outerDriftRight: 0`) across `768`, `1024`, `1280`, `1440`, `1920px` EN and `1440px` AR RTL.
+  - Vertical track variance across all Profile rows (icon, label, value, trailing action edge): **`0px`**; cross-tab `.profile-hub-panel` shift (`Profile` vs. `Storefront & QR` vs. `Privacy & Account`): **`0px`** (`[0, 0, 0]`); Tab 2 `.share-profile-actions` flush alignment delta: **`0px`**; `maxRowGap` between `minmax(0, 1fr)` value track and action track: **`20px`** (row width capped at `720px` vs. `924px` before).
+  - Avatar badge vs. readiness pill clearance: **`-6px` overlap (`overlaps: true`) → `74px` (`overlaps: false`)**.
+  - Horizontal overflow: **`0px`** across `390×844` mobile and `768`, `1024`, `1280`, `1440`, `1920px` desktop (EN dark/light, AR dark, plus 100%-ready non-admin profile).
+- **Exact checks**:
+  - `npm run test:unit`: **`90 / 90` passed**.
+  - `npm run check` (`eslint .` 0 errors/0 warnings, `next typegen && tsc --noEmit`, `next build --webpack` **`44 / 44`** routes): **passed** (run after final code/CSS edit).
+  - Visual screenshot inspection across `1024×768`, `1280×800`, `1440×900` (Tab 1 dark/light, Tab 2 QR, Tab 3, AR Tab 1 & Tab 2), and `390×844` mobile dark: confirmed clean alignment and zero mobile regression.
+  - `git diff --check`: **run below after `PROGRESS.md` edit**.
+- **Limitations / not run**:
+  - Authenticated `/account` verification used the local loopback `next start` + synthetic Supabase harness (`audit-profile-desktop.mjs`); full `PADELHUB_AUTH_E2E=1` Mailpit E2E (`tests/e2e/account.spec.ts`) against local Supabase containers was not started.
+
 ## Borderless Desktop & Mobile Profile Hub + Name-Free Avatar Grid — 2026-12-09
 
 - Redesigned `/[locale]/account` around a borderless shadcn + Tailwind Profile Hub across Desktop (`1080px` sticky identity rail + pill-tabbed borderless row workspace) and Mobile (single hero avatar + horizontal pill tabs + hairline rows), and removed all visible text names under avatar tiles inside the picker modal:
