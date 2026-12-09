@@ -1,6 +1,23 @@
 # PadelHub progress
 
-## Hide Save Draft Buttons + Arabic Category Pill Fix (Local Only) — 2026-12-09
+## Prevent Accidental Draft Submits + Launch Telegram Admin Alerts — 2026-12-09
+
+- **Anti-accidental-draft UX guardrails (`src/features/listings/listing-form.tsx`, `messages/{en,ar}.json`)**:
+  - Intercepted incomplete `intent="submit"` form submissions client-side when `!readiness.readyToSubmit` (`missingItems.length > 0`) so clicking **Submit for review** on desktop or the mobile floating island prevents silent stays: it reveals the actionable `incompleteSubmitNotice` banner (`"Finish these before submitting: {items}"` / `"أكمل المطلوب قبل الإرسال: {items}"`) and immediately calls `jumpToReadinessItem(missingItems[0].key)` to scroll and focus the first missing field/section (`photos`, `basics`, `condition`, `offer`, or `account`, including a fallback `#editor-section-account` link to `/account` if a profile hasn't been created yet). Non-submit lifecycle intents (`delete`, `withdraw`, `reopen`, `relist`, `sold`, `traded`, `archive`) remain untouched.
+  - Replaced confusing seller-facing `"Draft"` / `"مسودة"` UI labels under `listingEditor` with `"Not submitted"` / `"لم يُرسل بعد"`, updated `"Edit draft"` / `"تعديل المسودة"` on `/account/listings` cards to `"Continue & submit"` / `"أكمل وأرسل"`, updated `"Delete draft"` / `"مسح المسودة"` to `"Delete ad"` / `"حذف الإعلان"`, and cleaned remaining draft references in `rejectionActionHint`, `draftCategoryHint`, and `inlineConsentBody` while preserving DB enum `'draft'` and `"photos"` / `"admin"` audit messages unchanged.
+- **Unlimited Free Telegram Admin Alerts (`src/server/notifications/telegram{-format,}.ts`, `src/features/{listings,profile}/actions.ts`, `src/app/[locale]/auth/callback/route.ts`, `tests/unit/telegram-notifications.test.ts`)**:
+  - Config & HTML formatter (`parseTelegramConfig()`, `escapeTelegramHtml()`, `isRecentAccountCreation()`, `formatPendingListingAlert()`, `formatNewUserAlert()`) with zero PII (no emails/phones) and direct `/en/admin/listings/<id>` and `/en/admin/sellers` deep links.
+  - Non-blocking `sendAdminTelegramAlert()` (`5s` timeout, `no-store`, fail-open) scheduled via Next.js `after()` after `submit` / `relist` transitions landing in `'pending'`, `create_seller_profile` creation, approved email-signup confirmation sessions, and newly minted (`<= 90s`) Google OAuth accounts.
+- **Exact checks**:
+  - `npm run test:unit`: **`98 / 98` passed** (including 5 tests in `tests/unit/telegram-notifications.test.ts`).
+  - `npm run check`: `eslint .`, `next typegen && tsc --noEmit`, and `next build --webpack` (`44 / 44` routes) **passed**.
+  - EN/AR ICU message key parity: **`0` missing keys** (`missingInAr 0`, `missingInEn 0`).
+  - `git diff --check`: **0 issues** (`exit 0`).
+- **Activation & limitations**:
+  - Live Telegram delivery requires setting `PADELHUB_TELEGRAM_BOT_TOKEN` and `PADELHUB_TELEGRAM_ADMIN_CHAT_ID` in Vercel **Production** environment variables and redeploying once.
+  - Authenticated `/account/listings/[id]` browser interaction was not run locally because local Docker Supabase (`PADELHUB_AUTH_E2E=1`) is stopped in this session; `ListingForm` submit interception and `/account/listings` card copy are verified via TypeScript, production bundle build, and code/copy inspection.
+
+## Hide Save Draft Buttons + Arabic Category Pill Fix — 2026-12-09
 
 - **Hide `Save draft` buttons (`src/features/listings/listing-form.tsx`, `src/app/globals.css`, `messages/{en,ar}.json`)**: Removed the `.editor-summary-save` desktop sidebar button and `.editor-island-save` mobile floating island button, updated `.editor-island-actions` to single-column full width for **Submit for review** (`intent="submit"` already auto-saves edited fields before submitting), and removed `"save a draft"` phrasing from `listingEditor.intro` and `listingEditor.dashboardCreateHint`. Kept `intent="save"` in `src/features/listings/actions.ts` and `save`/`saveShort` message keys intact for future re-activation.
 - **Arabic `"جزم"` → `"أحذية"` (`messages/ar.json`)**: Updated `categoryShowcase.shoes`, `categoryPreview.shoes`, and `market.intro` to `"أحذية"` / `"وأحذية"`.

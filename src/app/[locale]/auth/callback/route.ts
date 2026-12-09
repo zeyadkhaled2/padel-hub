@@ -2,6 +2,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { serviceClient } from '@/server/supabase/clients';
 import { serverClient } from '@/server/supabase/server';
 import { authConfig } from '@/server/supabase/config';
+import { scheduleAdminTelegramAlert } from '@/server/notifications/telegram';
+import {
+  formatNewUserAlert,
+  isRecentAccountCreation,
+} from '@/server/notifications/telegram-format';
 import { handleRecoveryVerification } from '@/features/auth/server';
 import { localeValue } from '@/features/auth/types';
 import {
@@ -41,6 +46,7 @@ export async function GET(
 
   const code = parseCallbackCode(request.nextUrl.searchParams);
   let success = false;
+  let newUserProvider: 'email' | 'google' | null = null;
 
   if (config) {
     const client = await serverClient();
@@ -74,6 +80,9 @@ export async function GET(
 
           if (amrClass === 'primary') {
             success = true;
+            if (isRecentAccountCreation(user.created_at)) {
+              newUserProvider = 'google';
+            }
           } else if (isSignupSessionCandidate(amrClass)) {
             // Only approve a genuine first-time email-confirmation session (PKCE email/signup or token_hash otp;
             // never a replayed PKCE recovery code or previously recovered account).
@@ -85,6 +94,9 @@ export async function GET(
                 p_user_id: user.id,
               });
               success = !approved.error && approved.data === true;
+              if (success) {
+                newUserProvider = 'email';
+              }
             }
           }
         }
@@ -94,6 +106,16 @@ export async function GET(
         }
       }
     }
+  }
+
+  if (success && newUserProvider) {
+    scheduleAdminTelegramAlert(
+      formatNewUserAlert({
+        kind: 'signup',
+        provider: newUserProvider,
+        origin,
+      }),
+    );
   }
 
   // Fixed destination: never trust next, redirect_to, or request Host for navigation.

@@ -8,11 +8,14 @@ import { fetchMyProfileBundle } from '@/features/profile/server';
 import { parseProfileBundle } from '@/features/profile/validation';
 import { isListingEditable } from '@/lib/domain/equipment';
 import { classifyRpcError } from '@/lib/errors/domain';
+import { getSiteOrigin } from '@/lib/seo';
 import {
   normalizeEgyptWhatsappInput,
   readFormStrings,
   whatsappE164Schema,
 } from '@/lib/validation/shared';
+import { scheduleAdminTelegramAlert } from '@/server/notifications/telegram';
+import { formatPendingListingAlert } from '@/server/notifications/telegram-format';
 import { verifiedClient } from '@/server/supabase/server';
 import type {
   DashboardActionResult,
@@ -39,6 +42,23 @@ import {
   saveOwnerListingDraft,
   submitOrWithdrawOwnerListing,
 } from './server';
+
+function notifyIfPending(listing: Listing, isRelist: boolean): void {
+  if (listing.status !== 'pending') return;
+  scheduleAdminTelegramAlert(
+    formatPendingListingAlert({
+      id: listing.id,
+      title: listing.title,
+      category: listing.category,
+      condition: listing.condition,
+      priceEgp: listing.price_egp,
+      offerType: listing.offer_type,
+      governorate: listing.governorate_slug,
+      origin: getSiteOrigin(),
+      isRelist,
+    }),
+  );
+}
 
 export async function createListing(locale: string, form: FormData) {
   const safeLocale = localeValue(locale);
@@ -114,6 +134,9 @@ export async function saveListing(
       header.intent,
     );
     if (!result.ok) return fail(mapListingRpcError(result.error, 'transition'));
+    if (header.intent === 'relist') {
+      notifyIfPending(result.listing, true);
+    }
     return {
       listing: result.listing,
       message:
@@ -162,6 +185,9 @@ export async function saveListing(
       listing: targetListing,
       message: mapListingRpcError(result.error, 'transition'),
     };
+  }
+  if (header.intent === 'submit') {
+    notifyIfPending(result.listing, false);
   }
   return {
     listing: result.listing,
@@ -278,6 +304,9 @@ export async function runDashboardListingAction(
     );
     if (!result.ok) {
       return { ok: false, message: mapListingRpcError(result.error, 'transition') };
+    }
+    if (header.intent === 'relist') {
+      notifyIfPending(result.listing, true);
     }
     revalidatePath(`/${safeLocale}/account/listings`);
     revalidatePath(`/${safeLocale}/account/listings/${header.id}`);

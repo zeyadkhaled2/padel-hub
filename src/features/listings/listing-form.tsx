@@ -199,6 +199,7 @@ export function ListingForm({
   const [shoeSizeQuick, setShoeSizeQuick] = useState<string | null>(null);
   const [specsOpen, setSpecsOpen] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [incompleteSubmitNotice, setIncompleteSubmitNotice] = useState(false);
 
   // Inline storefront & WhatsApp consent state for first-time private sellers
   const [whatsappInput, setWhatsappInput] = useState(() => effectiveProfile?.whatsapp_e164 ?? '');
@@ -508,7 +509,10 @@ export function ListingForm({
       return;
     }
 
-    scrollAndFocus('editor-section-account', 'inline-consent-whatsapp');
+    scrollAndFocus(
+      'editor-section-account',
+      effectiveProfile ? 'inline-consent-whatsapp' : 'inline-consent-create-profile',
+    );
   }
 
   function getMissingShortLabel(key: ListingReadinessItem['key']): string {
@@ -647,13 +651,22 @@ export function ListingForm({
   };
 
   const showStateMessage = Boolean(state.message && !(state.message === 'saved' && dirty));
-  const feedbackText = showStateMessage
-    ? t(state.message!)
-    : consentFeedback === 'saved'
-      ? t('inlineConsentSaved')
-      : null;
+  const showIncompleteNotice = editable && incompleteSubmitNotice && missingItems.length > 0;
+  const incompleteNoticeText = showIncompleteNotice
+    ? t('incompleteSubmitNotice', {
+        items: missingLabels.join(locale === 'ar' ? '، ' : ', '),
+      })
+    : null;
+  const feedbackText = incompleteNoticeText
+    ? incompleteNoticeText
+    : showStateMessage
+      ? t(state.message!)
+      : consentFeedback === 'saved'
+        ? t('inlineConsentSaved')
+        : null;
   const feedbackSuccess = Boolean(
-    (showStateMessage && isSuccess) || (consentFeedback === 'saved' && !showStateMessage),
+    !incompleteNoticeText &&
+      ((showStateMessage && isSuccess) || (consentFeedback === 'saved' && !showStateMessage)),
   );
 
   return (
@@ -850,10 +863,23 @@ export function ListingForm({
           <form
             id="listing-editor-form"
             ref={formRef}
+            onSubmit={(event) => {
+              const submitter = (event.nativeEvent as SubmitEvent).submitter;
+              const intent =
+                submitter instanceof HTMLButtonElement || submitter instanceof HTMLInputElement
+                  ? submitter.value
+                  : 'submit';
+              if (editable && intent === 'submit' && !readiness.readyToSubmit && missingItems.length > 0) {
+                event.preventDefault();
+                setIncompleteSubmitNotice(true);
+                jumpToReadinessItem(missingItems[0].key);
+              }
+            }}
             action={async (form) => {
               setClearPhotoBannerToken((n) => n + 1);
               setConsentFeedback(null);
               setConfirmingDelete(false);
+              setIncompleteSubmitNotice(false);
               await action(form);
               setDirty(false);
               setLivePatch(null);
@@ -1321,59 +1347,79 @@ export function ListingForm({
                   </section>
 
                   {/* First-time seller WhatsApp & visibility callout (tinted --surface-soft) */}
-                  {effectiveProfile && !accountDone && (
-                    <section id="editor-section-account" className="editor-inline-consent">
-                      <div className="editor-inline-consent-head">
-                        <AlertTriangle size={18} aria-hidden />
-                        <div>
-                          <h3>{t('inlineConsentTitle')}</h3>
-                          <p className="field-hint">{t('inlineConsentBody')}</p>
+                  {!accountDone &&
+                    (effectiveProfile ? (
+                      <section id="editor-section-account" className="editor-inline-consent">
+                        <div className="editor-inline-consent-head">
+                          <AlertTriangle size={18} aria-hidden />
+                          <div>
+                            <h3>{t('inlineConsentTitle')}</h3>
+                            <p className="field-hint">{t('inlineConsentBody')}</p>
+                          </div>
                         </div>
-                      </div>
 
-                      <div className="form-field">
-                        <label htmlFor="inline-consent-whatsapp">
-                          {t('inlineConsentWhatsappLabel')}
+                        <div className="form-field">
+                          <label htmlFor="inline-consent-whatsapp">
+                            {t('inlineConsentWhatsappLabel')}
+                          </label>
+                          <input
+                            id="inline-consent-whatsapp"
+                            type="tel"
+                            dir="ltr"
+                            value={whatsappInput}
+                            placeholder="+201001234567"
+                            disabled={readOnly || isEnablingConsent}
+                            onChange={(e) => setWhatsappInput(e.target.value)}
+                          />
+                        </div>
+
+                        <label className="check-field checkbox-label">
+                          <input
+                            type="checkbox"
+                            checked={consentChecked}
+                            disabled={readOnly || isEnablingConsent}
+                            onChange={(e) => setConsentChecked(e.target.checked)}
+                          />
+                          <span>{t('inlineConsentCheckbox')}</span>
                         </label>
-                        <input
-                          id="inline-consent-whatsapp"
-                          type="tel"
-                          dir="ltr"
-                          value={whatsappInput}
-                          placeholder="+201001234567"
-                          disabled={readOnly || isEnablingConsent}
-                          onChange={(e) => setWhatsappInput(e.target.value)}
-                        />
-                      </div>
 
-                      <label className="check-field checkbox-label">
-                        <input
-                          type="checkbox"
-                          checked={consentChecked}
-                          disabled={readOnly || isEnablingConsent}
-                          onChange={(e) => setConsentChecked(e.target.checked)}
-                        />
-                        <span>{t('inlineConsentCheckbox')}</span>
-                      </label>
+                        {consentFeedback === 'error' && (
+                          <p className="field-error">{t('inlineConsentError')}</p>
+                        )}
 
-                      {consentFeedback === 'error' && (
-                        <p className="field-error">{t('inlineConsentError')}</p>
-                      )}
-
-                      <div className="editor-inline-consent-actions">
-                        <button
-                          type="button"
-                          className="button secondary"
-                          disabled={readOnly || isEnablingConsent}
-                          onClick={handleEnableInlineConsent}
-                        >
-                          <span>
-                            {isEnablingConsent ? t('inlineConsentSaving') : t('inlineConsentButton')}
-                          </span>
-                        </button>
-                      </div>
-                    </section>
-                  )}
+                        <div className="editor-inline-consent-actions">
+                          <button
+                            type="button"
+                            className="button secondary"
+                            disabled={readOnly || isEnablingConsent}
+                            onClick={handleEnableInlineConsent}
+                          >
+                            <span>
+                              {isEnablingConsent ? t('inlineConsentSaving') : t('inlineConsentButton')}
+                            </span>
+                          </button>
+                        </div>
+                      </section>
+                    ) : (
+                      <section id="editor-section-account" className="editor-inline-consent">
+                        <div className="editor-inline-consent-head">
+                          <AlertTriangle size={18} aria-hidden />
+                          <div>
+                            <h3>{t('inlineConsentTitle')}</h3>
+                            <p className="field-hint">{t('inlineConsentBody')}</p>
+                          </div>
+                        </div>
+                        <div className="editor-inline-consent-actions">
+                          <Link
+                            id="inline-consent-create-profile"
+                            href="/account"
+                            className="button secondary"
+                          >
+                            {t('onboardingCreateProfile')}
+                          </Link>
+                        </div>
+                      </section>
+                    ))}
 
                   {/* Quiet bottom danger action */}
                   {isListingDeletable(listing.status) && !readOnly && (

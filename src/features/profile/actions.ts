@@ -2,7 +2,10 @@
 
 import { revalidatePath } from 'next/cache';
 import { localeValue } from '@/features/auth/types';
+import { getSiteOrigin } from '@/lib/seo';
 import { readFormStrings, usernameSchema, uuidSchema } from '@/lib/validation/shared';
+import { scheduleAdminTelegramAlert } from '@/server/notifications/telegram';
+import { formatNewUserAlert } from '@/server/notifications/telegram-format';
 import { verifiedClient } from '@/server/supabase/server';
 import type {
   AccountDeletionState,
@@ -137,6 +140,17 @@ export async function saveProfile(
   if (!savedProfile) return fail('saveFailed');
 
   if (command.rpc === 'create_seller_profile') {
+    scheduleAdminTelegramAlert(
+      formatNewUserAlert({
+        kind: 'profile',
+        displayName: savedProfile.display_name,
+        username: savedProfile.username,
+        accountType: savedProfile.account_type,
+        governorate: savedProfile.governorate_slug,
+        origin: getSiteOrigin(),
+      }),
+    );
+
     const makePublic =
       command.contact.p_whatsapp_e164 !== null && command.contact.p_public_contact_consent;
     if (command.avatarPreset !== null || makePublic) {
