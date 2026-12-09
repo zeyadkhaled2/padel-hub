@@ -120,8 +120,10 @@ test('buildListingSeoData builds OG card image, EGP Product Offer JSON-LD, and h
   assert.equal(activeSeo.metadata.title, 'Bullpadel Vertex 04 — 9,500 EGP | Raketna');
   assert.equal(activeSeo.metadata.alternates?.canonical, `https://raketna.com/en/equipment/${SAMPLE_LISTING.id}`);
   assert.deepEqual(activeSeo.metadata.twitter?.images, [
-    `https://raketna.com/api/media/${SAMPLE_LISTING.media_ids[0]}?listing=${SAMPLE_LISTING.id}&variant=card`,
+    `https://raketna.com/api/media/${SAMPLE_LISTING.media_ids[0]}?listing=${SAMPLE_LISTING.id}&variant=card&format=jpeg`,
   ]);
+  const activeOgImages = activeSeo.metadata.openGraph?.images as Array<Record<string, unknown>>;
+  assert.equal(activeOgImages[0]?.type, 'image/jpeg');
   const offers = activeSeo.jsonLd.offers as Record<string, unknown>;
   assert.equal(offers.priceCurrency, 'EGP');
   assert.equal(offers.price, 9500);
@@ -166,8 +168,10 @@ test('buildProfileSeoData builds coach storefront OG metadata and ProfilePage JS
   assert.equal(seo.metadata.title, 'Coach Karim (@coach_karim) — راكتنا');
   assert.equal(seo.metadata.alternates?.canonical, 'https://raketna.com/ar/@coach_karim');
   assert.deepEqual(seo.metadata.twitter?.images, [
-    `https://raketna.com/api/media/${SAMPLE_LISTING.media_ids[0]}?listing=${SAMPLE_LISTING.id}&variant=card`,
+    `https://raketna.com/api/media/${SAMPLE_LISTING.media_ids[0]}?listing=${SAMPLE_LISTING.id}&variant=card&format=jpeg`,
   ]);
+  const profileOgImages = seo.metadata.openGraph?.images as Array<Record<string, unknown>>;
+  assert.equal(profileOgImages[0]?.type, 'image/jpeg');
   const entity = seo.jsonLd.mainEntity as Record<string, unknown>;
   assert.equal(entity['@type'], 'Organization');
   assert.equal(entity.alternateName, '@coach_karim');

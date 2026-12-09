@@ -1,6 +1,16 @@
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
+import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+  getPaginationItems,
+} from '@/components/ui/pagination';
 import { Link } from '@/i18n/navigation';
-import { PAGE_SIZE } from '@/lib/domain/equipment';
+import { MAX_PAGE, PAGE_SIZE } from '@/lib/domain/equipment';
 import { filterDemoListings } from './demo-data';
 import { ListingCard } from './listing-card';
 import { PublicCard } from './public-card';
@@ -10,6 +20,7 @@ import type { MarketplaceSearchValues } from './types';
 export async function MarketplaceResults({ values, demo }: { values: MarketplaceSearchValues; demo: boolean }) {
   const tBuyer = await getTranslations('buyer');
   const tMarket = await getTranslations('market');
+  const locale = await getLocale();
   const { q: query, category, sort } = values;
   const base = demo ? '/demo' : '/';
   const hasActiveFilter = Boolean(
@@ -25,11 +36,17 @@ export async function MarketplaceResults({ values, demo }: { values: Marketplace
   );
   const listings = demo ? filterDemoListings(query, category, sort) : [];
   const result = demo ? null : await searchPublic(values);
-  const page = Number(values.page) || 1;
+  const totalPages =
+    result && result.status === 'ok'
+      ? Math.min(MAX_PAGE, Math.ceil(result.total / PAGE_SIZE))
+      : 0;
+  const rawPage = Number(values.page) || 1;
+  const currentPage = totalPages > 0 ? Math.max(1, Math.min(rawPage, totalPages)) : 1;
+  const paginationItems = getPaginationItems(currentPage, totalPages);
   const pageLink = (next: number) => ({
     pathname: base,
     query: Object.fromEntries(
-      Object.entries({ ...values, page: String(next) }).filter(([, v]) => v !== ''),
+      Object.entries({ ...values, page: next > 1 ? String(next) : '' }).filter(([, v]) => v !== ''),
     ),
     hash: 'equipment-heading',
   });
@@ -100,20 +117,38 @@ export async function MarketplaceResults({ values, demo }: { values: Marketplace
         </div>
       )}
 
-      {result && result.status === 'ok' && result.total > PAGE_SIZE && (
-        <nav className="category-links" aria-label={tBuyer('pages')}>
-          {page > 1 && (
-            <Link prefetch={false} href={pageLink(page - 1)} className="button secondary">
-              {tBuyer('previous')}
-            </Link>
-          )}
-          <span>{tBuyer('page', { page, pages: Math.ceil(result.total / PAGE_SIZE) })}</span>
-          {page * PAGE_SIZE < result.total && (
-            <Link prefetch={false} href={pageLink(page + 1)} className="button secondary">
-              {tBuyer('next')}
-            </Link>
-          )}
-        </nav>
+      {totalPages > 1 && (
+        <Pagination aria-label={tBuyer('pages')} className="mt-8">
+          <PaginationContent>
+            <PaginationItem>
+              <PaginationPrevious
+                href={pageLink(Math.max(1, currentPage - 1))}
+                label={tBuyer('previous')}
+                disabled={currentPage <= 1}
+              />
+            </PaginationItem>
+
+            {paginationItems.map((item, idx) => (
+              <PaginationItem key={item === 'ellipsis' ? `ellipsis-${idx}` : `page-${item}`}>
+                {item === 'ellipsis' ? (
+                  <PaginationEllipsis label={tBuyer('morePages')} />
+                ) : (
+                  <PaginationLink href={pageLink(item)} isActive={item === currentPage}>
+                    {item.toLocaleString(locale)}
+                  </PaginationLink>
+                )}
+              </PaginationItem>
+            ))}
+
+            <PaginationItem>
+              <PaginationNext
+                href={pageLink(Math.min(totalPages, currentPage + 1))}
+                label={tBuyer('next')}
+                disabled={currentPage >= totalPages}
+              />
+            </PaginationItem>
+          </PaginationContent>
+        </Pagination>
       )}
     </section>
   );

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { MessageCircle } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
+import { ScrollToTop } from '@/components/navigation/scroll-to-top';
 import { CopyEmailButton } from '@/components/ui/copy-email-button';
 import {
   buildSupportContactApiHref,
@@ -67,6 +68,7 @@ export default async function AboutPage() {
 
   return (
     <main id="main" className="container detail-page about-page">
+      <ScrollToTop />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqJsonLd) }}

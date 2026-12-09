@@ -36,6 +36,11 @@ export const PUBLIC_REVALIDATE_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
 } as const;
 
+export const PUBLIC_OG_JPEG_HEADERS = {
+  'Cache-Control': 'public, no-cache',
+  'X-Content-Type-Options': 'nosniff',
+} as const;
+
 export type ProcessedPhotoOutputLike = {
   assetId: string;
   attemptId: string;
@@ -97,6 +102,7 @@ export type PhotoHandlerDeps = {
     adminClient: SupabaseClient,
     variants: ProcessedPhotoOutputLike['variants'],
   ) => Promise<void>;
+  transcodeToJpeg?: (webpBytes: Buffer) => Promise<Buffer>;
   maxConcurrent: number;
 };
 
@@ -743,7 +749,9 @@ export function createPhotoHandlers(deps: PhotoHandlerDeps) {
           }
 
           const selected = publicFirst.manifest[parsed.variant];
-          const etag = formatPhotoEtag(selected.sha256);
+          const isJpeg = parsed.format === 'jpeg';
+          const publicHeaders = isJpeg ? PUBLIC_OG_JPEG_HEADERS : PUBLIC_REVALIDATE_HEADERS;
+          const etag = formatPhotoEtag(selected.sha256, parsed.format);
 
           // Conditional revalidation: fresh DB public eligibility already verified above.
           // Return 304 without downloading Storage bytes when the authorized variant hash matches.
@@ -755,7 +763,7 @@ export function createPhotoHandlers(deps: PhotoHandlerDeps) {
             return new Response(null, {
               status: 304,
               headers: {
-                ...PUBLIC_REVALIDATE_HEADERS,
+                ...publicHeaders,
                 ETag: etag,
               },
             });
@@ -794,14 +802,25 @@ export function createPhotoHandlers(deps: PhotoHandlerDeps) {
             return errorResponse('notFound', 404);
           }
 
+          let outputBytes: Buffer = bytes;
+          let contentType: 'image/webp' | 'image/jpeg' = 'image/webp';
+          if (isJpeg) {
+            if (!deps.transcodeToJpeg) {
+              emitDelivery('error', 503, false, 0);
+              return errorResponse('unavailable', 503);
+            }
+            outputBytes = await deps.transcodeToJpeg(bytes);
+            contentType = 'image/jpeg';
+          }
+
           const isHead = request.method === 'HEAD';
-          emitDelivery('public_anonymous', 200, false, isHead ? 0 : bytes.length);
-          return new Response(isHead ? null : new Uint8Array(bytes), {
+          emitDelivery('public_anonymous', 200, false, isHead ? 0 : outputBytes.length);
+          return new Response(isHead ? null : new Uint8Array(outputBytes), {
             headers: {
-              ...PUBLIC_REVALIDATE_HEADERS,
+              ...publicHeaders,
               ETag: etag,
-              'Content-Type': 'image/webp',
-              'Content-Length': String(bytes.length),
+              'Content-Type': contentType,
+              'Content-Length': String(outputBytes.length),
             },
           });
         }

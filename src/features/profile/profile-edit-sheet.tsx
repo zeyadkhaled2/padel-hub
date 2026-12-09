@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, ChevronDown } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import {
   Sheet,
@@ -109,6 +109,7 @@ function ProfileEditSheetBody({
       ? state.values.public_contact_consent === 'on'
       : profile.public_contact_consent,
   );
+  const [consentOpen, setConsentOpen] = useState(false);
 
   const isContact = target === 'whatsapp';
   const hasError = Boolean(state.message && state.message !== 'saved');
@@ -321,19 +322,47 @@ function ProfileEditSheetBody({
               </p>
             </div>
 
-            <div className="seller-consent-box">
-              <label className="check-field">
-                <input
-                  type="checkbox"
-                  name="public_contact_consent"
-                  checked={consent}
-                  onChange={(e) => setConsent(e.target.checked)}
-                />
-                <span className="seller-consent-copy">
-                  <strong>{t('public_contact_consent')}</strong>
-                  <span className="field-hint">{t('contactHint')}</span>
+            <div className="seller-consent-disclosure">
+              <button
+                type="button"
+                className="seller-consent-toggle"
+                aria-expanded={consentOpen}
+                aria-controls="sheet-whatsapp-consent-panel"
+                onClick={() => setConsentOpen((prev) => !prev)}
+              >
+                <span className="seller-consent-toggle-meta">
+                  <span className="seller-consent-toggle-title">{t('consentToggleLabel')}</span>
+                  <span className={`seller-consent-pill ${consent ? 'is-active' : 'is-muted'}`}>
+                    {t(consent ? 'statusActive' : 'statusOff')}
+                  </span>
                 </span>
-              </label>
+                <ChevronDown
+                  size={16}
+                  className={`seller-consent-chevron${consentOpen ? ' is-open' : ''}`}
+                  aria-hidden
+                />
+              </button>
+
+              {!consentOpen && consent && (
+                <input type="hidden" name="public_contact_consent" value="on" />
+              )}
+
+              {consentOpen && (
+                <div id="sheet-whatsapp-consent-panel" className="seller-consent-panel">
+                  <label className="check-field">
+                    <input
+                      type="checkbox"
+                      name="public_contact_consent"
+                      checked={consent}
+                      onChange={(e) => setConsent(e.target.checked)}
+                    />
+                    <span className="seller-consent-copy">
+                      <strong>{t('public_contact_consent')}</strong>
+                      <span className="field-hint">{t('contactHint')}</span>
+                    </span>
+                  </label>
+                </div>
+              )}
             </div>
           </>
         )}

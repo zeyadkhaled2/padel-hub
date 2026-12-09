@@ -175,10 +175,18 @@ test('photo upload and delivery validators enforce origin, version, size, varian
 
   assert.deepEqual(
     parseDeliveryParams(ASSET_ID, `http://127.0.0.1:3100/api/media/${ASSET_ID}?listing=${LISTING_ID}&variant=full`),
-    { ok: true, assetId: ASSET_ID, listingId: LISTING_ID, variant: 'full' },
+    { ok: true, assetId: ASSET_ID, listingId: LISTING_ID, variant: 'full', format: 'webp' },
+  );
+  assert.deepEqual(
+    parseDeliveryParams(ASSET_ID, `http://127.0.0.1:3100/api/media/${ASSET_ID}?listing=${LISTING_ID}&variant=card&format=jpeg`),
+    { ok: true, assetId: ASSET_ID, listingId: LISTING_ID, variant: 'card', format: 'jpeg' },
   );
   assert.deepEqual(
     parseDeliveryParams(ASSET_ID, `http://127.0.0.1:3100/api/media/${ASSET_ID}?variant=original`),
+    { ok: false, code: 'notFound', status: 404 },
+  );
+  assert.deepEqual(
+    parseDeliveryParams(ASSET_ID, `http://127.0.0.1:3100/api/media/${ASSET_ID}?listing=${LISTING_ID}&variant=card&format=svg`),
     { ok: false, code: 'notFound', status: 404 },
   );
 });

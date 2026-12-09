@@ -7,6 +7,7 @@ import {
   PHOTO_ALLOWED_FORMATS,
   PHOTO_LIMITS,
   PHOTO_VARIANTS,
+  type PhotoDeliveryFormat,
   type PhotoErrorCode,
   type PhotoInputFormat,
   type PhotoManifest,
@@ -66,6 +67,7 @@ export type ParsedDeliveryRequest =
       assetId: string;
       listingId: string | null;
       variant: PhotoVariant;
+      format: PhotoDeliveryFormat;
     }
   | PhotoFailure;
 
@@ -149,16 +151,26 @@ export function parseDeliveryParams(
   const listingId = reviewListing ?? url.searchParams.get('listing');
   const rawVariant = url.searchParams.get('variant') ?? 'card';
   const variant = photoVariantSchema.safeParse(rawVariant);
+  const rawFormat = url.searchParams.get('format');
+  let format: PhotoDeliveryFormat | null = null;
+  if (rawFormat === null || rawFormat === 'webp') {
+    format = 'webp';
+  } else if (rawFormat === 'jpeg' || rawFormat === 'jpg') {
+    format = 'jpeg';
+  }
 
-  if ((listingId && !uuidSchema.safeParse(listingId).success) || !variant.success) {
+  if ((listingId && !uuidSchema.safeParse(listingId).success) || !variant.success || !format) {
     return { ok: false, code: 'notFound', status: 404 };
   }
 
-  return { ok: true, assetId, listingId, variant: variant.data };
+  return { ok: true, assetId, listingId, variant: variant.data, format };
 }
 
-export function formatPhotoEtag(sha256: string): string {
-  return `"${sha256}"`;
+export function formatPhotoEtag(
+  sha256: string,
+  format: PhotoDeliveryFormat = 'webp',
+): string {
+  return format === 'jpeg' ? `"${sha256}-jpeg"` : `"${sha256}"`;
 }
 
 /**

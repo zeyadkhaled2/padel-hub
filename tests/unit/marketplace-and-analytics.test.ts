@@ -11,6 +11,7 @@ import {
 } from '@/features/marketplace/search';
 import { parseListingMetrics } from '@/features/analytics/validation';
 import { filterDemoListings } from '@/features/marketplace/demo-data';
+import { getPaginationItems } from '@/lib/utils';
 
 const LISTING_ID = '11111111-1111-4111-8111-111111111111';
 const MEDIA_ID = '22222222-2222-4222-8222-222222222222';
@@ -243,4 +244,16 @@ test('filterDemoListings shows all items by default and filters all four equipme
   assert.equal(filterDemoListings('', 'balls', 'newest').length, 1);
   assert.equal(filterDemoListings('', 'shoes', 'newest').length, 0);
   assert.equal(filterDemoListings('', 'accessories', 'newest').length, 0);
+});
+
+test('getPaginationItems computes clean numbered ranges, ellipses, and boundary clamps', () => {
+  assert.deepEqual(getPaginationItems(1, 0), []);
+  assert.deepEqual(getPaginationItems(1, 1), []);
+  assert.deepEqual(getPaginationItems(1, 5), [1, 2, 3, 4, 5]);
+  assert.deepEqual(getPaginationItems(1, 10), [1, 2, 3, 4, 'ellipsis', 10]);
+  assert.deepEqual(getPaginationItems(3, 10), [1, 2, 3, 4, 'ellipsis', 10]);
+  assert.deepEqual(getPaginationItems(5, 10), [1, 'ellipsis', 4, 5, 6, 'ellipsis', 10]);
+  assert.deepEqual(getPaginationItems(9, 10), [1, 'ellipsis', 7, 8, 9, 10]);
+  assert.deepEqual(getPaginationItems(0, 10), [1, 2, 3, 4, 'ellipsis', 10]);
+  assert.deepEqual(getPaginationItems(99, 10), [1, 'ellipsis', 7, 8, 9, 10]);
 });

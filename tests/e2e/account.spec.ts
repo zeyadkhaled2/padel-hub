@@ -86,6 +86,7 @@ test.describe('local verified accounts', () => {
     expect((await request.get(`/en/@${username}`)).status()).toBe(404);
 
     await page.locator('.profile-hub-row', { hasText: 'WhatsApp contact' }).getByRole('button').click();
+    await page.getByRole('button', { name: /WhatsApp consent/i }).click();
     await expect(page.getByLabel(/I agree to let buyers/)).not.toBeChecked();
 
     await page.getByLabel('WhatsApp number (optional)').fill('not-a-number');
@@ -102,6 +103,7 @@ test.describe('local verified accounts', () => {
     await expect(page.locator('.profile-hub-row', { hasText: 'WhatsApp contact' })).toContainText('Active');
     await page.reload();
     await page.locator('.profile-hub-row', { hasText: 'WhatsApp contact' }).getByRole('button').click();
+    await page.getByRole('button', { name: /WhatsApp consent/i }).click();
     await expect(page.getByLabel(/I agree to let buyers/)).toBeChecked();
     await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click();
 
@@ -141,6 +143,7 @@ test.describe('local verified accounts', () => {
     await save(page, 'Save profile details');
     await expect(page.getByRole('status')).toContainText('Saved successfully');
     await page.locator('.profile-hub-row', { hasText: 'WhatsApp contact' }).getByRole('button').click();
+    await page.getByRole('button', { name: /WhatsApp consent/i }).click();
     await page.getByLabel(/I agree to let buyers/).uncheck();
     await save(page, 'Save contact preferences');
     await expect(page.getByRole('status')).toContainText('Saved successfully');
@@ -344,6 +347,7 @@ test.describe('local verified accounts', () => {
     await page.getByLabel('Allow my seller profile to be public').check();
     await save(page, 'Save profile details');
     await page.locator('.profile-hub-row', { hasText: 'WhatsApp contact' }).getByRole('button').click();
+    await page.getByRole('button', { name: /WhatsApp consent/i }).click();
     await page.getByLabel(/I agree to let buyers/).check();
     await save(page, 'Save contact preferences');
     await page.goto(editorUrl);

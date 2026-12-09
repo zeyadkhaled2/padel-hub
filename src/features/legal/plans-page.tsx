@@ -11,6 +11,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
+import { ScrollToTop } from '@/components/navigation/scroll-to-top';
 import { CopyEmailButton } from '@/components/ui/copy-email-button';
 import { buildLocaleAlternates, getSiteOrigin, resolveSeoLocale } from '@/lib/seo';
 import {
@@ -184,6 +185,7 @@ export async function PlansPage() {
 
   return (
     <main id="main" className="container plans-page">
+      <ScrollToTop />
       <header className="plans-header">
         <p className="eyebrow">{t('eyebrow')}</p>
         <h1>{t('title')}</h1>

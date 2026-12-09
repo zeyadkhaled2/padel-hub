@@ -10,6 +10,7 @@ import {
   processListingPhoto,
   readBoundedBody,
   sha256Hex,
+  transcodeWebpToJpeg,
 } from './processing';
 import { PHOTO_LIMITS, type PhotoManifest, type PhotoVariant } from './types';
 
@@ -68,6 +69,7 @@ const defaultHandlers = createPhotoHandlers({
   processPhoto: (bytes) => processListingPhoto(bytes),
   downloadVariant: defaultDownloadVerifiedVariant,
   uploadVariants: defaultStorePhotoVariants,
+  transcodeToJpeg: transcodeWebpToJpeg,
   maxConcurrent: PHOTO_LIMITS.maxConcurrent,
 });
 

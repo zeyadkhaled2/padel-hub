@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import sharp from 'sharp';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   classifyUploadHttpResponse,
@@ -634,4 +635,96 @@ test('admin review photo delivery maps Postgres 42501 permission denial to 404 p
   );
   assert.equal(outageRes.status, 503);
   assert.equal(outageRes.headers.get('cache-control'), 'private, no-store');
+});
+
+test('public OG JPEG delivery returns baseline JPEG bytes, public no-cache header, isolated ETag, 304 revalidation, and rejects unsupported/unauthorized requests', async () => {
+  const sampleWebp = await sharp({
+    create: { width: 80, height: 60, channels: 3, background: '#1e3a8a' },
+  })
+    .webp({ quality: 80 })
+    .toBuffer();
+
+  let listingPublic = true;
+  let storageDownloads = 0;
+
+  const mockAdminClient = {
+    rpc: async () => ({
+      data: listingPublic ? MANIFEST : null,
+      error: null,
+    }),
+  } as unknown as SupabaseClient;
+
+  const { deliverPhoto } = createPhotoHandlers({
+    getAuthConfig: () => ({ origin: 'http://127.0.0.1:3100' }),
+    getServiceConfig: () => ({ url: 'http://127.0.0.1:54321', key: 'service-key' }),
+    getServiceClient: () => mockAdminClient,
+    getVerifiedUserClient: async () => null,
+    loadOwnerListing: async () => ({ listing: null }),
+    readBody: async () => Buffer.alloc(0),
+    processPhoto: async () => {
+      throw new Error('unused');
+    },
+    downloadVariant: async () => {
+      storageDownloads++;
+      return sampleWebp;
+    },
+    uploadVariants: async () => {},
+    transcodeToJpeg: async (webpBytes) =>
+      sharp(webpBytes).jpeg({ quality: 82, progressive: false }).toBuffer(),
+    maxConcurrent: 2,
+  });
+
+  const jpegRes = await deliverPhoto(
+    new Request(`http://127.0.0.1:3100/api/media/${ASSET_ID}?listing=${LISTING_ID}&variant=card&format=jpeg`),
+    ASSET_ID,
+  );
+  assert.equal(jpegRes.status, 200);
+  assert.equal(jpegRes.headers.get('content-type'), 'image/jpeg');
+  assert.equal(jpegRes.headers.get('cache-control'), 'public, no-cache');
+  assert.equal(jpegRes.headers.get('etag'), formatPhotoEtag(CARD_HASH, 'jpeg'));
+  assert.equal(storageDownloads, 1);
+
+  const jpegBytes = Buffer.from(await jpegRes.arrayBuffer());
+  assert.equal(jpegBytes[0], 0xff);
+  assert.equal(jpegBytes[1], 0xd8);
+  assert.equal(jpegBytes[2], 0xff);
+
+  // Sending WebP ETag to ?format=jpeg must return 200 with JPEG ETag.
+  const webpEtagMismatch = await deliverPhoto(
+    new Request(`http://127.0.0.1:3100/api/media/${ASSET_ID}?listing=${LISTING_ID}&variant=card&format=jpeg`, {
+      headers: { 'if-none-match': formatPhotoEtag(CARD_HASH, 'webp') },
+    }),
+    ASSET_ID,
+  );
+  assert.equal(webpEtagMismatch.status, 200);
+  assert.equal(webpEtagMismatch.headers.get('etag'), formatPhotoEtag(CARD_HASH, 'jpeg'));
+
+  // Matching JPEG ETag returns 304 without downloading Storage bytes.
+  storageDownloads = 0;
+  const jpegWarm = await deliverPhoto(
+    new Request(`http://127.0.0.1:3100/api/media/${ASSET_ID}?listing=${LISTING_ID}&variant=card&format=jpeg`, {
+      headers: { 'if-none-match': formatPhotoEtag(CARD_HASH, 'jpeg') },
+    }),
+    ASSET_ID,
+  );
+  assert.equal(jpegWarm.status, 304);
+  assert.equal(jpegWarm.headers.get('cache-control'), 'public, no-cache');
+  assert.equal(storageDownloads, 0);
+
+  // Unsupported format returns 404 private, no-store.
+  const badFormat = await deliverPhoto(
+    new Request(`http://127.0.0.1:3100/api/media/${ASSET_ID}?listing=${LISTING_ID}&variant=card&format=svg`),
+    ASSET_ID,
+  );
+  assert.equal(badFormat.status, 404);
+  assert.equal(badFormat.headers.get('cache-control'), 'private, no-store');
+
+  // Non-public listing returns 404 private, no-store even for ?format=jpeg.
+  listingPublic = false;
+  const deniedJpeg = await deliverPhoto(
+    new Request(`http://127.0.0.1:3100/api/media/${ASSET_ID}?listing=${LISTING_ID}&variant=card&format=jpeg`),
+    ASSET_ID,
+  );
+  assert.equal(deniedJpeg.status, 404);
+  assert.equal(deniedJpeg.headers.get('cache-control'), 'private, no-store');
 });

@@ -187,3 +187,10 @@ export async function processListingPhoto(bytes: Buffer): Promise<ProcessedPhoto
     variants,
   };
 }
+
+export async function transcodeWebpToJpeg(webpBytes: Buffer): Promise<Buffer> {
+  return sharp(webpBytes, { limitInputPixels: PHOTO_LIMITS.maxPixels })
+    .jpeg({ quality: 82, progressive: false })
+    .timeout({ seconds: PHOTO_LIMITS.sharpTimeoutSeconds })
+    .toBuffer();
+}

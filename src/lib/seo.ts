@@ -52,8 +52,10 @@ export function buildPublicMediaUrl(
   listingId: string,
   mediaId: string,
   variant: 'card' | 'full' = 'card',
+  format: 'webp' | 'jpeg' = 'webp',
 ): string {
-  return `${origin}/api/media/${encodeURIComponent(mediaId)}?listing=${encodeURIComponent(listingId)}&variant=${variant}`;
+  const base = `${origin}/api/media/${encodeURIComponent(mediaId)}?listing=${encodeURIComponent(listingId)}&variant=${variant}`;
+  return format === 'jpeg' ? `${base}&format=jpeg` : base;
 }
 
 export function buildLocaleAlternates(
@@ -163,7 +165,10 @@ export function buildListingSeoData(input: {
           .map((mediaId) => buildPublicMediaUrl(origin, listing.id, mediaId, 'card'))
       : [`${origin}${defaultOgImagePath(safeLocale)}`];
 
-  const primaryImage = imageUrls[0];
+  const primaryImage =
+    listing.media_ids.length > 0
+      ? buildPublicMediaUrl(origin, listing.id, listing.media_ids[0], 'card', 'jpeg')
+      : `${origin}${defaultOgImagePath(safeLocale)}`;
 
   const metadata: Metadata = {
     title,
@@ -180,6 +185,7 @@ export function buildListingSeoData(input: {
       images: [
         {
           url: primaryImage,
+          type: 'image/jpeg',
           alt: listing.title,
         },
       ],
@@ -271,7 +277,7 @@ export function buildProfileSeoData(input: {
 
   const featuredItem = profile.items.find((item) => item.media_ids.length > 0);
   const primaryImage = featuredItem
-    ? buildPublicMediaUrl(origin, featuredItem.id, featuredItem.media_ids[0], 'card')
+    ? buildPublicMediaUrl(origin, featuredItem.id, featuredItem.media_ids[0], 'card', 'jpeg')
     : `${origin}${defaultOgImagePath(safeLocale)}`;
 
   const metadata: Metadata = {
@@ -289,6 +295,7 @@ export function buildProfileSeoData(input: {
       images: [
         {
           url: primaryImage,
+          type: 'image/jpeg',
           alt: profile.display_name,
         },
       ],

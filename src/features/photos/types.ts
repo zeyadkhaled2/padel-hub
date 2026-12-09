@@ -3,6 +3,9 @@ import { MAX_LISTING_PHOTOS, MIN_LISTING_PHOTOS } from '@/lib/domain/equipment';
 export const PHOTO_VARIANTS = ['thumb', 'card', 'full'] as const;
 export type PhotoVariant = (typeof PHOTO_VARIANTS)[number];
 
+export const PHOTO_DELIVERY_FORMATS = ['webp', 'jpeg'] as const;
+export type PhotoDeliveryFormat = (typeof PHOTO_DELIVERY_FORMATS)[number];
+
 export const PHOTO_ALLOWED_FORMATS = ['jpeg', 'png', 'webp'] as const;
 export type PhotoInputFormat = (typeof PHOTO_ALLOWED_FORMATS)[number];
 
