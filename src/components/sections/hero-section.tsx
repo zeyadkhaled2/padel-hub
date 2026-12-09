@@ -20,7 +20,7 @@ export async function HeroSection() {
         </div>
 
         <div className="hero-actions">
-          <a href="#equipment-heading" className="button primary hero-cta">
+          <a href="#equipment-heading" className="button secondary hero-cta">
             {t('heroBrowseCta')}
           </a>
           <Link

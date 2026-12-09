@@ -146,16 +146,8 @@ export default async function AboutPage() {
             copiedLabel={shell('emailCopied')}
             ariaLabel={shell('copyEmailAria')}
           />
-          <Link href="/plans" className="button secondary">
-            {t('supportPlansCta')}
-          </Link>
-          <Link href="/refund-policy" className="button secondary">
-            {t('supportRefundCta')}
-          </Link>
         </div>
       </section>
-
-      <p className="notice">{t('status')}</p>
 
       <section
         id="open-source-notices"
@@ -175,7 +167,7 @@ export default async function AboutPage() {
       </section>
 
       <div className="about-footer-actions">
-        <Link href="/" className="button primary">
+        <Link href="/" className="button secondary about-back-btn">
           {t('back')}
         </Link>
       </div>

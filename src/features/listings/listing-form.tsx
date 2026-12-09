@@ -59,7 +59,7 @@ import type {
   ListingReadinessItem,
   ListingRejectionDecision,
 } from './types';
-import { buildListingDraftPatch, getListingSubmissionReadiness } from './validation';
+import { buildListingDraftPatch, computeAutoTitle, getListingSubmissionReadiness } from './validation';
 
 const QUICK_SHOE_SIZES = ['38', '39', '40', '41', '42', '42.5', '43', '44', '45'] as const;
 
@@ -80,32 +80,6 @@ type EditorProfileSummary = Pick<
   | 'governorate_slug'
   | 'district_text'
 >;
-
-function formatBrandTitleWord(slug: string): string {
-  return formatBrandLabel(slug as BrandSlug).replace(/\b\w/g, (ch) => ch.toUpperCase());
-}
-
-function computeAutoTitle(
-  category: EquipmentCategory,
-  brandSlug: string,
-  brandCustom: string,
-  modelStr: string,
-  shoeSizeStr = '',
-): string {
-  const brandPart =
-    brandSlug === 'other'
-      ? brandCustom.trim()
-      : brandSlug
-        ? formatBrandTitleWord(brandSlug)
-        : '';
-  const modelPart = modelStr.trim();
-  const base = [brandPart, modelPart].filter(Boolean).join(' ').trim();
-  const cleanSize = shoeSizeStr.trim();
-  if (category === 'shoes' && base && cleanSize) {
-    return `${base} · EU ${cleanSize}`;
-  }
-  return base;
-}
 
 function readListingFieldValue(
   listing: Listing,

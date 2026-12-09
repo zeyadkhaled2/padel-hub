@@ -1,9 +1,10 @@
 import { getTranslations } from 'next-intl/server';
 import { notFound, redirect } from 'next/navigation';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, ArrowLeft } from 'lucide-react';
 import { localeValue } from '@/features/auth/types';
 import { MutationNotice } from '@/features/profile/mutation-notice';
 import { fetchMyAccountDeletionRequest, fetchMyProfileBundle } from '@/features/profile/server';
+import { Link } from '@/i18n/navigation';
 import { uuidSchema } from '@/lib/validation/shared';
 import { verifiedClient } from '@/server/supabase/server';
 import { ListingForm } from './listing-form';
@@ -29,10 +30,16 @@ export default async function EditorPage({
 
   if (listingResult.error) {
     return (
-      <main id="main" className="container seller-page">
+      <main id="main" className="container seller-page editor-error-state">
         <div role="alert" className="seller-feedback-banner is-error">
           <AlertTriangle size={16} aria-hidden />
           <span>{t('unavailable')}</span>
+        </div>
+        <div>
+          <Link href="/account/listings" className="button secondary editor-error-back">
+            <ArrowLeft size={16} className="icon-directional" aria-hidden />
+            <span>{t('myListings')}</span>
+          </Link>
         </div>
       </main>
     );

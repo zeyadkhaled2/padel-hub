@@ -41,7 +41,7 @@ export async function MarketplaceResults({ values, demo }: { values: Marketplace
           <h2 id="equipment-heading">{tMarket('heading')}</h2>
           <p>
             {demo ? tMarket('subheading') : tBuyer('subheading')} ·{' '}
-            <span className="demo-inline-note">
+            <span className={demo ? 'demo-inline-note' : 'approved-inline-note'}>
               {demo ? tMarket('demo') : tBuyer('approvedOnly')}
             </span>
           </p>

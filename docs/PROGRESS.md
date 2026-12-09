@@ -1,5 +1,25 @@
 # PadelHub progress
 
+## Pre-Seed UI/UX Polish, About Dividers Fix & Auto-Title Brand Deduplication — 2026-12-09
+
+- Completed pre-seed visual hierarchy cleanup, live auto-title deduplication, `/about` divider/support fixes, `/plans` above-the-fold framing, empty Seller Dashboard decluttering, and button/badge consistency across EN/AR:
+  - **Dimmed primary CTAs & emphasis leaks (`src/components/sections/hero-section.tsx`, `src/features/marketplace/marketplace-results.tsx`, `src/features/legal/plans-page.tsx`, `src/app/[locale]/about/page.tsx`, `src/app/globals.css`)**: Demoted hero `Browse gear` and bottom `Back to gear` links (`/plans`, `/about`) to calm secondary pills (`--radius-pill`); styled live `.approved-inline-note` (`Approved ads only`) with `--muted` instead of cobalt accent; hid `.hero-highlights` at `<= 700px` mobile so Search and Category cards sit higher above the fold.
+  - **Auto-title brand deduplication (`src/features/listings/{validation,listing-form}.ts[x]`, `tests/unit/listings-validation.test.ts`)**: Extracted and exported `computeAutoTitle()` with word-boundary `stripLeadingBrand()` so entering a model starting with the selected brand (e.g. `nox` + `Nox AT10 18k`) no longer renders `"Nox Nox AT10 18k"` while preserving distinct words (`Head` + `Headband Pro`) and EU shoe size suffixes.
+  - **Empty Seller Dashboard & `/plans` / `/about` cleanup (`src/features/listings/{index-page,seller-listings-board}.tsx`, `src/features/legal/plans-page.tsx`, `src/app/[locale]/about/page.tsx`, `messages/{en,ar}.json`, `src/app/globals.css`)**:
+    - Added localized `.seller-launcher-heading` (`launcherHeading`) above the 4 category `+` cards and hid both the 7 zero-count `.seller-stats-grid` KPI cards and `<AnalyticsSummary />` when a seller has 0 ads.
+    - Moved `.plans-status-banner` (`Need help picking a plan?`) below `.plans-grid-section` so `Personal` / `Starter` / `Pro` cards lead immediately above the fold.
+    - On `/about`: fixed the double hairline divider before `#support` (`التواصل والدعم`) by setting `.faq-item:last-child { border-block-end: 0; }`, removing the focus outline ring on mouse click, removing the jammed `Plans & pricing` / `Refund policy` buttons from `#support` and the orphan `<p className="notice">`, and syncing `marketing.faq.a1` pricing (`299/399` & `499/699` EGP) across `en.json` and `ar.json`.
+  - **Visual consistency & editor recovery (`src/features/listings/editor-page.tsx`, `src/app/globals.css`)**: Unified `.spec-value-pill.is-condition-used` to `--status-used-bg`/`--status-used-text`, unified `.header-sell-link.button`, `.detail-whatsapp-cta`, `.share-listing-btn.button`, `.plans-back-btn.button`, and `.about-back-btn.button` to `--radius-pill`, and added a localized `Back to my ads` recovery link in `editor-page.tsx` when loading a listing fails.
+- **Exact checks (after final code/CSS edits)**:
+  - EN/AR ICU key parity (`messages/en.json` vs `messages/ar.json`): **0 missing keys**.
+  - `npm run test:unit`: **`91 / 91` passed** (including `computeAutoTitle` brand deduplication assertions).
+  - `npm run check` (`eslint .` 0 errors, `next typegen && tsc --noEmit`, `next build --webpack` **`44 / 44`** routes): **passed**.
+  - Chrome Playwright E2E (`foundation.spec.ts` + `preferences.spec.ts`): **`24 / 24` passed** across desktop and mobile.
+  - Loopback `next start` Chrome Playwright verification (`verify-preseed.mjs`): **passed** (`0px` overflow across desktop `1440×900` & mobile `390×844`; `.faq-item:last-child` `borderBottomWidth: 0px`; single divider above `#support`; `.plans-grid` above `.plans-status-banner`; identical `.detail-badges .condition.is-used` and `.spec-value-pill.is-condition-used` computed colors; `999px` pill radii verified on screenshots).
+  - `git diff --check`: **run before staging**.
+- **Limitations / not run**:
+  - Empty Seller Dashboard (`0` ads + error recovery view) and authenticated interactive `ListingForm` auto-title DOM interactions were verified via SSR/component diff, `91` unit tests (`computeAutoTitle`), and clean production build rather than a signed-in local Supabase session (`PADELHUB_AUTH_E2E=1` was not started).
+
 ## Friendly Profile Copy, Compact Listing Cards & Swap Handshake Badges — 2026-12-09
 
 - Replaced stiff "storefront" phrasing with friendlier player-first wording, tightened listing card photo:text proportions without sacrificing readability, and added a 2-hands handshake SVG badge (`Handshake`) for swappable items:

@@ -174,6 +174,7 @@ export default async function ListingIndex({
 
         {!readOnly && (
           <form action={createListing.bind(null, locale)} className="seller-create-card">
+            <h2 className="seller-launcher-heading">{t('launcherHeading')}</h2>
             <div className="seller-launcher-grid">
               {CATEGORY_LAUNCHER_ITEMS.map((item) => (
                 <button
@@ -224,7 +225,7 @@ export default async function ListingIndex({
       )}
 
       {readOnly && <MutationNotice error={deletion.error} />}
-      <AnalyticsSummary />
+      {!listingsResult.error && listingsResult.items.length > 0 && <AnalyticsSummary />}
 
       {listingsResult.error ? (
         <div role="alert" className="seller-feedback-banner is-error">

@@ -187,44 +187,46 @@ export function SellerListingsBoard({
   return (
     <div className="seller-board">
       {/* Real listing status counts grouped by status */}
-      <div className="seller-stats-grid" aria-label={t('dashboardCountsLabel')}>
-        <div className="seller-stat-card">
-          <span className="seller-stat-label">{t('dashboardTotal')}</span>
-          <strong className="seller-stat-value">{counts.all.toLocaleString(locale)}</strong>
+      {items.length > 0 && (
+        <div className="seller-stats-grid" aria-label={t('dashboardCountsLabel')}>
+          <div className="seller-stat-card">
+            <span className="seller-stat-label">{t('dashboardTotal')}</span>
+            <strong className="seller-stat-value">{counts.all.toLocaleString(locale)}</strong>
+          </div>
+          <div className="seller-stat-card is-active">
+            <span className="seller-stat-label">{t('active')}</span>
+            <strong className="seller-stat-value">{counts.active.toLocaleString(locale)}</strong>
+          </div>
+          <div className="seller-stat-card is-pending">
+            <span className="seller-stat-label">{t('pending')}</span>
+            <strong className="seller-stat-value">{counts.pending.toLocaleString(locale)}</strong>
+          </div>
+          <div className={`seller-stat-card is-rejected${counts.rejected > 0 ? ' is-highlighted' : ''}`}>
+            <span className="seller-stat-label">{t('rejected')}</span>
+            <strong className="seller-stat-value">{counts.rejected.toLocaleString(locale)}</strong>
+          </div>
+          <div className="seller-stat-card">
+            <span className="seller-stat-label">{t('draft')}</span>
+            <strong className="seller-stat-value">{counts.draft.toLocaleString(locale)}</strong>
+          </div>
+          <div className="seller-stat-card">
+            <span className="seller-stat-label">{t('dashboardFilterCompleted')}</span>
+            <strong className="seller-stat-value">{counts.completed.toLocaleString(locale)}</strong>
+            {(counts.sold > 0 || counts.traded > 0) && (
+              <span className="seller-stat-meta">
+                {t('dashboardCompletedSplit', {
+                  sold: counts.sold.toLocaleString(locale),
+                  traded: counts.traded.toLocaleString(locale),
+                })}
+              </span>
+            )}
+          </div>
+          <div className="seller-stat-card">
+            <span className="seller-stat-label">{t('archived')}</span>
+            <strong className="seller-stat-value">{counts.archived.toLocaleString(locale)}</strong>
+          </div>
         </div>
-        <div className="seller-stat-card is-active">
-          <span className="seller-stat-label">{t('active')}</span>
-          <strong className="seller-stat-value">{counts.active.toLocaleString(locale)}</strong>
-        </div>
-        <div className="seller-stat-card is-pending">
-          <span className="seller-stat-label">{t('pending')}</span>
-          <strong className="seller-stat-value">{counts.pending.toLocaleString(locale)}</strong>
-        </div>
-        <div className={`seller-stat-card is-rejected${counts.rejected > 0 ? ' is-highlighted' : ''}`}>
-          <span className="seller-stat-label">{t('rejected')}</span>
-          <strong className="seller-stat-value">{counts.rejected.toLocaleString(locale)}</strong>
-        </div>
-        <div className="seller-stat-card">
-          <span className="seller-stat-label">{t('draft')}</span>
-          <strong className="seller-stat-value">{counts.draft.toLocaleString(locale)}</strong>
-        </div>
-        <div className="seller-stat-card">
-          <span className="seller-stat-label">{t('dashboardFilterCompleted')}</span>
-          <strong className="seller-stat-value">{counts.completed.toLocaleString(locale)}</strong>
-          {(counts.sold > 0 || counts.traded > 0) && (
-            <span className="seller-stat-meta">
-              {t('dashboardCompletedSplit', {
-                sold: counts.sold.toLocaleString(locale),
-                traded: counts.traded.toLocaleString(locale),
-              })}
-            </span>
-          )}
-        </div>
-        <div className="seller-stat-card">
-          <span className="seller-stat-label">{t('archived')}</span>
-          <strong className="seller-stat-value">{counts.archived.toLocaleString(locale)}</strong>
-        </div>
-      </div>
+      )}
 
       {feedback && (
         <div

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildListingDraftPatch,
+  computeAutoTitle,
   getListingFieldErrors,
   getListingSubmissionReadiness,
   isDraftPatchUnchanged,
@@ -737,4 +738,28 @@ test('category-curated brand lists preserve other in every category and enforce 
     assert.equal(switched.patch.category, 'balls');
     assert.equal(switched.patch.brand_slug, null);
   }
+});
+
+test('computeAutoTitle avoids duplicating a leading brand prefix across curated and custom brands', () => {
+  assert.equal(computeAutoTitle('rackets', 'nox', '', 'Nox AT10 18k'), 'Nox AT10 18k');
+  assert.equal(computeAutoTitle('rackets', 'nox', '', 'nox at10 18k'), 'Nox at10 18k');
+  assert.equal(computeAutoTitle('rackets', 'nox', '', 'Nox'), 'Nox');
+  assert.equal(computeAutoTitle('rackets', 'bullpadel', '', 'Vertex 04'), 'Bullpadel Vertex 04');
+  assert.equal(
+    computeAutoTitle('rackets', 'black_crown', '', 'Black Crown Piton 11'),
+    'Black Crown Piton 11',
+  );
+  assert.equal(
+    computeAutoTitle('rackets', 'other', 'StarVie', 'StarVie Metheora'),
+    'StarVie Metheora',
+  );
+  // Word boundary keeps non-prefix words intact.
+  assert.equal(
+    computeAutoTitle('accessories', 'head', '', 'Headband Pro'),
+    'Head Headband Pro',
+  );
+  assert.equal(
+    computeAutoTitle('shoes', 'adidas', '', 'Adidas Crazyquick', '42'),
+    'Adidas Crazyquick · EU 42',
+  );
 });

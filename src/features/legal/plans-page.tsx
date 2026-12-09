@@ -188,42 +188,6 @@ export async function PlansPage() {
         <p className="eyebrow">{t('eyebrow')}</p>
         <h1>{t('title')}</h1>
         <p className="hero-intro">{t('subtitle')}</p>
-
-        <div role="note" className="plans-status-banner">
-          <Info size={18} aria-hidden />
-          <div className="plans-status-copy">
-            <strong>{t('gatewayNoticeTitle')}</strong>
-            <p>
-              {t.rich('gatewayNoticeBody', {
-                email: (chunks) => (
-                  <a href="mailto:support@raketna.com" className="text-link">
-                    {chunks}
-                  </a>
-                ),
-              })}
-            </p>
-            <div className="plans-banner-actions">
-              {hasWhatsApp && (
-                <a
-                  href={buildSupportContactApiHref('general', safeLocale)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="button secondary plans-whatsapp-btn"
-                >
-                  <MessageCircle size={15} aria-hidden />
-                  <span>{t('whatsappCta')}</span>
-                </a>
-              )}
-              <CopyEmailButton
-                email="support@raketna.com"
-                label={shell('copyEmail')}
-                copiedLabel={shell('emailCopied')}
-                ariaLabel={shell('copyEmailAria')}
-                compact
-              />
-            </div>
-          </div>
-        </div>
       </header>
 
       <section aria-labelledby="plans-tiers-heading">
@@ -338,6 +302,42 @@ export async function PlansPage() {
           ))}
         </div>
       </section>
+
+      <div role="note" className="plans-status-banner">
+        <Info size={18} aria-hidden />
+        <div className="plans-status-copy">
+          <strong>{t('gatewayNoticeTitle')}</strong>
+          <p>
+            {t.rich('gatewayNoticeBody', {
+              email: (chunks) => (
+                <a href="mailto:support@raketna.com" className="text-link">
+                  {chunks}
+                </a>
+              ),
+            })}
+          </p>
+          <div className="plans-banner-actions">
+            {hasWhatsApp && (
+              <a
+                href={buildSupportContactApiHref('general', safeLocale)}
+                target="_blank"
+                rel="noreferrer"
+                className="button secondary plans-whatsapp-btn"
+              >
+                <MessageCircle size={15} aria-hidden />
+                <span>{t('whatsappCta')}</span>
+              </a>
+            )}
+            <CopyEmailButton
+              email="support@raketna.com"
+              label={shell('copyEmail')}
+              copiedLabel={shell('emailCopied')}
+              ariaLabel={shell('copyEmailAria')}
+              compact
+            />
+          </div>
+        </div>
+      </div>
 
       <section className="plans-explainer" aria-labelledby="plans-explainer-heading">
         <h2 id="plans-explainer-heading" className="sr-only">
@@ -454,7 +454,7 @@ export async function PlansPage() {
         </div>
 
         <div className="plans-footer-links">
-          <Link href="/" className="button primary">
+          <Link href="/" className="button secondary plans-back-btn">
             {market('back')}
           </Link>
           <Link href="/refund-policy" className="button secondary">

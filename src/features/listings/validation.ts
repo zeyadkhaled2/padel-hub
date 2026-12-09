@@ -6,8 +6,10 @@ import {
   LISTING_TEXT_LIMITS,
   MAX_LISTING_PHOTOS,
   MIN_LISTING_PHOTOS,
+  formatBrandLabel,
   getCategoryConfig,
   isBrandSupportedForCategory,
+  type BrandSlug,
   type EquipmentCategory,
   type ListingFormIntent,
   type ListingLifecycleAction,
@@ -526,4 +528,38 @@ export function parseListingDecision(raw: unknown): ListingRejectionDecision | n
   if (raw === null || raw === undefined) return null;
   const parsed = listingRejectionDecisionSchema.safeParse(raw);
   return parsed.success ? parsed.data : null;
+}
+
+function formatBrandTitleWord(slug: string): string {
+  return formatBrandLabel(slug as BrandSlug).replace(/\b\w/g, (ch) => ch.toUpperCase());
+}
+
+function stripLeadingBrand(brand: string, model: string): string {
+  if (!brand || !model) return model;
+  const escaped = brand.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const prefixPattern = new RegExp(`^${escaped}(?:[\\s\\-–—]+|$)`, 'i');
+  if (!prefixPattern.test(model)) return model;
+  return model.replace(prefixPattern, '').trim();
+}
+
+export function computeAutoTitle(
+  category: EquipmentCategory,
+  brandSlug: string,
+  brandCustom: string,
+  modelStr: string,
+  shoeSizeStr = '',
+): string {
+  const brandPart =
+    brandSlug === 'other'
+      ? brandCustom.trim()
+      : brandSlug
+        ? formatBrandTitleWord(brandSlug)
+        : '';
+  const modelPart = stripLeadingBrand(brandPart, modelStr.trim());
+  const base = [brandPart, modelPart].filter(Boolean).join(' ').trim();
+  const cleanSize = shoeSizeStr.trim();
+  if (category === 'shoes' && base && cleanSize) {
+    return `${base} · EU ${cleanSize}`;
+  }
+  return base;
 }
