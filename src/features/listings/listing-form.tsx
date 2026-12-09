@@ -1707,17 +1707,6 @@ export function ListingForm({
                   <Send size={15} aria-hidden />
                   <span>{t('submit')}</span>
                 </button>
-                <button
-                  type="submit"
-                  form="listing-editor-form"
-                  name="intent"
-                  value="save"
-                  formNoValidate
-                  disabled={formLocked}
-                  className="button secondary editor-summary-save"
-                >
-                  <span>{t('save')}</span>
-                </button>
               </div>
             </div>
           )}
@@ -1771,18 +1760,6 @@ export function ListingForm({
           )}
 
           <div className="editor-island-actions">
-            <button
-              type="submit"
-              form="listing-editor-form"
-              name="intent"
-              value="save"
-              formNoValidate
-              disabled={formLocked}
-              aria-label={t('save')}
-              className="button secondary editor-island-save"
-            >
-              <span>{t('saveShort')}</span>
-            </button>
             <button
               type="submit"
               form="listing-editor-form"

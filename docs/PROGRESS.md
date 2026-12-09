@@ -1,5 +1,16 @@
 # PadelHub progress
 
+## Hide Save Draft Buttons + Arabic Category Pill Fix (Local Only) — 2026-12-09
+
+- **Hide `Save draft` buttons (`src/features/listings/listing-form.tsx`, `src/app/globals.css`, `messages/{en,ar}.json`)**: Removed the `.editor-summary-save` desktop sidebar button and `.editor-island-save` mobile floating island button, updated `.editor-island-actions` to single-column full width for **Submit for review** (`intent="submit"` already auto-saves edited fields before submitting), and removed `"save a draft"` phrasing from `listingEditor.intro` and `listingEditor.dashboardCreateHint`. Kept `intent="save"` in `src/features/listings/actions.ts` and `save`/`saveShort` message keys intact for future re-activation.
+- **Arabic `"جزم"` → `"أحذية"` (`messages/ar.json`)**: Updated `categoryShowcase.shoes`, `categoryPreview.shoes`, and `market.intro` to `"أحذية"` / `"وأحذية"`.
+- **Checks (local working tree, uncommitted)**:
+  - EN/AR key parity: **`0` missing keys**; `0` remaining `"جزم"` matches.
+  - `npm run test:unit`: **`93 / 93` passed**.
+  - `npm run check`: `eslint .`, `next typegen && tsc --noEmit`, and `next build --webpack` (`44 / 44` routes) **passed**.
+  - Loopback `next start` Playwright screenshot check (`verify-no-draft-btn.mjs`): confirmed zero `button[value="save"]`, full-width `344px` **Submit for review** inside mobile `.editor-mobile-island`, and `0px` overflow across desktop/mobile EN/AR.
+- **Note**: Full `PADELHUB_AUTH_E2E=1` suites (`tests/e2e/account.spec.ts`, `tests/e2e/seller-experience.spec.ts`) still reference the hidden `'Save draft'` button for draft-save persistence scenarios and were not modified or run here.
+
 ## Unpushed Local Updates (Scroll Reset, Collapsible Consent & WhatsApp JPEG OG Preview) — 2026-12-09
 
 - Applied local fixes ahead of the next combined deployment (kept uncommitted and unpushed to `main` per user request):

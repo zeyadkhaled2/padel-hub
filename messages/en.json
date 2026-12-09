@@ -527,7 +527,7 @@
   },
   "listingEditor": {
     "heading": "Ad details",
-    "intro": "Give buyers the details you would want to know. Save a draft, add 3–4 photos and send it for review.",
+    "intro": "Give buyers the details you would want to know. Add 3–4 photos and send it for review.",
     "account": "Back to your account",
     "status": "Status",
     "draft": "Draft",
@@ -628,7 +628,7 @@
     "dashboardEnableProfileLink": "Set up your public profile and WhatsApp contact",
     "dashboardCreateProfileFirst": "Create your seller profile first to start posting equipment ads.",
     "dashboardCreateHeading": "Start a new ad",
-    "dashboardCreateHint": "Start with what you know and save a draft. Add {min}–{max} photos before sending it for review.",
+    "dashboardCreateHint": "Fill in your gear details and add {min}–{max} photos, then send it for review.",
     "dashboardCreateFailed": "Could not create an ad right now. Ensure your seller profile is created and active.",
     "dashboardCountsLabel": "Ad counts by status",
     "dashboardTotal": "Total ads",
