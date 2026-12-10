@@ -81,7 +81,6 @@ export function wrapCanvasText(
       }
       current = word;
     } else {
-      // Single long token exceeds maxWidth: hard-trim with ellipsis
       let clipped = word;
       while (clipped.length > 1 && measureWidth(`${clipped}…`) > maxWidth) {
         clipped = clipped.slice(0, -1);
@@ -211,15 +210,32 @@ export async function buildListingStoryCardDataUrl(
   const palette = resolveLightQrPalette(document);
   const isRtl = Boolean(input.isRtl);
 
-  // 1. Clean paper-white background
-  ctx.fillStyle = '#ffffff';
+  // 1. Sporty deep-navy poster backdrop with subtle padel-court geometry
+  const bgGrad = ctx.createLinearGradient(0, 0, width, height);
+  bgGrad.addColorStop(0, '#0f1b38');
+  bgGrad.addColorStop(0.55, palette.brandInk);
+  bgGrad.addColorStop(1, '#1a367c');
+  ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, width, height);
 
-  // 2. Top Raketna Direction B brand lockup
-  const logoScale = 2.35;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(28, 28, width - 56, height - 56);
+  ctx.beginPath();
+  ctx.moveTo(28, height / 2);
+  ctx.lineTo(width - 28, height / 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(width / 2, 160, 260, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+
+  // 2. Top Raketna Direction B brand lockup (crisp white + sky-cobalt kick)
+  const logoScale = 2.2;
   const logoWidth = 114 * logoScale;
   const logoX = (width - logoWidth) / 2;
-  const logoY = 66;
+  const logoY = 58;
 
   ctx.save();
   ctx.translate(logoX, logoY);
@@ -228,37 +244,53 @@ export async function buildListingStoryCardDataUrl(
   ctx.save();
   ctx.translate(-4.55, 0);
   ctx.scale(0.455, 0.455);
-  ctx.fillStyle = palette.brandInk;
+  ctx.fillStyle = '#ffffff';
   ctx.fill(new Path2D(R_BODY_PATH), 'evenodd');
-  ctx.fillStyle = palette.accent;
+  ctx.fillStyle = '#60a5fa';
   ctx.fill(new Path2D(R_KICK_PATH));
   ctx.restore();
   ctx.save();
   ctx.translate(-37.3, -3.76);
-  ctx.fillStyle = palette.brandInk;
+  ctx.fillStyle = '#ffffff';
   ctx.fill(new Path2D(AKETNA_WORDMARK_PATH));
   ctx.restore();
   ctx.restore();
 
-  // 3. Hero square photo frame
-  const cardMargin = 72;
-  const photoBoxSize = width - cardMargin * 2; // 936x936
-  const photoY = 192;
-  const photoRadius = 44;
+  // 3. Elevated white showcase card
+  const sheetX = 52;
+  const sheetY = 164;
+  const sheetW = width - sheetX * 2; // 976
+  const sheetH = 1676;
 
   ctx.save();
-  drawRoundedRect(ctx, cardMargin, photoY, photoBoxSize, photoBoxSize, photoRadius);
+  ctx.shadowColor = 'rgba(7, 13, 30, 0.42)';
+  ctx.shadowBlur = 40;
+  ctx.shadowOffsetY = 16;
+  drawRoundedRect(ctx, sheetX, sheetY, sheetW, sheetH, 44);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+  ctx.restore();
+
+  // 4. Tall hero photo inside showcase card
+  const innerPad = 28;
+  const photoX = sheetX + innerPad;
+  const photoY = sheetY + innerPad;
+  const photoW = sheetW - innerPad * 2; // 920
+  const photoH = 980;
+  const photoRadius = 32;
+
+  ctx.save();
+  drawRoundedRect(ctx, photoX, photoY, photoW, photoH, photoRadius);
   ctx.fillStyle = palette.surfaceSoft;
   ctx.fill();
   ctx.clip();
 
   const photoImg = input.photoUrl ? await loadImage(input.photoUrl) : null;
   if (photoImg && photoImg.naturalWidth > 0) {
-    drawCoverImage(ctx, photoImg, cardMargin, photoY, photoBoxSize, photoBoxSize);
+    drawCoverImage(ctx, photoImg, photoX, photoY, photoW, photoH);
   } else {
-    // Subtle brand watermark fallback when photo is unavailable
     ctx.save();
-    ctx.translate(width / 2 - 48, photoY + photoBoxSize / 2 - 48);
+    ctx.translate(width / 2 - 48, photoY + photoH / 2 - 48);
     ctx.scale(2.4, 2.4);
     ctx.fillStyle = palette.border;
     ctx.fill(new Path2D(R_BODY_PATH), 'evenodd');
@@ -266,19 +298,26 @@ export async function buildListingStoryCardDataUrl(
     ctx.fill(new Path2D(R_KICK_PATH));
     ctx.restore();
   }
+
+  // Subtle bottom gradient scrim over photo for clean depth
+  const scrimGrad = ctx.createLinearGradient(0, photoY + photoH - 220, 0, photoY + photoH);
+  scrimGrad.addColorStop(0, 'rgba(15, 27, 56, 0)');
+  scrimGrad.addColorStop(1, 'rgba(15, 27, 56, 0.48)');
+  ctx.fillStyle = scrimGrad;
+  ctx.fillRect(photoX, photoY + photoH - 220, photoW, 220);
   ctx.restore();
 
-  // Crisp subtle border around photo frame
+  // Crisp border around hero photo
   ctx.save();
-  drawRoundedRect(ctx, cardMargin, photoY, photoBoxSize, photoBoxSize, photoRadius);
+  drawRoundedRect(ctx, photoX, photoY, photoW, photoH, photoRadius);
   ctx.strokeStyle = palette.border;
   ctx.lineWidth = 2;
   ctx.stroke();
   ctx.restore();
 
   // Floating condition + offer pills over top-start of photo
-  let badgeX = isRtl ? cardMargin + photoBoxSize - 32 : cardMargin + 32;
-  const badgeY = photoY + 32;
+  let badgeX = isRtl ? photoX + photoW - 28 : photoX + 28;
+  const badgeY = photoY + 28;
   if (input.conditionLabel) {
     const usedW = drawBadgePill(
       ctx,
@@ -303,19 +342,44 @@ export async function buildListingStoryCardDataUrl(
     );
   }
 
-  // 4. Price + Title + Location
-  const textX = isRtl ? width - cardMargin : cardMargin;
-  const priceY = photoY + photoBoxSize + 68;
+  // 5. Price pill + Location + 2-line Title
+  const textX = isRtl ? photoX + photoW : photoX;
+  const rowY = photoY + photoH + 34;
 
-  // Price pill
+  // Bold Price pill
   ctx.save();
-  ctx.font = '800 54px ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
+  ctx.font = '800 44px ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
+  const priceMetrics = ctx.measureText(input.priceLabel);
+  const pricePillW = Math.ceil(priceMetrics.width) + 52;
+  const pricePillH = 74;
+  const pricePillX = isRtl ? textX - pricePillW : textX;
+
+  drawRoundedRect(ctx, pricePillX, rowY, pricePillW, pricePillH, 22);
+  ctx.fillStyle = palette.surfaceSoft;
+  ctx.fill();
+  ctx.strokeStyle = palette.border;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
   ctx.direction = isRtl ? 'rtl' : 'ltr';
-  ctx.textAlign = isRtl ? 'right' : 'left';
+  ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = palette.accent;
-  ctx.fillText(input.priceLabel, textX, priceY);
+  ctx.fillText(input.priceLabel, pricePillX + pricePillW / 2, rowY + pricePillH / 2 + 2);
   ctx.restore();
+
+  // Location beside price pill when space permits
+  if (input.locationLabel) {
+    ctx.save();
+    ctx.font = '600 30px ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
+    ctx.direction = isRtl ? 'rtl' : 'ltr';
+    ctx.textAlign = isRtl ? 'left' : 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = palette.muted;
+    const locX = isRtl ? photoX : photoX + photoW;
+    ctx.fillText(input.locationLabel, locX, rowY + pricePillH / 2);
+    ctx.restore();
+  }
 
   // Title (up to 2 lines)
   ctx.save();
@@ -327,50 +391,42 @@ export async function buildListingStoryCardDataUrl(
   const titleLines = wrapCanvasText(
     (s) => ctx.measureText(s).width,
     input.title,
-    photoBoxSize,
+    photoW,
     2,
   );
-  let nextY = priceY + 56;
+  let nextY = rowY + pricePillH + 28;
   for (const line of titleLines) {
     ctx.fillText(line, textX, nextY);
     nextY += 64;
   }
   ctx.restore();
 
-  if (input.locationLabel) {
-    ctx.save();
-    ctx.font = '600 32px ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
-    ctx.direction = isRtl ? 'rtl' : 'ltr';
-    ctx.textAlign = isRtl ? 'right' : 'left';
-    ctx.textBaseline = 'top';
-    ctx.fillStyle = palette.muted;
-    ctx.fillText(input.locationLabel, textX, Math.max(nextY + 12, 1420));
-    ctx.restore();
-  }
-
-  // 5. Bottom QR & Domain Footer Strip
-  const footerY = 1564;
-  const footerH = 280;
+  // 6. Bottom QR & Domain Footer Strip inside showcase card
+  const footerH = 264;
+  const footerY = sheetY + sheetH - innerPad - footerH;
   ctx.save();
-  drawRoundedRect(ctx, cardMargin, footerY, photoBoxSize, footerH, 36);
+  drawRoundedRect(ctx, photoX, footerY, photoW, footerH, 30);
   ctx.fillStyle = palette.surfaceSoft;
   ctx.fill();
+  ctx.strokeStyle = palette.border;
+  ctx.lineWidth = 2;
+  ctx.stroke();
   ctx.restore();
 
-  const qrSize = 216;
-  const qrPad = 32;
-  const qrX = isRtl ? cardMargin + qrPad : cardMargin + photoBoxSize - qrPad - qrSize;
+  const qrSize = 204;
+  const qrPad = 30;
+  const qrX = isRtl ? photoX + qrPad : photoX + photoW - qrPad - qrSize;
   const qrY = footerY + (footerH - qrSize) / 2;
 
   ctx.save();
-  drawRoundedRect(ctx, qrX - 10, qrY - 10, qrSize + 20, qrSize + 20, 22);
+  drawRoundedRect(ctx, qrX - 10, qrY - 10, qrSize + 20, qrSize + 20, 20);
   ctx.fillStyle = '#ffffff';
   ctx.fill();
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(qrCanvas, qrX, qrY, qrSize, qrSize);
   ctx.restore();
 
-  const footerTextX = isRtl ? cardMargin + photoBoxSize - 36 : cardMargin + 36;
+  const footerTextX = isRtl ? photoX + photoW - 34 : photoX + 34;
   const cleanHost = (() => {
     try {
       return new URL(input.origin).host.replace(/^www\./i, '');
@@ -389,13 +445,13 @@ export async function buildListingStoryCardDataUrl(
 
   ctx.font = '700 34px ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
   ctx.fillStyle = palette.brandInk;
-  ctx.fillText(input.scanHint, footerTextX, footerY + 102);
+  ctx.fillText(input.scanHint, footerTextX, footerY + 96);
 
   ctx.direction = 'ltr';
   ctx.textAlign = isRtl ? 'right' : 'left';
-  ctx.font = '600 28px ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
+  ctx.font = '700 28px ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
   ctx.fillStyle = palette.accent;
-  ctx.fillText(handleOrDomain, footerTextX, footerY + 174);
+  ctx.fillText(handleOrDomain, footerTextX, footerY + 166);
   ctx.restore();
 
   return canvas.toDataURL('image/png');

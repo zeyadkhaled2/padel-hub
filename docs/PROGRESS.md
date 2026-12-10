@@ -1,5 +1,22 @@
 # PadelHub progress
 
+## `Share equipment` Primary CTA & Safe `Mark sold` Placement — 2026-12-10
+
+- **Prevented accidental `Mark sold` misclicks (`src/features/listings/seller-listings-board.tsx`, `messages/{en,ar}.json`, `tests/e2e/seller-experience.spec.ts`)**:
+  - Replaced `"Story card"` / `"كارت للستوري"` with **`"Share equipment"`** / **`"مشاركة المعدات"`** (`Share2` icon) as the primary button on active seller cards, paired with **`View public ad`** (`ExternalLink`) + **`More actions`** (`MoreHorizontal`).
+  - Moved **`Mark as sold`** (`CheckCircle2`) and **`Mark as traded`** (`ArrowLeftRight`) inside the **`More actions`** `<Sheet>` so sellers never accidentally take down an active ad while scrolling and have to wait for re-approval.
+  - Updated `tests/e2e/seller-experience.spec.ts` to open `More actions` before clicking `Mark as traded`.
+- **Exact checks**:
+  - `npm run test:unit`: **`103 / 103` passed**.
+  - `npm run check`: `eslint .` (`0` errors, `0` warnings), `next typegen && tsc --noEmit`, and `next build --webpack` (`44 / 44` routes) **passed**.
+  - Live local Docker Supabase Chrome verification (`verify-live-story-card.mjs`): **`8 / 8` checks passed** (`desktop` `1440×900` & `mobile` `390×844`, `1080×1920` PNG export, `Share equipment` + `Mark as sold` inside `More actions` `<Sheet>`, `0px` overflow, `0` errors).
+  - `git diff --check`: **run below**.
+
+## Story Card Poster Redesign (`src/features/marketplace/story-card.ts`) — 2026-12-10
+
+- **Upgraded `1080×1920` Story Card visual design**: Replaced the plain white canvas with a deep-navy-to-cobalt gradient poster backdrop with subtle vector court geometry, white + sky-cobalt Direction B `Raketna` header lockup, an elevated shadowed white showcase card framing a taller `920×980` hero photo with bottom depth scrim, a bordered EGP price/swap pill paired with location, 2-line title, and a framed QR footer strip (EN LTR & AR RTL).
+- **Exact checks**: `npm run check` (`eslint .`, `next typegen && tsc --noEmit`, `next build --webpack` `44 / 44` routes), `npm run test:unit` (`103 / 103` run below), `git diff --check`, and visual inspection of generated EN & AR `1080×1920` PNGs (`story-card-en.png`, `story-card-ar.png`).
+
 ## My Ads Card UX Cleanup (2 Pills + `More` Sheet) — 2026-12-10
 
 - **Decluttered seller listing cards (`src/features/listings/seller-listings-board.tsx`, `src/app/globals.css`, `messages/{en,ar}.json`, `tests/e2e/seller-experience.spec.ts`)**:

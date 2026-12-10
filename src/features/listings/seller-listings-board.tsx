@@ -15,12 +15,12 @@ import {
   Clock,
   ExternalLink,
   Eye,
-  ImageDown,
   ImagePlus,
   MoreHorizontal,
   PackageOpen,
   Pencil,
   RotateCcw,
+  Share2,
   Trash2,
   Undo2,
 } from 'lucide-react';
@@ -569,35 +569,13 @@ export function SellerListingsBoard({
                       <div className="seller-listing-actions">
                         {item.status === 'active' ? (
                           <>
-                            {canMarkListingSold(item.status, item.offer_type) ? (
-                              <button
-                                type="button"
-                                className="button primary seller-card-btn"
-                                disabled={busy || readOnly}
-                                onClick={() => triggerLifecycleAction(item, 'sold')}
-                              >
-                                <CheckCircle2 size={15} aria-hidden />
-                                <span>{t('markSold')}</span>
-                              </button>
-                            ) : canMarkListingTraded(item.category, item.status, item.offer_type) ? (
-                              <button
-                                type="button"
-                                className="button primary seller-card-btn"
-                                disabled={busy || readOnly}
-                                onClick={() => triggerLifecycleAction(item, 'traded')}
-                              >
-                                <ArrowLeftRight size={15} aria-hidden />
-                                <span>{t('markTraded')}</span>
-                              </button>
-                            ) : null}
-
                             <button
                               type="button"
-                              className="button secondary seller-card-btn"
+                              className="button primary seller-card-btn"
                               disabled={busy || storyBusyId === item.id}
                               onClick={() => handleExportStoryCard(item)}
                             >
-                              <ImageDown size={15} aria-hidden />
+                              <Share2 size={15} aria-hidden />
                               <span>
                                 {storyBusyId === item.id
                                   ? buyer('storyCardBuilding')
@@ -606,6 +584,15 @@ export function SellerListingsBoard({
                                     : buyer('storyCard')}
                               </span>
                             </button>
+
+                            <Link
+                              href={`/equipment/${item.id}`}
+                              prefetch={false}
+                              className="button secondary seller-card-btn"
+                            >
+                              <ExternalLink size={15} aria-hidden />
+                              <span>{t('dashboardViewPublic')}</span>
+                            </Link>
 
                             <button
                               type="button"
@@ -782,19 +769,29 @@ export function SellerListingsBoard({
                   </Link>
                 )}
 
-                {menuItem.status === 'active' &&
-                  menuItem.offer_type === 'both' &&
-                  canMarkListingTraded(menuItem.category, menuItem.status, menuItem.offer_type) && (
-                    <button
-                      type="button"
-                      className="seller-sheet-action-row"
-                      disabled={menuBusy || readOnly}
-                      onClick={() => triggerLifecycleAction(menuItem, 'traded')}
-                    >
-                      <ArrowLeftRight size={18} aria-hidden />
-                      <span>{t('markTraded')}</span>
-                    </button>
-                  )}
+                {canMarkListingSold(menuItem.status, menuItem.offer_type) && (
+                  <button
+                    type="button"
+                    className="seller-sheet-action-row"
+                    disabled={menuBusy || readOnly}
+                    onClick={() => triggerLifecycleAction(menuItem, 'sold')}
+                  >
+                    <CheckCircle2 size={18} aria-hidden />
+                    <span>{t('markSold')}</span>
+                  </button>
+                )}
+
+                {canMarkListingTraded(menuItem.category, menuItem.status, menuItem.offer_type) && (
+                  <button
+                    type="button"
+                    className="seller-sheet-action-row"
+                    disabled={menuBusy || readOnly}
+                    onClick={() => triggerLifecycleAction(menuItem, 'traded')}
+                  >
+                    <ArrowLeftRight size={18} aria-hidden />
+                    <span>{t('markTraded')}</span>
+                  </button>
+                )}
 
                 {isListingWithdrawable(menuItem.status) && !readOnly && (
                   menuItem.status === 'pending' ? (

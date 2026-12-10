@@ -851,10 +851,10 @@
     "quickContactBar": "Quick contact",
     "shareListing": "Share",
     "linkCopied": "Link copied",
-    "storyCard": "Story card",
+    "storyCard": "Share equipment",
     "storyCardBuilding": "Preparing...",
-    "storyCardShared": "Story card shared",
-    "storyCardDownloaded": "Story card saved",
+    "storyCardShared": "Equipment card shared",
+    "storyCardDownloaded": "Equipment card saved",
     "storyCardScanHint": "Scan to view & message",
     "postedOn": "Posted {date}",
     "postedAgo": "Posted {time}"

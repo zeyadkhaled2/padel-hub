@@ -596,7 +596,8 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       await buyerCtx.close();
 
       // Lifecycle actions directly from Seller Dashboard: Mark as traded -> Repost for approval -> Archive ad
-      await racketCard.getByRole('button', { name: 'Mark as traded', exact: true }).click();
+      await racketCard.getByRole('button', { name: 'More actions', exact: true }).click();
+      await page.getByRole('button', { name: 'Mark as traded', exact: true }).click();
       await expect(page.getByRole('status')).toContainText('Ad status updated.');
       await expect(racketCard.getByText('Traded', { exact: true })).toBeVisible();
 
