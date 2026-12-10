@@ -91,7 +91,6 @@ export function SellerListingsBoard({
 
   const [items, setItems] = useState<OwnerListingSummary[]>(initialItems);
   const [filter, setFilter] = useState<StatusFilter>('all');
-  const [statsOpen, setStatsOpen] = useState(false);
   const [completedOpen, setCompletedOpen] = useState(false);
   const [busyListingId, setBusyListingId] = useState<string | null>(null);
   const [storyBusyId, setStoryBusyId] = useState<string | null>(null);
@@ -213,7 +212,7 @@ export function SellerListingsBoard({
     });
   }
 
-  const filterTabs: { id: StatusFilter; label: string; count: number }[] = [
+  const allFilterTabs: { id: StatusFilter; label: string; count: number }[] = [
     { id: 'all', label: t('dashboardFilterAll'), count: counts.all },
     { id: 'active', label: t('active'), count: counts.active },
     { id: 'pending', label: t('pending'), count: counts.pending },
@@ -222,6 +221,9 @@ export function SellerListingsBoard({
     { id: 'completed', label: t('dashboardFilterCompleted'), count: counts.completed },
     { id: 'archived', label: t('archived'), count: counts.archived },
   ];
+  const filterTabs = allFilterTabs.filter(
+    (tab) => tab.id === 'all' || tab.count > 0 || filter === tab.id,
+  );
 
   async function handleExportStoryCard(item: OwnerListingSummary) {
     if (storyBusyId || typeof window === 'undefined') return;
@@ -567,79 +569,6 @@ export function SellerListingsBoard({
 
   return (
     <div className="seller-board">
-      {/* Real listing status counts grouped by status */}
-      {items.length > 0 && (
-        <div className="seller-stats-disclosure">
-          <button
-            type="button"
-            className="seller-stats-toggle"
-            aria-expanded={statsOpen}
-            aria-controls="seller-stats-breakdown"
-            aria-label={t('dashboardCountsLabel')}
-            onClick={() => setStatsOpen((open) => !open)}
-          >
-            <span className="seller-stats-summary-main">
-              <span className="seller-stats-summary-label">{t('dashboardTotal')}</span>
-              <strong className="seller-stats-summary-value">
-                {counts.all.toLocaleString(locale)}
-              </strong>
-              {counts.rejected > 0 && (
-                <span className="seller-stats-alert-pill">
-                  {counts.rejected.toLocaleString(locale)} {t('rejected')}
-                </span>
-              )}
-            </span>
-            <span className="seller-stats-summary-action">
-              <span className="seller-stats-summary-hint">{t('dashboardStatsBreakdown')}</span>
-              <ChevronDown
-                size={16}
-                className={`seller-stats-chevron${statsOpen ? ' is-open' : ''}`}
-                aria-hidden
-              />
-            </span>
-          </button>
-
-          {statsOpen && (
-            <div id="seller-stats-breakdown" className="seller-stats-breakdown">
-              <div className="seller-stats-grid" aria-label={t('dashboardCountsLabel')}>
-                <div className="seller-stat-card is-active">
-                  <span className="seller-stat-label">{t('active')}</span>
-                  <strong className="seller-stat-value">{counts.active.toLocaleString(locale)}</strong>
-                </div>
-                <div className="seller-stat-card is-pending">
-                  <span className="seller-stat-label">{t('pending')}</span>
-                  <strong className="seller-stat-value">{counts.pending.toLocaleString(locale)}</strong>
-                </div>
-                <div className={`seller-stat-card is-rejected${counts.rejected > 0 ? ' is-highlighted' : ''}`}>
-                  <span className="seller-stat-label">{t('rejected')}</span>
-                  <strong className="seller-stat-value">{counts.rejected.toLocaleString(locale)}</strong>
-                </div>
-                <div className="seller-stat-card">
-                  <span className="seller-stat-label">{t('draft')}</span>
-                  <strong className="seller-stat-value">{counts.draft.toLocaleString(locale)}</strong>
-                </div>
-                <div className="seller-stat-card">
-                  <span className="seller-stat-label">{t('dashboardFilterCompleted')}</span>
-                  <strong className="seller-stat-value">{counts.completed.toLocaleString(locale)}</strong>
-                  {(counts.sold > 0 || counts.traded > 0) && (
-                    <span className="seller-stat-meta">
-                      {t('dashboardCompletedSplit', {
-                        sold: counts.sold.toLocaleString(locale),
-                        traded: counts.traded.toLocaleString(locale),
-                      })}
-                    </span>
-                  )}
-                </div>
-                <div className="seller-stat-card">
-                  <span className="seller-stat-label">{t('archived')}</span>
-                  <strong className="seller-stat-value">{counts.archived.toLocaleString(locale)}</strong>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
       {feedback && (
         <div
           role="status"
@@ -710,21 +639,23 @@ export function SellerListingsBoard({
         </div>
       ) : (
         <>
-          {/* Filter bar */}
-          <div className="seller-filter-bar" role="group" aria-label={t('dashboardFilterLabel')}>
-            {filterTabs.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                className={`category-link seller-filter-pill${filter === tab.id ? ' selected' : ''}`}
-                aria-pressed={filter === tab.id}
-                onClick={() => setFilter(tab.id)}
-              >
-                <span>{tab.label}</span>
-                <span className="seller-pill-count">{tab.count.toLocaleString(locale)}</span>
-              </button>
-            ))}
-          </div>
+          {/* Filter bar (only shown when there are multiple non-zero status groups) */}
+          {(filterTabs.length > 2 || filter !== 'all') && (
+            <div className="seller-filter-bar" role="group" aria-label={t('dashboardFilterLabel')}>
+              {filterTabs.map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  className={`category-link seller-filter-pill${filter === tab.id ? ' selected' : ''}`}
+                  aria-pressed={filter === tab.id}
+                  onClick={() => setFilter(tab.id)}
+                >
+                  <span>{tab.label}</span>
+                  <span className="seller-pill-count">{tab.count.toLocaleString(locale)}</span>
+                </button>
+              ))}
+            </div>
+          )}
 
           {filteredItems.length === 0 ? (
             <div className="empty-state">

@@ -1,5 +1,13 @@
 # PadelHub progress
 
+## Decluttered My Ads Summary & Non-Zero Filter Pills — 2026-12-11
+
+- **Removed redundant `Total ads / Breakdown` box & hid `0`-count filter pills (`src/features/listings/seller-listings-board.tsx`, `src/app/globals.css`)**:
+  - Removed the duplicate `.seller-stats-disclosure` summary/breakdown accordion from `SellerListingsBoard` (keeping `.seller-stats-toggle` / `.seller-stats-chevron` styles for the bottom `Sold & traded ads` disclosure).
+  - Filtered `.seller-filter-bar` to `All` + non-zero status pills (`tab.count > 0 || filter === tab.id`) and hid the bar altogether when `filterTabs.length <= 2` and `filter === 'all'`.
+  - Styled `.seller-filter-bar` on `<= 700px` mobile as a single-line horizontal scroll row (`flex-wrap: nowrap; overflow-x: auto;`) so filter pills never wrap into multiple rows.
+- **Exact checks**: `npm run check` (`eslint .`, `next typegen && tsc --noEmit`, `next build --webpack` `44 / 44` routes) and `npm run test:unit` (`103 / 103` before TS narrowing fix) **passed**; `git diff --check` run below.
+
 ## Compact Mobile My Ads Card & Single-Row Action Bar — 2026-12-11
 
 - **Fixed `390px` mobile action wrapping & shortened card height (`src/features/listings/seller-listings-board.tsx`, `src/app/globals.css`)**:

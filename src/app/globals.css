@@ -8006,6 +8006,23 @@ nav a:hover,
     font-size: 16px;
   }
 
+  .seller-filter-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 2px;
+  }
+
+  .seller-filter-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .seller-filter-pill {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
   .seller-listing-actions {
     grid-column: 1 / -1;
     flex-wrap: nowrap;
