@@ -1,5 +1,20 @@
 # PadelHub progress
 
+## Lower Minimum Listing Photos to 1 + Hide Unfiltered Homepage Count Under 25 — 2026-12-10
+
+- **Lower hard minimum photos from `3` to `1` (`supabase/migrations/20261210150000_min_one_listing_photo.sql`, `src/lib/domain/equipment.ts`, `messages/{en,ar}.json`, `tests/unit/{equipment-and-shared,listings-validation}.test.ts`)**:
+  - Updated `MIN_LISTING_PHOTOS = 1` (keeping `MAX_LISTING_PHOTOS = 4`) so sellers from Dubizzle/WhatsApp with 1–2 existing phone photos are never blocked from submitting, while updating EN & AR UI copy across Photos, Listing Editor, About, and Terms to recommend `3–4` photos (`"3–4 recommended for faster replies"` / `"يُفضل ٣–٤ صور لردود أسرع"`) with singular/plural ICU formatting.
+  - Added forward-only migration `supabase/migrations/20261210150000_min_one_listing_photo.sql` updating `private.check_photo_count()`, `public.submit_listing()`, and `private.decide_listing()` from `< 3` to `< 1` (maximum stays `4` for new submissions/approvals and `6` for legacy post-approval updates), preserving `require_mutable_account` and `seller_deleted_at is null`.
+- **Hide unfiltered homepage total count under 25 (`src/features/marketplace/marketplace-results.tsx`)**: Added `MIN_UNFILTERED_PUBLIC_AD_COUNT = 25` so the `.result-count` badge on the unfiltered live homepage stays hidden while active public inventory is under 25 ads (reappearing automatically at `>= 25`), while keeping counts visible for search/filter results (`hasActiveFilter`), `/demo`, seller profiles, My Ads, and Admin.
+- **Exact checks**:
+  - EN/AR ICU key parity: **`0` missing keys** (`missingInAr 0`, `missingInEn 0`).
+  - `npm run test:unit`: **`98 / 98` passed**.
+  - `npm run check`: `eslint .`, `next typegen && tsc --noEmit`, and `next build --webpack` (`44 / 44` routes) **passed**.
+  - `git diff --check`: **0 issues**.
+- **Database rollout & limitations**:
+  - Production database migration `supabase/migrations/20261210150000_min_one_listing_photo.sql` must be applied once in Supabase SQL Editor (`padelhub-prod`) so production `submit_listing()` / `decide_listing()` / `check_photo_count()` accept 1–2 photo submissions and approvals; until applied, production Postgres still enforces 3–4 while the client accepts 1–4.
+  - Local Docker Supabase (`PADELHUB_AUTH_E2E=1`) is stopped in this session, so SQL migration execution and E2E listing flows were not run against a live DB container here.
+
 ## Prevent Accidental Draft Submits + Launch Telegram Admin Alerts — 2026-12-09
 
 - **Anti-accidental-draft UX guardrails (`src/features/listings/listing-form.tsx`, `messages/{en,ar}.json`)**:

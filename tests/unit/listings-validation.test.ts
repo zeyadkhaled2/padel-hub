@@ -442,7 +442,7 @@ test('getListingFieldErrors reports specific invalid fields across categories', 
   );
 });
 
-test('getListingSubmissionReadiness enforces 3-4 photos across all equipment categories', () => {
+test('getListingSubmissionReadiness enforces 1-4 photos across all equipment categories', () => {
   const readyProfile = {
     is_public: true,
     public_contact_consent: true,
@@ -521,16 +521,15 @@ test('getListingSubmissionReadiness enforces 3-4 photos across all equipment cat
   );
 
   for (const item of categoryListings) {
-    for (const count of [0, 1, 2]) {
-      const readiness = getListingSubmissionReadiness(
-        { ...item, media_ids: makePhotoIds(count) },
-        readyProfile,
-      );
-      assert.equal(readiness.readyToSubmit, false, `${item.category} with ${count} photos`);
-      assert.equal(readiness.missingPhotosCount, 3 - count);
-      assert.equal(readiness.exceedsMaxPhotos, false);
-    }
-    for (const count of [3, 4]) {
+    const emptyPhotos = getListingSubmissionReadiness(
+      { ...item, media_ids: makePhotoIds(0) },
+      readyProfile,
+    );
+    assert.equal(emptyPhotos.readyToSubmit, false, `${item.category} with 0 photos`);
+    assert.equal(emptyPhotos.missingPhotosCount, 1);
+    assert.equal(emptyPhotos.exceedsMaxPhotos, false);
+
+    for (const count of [1, 2, 3, 4]) {
       const readiness = getListingSubmissionReadiness(
         { ...item, media_ids: makePhotoIds(count) },
         readyProfile,

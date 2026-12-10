@@ -230,7 +230,7 @@ export const SHOE_SIZES_EU: readonly number[] = Array.from(
   (_, index) => SHOE_SIZE_BOUNDS.min + index * SHOE_SIZE_BOUNDS.step,
 );
 
-export const MIN_LISTING_PHOTOS = 3;
+export const MIN_LISTING_PHOTOS = 1;
 export const MAX_LISTING_PHOTOS = 4;
 export const PAGE_SIZE = 24;
 export const MAX_PAGE = 10_000;

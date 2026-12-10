@@ -24,10 +24,10 @@ import {
 
 test('category configuration enforces Open/Closed equipment rules consistently', () => {
   assert.deepEqual([...EQUIPMENT_CATEGORIES], ['rackets', 'balls', 'shoes', 'accessories']);
-  assert.equal(MIN_LISTING_PHOTOS, 3);
+  assert.equal(MIN_LISTING_PHOTOS, 1);
   assert.equal(MAX_LISTING_PHOTOS, 4);
 
-  assert.equal(getCategoryConfig('rackets').minPhotos, 3);
+  assert.equal(getCategoryConfig('rackets').minPhotos, 1);
   assert.equal(getCategoryConfig('rackets').maxPhotos, 4);
   assert.equal(getCategoryConfig('rackets').requiresModel, true);
   assert.equal(getCategoryConfig('rackets').supportsSwap, true);
@@ -35,7 +35,7 @@ test('category configuration enforces Open/Closed equipment rules consistently',
 
   for (const saleOnly of ['balls', 'shoes', 'accessories'] as const) {
     const config = CATEGORY_CONFIG[saleOnly];
-    assert.equal(config.minPhotos, 3);
+    assert.equal(config.minPhotos, 1);
     assert.equal(config.maxPhotos, 4);
     assert.equal(config.supportsSwap, false);
     assert.deepEqual([...config.supportedOfferTypes], ['sale']);
@@ -56,7 +56,8 @@ test('category configuration enforces Open/Closed equipment rules consistently',
   assert.equal(formatBrandLabel('drop_shot'), 'drop shot');
 
   assert.equal(meetsListingPhotoRules(0), false);
-  assert.equal(meetsListingPhotoRules(2), false);
+  assert.equal(meetsListingPhotoRules(1), true);
+  assert.equal(meetsListingPhotoRules(2), true);
   assert.equal(meetsListingPhotoRules(3), true);
   assert.equal(meetsListingPhotoRules(4), true);
   assert.equal(meetsListingPhotoRules(5), false);

@@ -17,6 +17,8 @@ import { PublicCard } from './public-card';
 import { searchPublic } from './public-data';
 import type { MarketplaceSearchValues } from './types';
 
+const MIN_UNFILTERED_PUBLIC_AD_COUNT = 25;
+
 export async function MarketplaceResults({ values, demo }: { values: MarketplaceSearchValues; demo: boolean }) {
   const tBuyer = await getTranslations('buyer');
   const tMarket = await getTranslations('market');
@@ -36,6 +38,8 @@ export async function MarketplaceResults({ values, demo }: { values: Marketplace
   );
   const listings = demo ? filterDemoListings(query, category, sort) : [];
   const result = demo ? null : await searchPublic(values);
+  const totalCount = result?.total ?? listings.length;
+  const showResultCount = demo || hasActiveFilter || totalCount >= MIN_UNFILTERED_PUBLIC_AD_COUNT;
   const totalPages =
     result && result.status === 'ok'
       ? Math.min(MAX_PAGE, Math.ceil(result.total / PAGE_SIZE))
@@ -63,20 +67,24 @@ export async function MarketplaceResults({ values, demo }: { values: Marketplace
             </span>
           </p>
         </div>
-        <div className="section-heading-meta">
-          {hasActiveFilter && (
-            <Link
-              prefetch={false}
-              href={{ pathname: base, hash: 'equipment-heading' }}
-              className="category-link"
-            >
-              {tMarket('all')}
-            </Link>
-          )}
-          <span className="result-count">
-            {tMarket('count', { count: result?.total ?? listings.length })}
-          </span>
-        </div>
+        {(hasActiveFilter || showResultCount) && (
+          <div className="section-heading-meta">
+            {hasActiveFilter && (
+              <Link
+                prefetch={false}
+                href={{ pathname: base, hash: 'equipment-heading' }}
+                className="category-link"
+              >
+                {tMarket('all')}
+              </Link>
+            )}
+            {showResultCount && (
+              <span className="result-count">
+                {tMarket('count', { count: totalCount })}
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
       {result && result.status !== 'ok' ? (
