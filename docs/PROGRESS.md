@@ -1,5 +1,24 @@
 # PadelHub progress
 
+## Compact Mobile My Ads Card & Single-Row Action Bar — 2026-12-11
+
+- **Fixed `390px` mobile action wrapping & shortened card height (`src/features/listings/seller-listings-board.tsx`, `src/app/globals.css`)**:
+  - Moved `.seller-listing-actions` out of `.seller-listing-body` to be a direct child of `.seller-listing-card`, spanning `grid-column: 1 / -1` across the full card width on `<= 700px` mobile with `flex-wrap: nowrap; gap: 6px;`, `white-space: nowrap; overflow: hidden; text-overflow: ellipsis;` on `.seller-card-btn`, and `40×40` circular `.seller-card-icon-btn` (`•••` / `🗑`).
+  - Replaced the tall full-width `4/3` mobile thumbnail with a compact `72×72` square (`aspect-ratio: 1`) beside the title/status/price (`164px` on desktop), tightening card padding and typography so sellers see multiple ads at once.
+- **Exact checks**:
+  - Live local Docker Supabase Chrome geometry (`verify-live-story-card.mjs`): `desktop` `1440×900` (`cardHeight=153px`, `singleRow=true`, `btns=3`) and `mobile` `390×844` (`cardHeight=197px`, `singleRow=true`, `btns=3`) both **passed** with `0px` horizontal overflow and `0` console/page errors.
+  - `npm run build` (`44 / 44` routes), `npm run lint`, `npm run typecheck`, `npm run test:unit` (`103 / 103`), and `git diff --check`: **run below**.
+
+## Collapsible `Sold & traded ads` Section in My Ads — 2026-12-11
+
+- **Moved completed ads to a collapsed bottom disclosure (`src/features/listings/seller-listings-board.tsx`, `src/app/globals.css`, `messages/{en,ar}.json`)**:
+  - Extracted shared `renderListingCard()` helper so `All` filter displays open/in-progress listings (`active`, `pending`, `rejected`, `draft`, `reserved`, `archived`) in the main list and groups `sold` + `traded` listings at the bottom inside `.seller-completed-disclosure` (`Sold & traded ads` / `إعلانات تم بيعها أو تبديلها`, collapsed by default with `aria-expanded` / `aria-controls="seller-completed-list"`, auto-expanding if a seller marks an ad sold/traded in the current session, while the top `Sold / Traded` filter pill still shows them immediately).
+- **Exact checks**:
+  - EN/AR ICU key parity: **`0` missing keys** (`missingInAr []`, `missingInEn []`).
+  - `npm run test:unit`: **`103 / 103` passed**.
+  - `npm run check`: `eslint .` (`0` errors, `0` warnings), `next typegen && tsc --noEmit`, and `next build --webpack` (`44 / 44` routes) **passed**.
+  - `git diff --check`: **`0` issues**.
+
 ## `Share equipment` Primary CTA & Safe `Mark sold` Placement — 2026-12-10
 
 - **Prevented accidental `Mark sold` misclicks (`src/features/listings/seller-listings-board.tsx`, `messages/{en,ar}.json`, `tests/e2e/seller-experience.spec.ts`)**:

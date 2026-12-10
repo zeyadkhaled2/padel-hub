@@ -92,6 +92,7 @@ export function SellerListingsBoard({
   const [items, setItems] = useState<OwnerListingSummary[]>(initialItems);
   const [filter, setFilter] = useState<StatusFilter>('all');
   const [statsOpen, setStatsOpen] = useState(false);
+  const [completedOpen, setCompletedOpen] = useState(false);
   const [busyListingId, setBusyListingId] = useState<string | null>(null);
   const [storyBusyId, setStoryBusyId] = useState<string | null>(null);
   const [storyDoneId, setStoryDoneId] = useState<string | null>(null);
@@ -138,6 +139,20 @@ export function SellerListingsBoard({
     () => items.filter((item) => matchesStatusFilter(item.status, filter)),
     [items, filter],
   );
+  const completedItems = useMemo(
+    () =>
+      filter === 'all'
+        ? filteredItems.filter((item) => item.status === 'sold' || item.status === 'traded')
+        : [],
+    [filteredItems, filter],
+  );
+  const visibleItems = useMemo(
+    () =>
+      filter === 'all'
+        ? filteredItems.filter((item) => item.status !== 'sold' && item.status !== 'traded')
+        : filteredItems,
+    [filteredItems, filter],
+  );
 
   function triggerLifecycleAction(
     item: OwnerListingSummary,
@@ -181,6 +196,9 @@ export function SellerListingsBoard({
           if (navigateToEditor) {
             router.push(`/${locale}/account/listings/${item.id}`);
             return;
+          }
+          if (intent === 'sold' || intent === 'traded') {
+            setCompletedOpen(true);
           }
           setFeedback({ kind: 'success', message: result.message });
           router.refresh();
@@ -248,6 +266,303 @@ export function SellerListingsBoard({
     } finally {
       setStoryBusyId(null);
     }
+  }
+
+  function renderListingCard(item: OwnerListingSummary, index: number) {
+    const displayTitle = item.title || `${photos(item.category)} · ${index + 1}`;
+    const editable = isListingEditable(item.status);
+    const canPreview =
+      profileReadyForPublic && PUBLIC_PREVIEW_STATUSES.includes(item.status);
+    const busy = isPending && busyListingId === item.id;
+    const needsMorePhotos = editable && item.photo_count < MIN_LISTING_PHOTOS;
+    const hasExcessPhotos = editable && item.photo_count > MAX_LISTING_PHOTOS;
+    const relistable = isListingRelistable(item.status);
+    const relistPhotoValid = meetsListingPhotoRules(item.photo_count);
+    const photoBadgeWarn = needsMorePhotos || hasExcessPhotos || (relistable && !relistPhotoValid);
+
+    return (
+      <li key={item.id} className="seller-listing-card">
+                    <Link
+                      href={`/account/listings/${item.id}`}
+                      className="seller-listing-thumb"
+                      aria-hidden="true"
+                      tabIndex={-1}
+                    >
+                      {item.cover_media_id ? (
+                        <img
+                          src={`/api/media/${item.cover_media_id}?variant=card`}
+                          alt=""
+                          width={320}
+                          height={240}
+                          loading={index < 6 ? 'eager' : 'lazy'}
+                        />
+                      ) : (
+                        <span className="seller-thumb-placeholder">
+                          <Camera size={24} />
+                          <span>{t('dashboardNoPhoto')}</span>
+                        </span>
+                      )}
+                      <span
+                        dir="ltr"
+                        className={`seller-thumb-count${photoBadgeWarn ? ' is-warn' : ''}`}
+                      >
+                        {item.photo_count} / {MAX_LISTING_PHOTOS}
+                      </span>
+                    </Link>
+
+                    <div className="seller-listing-body">
+                      <div className="seller-listing-top">
+                        <div className="card-tags">
+                          <span className={`seller-status-badge is-${item.status}`}>
+                            {item.status === 'active' && <CheckCircle2 size={13} aria-hidden />}
+                            {item.status === 'pending' && <Clock size={13} aria-hidden />}
+                            {item.status === 'rejected' && <AlertTriangle size={13} aria-hidden />}
+                            {item.status === 'archived' && <Archive size={13} aria-hidden />}
+                            <span>{t(item.status)}</span>
+                          </span>
+                          <span className="card-meta-tag">{photos(item.category)}</span>
+                          {item.condition && (
+                            <span className={`condition is-${item.condition}`}>
+                              {t(item.condition)}
+                            </span>
+                          )}
+                          {item.offer_type && (
+                            <span className="card-meta-tag">{t(item.offer_type)}</span>
+                          )}
+                        </div>
+
+                        <p className="seller-listing-price">
+                          {item.offer_type === 'swap' ? (
+                            <span className="seller-price-swap">{t('swap')}</span>
+                          ) : item.price_egp !== null ? (
+                            <>
+                              <span>{market('price', { amount: formatAmount(item.price_egp, locale) })}</span>
+                              {item.is_negotiable && (
+                                <span className="card-negotiable-tag">{market('negotiable')}</span>
+                              )}
+                            </>
+                          ) : (
+                            <span className="seller-price-unset">{t('dashboardPriceUnset')}</span>
+                          )}
+                        </p>
+                      </div>
+
+                      <h3 className="seller-listing-title">
+                        <Link href={`/account/listings/${item.id}`}>
+                          <bdi>{displayTitle}</bdi>
+                        </Link>
+                      </h3>
+
+                      {editable && needsMorePhotos && (
+                        <p className="seller-photo-alert">
+                          <ImagePlus size={14} aria-hidden />
+                          <span>
+                            {t('dashboardPhotosNeeded', {
+                              current: item.photo_count,
+                              min: MIN_LISTING_PHOTOS,
+                              max: MAX_LISTING_PHOTOS,
+                            })}
+                          </span>
+                        </p>
+                      )}
+
+                      {editable && hasExcessPhotos && (
+                        <p className="seller-photo-alert">
+                          <AlertTriangle size={14} aria-hidden />
+                          <span>
+                            {t('dashboardPhotosExcess', {
+                              current: item.photo_count,
+                              excess: item.photo_count - MAX_LISTING_PHOTOS,
+                              min: MIN_LISTING_PHOTOS,
+                              max: MAX_LISTING_PHOTOS,
+                            })}
+                          </span>
+                        </p>
+                      )}
+
+                      {relistable && !relistPhotoValid && (
+                        <p className="seller-photo-alert">
+                          <AlertTriangle size={14} aria-hidden />
+                          <span>
+                            {item.photo_count < MIN_LISTING_PHOTOS
+                              ? t('relistPhotoTooFew', {
+                                  count: item.photo_count,
+                                  min: MIN_LISTING_PHOTOS,
+                                  max: MAX_LISTING_PHOTOS,
+                                })
+                              : t('relistPhotoTooMany', {
+                                  count: item.photo_count,
+                                  min: MIN_LISTING_PHOTOS,
+                                  max: MAX_LISTING_PHOTOS,
+                                })}
+                          </span>
+                        </p>
+                      )}
+
+                      {item.status === 'rejected' && item.rejection_reason && (
+                        <div className="seller-rejection-box">
+                          <p className="seller-rejection-title">
+                            <AlertTriangle size={15} aria-hidden />
+                            <span>{t('dashboardRejectionLabel')}</span>
+                          </p>
+                          <p className="user-copy seller-rejection-copy">{item.rejection_reason}</p>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="seller-listing-actions">
+                        {item.status === 'active' ? (
+                          <>
+                            <button
+                              type="button"
+                              className="button primary seller-card-btn"
+                              disabled={busy || storyBusyId === item.id}
+                              onClick={() => handleExportStoryCard(item)}
+                            >
+                              <Share2 size={15} aria-hidden />
+                              <span>
+                                {storyBusyId === item.id
+                                  ? buyer('storyCardBuilding')
+                                  : storyDoneId === item.id
+                                    ? buyer('storyCardDownloaded')
+                                    : buyer('storyCard')}
+                              </span>
+                            </button>
+
+                            <Link
+                              href={`/equipment/${item.id}`}
+                              prefetch={false}
+                              className="button secondary seller-card-btn"
+                            >
+                              <ExternalLink size={15} aria-hidden />
+                              <span>{t('dashboardViewPublic')}</span>
+                            </Link>
+
+                            <button
+                              type="button"
+                              className="button secondary seller-card-icon-btn"
+                              aria-label={t('moreActions')}
+                              title={t('moreActions')}
+                              onClick={() => {
+                                setConfirmingDeleteId(null);
+                                setConfirmingEditId(null);
+                                setActionMenuListingId(item.id);
+                              }}
+                            >
+                              <MoreHorizontal size={18} aria-hidden />
+                            </button>
+                          </>
+                        ) : item.status === 'draft' || item.status === 'rejected' ? (
+                          <>
+                            <Link
+                              href={`/account/listings/${item.id}`}
+                              className="button primary seller-card-btn"
+                            >
+                              <Pencil size={15} aria-hidden />
+                              <span>
+                                {readOnly
+                                  ? t('dashboardManage')
+                                  : item.status === 'rejected'
+                                    ? t('dashboardFixResubmit')
+                                    : t('dashboardEdit')}
+                              </span>
+                            </Link>
+
+                            {isListingDeletable(item.status) && !readOnly && (
+                              <button
+                                type="button"
+                                className="button secondary seller-card-icon-btn seller-delete-trigger"
+                                aria-label={t('delete')}
+                                title={t('delete')}
+                                disabled={busy}
+                                onClick={() => {
+                                  setConfirmingEditId(null);
+                                  setConfirmingDeleteId(item.id);
+                                  setActionMenuListingId(item.id);
+                                }}
+                              >
+                                <Trash2 size={17} aria-hidden />
+                              </button>
+                            )}
+                          </>
+                        ) : item.status === 'pending' ? (
+                          <>
+                            <Link
+                              href={`/account/listings/${item.id}`}
+                              className="button secondary seller-card-btn"
+                            >
+                              <Eye size={15} aria-hidden />
+                              <span>{t('dashboardManage')}</span>
+                            </Link>
+
+                            {!readOnly && (
+                              <button
+                                type="button"
+                                className="button secondary seller-card-icon-btn"
+                                aria-label={t('moreActions')}
+                                title={t('moreActions')}
+                                onClick={() => {
+                                  setConfirmingDeleteId(null);
+                                  setConfirmingEditId(null);
+                                  setActionMenuListingId(item.id);
+                                }}
+                              >
+                                <MoreHorizontal size={18} aria-hidden />
+                              </button>
+                            )}
+                          </>
+                        ) : (
+                          <>
+                            {relistable && relistPhotoValid && !readOnly ? (
+                              <button
+                                type="button"
+                                className="button primary seller-card-btn"
+                                disabled={busy}
+                                onClick={() => triggerLifecycleAction(item, 'relist')}
+                              >
+                                <RotateCcw size={15} aria-hidden />
+                                <span>{t('relist')}</span>
+                              </button>
+                            ) : relistable && !relistPhotoValid && !readOnly ? (
+                              <button
+                                type="button"
+                                className="button primary seller-card-btn"
+                                disabled={busy}
+                                onClick={() => triggerLifecycleAction(item, 'reopen')}
+                              >
+                                <Pencil size={15} aria-hidden />
+                                <span>{t('reopen')}</span>
+                              </button>
+                            ) : (
+                              <Link
+                                href={`/account/listings/${item.id}`}
+                                className="button secondary seller-card-btn"
+                              >
+                                <Eye size={15} aria-hidden />
+                                <span>{t('dashboardManage')}</span>
+                              </Link>
+                            )}
+
+                            {(canPreview || relistable || (isListingDeletable(item.status) && !readOnly)) && (
+                              <button
+                                type="button"
+                                className="button secondary seller-card-icon-btn"
+                                aria-label={t('moreActions')}
+                                title={t('moreActions')}
+                                onClick={() => {
+                                  setConfirmingDeleteId(null);
+                                  setConfirmingEditId(null);
+                                  setActionMenuListingId(item.id);
+                                }}
+                              >
+                                <MoreHorizontal size={18} aria-hidden />
+                              </button>
+                            )}
+                          </>
+                        )}
+                      </div>
+                  </li>
+    );
   }
 
   return (
@@ -424,304 +739,48 @@ export function SellerListingsBoard({
               </button>
             </div>
           ) : (
-            <ul className="seller-listings-list">
-              {filteredItems.map((item, index) => {
-                const displayTitle = item.title || `${photos(item.category)} · ${index + 1}`;
-                const editable = isListingEditable(item.status);
-                const canPreview =
-                  profileReadyForPublic && PUBLIC_PREVIEW_STATUSES.includes(item.status);
-                const busy = isPending && busyListingId === item.id;
-                const needsMorePhotos = editable && item.photo_count < MIN_LISTING_PHOTOS;
-                const hasExcessPhotos = editable && item.photo_count > MAX_LISTING_PHOTOS;
-                const relistable = isListingRelistable(item.status);
-                const relistPhotoValid = meetsListingPhotoRules(item.photo_count);
-                const photoBadgeWarn = needsMorePhotos || hasExcessPhotos || (relistable && !relistPhotoValid);
+            <>
+              {visibleItems.length > 0 && (
+                <ul className="seller-listings-list">
+                  {visibleItems.map((item, index) => renderListingCard(item, index))}
+                </ul>
+              )}
 
-                return (
-                  <li key={item.id} className="seller-listing-card">
-                    <Link
-                      href={`/account/listings/${item.id}`}
-                      className="seller-listing-thumb"
-                      aria-hidden="true"
-                      tabIndex={-1}
-                    >
-                      {item.cover_media_id ? (
-                        <img
-                          src={`/api/media/${item.cover_media_id}?variant=card`}
-                          alt=""
-                          width={320}
-                          height={240}
-                          loading={index < 6 ? 'eager' : 'lazy'}
-                        />
-                      ) : (
-                        <span className="seller-thumb-placeholder">
-                          <Camera size={24} />
-                          <span>{t('dashboardNoPhoto')}</span>
-                        </span>
-                      )}
-                      <span
-                        dir="ltr"
-                        className={`seller-thumb-count${photoBadgeWarn ? ' is-warn' : ''}`}
-                      >
-                        {item.photo_count} / {MAX_LISTING_PHOTOS}
+              {completedItems.length > 0 && (
+                <div className="seller-completed-disclosure">
+                  <button
+                    type="button"
+                    className="seller-stats-toggle"
+                    aria-expanded={completedOpen}
+                    aria-controls="seller-completed-list"
+                    onClick={() => setCompletedOpen((open) => !open)}
+                  >
+                    <span className="seller-stats-summary-main">
+                      <span className="seller-stats-summary-label">{t('dashboardCompletedSection')}</span>
+                      <strong className="seller-stats-summary-value">
+                        {completedItems.length.toLocaleString(locale)}
+                      </strong>
+                    </span>
+                    <span className="seller-stats-summary-action">
+                      <span className="seller-stats-summary-hint">
+                        {completedOpen ? t('dashboardCompletedHide') : t('dashboardCompletedShow')}
                       </span>
-                    </Link>
+                      <ChevronDown
+                        size={16}
+                        className={`seller-stats-chevron${completedOpen ? ' is-open' : ''}`}
+                        aria-hidden
+                      />
+                    </span>
+                  </button>
 
-                    <div className="seller-listing-body">
-                      <div className="seller-listing-top">
-                        <div className="card-tags">
-                          <span className={`seller-status-badge is-${item.status}`}>
-                            {item.status === 'active' && <CheckCircle2 size={13} aria-hidden />}
-                            {item.status === 'pending' && <Clock size={13} aria-hidden />}
-                            {item.status === 'rejected' && <AlertTriangle size={13} aria-hidden />}
-                            {item.status === 'archived' && <Archive size={13} aria-hidden />}
-                            <span>{t(item.status)}</span>
-                          </span>
-                          <span className="card-meta-tag">{photos(item.category)}</span>
-                          {item.condition && (
-                            <span className={`condition is-${item.condition}`}>
-                              {t(item.condition)}
-                            </span>
-                          )}
-                          {item.offer_type && (
-                            <span className="card-meta-tag">{t(item.offer_type)}</span>
-                          )}
-                        </div>
-
-                        <p className="seller-listing-price">
-                          {item.offer_type === 'swap' ? (
-                            <span className="seller-price-swap">{t('swap')}</span>
-                          ) : item.price_egp !== null ? (
-                            <>
-                              <span>{market('price', { amount: formatAmount(item.price_egp, locale) })}</span>
-                              {item.is_negotiable && (
-                                <span className="card-negotiable-tag">{market('negotiable')}</span>
-                              )}
-                            </>
-                          ) : (
-                            <span className="seller-price-unset">{t('dashboardPriceUnset')}</span>
-                          )}
-                        </p>
-                      </div>
-
-                      <h3 className="seller-listing-title">
-                        <Link href={`/account/listings/${item.id}`}>
-                          <bdi>{displayTitle}</bdi>
-                        </Link>
-                      </h3>
-
-                      {editable && needsMorePhotos && (
-                        <p className="seller-photo-alert">
-                          <ImagePlus size={14} aria-hidden />
-                          <span>
-                            {t('dashboardPhotosNeeded', {
-                              current: item.photo_count,
-                              min: MIN_LISTING_PHOTOS,
-                              max: MAX_LISTING_PHOTOS,
-                            })}
-                          </span>
-                        </p>
-                      )}
-
-                      {editable && hasExcessPhotos && (
-                        <p className="seller-photo-alert">
-                          <AlertTriangle size={14} aria-hidden />
-                          <span>
-                            {t('dashboardPhotosExcess', {
-                              current: item.photo_count,
-                              excess: item.photo_count - MAX_LISTING_PHOTOS,
-                              min: MIN_LISTING_PHOTOS,
-                              max: MAX_LISTING_PHOTOS,
-                            })}
-                          </span>
-                        </p>
-                      )}
-
-                      {relistable && !relistPhotoValid && (
-                        <p className="seller-photo-alert">
-                          <AlertTriangle size={14} aria-hidden />
-                          <span>
-                            {item.photo_count < MIN_LISTING_PHOTOS
-                              ? t('relistPhotoTooFew', {
-                                  count: item.photo_count,
-                                  min: MIN_LISTING_PHOTOS,
-                                  max: MAX_LISTING_PHOTOS,
-                                })
-                              : t('relistPhotoTooMany', {
-                                  count: item.photo_count,
-                                  min: MIN_LISTING_PHOTOS,
-                                  max: MAX_LISTING_PHOTOS,
-                                })}
-                          </span>
-                        </p>
-                      )}
-
-                      {item.status === 'rejected' && item.rejection_reason && (
-                        <div className="seller-rejection-box">
-                          <p className="seller-rejection-title">
-                            <AlertTriangle size={15} aria-hidden />
-                            <span>{t('dashboardRejectionLabel')}</span>
-                          </p>
-                          <p className="user-copy seller-rejection-copy">{item.rejection_reason}</p>
-                        </div>
-                      )}
-
-                      <div className="seller-listing-actions">
-                        {item.status === 'active' ? (
-                          <>
-                            <button
-                              type="button"
-                              className="button primary seller-card-btn"
-                              disabled={busy || storyBusyId === item.id}
-                              onClick={() => handleExportStoryCard(item)}
-                            >
-                              <Share2 size={15} aria-hidden />
-                              <span>
-                                {storyBusyId === item.id
-                                  ? buyer('storyCardBuilding')
-                                  : storyDoneId === item.id
-                                    ? buyer('storyCardDownloaded')
-                                    : buyer('storyCard')}
-                              </span>
-                            </button>
-
-                            <Link
-                              href={`/equipment/${item.id}`}
-                              prefetch={false}
-                              className="button secondary seller-card-btn"
-                            >
-                              <ExternalLink size={15} aria-hidden />
-                              <span>{t('dashboardViewPublic')}</span>
-                            </Link>
-
-                            <button
-                              type="button"
-                              className="button secondary seller-card-icon-btn"
-                              aria-label={t('moreActions')}
-                              title={t('moreActions')}
-                              onClick={() => {
-                                setConfirmingDeleteId(null);
-                                setConfirmingEditId(null);
-                                setActionMenuListingId(item.id);
-                              }}
-                            >
-                              <MoreHorizontal size={18} aria-hidden />
-                            </button>
-                          </>
-                        ) : item.status === 'draft' || item.status === 'rejected' ? (
-                          <>
-                            <Link
-                              href={`/account/listings/${item.id}`}
-                              className="button primary seller-card-btn"
-                            >
-                              <Pencil size={15} aria-hidden />
-                              <span>
-                                {readOnly
-                                  ? t('dashboardManage')
-                                  : item.status === 'rejected'
-                                    ? t('dashboardFixResubmit')
-                                    : t('dashboardEdit')}
-                              </span>
-                            </Link>
-
-                            {isListingDeletable(item.status) && !readOnly && (
-                              <button
-                                type="button"
-                                className="button secondary seller-card-icon-btn seller-delete-trigger"
-                                aria-label={t('delete')}
-                                title={t('delete')}
-                                disabled={busy}
-                                onClick={() => {
-                                  setConfirmingEditId(null);
-                                  setConfirmingDeleteId(item.id);
-                                  setActionMenuListingId(item.id);
-                                }}
-                              >
-                                <Trash2 size={17} aria-hidden />
-                              </button>
-                            )}
-                          </>
-                        ) : item.status === 'pending' ? (
-                          <>
-                            <Link
-                              href={`/account/listings/${item.id}`}
-                              className="button secondary seller-card-btn"
-                            >
-                              <Eye size={15} aria-hidden />
-                              <span>{t('dashboardManage')}</span>
-                            </Link>
-
-                            {!readOnly && (
-                              <button
-                                type="button"
-                                className="button secondary seller-card-icon-btn"
-                                aria-label={t('moreActions')}
-                                title={t('moreActions')}
-                                onClick={() => {
-                                  setConfirmingDeleteId(null);
-                                  setConfirmingEditId(null);
-                                  setActionMenuListingId(item.id);
-                                }}
-                              >
-                                <MoreHorizontal size={18} aria-hidden />
-                              </button>
-                            )}
-                          </>
-                        ) : (
-                          <>
-                            {relistable && relistPhotoValid && !readOnly ? (
-                              <button
-                                type="button"
-                                className="button primary seller-card-btn"
-                                disabled={busy}
-                                onClick={() => triggerLifecycleAction(item, 'relist')}
-                              >
-                                <RotateCcw size={15} aria-hidden />
-                                <span>{t('relist')}</span>
-                              </button>
-                            ) : relistable && !relistPhotoValid && !readOnly ? (
-                              <button
-                                type="button"
-                                className="button primary seller-card-btn"
-                                disabled={busy}
-                                onClick={() => triggerLifecycleAction(item, 'reopen')}
-                              >
-                                <Pencil size={15} aria-hidden />
-                                <span>{t('reopen')}</span>
-                              </button>
-                            ) : (
-                              <Link
-                                href={`/account/listings/${item.id}`}
-                                className="button secondary seller-card-btn"
-                              >
-                                <Eye size={15} aria-hidden />
-                                <span>{t('dashboardManage')}</span>
-                              </Link>
-                            )}
-
-                            {(canPreview || relistable || (isListingDeletable(item.status) && !readOnly)) && (
-                              <button
-                                type="button"
-                                className="button secondary seller-card-icon-btn"
-                                aria-label={t('moreActions')}
-                                title={t('moreActions')}
-                                onClick={() => {
-                                  setConfirmingDeleteId(null);
-                                  setConfirmingEditId(null);
-                                  setActionMenuListingId(item.id);
-                                }}
-                              >
-                                <MoreHorizontal size={18} aria-hidden />
-                              </button>
-                            )}
-                          </>
-                        )}
-                      </div>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
+                  {completedOpen && (
+                    <ul id="seller-completed-list" className="seller-listings-list">
+                      {completedItems.map((item, index) => renderListingCard(item, index))}
+                    </ul>
+                  )}
+                </div>
+              )}
+            </>
           )}
         </>
       )}
