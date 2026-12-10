@@ -56,7 +56,7 @@ export function resolveLightQrPalette(doc?: Document): QrCardBrandPalette {
   return { ...DEFAULT_LIGHT_PALETTE, ...found };
 }
 
-function drawRoundedRect(
+export function drawRoundedRect(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,

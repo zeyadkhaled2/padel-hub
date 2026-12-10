@@ -1,5 +1,5 @@
 import { getLocale, getTranslations } from 'next-intl/server';
-import { Handshake, MapPin } from 'lucide-react';
+import { MapPin } from 'lucide-react';
 import { SellerAvatar } from '@/components/ui/seller-avatar';
 import { Link } from '@/i18n/navigation';
 import { formatAmount, formatRelativeTime } from '@/lib/format';
@@ -24,29 +24,9 @@ export async function PublicCard({ listing }: { listing: PublicListing }) {
           <span className="card-overlay-pill is-primary">
             {e(listing.condition)}
           </span>
-          {listing.offer_type === 'both' ? (
-            <span
-              className="card-overlay-pill is-secondary is-swappable"
-              title={e('both')}
-              aria-label={e('both')}
-            >
-              <span>{e('sale')}</span>
-              <Handshake size={13} strokeWidth={2.25} className="card-swap-icon" aria-hidden />
-            </span>
-          ) : listing.offer_type === 'swap' ? (
-            <span
-              className="card-overlay-pill is-secondary is-swappable"
-              title={e('swap')}
-              aria-label={e('swap')}
-            >
-              <span>{e('swap')}</span>
-              <Handshake size={13} strokeWidth={2.25} className="card-swap-icon" aria-hidden />
-            </span>
-          ) : (
-            <span className="card-overlay-pill is-secondary">
-              {e('sale')}
-            </span>
-          )}
+          <span className="card-overlay-pill is-secondary">
+            {e(listing.offer_type)}
+          </span>
         </div>
         <ListingCardPhoto
           src={`/api/media/${listing.media_ids[0]}?listing=${listing.id}&variant=card`}

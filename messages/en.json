@@ -849,6 +849,11 @@
     "quickContactBar": "Quick contact",
     "shareListing": "Share",
     "linkCopied": "Link copied",
+    "storyCard": "Story card",
+    "storyCardBuilding": "Preparing...",
+    "storyCardShared": "Story card shared",
+    "storyCardDownloaded": "Story card saved",
+    "storyCardScanHint": "Scan to view & message",
     "postedOn": "Posted {date}",
     "postedAgo": "Posted {time}"
   },

@@ -140,6 +140,14 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
       })
     : null;
 
+  const locationLabel = listing.district_text
+    ? `${governorateLabel} · ${listing.district_text}`
+    : governorateLabel;
+  const storyPriceLabel =
+    listing.price_egp === null
+      ? t('swapOnlyLabel')
+      : market('price', { amount: formatAmount(listing.price_egp, locale) });
+
   return (
     <main
       id="main"
@@ -154,7 +162,24 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
 
       <div className="detail-breadcrumb">
         <DetailBackLink fallbackHref="/" label={market('back')} />
-        <ShareListingButton title={listing.title} />
+        <ShareListingButton
+          title={listing.title}
+          storyCard={
+            isActive
+              ? {
+                  listingId: id,
+                  photoUrl: listing.media_ids[0]
+                    ? `/api/media/${listing.media_ids[0]}?listing=${id}&variant=card`
+                    : null,
+                  priceLabel: storyPriceLabel,
+                  conditionLabel: e(listing.condition),
+                  offerLabel: e(listing.offer_type),
+                  locationLabel,
+                  sellerHandle: listing.seller.username,
+                }
+              : undefined
+          }
+        />
       </div>
 
       <div className="detail-hero-grid">

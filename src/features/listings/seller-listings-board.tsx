@@ -14,7 +14,7 @@ import {
   Clock,
   ExternalLink,
   FileEdit,
-  Handshake,
+  ImageDown,
   ImagePlus,
   PackageOpen,
   RotateCcw,
@@ -36,6 +36,10 @@ import {
   type ListingStatus,
 } from '@/lib/domain/equipment';
 import { formatAmount } from '@/lib/format';
+import {
+  buildListingStoryCardDataUrl,
+  shareOrDownloadListingStoryCard,
+} from '@/features/marketplace/story-card';
 import { runDashboardListingAction } from './actions';
 import type { ListingEditorMessage, OwnerListingSummary } from './types';
 
@@ -71,6 +75,7 @@ export function SellerListingsBoard({
   const t = useTranslations('listingEditor');
   const photos = useTranslations('photos');
   const market = useTranslations('market');
+  const buyer = useTranslations('buyer');
   const locale = useLocale();
   const router = useRouter();
 
@@ -78,6 +83,8 @@ export function SellerListingsBoard({
   const [filter, setFilter] = useState<StatusFilter>('all');
   const [statsOpen, setStatsOpen] = useState(false);
   const [busyListingId, setBusyListingId] = useState<string | null>(null);
+  const [storyBusyId, setStoryBusyId] = useState<string | null>(null);
+  const [storyDoneId, setStoryDoneId] = useState<string | null>(null);
   const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
   const [confirmingEditId, setConfirmingEditId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{
@@ -185,6 +192,51 @@ export function SellerListingsBoard({
     { id: 'completed', label: t('dashboardFilterCompleted'), count: counts.completed },
     { id: 'archived', label: t('archived'), count: counts.archived },
   ];
+
+  async function handleExportStoryCard(item: OwnerListingSummary) {
+    if (storyBusyId || typeof window === 'undefined') return;
+    setStoryBusyId(item.id);
+    try {
+      const origin = window.location.origin;
+      const listingUrl = `${origin}/${locale}/equipment/${item.id}`;
+      const title = item.title?.trim() || t(item.category);
+      const priceLabel =
+        item.price_egp === null
+          ? buyer('swapOnlyLabel')
+          : market('price', { amount: formatAmount(item.price_egp, locale) });
+
+      const storyDataUrl = await buildListingStoryCardDataUrl({
+        listingId: item.id,
+        origin,
+        listingUrl,
+        title,
+        photoUrl: item.cover_media_id
+          ? `/api/media/${item.cover_media_id}?listing=${item.id}&variant=card`
+          : null,
+        priceLabel,
+        conditionLabel: item.condition ? t(item.condition) : null,
+        offerLabel: item.offer_type ? t(item.offer_type) : null,
+        locationLabel: null,
+        sellerHandle: null,
+        scanHint: buyer('storyCardScanHint'),
+        isRtl: locale === 'ar',
+      });
+      const outcome = await shareOrDownloadListingStoryCard({
+        storyDataUrl,
+        listingId: item.id,
+        shareTitle: title,
+        listingUrl,
+      });
+      if (outcome.kind === 'shared' || outcome.kind === 'downloaded') {
+        setStoryDoneId(item.id);
+        window.setTimeout(() => {
+          setStoryDoneId((prev) => (prev === item.id ? null : prev));
+        }, 2800);
+      }
+    } finally {
+      setStoryBusyId(null);
+    }
+  }
 
   return (
     <div className="seller-board">
@@ -419,27 +471,9 @@ export function SellerListingsBoard({
                               {t(item.condition)}
                             </span>
                           )}
-                          {item.offer_type === 'both' ? (
-                            <span
-                              className="card-meta-tag is-swappable"
-                              title={t('both')}
-                              aria-label={t('both')}
-                            >
-                              <span>{t('sale')}</span>
-                              <Handshake size={12} strokeWidth={2.25} className="card-swap-icon" aria-hidden />
-                            </span>
-                          ) : item.offer_type === 'swap' ? (
-                            <span
-                              className="card-meta-tag is-swappable"
-                              title={t('swap')}
-                              aria-label={t('swap')}
-                            >
-                              <span>{t('swap')}</span>
-                              <Handshake size={12} strokeWidth={2.25} className="card-swap-icon" aria-hidden />
-                            </span>
-                          ) : item.offer_type === 'sale' ? (
-                            <span className="card-meta-tag">{t('sale')}</span>
-                          ) : null}
+                          {item.offer_type && (
+                            <span className="card-meta-tag">{t(item.offer_type)}</span>
+                          )}
                         </div>
 
                         <p className="seller-listing-price">
@@ -544,6 +578,24 @@ export function SellerListingsBoard({
                             <ExternalLink size={15} aria-hidden />
                             <span>{t('dashboardViewPublic')}</span>
                           </Link>
+                        )}
+
+                        {item.status === 'active' && (
+                          <button
+                            type="button"
+                            className="button secondary seller-card-btn"
+                            disabled={busy || storyBusyId === item.id}
+                            onClick={() => handleExportStoryCard(item)}
+                          >
+                            <ImageDown size={15} aria-hidden />
+                            <span>
+                              {storyBusyId === item.id
+                                ? buyer('storyCardBuilding')
+                                : storyDoneId === item.id
+                                  ? buyer('storyCardDownloaded')
+                                  : buyer('storyCard')}
+                            </span>
+                          </button>
                         )}
 
                         {canMarkListingSold(item.status, item.offer_type) && (

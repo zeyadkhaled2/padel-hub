@@ -849,6 +849,11 @@
     "quickContactBar": "تواصل سريع",
     "shareListing": "مشاركة",
     "linkCopied": "اتنسخ الرابط",
+    "storyCard": "كارت للستوري",
+    "storyCardBuilding": "بيتحضّر...",
+    "storyCardShared": "تمت مشاركة الكارت",
+    "storyCardDownloaded": "تم حفظ الكارت",
+    "storyCardScanHint": "امسح الكود للتفاصيل والتواصل",
     "postedOn": "نُشر في {date}",
     "postedAgo": "نُشر {time}"
   },

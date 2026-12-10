@@ -10015,6 +10015,8 @@ nav a:hover,
 .detail-share-wrap {
   display: inline-flex;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .share-listing-btn.button {

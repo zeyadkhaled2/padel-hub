@@ -1,5 +1,35 @@
 # PadelHub progress
 
+## Offer Badge Text on Listing Cards (`Sale or swap` / `بيع أو تبديل`) — 2026-12-10
+
+- **Replaced `<Handshake />` SVG offer badges on cards (`src/features/marketplace/public-card.tsx`, `src/features/listings/seller-listings-board.tsx`)**:
+  - Updated `PublicCard` and `SellerListingsBoard` so `offer_type === 'both'` renders `"Sale or swap"` / `"بيع أو تبديل"` (`e(listing.offer_type)` / `t(item.offer_type)`), `swap` renders `"Swap"` / `"تبديل"`, and `sale` renders `"Sale"` / `"بيع"` directly as clean text pills without the `<Handshake />` icon.
+- **Exact checks**:
+  - `npm run test:unit`: **`103 / 103` passed**.
+  - `npm run check`: `eslint .` (`0` errors, `0` warnings), `next typegen && tsc --noEmit`, and `next build --webpack` (`44 / 44` routes) **passed**.
+  - `git diff --check`: **`0` issues**.
+
+## Release 1: One-Tap 1080×1920 Listing Story Card — 2026-12-10
+
+- **Client-side `1080×1920` Story Card PNG generator (`src/features/marketplace/story-card.ts`, `src/features/profile/qr-card.ts`)**:
+  - Exported `drawRoundedRect()` from `src/features/profile/qr-card.ts` and built `buildListingStoryCardDataUrl()` (`LISTING_STORY_WIDTH = 1080`, `LISTING_STORY_HEIGHT = 1920`) reusing `resolveLightQrPalette()`, `dataUrlToPngFile()`, Direction B brand lockup paths, and `qrcode`.
+  - Renders the primary listing photo (`/api/media/[mediaId]?listing=[id]&variant=card`, with center-crop cover fit and brand watermark fallback), floating condition/offer pills, EGP price or swap label, 2-line wrapped title (`wrapCanvasText()`), location, and a bottom QR footer strip pointing to `/[locale]/equipment/[id]` with RTL/LTR support.
+  - Added `shareOrDownloadListingStoryCard()` using native Web Share (`navigator.share({ files })`) on mobile with a clean `URL.createObjectURL(blob)` PNG download fallback on desktop (respecting `AbortError` cancellation).
+- **Wired into Listing Detail & Seller Dashboard (`src/features/marketplace/{share-listing-button,public-detail}.tsx`, `src/features/listings/seller-listings-board.tsx`, `src/app/globals.css`, `messages/{en,ar}.json`)**:
+  - Added a **`Story card`** / **`كارت للستوري`** pill button beside **Share** on active public listings (`PublicDetail` → `ShareListingButton`) and beside **View public ad** on active cards in `SellerListingsBoard`, with `flex-wrap: wrap; gap: 8px;` on `.detail-share-wrap` and full EN/AR ICU parity (`storyCard`, `storyCardBuilding`, `storyCardShared`, `storyCardDownloaded`, `storyCardScanHint`).
+- **Unit tests (`tests/unit/story-card.test.ts`)**: Added 5 `node:test` cases covering `buildListingStoryFilename`, `wrapCanvasText`, native file share, `AbortError` cancellation, and PNG download fallback.
+- **Exact checks**:
+  - EN/AR ICU key parity: **`0` missing keys** (`missingInAr []`, `missingInEn []`).
+  - `npm run test:unit`: **`103 / 103` passed**.
+  - `npm run check`: `eslint .` (0 errors, 0 warnings), `next typegen && tsc --noEmit`, and `next build --webpack` (`44 / 44` routes) **passed**.
+  - Chrome Playwright E2E (`foundation.spec.ts` + `preferences.spec.ts`): **`24 / 24` passed** across desktop and mobile.
+  - Loopback `next start` Chrome verification (`verify-story-ui.mjs`): **`20 / 20` viewport/route checks passed** (`1440×900` desktop & `390×844` mobile across `/en`, `/ar`, `/en/demo`, `/ar/demo`, `/en/demo/equipment/head-delta-motion`, `/ar/demo/equipment/head-delta-motion`, `/en/about`, `/ar/about`, `/en/plans`, `/ar/plans` — `0` console/page errors, `0px` horizontal overflow).
+  - Live local Docker Supabase Chrome verification (`verify-live-story-card.mjs`, `127.0.0.1:54321`, synthetic user/listing cleaned up after): **`6 / 6` checks passed** (`desktop` `1440×900` and `mobile` `390×844` across `/en/equipment/[id]`, `/ar/equipment/[id]`, and authenticated `/en/account/listings` — each exported a valid **`1080×1920` PNG**, `0` console/page errors, `0px` horizontal overflow).
+  - `git diff --check`: **`0` issues**.
+- **Notes / remaining**:
+  - `npm run test:db` passed 7 suites (`account-deletion`, `admin-access`, `admin-inventory`, `admin-overview`, `admin-sellers`, `analytics`, `avatar-presets`) and hit a pre-existing failure in `categories.test.sql` (`listings_category_check` from `bags` → `accessories`); `buyer-experience.spec.ts` demo checks passed (`2/2`) while its live test hit a pre-existing strict-mode `.gallery-main-image` locator (`3` images).
+  - Release 2 (combined SQL migration for structured neighborhood `zone_slug` + seller-declared trust signals including `Meetup & inspect` / `متاح للمعاينة قبل الشراء`) is ready to design/implement next when requested.
+
 ## Lower Minimum Listing Photos to 1 + Hide Unfiltered Homepage Count Under 25 — 2026-12-10
 
 - **Lower hard minimum photos from `3` to `1` (`supabase/migrations/20261210150000_min_one_listing_photo.sql`, `src/lib/domain/equipment.ts`, `messages/{en,ar}.json`, `tests/unit/{equipment-and-shared,listings-validation}.test.ts`)**:
