@@ -604,13 +604,15 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       await expect(page.getByRole('status')).toContainText('Submitted.');
       await expect(racketCard.getByText('Waiting for approval', { exact: true })).toBeVisible();
 
-      await racketCard.getByRole('button', { name: 'Archive ad', exact: true }).click();
+      await racketCard.getByRole('button', { name: 'More actions', exact: true }).click();
+      await page.getByRole('button', { name: 'Archive ad', exact: true }).click();
       await expect(page.getByRole('status')).toContainText('Ad status updated.');
       await expect(racketCard.getByText('Archived', { exact: true })).toBeVisible();
 
       // 10. Safe photo detachment (without deleting Storage objects) & legacy relist-to-draft escape hatches
       // 10a. Reopen the archived 4-photo racket back to draft from Seller Dashboard, detach 1 photo -> verify count drops 4 -> 3 & detached asset remains privately readable (200)
-      await racketCard.getByRole('button', { name: 'Return to draft to edit', exact: true }).click();
+      await racketCard.getByRole('button', { name: 'More actions', exact: true }).click();
+      await page.getByRole('button', { name: 'Return to draft to edit', exact: true }).click();
       await expect(page.getByRole('status')).toContainText('Returned to draft.');
       await expect(racketCard.getByText('Draft', { exact: true })).toBeVisible();
 

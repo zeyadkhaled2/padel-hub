@@ -658,6 +658,8 @@
     "dashboardEdit": "Continue & submit",
     "dashboardManage": "Manage ad",
     "dashboardViewPublic": "View public ad",
+    "moreActions": "More actions",
+    "moreActionsHint": "Choose an action for this ad.",
     "rejectionActionHint": "Update the fields or photos below, then submit again for review.",
     "sectionBasics": "Equipment basics",
     "sectionBasicsHint": "Add the title, brand and model. Description is optional if you want to share extra context.",

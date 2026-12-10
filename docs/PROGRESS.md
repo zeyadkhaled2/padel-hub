@@ -1,5 +1,21 @@
 # PadelHub progress
 
+## My Ads Card UX Cleanup (2 Pills + `More` Sheet) — 2026-12-10
+
+- **Decluttered seller listing cards (`src/features/listings/seller-listings-board.tsx`, `src/app/globals.css`, `messages/{en,ar}.json`, `tests/e2e/seller-experience.spec.ts`)**:
+  - Replaced the 5–7 button wrap per card with a single-row progressive-disclosure layout using semantic `lucide-react` icons:
+    - **Active:** Primary `Mark sold` (`CheckCircle2`) or swap-only `Mark traded` (`ArrowLeftRight`) + `Story card` (`ImageDown`) + `44×44` circular `More actions` (`MoreHorizontal`) button.
+    - **Draft / Rejected:** Primary `Continue & submit` / `Fix & resubmit` (`Pencil`) + `44×44` circular `Delete` (`Trash2`) button opening the confirmation inside `<Sheet>`.
+    - **Pending / Completed / Archived:** 1 primary status pill (`Manage ad` `Eye`, `Repost for approval` `RotateCcw`, or `Return to draft` `Pencil`) + `44×44` circular `More actions` (`MoreHorizontal`) button.
+  - Wired `<Sheet>` (`src/components/ui/sheet.tsx`) for secondary actions (`View public ad`, `Mark as traded`, `Edit ad` with re-review confirmation, `Withdraw`, `Return to draft`, `Archive ad`, and red `Delete ad` with inline confirmation) so card heights stay uniform on `390px` mobile without layout jumps.
+  - Updated `tests/e2e/seller-experience.spec.ts` `Archive ad` and `Return to draft to edit` steps to open `More actions` first.
+- **Exact checks**:
+  - EN/AR ICU key parity: **`0` missing keys** (`missingInAr []`, `missingInEn []`).
+  - `npm run test:unit`: **`103 / 103` passed**.
+  - `npm run check`: `eslint .` (`0` errors, `0` warnings), `next typegen && tsc --noEmit`, and `next build --webpack` (`44 / 44` routes) **passed**.
+  - Live local Docker Supabase Chrome verification (`verify-live-story-card.mjs`): **`8 / 8` checks passed** across desktop (`1440×900`) and mobile (`390×844`) — verified `1080×1920` Story Card PNG export on `/en/equipment/[id]`, `/ar/equipment/[id]`, and `/en/account/listings`, plus `More actions` `<Sheet>` opening cleanly with `Archive ad` and `Delete ad`, `0px` horizontal overflow, and `0` console/page errors.
+  - `git diff --check`: **`0` issues**.
+
 ## Offer Badge Text on Listing Cards (`Sale or swap` / `بيع أو تبديل`) — 2026-12-10
 
 - **Replaced `<Handshake />` SVG offer badges on cards (`src/features/marketplace/public-card.tsx`, `src/features/listings/seller-listings-board.tsx`)**:
