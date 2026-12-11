@@ -2,9 +2,10 @@
 
 ## Homepage Streamlining — 2026-12-11
 
-- **Hero & Category Showcase (`src/components/sections/hero-section.tsx`, `src/features/marketplace/marketplace-page.tsx`)**:
+- **Hero, Category Showcase & Equipment Heading (`src/components/sections/hero-section.tsx`, `src/features/marketplace/marketplace-page.tsx`, `marketplace-results.tsx`, `product-grid-skeleton.tsx`)**:
   - Removed the `heroBrowseCta` button from `HeroSection`, leaving only the `heroSellCta` ("Sell your gear") CTA.
   - Temporarily hid `<CategoryShowcase />` ("Shop by category") from `MarketplacePage` while keeping `category-showcase.tsx` intact.
+  - Removed the subheading/approved-note `<p>` under `Find gear for your next match` (`#equipment-heading`) on the live marketplace (kept on `/demo`) so users reach product cards directly.
 - **Exact checks**:
   - `npm run test:unit`, `npm run check`, and `git diff --check` verified before commit/push.
 

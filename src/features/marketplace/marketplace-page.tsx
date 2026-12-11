@@ -15,7 +15,6 @@ export async function MarketplacePage({
   searchParams: Promise<Query>;
   demo?: boolean;
 }) {
-  const tBuyer = await getTranslations('buyer');
   const tMarket = await getTranslations('market');
 
   const params = await searchParams;
@@ -42,8 +41,8 @@ export async function MarketplacePage({
         fallback={
           <ProductGridSkeleton
             heading={tMarket('heading')}
-            description={demo ? tMarket('subheading') : tBuyer('subheading')}
-            note={demo ? tMarket('demo') : tBuyer('approvedOnly')}
+            description={demo ? tMarket('subheading') : undefined}
+            note={demo ? tMarket('demo') : undefined}
             loadingLabel={tMarket('loading')}
           />
         }

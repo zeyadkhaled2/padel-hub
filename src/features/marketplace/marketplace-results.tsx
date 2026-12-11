@@ -60,12 +60,12 @@ export async function MarketplaceResults({ values, demo }: { values: Marketplace
       <div className="section-heading">
         <div>
           <h2 id="equipment-heading">{tMarket('heading')}</h2>
-          <p>
-            {demo ? tMarket('subheading') : tBuyer('subheading')} ·{' '}
-            <span className={demo ? 'demo-inline-note' : 'approved-inline-note'}>
-              {demo ? tMarket('demo') : tBuyer('approvedOnly')}
-            </span>
-          </p>
+          {demo && (
+            <p>
+              {tMarket('subheading')} ·{' '}
+              <span className="demo-inline-note">{tMarket('demo')}</span>
+            </p>
+          )}
         </div>
         {(hasActiveFilter || showResultCount) && (
           <div className="section-heading-meta">
