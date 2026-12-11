@@ -3,7 +3,6 @@ import { getTranslations } from 'next-intl/server';
 import { HeroSection } from '@/components/sections/hero-section';
 import { HowItWorksSection } from '@/components/sections/how-it-works-section';
 import { CommunityCtaSection } from '@/components/sections/community-cta-section';
-import { CategoryShowcase } from './category-showcase';
 import { MarketplaceResults } from './marketplace-results';
 import { ProductGridSkeleton } from './product-grid-skeleton';
 import { searchValues, type Query } from './public-data';
@@ -33,14 +32,6 @@ export async function MarketplacePage({
         sort={sort}
         values={demo ? undefined : values}
         base={demo ? '/demo' : '/'}
-      />
-
-      <CategoryShowcase
-        query={query}
-        category={category}
-        sort={sort}
-        base={demo ? '/demo' : '/'}
-        values={values}
       />
 
       {/* Reserved placeholder for future Founding Business partner logos */}

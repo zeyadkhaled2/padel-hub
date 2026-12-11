@@ -1,5 +1,13 @@
 # PadelHub progress
 
+## Homepage Streamlining — 2026-12-11
+
+- **Hero & Category Showcase (`src/components/sections/hero-section.tsx`, `src/features/marketplace/marketplace-page.tsx`)**:
+  - Removed the `heroBrowseCta` button from `HeroSection`, leaving only the `heroSellCta` ("Sell your gear") CTA.
+  - Temporarily hid `<CategoryShowcase />` ("Shop by category") from `MarketplacePage` while keeping `category-showcase.tsx` intact.
+- **Exact checks**:
+  - `npm run test:unit`, `npm run check`, and `git diff --check` verified before commit/push.
+
 ## Instagram & TikTok Social Links — 2026-12-11
 
 - **Created `<SocialLinks />`, `<InstagramIcon />`, and `<TikTokIcon />` (`src/components/ui/social-links.tsx`)**:

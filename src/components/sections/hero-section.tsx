@@ -20,13 +20,10 @@ export async function HeroSection() {
         </div>
 
         <div className="hero-actions">
-          <a href="#equipment-heading" className="button secondary hero-cta">
-            {t('heroBrowseCta')}
-          </a>
           <Link
             href="/account/listings"
             prefetch={false}
-            className="button secondary hero-cta"
+            className="button primary hero-cta"
           >
             {t('heroSellCta')}
           </Link>
