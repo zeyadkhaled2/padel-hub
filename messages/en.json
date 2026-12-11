@@ -40,7 +40,11 @@
     "pageLoading": "Loading…",
     "copyEmail": "Copy email",
     "emailCopied": "Email copied",
-    "copyEmailAria": "Copy support@raketna.com to clipboard"
+    "copyEmailAria": "Copy support@raketna.com to clipboard",
+    "instagramLabel": "Instagram",
+    "instagramAria": "Follow Raketna on Instagram (@raketnapadel)",
+    "tiktokLabel": "TikTok",
+    "tiktokAria": "Follow Raketna on TikTok (@raketna8)"
   },
   "market": {
     "eyebrow": "For the love of the game",

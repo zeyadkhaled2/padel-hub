@@ -5,6 +5,7 @@ import { Link } from '@/i18n/navigation';
 import { ScrollToTop } from '@/components/navigation/scroll-to-top';
 import { CopyEmailButton } from '@/components/ui/copy-email-button';
 import { FeedbackGroupCard } from '@/components/ui/feedback-group-card';
+import { SocialLinks } from '@/components/ui/social-links';
 import {
   buildSupportContactApiHref,
   isSupportWhatsAppConfigured,
@@ -150,6 +151,8 @@ export default async function AboutPage() {
             ariaLabel={shell('copyEmailAria')}
           />
         </div>
+
+        <SocialLinks variant="buttons" showHandles />
 
         <FeedbackGroupCard />
       </section>

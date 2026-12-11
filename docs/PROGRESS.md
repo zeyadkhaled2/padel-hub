@@ -1,5 +1,13 @@
 # PadelHub progress
 
+## Instagram & TikTok Social Links — 2026-12-11
+
+- **Created `<SocialLinks />`, `<InstagramIcon />`, and `<TikTokIcon />` (`src/components/ui/social-links.tsx`)**:
+  - Added official Instagram (`https://www.instagram.com/raketnapadel/`) and TikTok (`https://www.tiktok.com/@raketna8`) links with accessible bilingual `aria-label`s and clean inline brand SVGs.
+  - Wired `<SocialLinks variant="footer" />` into `src/components/layout/site-footer.tsx` (visible across all pages) and `<SocialLinks variant="buttons" showHandles />` into `src/app/[locale]/about/page.tsx` (`#support`), styled with semantic tokens in `src/app/globals.css` and localized in `messages/{en,ar}.json`.
+- **Exact checks**:
+  - EN/AR ICU key parity, `npm run test:unit`, `npm run check`, and `git diff --check` verified before commit/push.
+
 ## Release 2: Structured `zone_slug` + Seller-Declared Trust Signals — 2026-12-11
 
 - **Combined SQL migration (`supabase/migrations/20261211183000_zones_and_trust_signals.sql`)**:

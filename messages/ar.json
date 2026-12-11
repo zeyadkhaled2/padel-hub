@@ -40,7 +40,11 @@
     "pageLoading": "جارٍ التحميل…",
     "copyEmail": "نسخ البريد",
     "emailCopied": "تم نسخ البريد",
-    "copyEmailAria": "نسخ support@raketna.com إلى الحافظة"
+    "copyEmailAria": "نسخ support@raketna.com إلى الحافظة",
+    "instagramLabel": "إنستغرام",
+    "instagramAria": "تابع راكتنا على إنستغرام (@raketnapadel)",
+    "tiktokLabel": "تيك توك",
+    "tiktokAria": "تابع راكتنا على تيك توك (@raketna8)"
   },
   "market": {
     "eyebrow": "عشان بنحب اللعبة",
