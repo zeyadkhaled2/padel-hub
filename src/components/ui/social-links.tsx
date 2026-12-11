@@ -2,7 +2,7 @@ import { getTranslations } from 'next-intl/server';
 
 export const RAKETNA_SOCIAL_LINKS = {
   instagram: 'https://www.instagram.com/raketnapadel/',
-  tiktok: 'https://www.tiktok.com/@raketna8',
+  tiktok: 'https://www.tiktok.com/@raketnapadel',
 } as const;
 
 export function InstagramIcon({ size = 16 }: { size?: number }) {
@@ -69,7 +69,7 @@ export async function SocialLinks({
         className={linkClass}
       >
         <TikTokIcon size={16} />
-        <span>{showHandles ? `${t('tiktokLabel')} (@raketna8)` : t('tiktokLabel')}</span>
+        <span>{showHandles ? `${t('tiktokLabel')} (@raketnapadel)` : t('tiktokLabel')}</span>
       </a>
     </div>
   );
