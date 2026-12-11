@@ -1317,6 +1317,13 @@
     "next": "Next",
     "empty": "No open reports waiting for review."
   },
+  "feedbackGroup": {
+    "hubTitle": "Feedback & suggestions",
+    "title": "Help us make Raketna better",
+    "body": "We’re building this with you — if you spot anything off or have an idea to improve the site, we’d happily hear from you directly with the developer in our WhatsApp feedback group.",
+    "cta": "Share feedback on WhatsApp",
+    "dismiss": "Dismiss feedback invite"
+  },
   "analytics": {
     "title": "Ad activity",
     "hint": "Your ads · last 30 UTC calendar days, including today.",

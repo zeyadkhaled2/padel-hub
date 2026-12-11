@@ -5837,6 +5837,87 @@ nav a:hover,
   border-color: rgba(239, 68, 68, 0.35);
 }
 
+.feedback-group-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: var(--radius-card);
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+}
+
+.feedback-group-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.feedback-group-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--accent);
+}
+
+.feedback-group-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.feedback-group-copy h3 {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  margin: 0 0 4px;
+}
+
+.feedback-group-copy p {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--muted);
+  margin: 0;
+}
+
+.feedback-group-dismiss {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-pill);
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.feedback-group-dismiss:hover {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.feedback-group-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.feedback-group-btn.button {
+  min-height: 40px;
+  padding: 6px 16px;
+  font-size: 13.5px;
+  border-radius: var(--radius-pill);
+}
+
 /* Seller Onboarding Empty State */
 
 .seller-empty-panel {

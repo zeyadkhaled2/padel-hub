@@ -31,6 +31,7 @@ import {
   User,
   UserCheck,
 } from 'lucide-react';
+import { FeedbackGroupCard } from '@/components/ui/feedback-group-card';
 import { Link } from '@/i18n/navigation';
 import { EGYPT_GOVERNORATES } from '@/lib/domain/equipment';
 import { formatAmount } from '@/lib/format';
@@ -847,6 +848,8 @@ export function ProfileForm({
                     </div>
                   </div>
                 </section>
+
+                <FeedbackGroupCard variant="surface" />
 
                 {deletionSlot}
 

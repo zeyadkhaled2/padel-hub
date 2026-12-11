@@ -19,6 +19,7 @@ import {
   Tag,
   Trash2,
 } from 'lucide-react';
+import { FeedbackGroupCard } from '@/components/ui/feedback-group-card';
 import { PhotoForm } from '@/features/photos/photo-form';
 import type { Profile } from '@/features/profile/types';
 import { Link } from '@/i18n/navigation';
@@ -790,6 +791,8 @@ export function ListingForm({
           </div>
         </div>
       )}
+
+      {listing.status === 'pending' && <FeedbackGroupCard dismissible />}
 
       <div className="editor-workspace-grid">
         <div className="editor-main-column">

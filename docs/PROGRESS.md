@@ -1,5 +1,20 @@
 # PadelHub progress
 
+## WhatsApp Feedback Group Invite Across 3 Touchpoints — 2026-12-11
+
+- **Created `<FeedbackGroupCard />` (`src/components/ui/feedback-group-card.tsx`, `src/app/globals.css`, `messages/{en,ar}.json`)**:
+  - Added polite Egyptian Arabic & English copy (`feedbackGroup`) linking directly to `https://chat.whatsapp.com/DAn5ZPVkCUh7QeDfeqQqGn?s=cl&p=i&iam=2` (`target="_blank" rel="noopener noreferrer"`).
+  - Supports `dismissible` mode backed by `localStorage` (`raketna.feedback_group_dismissed.v1`) via `useSyncExternalStore` + cross-tab `storage` & custom event sync so dismissing hides it cleanly across sessions without hydration mismatch.
+- **Wired into all 3 touchpoints**:
+  1. **Post-submit pending listing (`src/features/listings/listing-form.tsx`)**: Renders `<FeedbackGroupCard dismissible />` when `listing.status === 'pending'`.
+  2. **Profile Hub Privacy & Account (`src/features/profile/profile-form.tsx`)**: Renders permanent `<FeedbackGroupCard variant="surface" />` above `#account-deletion`.
+  3. **About & Support (`src/app/[locale]/about/page.tsx`)**: Renders permanent `<FeedbackGroupCard />` inside `#support`.
+- **Exact checks**:
+  - EN/AR ICU key parity: **`0` missing keys** (`missingInAr []`, `missingInEn []`).
+  - `npm run test:unit`: **`103 / 103` passed**.
+  - `npm run check`: `eslint .` (`0` errors, `0` warnings), `next typegen && tsc --noEmit`, and `next build --webpack` (`44 / 44` routes) **passed**.
+  - `git diff --check`: **run below**.
+
 ## First-Ad Onboarding Redirect & Username Auto-Suggest — 2026-12-11
 
 - **Redirect straight to `/account/listings?welcome=1` after profile creation (`src/features/profile/actions.ts`, `src/features/listings/index-page.tsx`, `messages/{en,ar}.json`, `tests/e2e/account.spec.ts`)**:

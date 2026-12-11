@@ -4,6 +4,7 @@ import { MessageCircle } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import { ScrollToTop } from '@/components/navigation/scroll-to-top';
 import { CopyEmailButton } from '@/components/ui/copy-email-button';
+import { FeedbackGroupCard } from '@/components/ui/feedback-group-card';
 import {
   buildSupportContactApiHref,
   isSupportWhatsAppConfigured,
@@ -149,6 +150,8 @@ export default async function AboutPage() {
             ariaLabel={shell('copyEmailAria')}
           />
         </div>
+
+        <FeedbackGroupCard />
       </section>
 
       <section
