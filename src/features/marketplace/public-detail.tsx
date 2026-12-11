@@ -102,6 +102,7 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
   const brandLabel = listing.brand_custom || formatBrandLabel(listing.brand_slug);
   const isCuratedBrand = !listing.brand_custom;
   const governorateLabel = account(`governorates.${listing.governorate_slug}`);
+  const zoneLabel = listing.zone_slug ? account(`zones.${listing.zone_slug}`) : null;
 
   const priceDisplay =
     listing.price_egp === null
@@ -140,9 +141,8 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
       })
     : null;
 
-  const locationLabel = listing.district_text
-    ? `${governorateLabel} · ${listing.district_text}`
-    : governorateLabel;
+  const locationParts = [governorateLabel, zoneLabel, listing.district_text?.trim()].filter(Boolean);
+  const locationLabel = locationParts.join(' · ');
   const storyPriceLabel =
     listing.price_egp === null
       ? t('swapOnlyLabel')
@@ -229,6 +229,7 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
               <MapPin size={15} aria-hidden />
               <span>
                 {governorateLabel}
+                {zoneLabel && ` · ${zoneLabel}`}
                 {listing.district_text && (
                   <>
                     {' · '}
@@ -323,7 +324,10 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
       <div className="detail-body-grid">
         <div className="detail-main-column">
           {(listing.condition_disclosure ||
-            (listing.category === 'rackets' && listing.racket_damage_repair_disclosure)) && (
+            (listing.category === 'rackets' && listing.racket_damage_repair_disclosure) ||
+            listing.has_original_receipt ||
+            listing.has_original_cover ||
+            listing.meetup_inspect_ok) && (
             <section
               className={`detail-panel detail-disclosures-panel${
                 listing.category === 'rackets' ? ' is-racket' : ''
@@ -343,6 +347,37 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
               </div>
 
               <div className="detail-disclosure-stack">
+                {(listing.has_original_receipt ||
+                  listing.has_original_cover ||
+                  listing.meetup_inspect_ok) && (
+                  <div className="detail-trust-notes">
+                    <p className="detail-trust-eyebrow">{t('sellerDeclaredNotes')}</p>
+                    <div className="detail-trust-pills">
+                      {listing.has_original_receipt && (
+                        <span className="detail-trust-pill">
+                          <CheckCircle2 size={14} aria-hidden />
+                          <span>{e('has_original_receipt')}</span>
+                        </span>
+                      )}
+                      {listing.has_original_cover && (
+                        <span className="detail-trust-pill">
+                          <CheckCircle2 size={14} aria-hidden />
+                          <span>{e('has_original_cover')}</span>
+                        </span>
+                      )}
+                      {listing.meetup_inspect_ok && (
+                        <span className="detail-trust-pill">
+                          <ShieldCheck size={14} aria-hidden />
+                          <span>{e('meetup_inspect_ok')}</span>
+                        </span>
+                      )}
+                    </div>
+                    {listing.meetup_inspect_ok && (
+                      <p className="field-hint">{e('meetup_inspect_hint')}</p>
+                    )}
+                  </div>
+                )}
+
                 {listing.condition_disclosure && (
                   <div className="detail-disclosure-item">
                     <h3>{e('condition_disclosure')}</h3>

@@ -1,5 +1,25 @@
 # PadelHub progress
 
+## Release 2: Structured `zone_slug` + Seller-Declared Trust Signals — 2026-12-11
+
+- **Combined SQL migration (`supabase/migrations/20261211183000_zones_and_trust_signals.sql`)**:
+  - Added optional `zone_slug text` (constrained to 15 Egypt padel hubs: `new_cairo`, `rehab`, `maadi`, `heliopolis`, `nasr_city`, `zamalek`, `mokattam`, `madinaty_shorouk`, `sheikh_zayed`, `october`, `mohandessin_dokki`, `haram_faisal`, `alexandria_center`, `smouha`, `other`) + partial active index `listings_active_zone_idx`.
+  - Added seller-declared booleans `has_original_receipt`, `has_original_cover`, and `meetup_inspect_ok` (default `false`) with column-level `padelhub_listing_writer` `UPDATE` grants.
+  - Updated `public.get_my_listing`, `public.update_listing_draft`, `private.market_item`, and `public.search_public_listings` (adding optional `p_zone text default ''`).
+- **Domain, Editor & Detail UI (`src/lib/domain/equipment.ts`, `src/lib/validation/shared.ts`, `src/features/listings/{types,validation,listing-form}.ts[x]`, `src/features/marketplace/{types,search,public-data,public-detail}.ts[x]`, `src/app/globals.css`, `messages/{en,ar}.json`, `tests/unit/marketplace-and-analytics.test.ts`)**:
+  - Added `EGYPT_ZONES`, `ZONES_BY_GOVERNORATE`, `getZonesForGovernorate()`, `isZoneValidForGovernorate()`, and `zoneSlugSchema` (clearing `zone_slug` when switching governorate).
+  - Rendered an optional **Area / Zone** (`zone_slug`) `<select>` in `ListingForm` when the selected governorate has curated zones, plus `has_original_receipt` and `has_original_cover` checkboxes for **used rackets** (`category === 'rackets' && condition === 'used'`) and `meetup_inspect_ok` (`Meetup & inspect` / `متاح للمعاينة قبل الشراء`) across all categories.
+  - Rendered seller-declared trust pills (`Seller states:` / `بحسب إفادة البائع:`) and `zone_slug` location **only on `PublicDetail`** (`/equipment/[id]`), keeping homepage `PublicCard` completely uncluttered.
+- **Exact checks**:
+  - Local Docker Supabase (`127.0.0.1:54322`): applied `20261211183000_zones_and_trust_signals.sql` cleanly (`BEGIN ... COMMIT`).
+  - EN/AR ICU key parity: **`0` missing keys** (`missingInAr []`, `missingInEn []`).
+  - `npm run test:unit`: **`103 / 103` passed**.
+  - `npm run check`: `eslint .` (`0` errors, 0 warnings), `next typegen && tsc --noEmit`, and `next build --webpack` (`44 / 44` routes) **passed**.
+  - Live local Docker Supabase Chrome verification (`verify-live-story-card.mjs`): **`10 / 10` checks passed** (`desktop` `1440×900` & `mobile` `390×844` — verified `zone_slug: 'new_cairo'` + all `3` `.detail-trust-pill` badges on `/en/equipment/[id]` and `/ar/equipment/[id]`, `1080×1920` Story Card PNG export, `More actions` `<Sheet>`, `0px` horizontal overflow, `0` console/page errors).
+  - `git diff --check`: **run below**.
+- **Production rollout note**:
+  - Run `supabase/migrations/20261211183000_zones_and_trust_signals.sql` once in `padelhub-prod` SQL Editor before/when deploying to production.
+
 ## WhatsApp Feedback Group Invite Across 3 Touchpoints — 2026-12-11
 
 - **Created `<FeedbackGroupCard />` (`src/components/ui/feedback-group-card.tsx`, `src/app/globals.css`, `messages/{en,ar}.json`)**:

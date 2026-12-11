@@ -173,6 +173,57 @@ export const EGYPT_GOVERNORATES = [
 ] as const;
 export type GovernorateSlug = (typeof EGYPT_GOVERNORATES)[number];
 
+export const EGYPT_ZONES = [
+  'new_cairo',
+  'rehab',
+  'maadi',
+  'heliopolis',
+  'nasr_city',
+  'zamalek',
+  'mokattam',
+  'madinaty_shorouk',
+  'sheikh_zayed',
+  'october',
+  'mohandessin_dokki',
+  'haram_faisal',
+  'alexandria_center',
+  'smouha',
+  'other',
+] as const;
+export type ZoneSlug = (typeof EGYPT_ZONES)[number];
+
+export const ZONES_BY_GOVERNORATE: Partial<Record<GovernorateSlug, readonly ZoneSlug[]>> = {
+  cairo: [
+    'new_cairo',
+    'rehab',
+    'maadi',
+    'heliopolis',
+    'nasr_city',
+    'zamalek',
+    'mokattam',
+    'madinaty_shorouk',
+    'other',
+  ],
+  giza: ['sheikh_zayed', 'october', 'mohandessin_dokki', 'haram_faisal', 'other'],
+  alexandria: ['alexandria_center', 'smouha', 'other'],
+};
+
+export function getZonesForGovernorate(
+  governorate: GovernorateSlug | null | undefined,
+): readonly ZoneSlug[] {
+  if (!governorate) return [];
+  return ZONES_BY_GOVERNORATE[governorate] ?? [];
+}
+
+export function isZoneValidForGovernorate(
+  zone: ZoneSlug | null | undefined,
+  governorate: GovernorateSlug | null | undefined,
+): boolean {
+  if (!zone) return true;
+  if (!governorate) return false;
+  return getZonesForGovernorate(governorate).includes(zone);
+}
+
 export const ACCOUNT_TYPES = ['individual', 'business'] as const;
 export type AccountType = (typeof ACCOUNT_TYPES)[number];
 

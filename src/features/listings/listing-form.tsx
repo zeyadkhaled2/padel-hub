@@ -39,7 +39,9 @@ import {
   canMarkListingTraded,
   formatBrandLabel,
   getCategoryConfig,
+  getZonesForGovernorate,
   isBrandSupportedForCategory,
+  type GovernorateSlug,
   isListingArchivable,
   isListingDeletable,
   isListingEditable,
@@ -102,6 +104,8 @@ function readListingFieldValue(
       return listing.description ?? '';
     case 'governorate_slug':
       return listing.governorate_slug ?? profile?.governorate_slug ?? '';
+    case 'zone_slug':
+      return listing.zone_slug ?? '';
     case 'district_text':
       if (listing.governorate_slug === null && listing.district_text === null) {
         return profile?.district_text ?? '';
@@ -195,6 +199,7 @@ export function ListingForm({
   const [conditionOverride, setConditionOverride] = useState<string | null>(null);
   const [offerOverride, setOfferOverride] = useState<string | null>(null);
   const [govOverride, setGovOverride] = useState<string | null>(null);
+  const [zoneOverride, setZoneOverride] = useState<string | null>(null);
   const [districtOverride, setDistrictOverride] = useState<string | null>(null);
   const [editingLocation, setEditingLocation] = useState(false);
   const [shoeSizeQuick, setShoeSizeQuick] = useState<string | null>(null);
@@ -240,6 +245,11 @@ export function ListingForm({
     ? (offerOverride ?? value('offer_type'))
     : 'sale';
   const currentGov = govOverride ?? value('governorate_slug');
+  const availableZones = getZonesForGovernorate((currentGov || null) as GovernorateSlug | null);
+  const rawCurrentZone = zoneOverride ?? value('zone_slug');
+  const currentZone = availableZones.includes(rawCurrentZone as (typeof availableZones)[number])
+    ? rawCurrentZone
+    : '';
   const currentDistrict = districtOverride ?? value('district_text');
   const currentShoeSize = shoeSizeQuick ?? value('shoe_size_eu');
 
@@ -603,9 +613,10 @@ export function ListingForm({
   };
 
   const renderSelectField = (
-    key: 'brand_slug' | 'governorate_slug',
+    key: 'brand_slug' | 'governorate_slug' | 'zone_slug',
     options: readonly string[],
     onSelectChange?: (next: string) => void,
+    optional = false,
   ) => {
     const err = fieldError(key);
     const id = `listing-field-${key}`;
@@ -615,18 +626,22 @@ export function ListingForm({
         ? ''
         : key === 'brand_slug'
           ? currentBrand
-          : value(key);
+          : key === 'zone_slug'
+            ? currentZone
+            : value(key);
     return (
       <div className="form-field" key={key}>
         <div className="field-header">
           <label htmlFor={id}>{t(key)}</label>
+          {optional && <span className="field-badge is-optional">{t('optionalTag')}</span>}
         </div>
         <select
           key={key === 'brand_slug' ? `brand-${currentCategory}` : key}
           id={id}
           aria-label={t(key)}
           name={key}
-          defaultValue={selectDefault}
+          value={key === 'zone_slug' ? currentZone : undefined}
+          defaultValue={key === 'zone_slug' ? undefined : selectDefault}
           aria-invalid={!!err}
           aria-describedby={descId}
           onChange={(event) => onSelectChange?.(event.target.value)}
@@ -636,9 +651,11 @@ export function ListingForm({
             <option key={option} value={option}>
               {key === 'governorate_slug'
                 ? account(`governorates.${option}`)
-                : key === 'brand_slug' && option !== 'other'
-                  ? formatBrandLabel(option as BrandSlug)
-                  : t(option)}
+                : key === 'zone_slug'
+                  ? account(`zones.${option}`)
+                  : key === 'brand_slug' && option !== 'other'
+                    ? formatBrandLabel(option as BrandSlug)
+                    : t(option)}
             </option>
           ))}
         </select>
@@ -1214,6 +1231,50 @@ export function ListingForm({
                           })}
                         </div>
                       )}
+
+                      <div className="editor-trust-checks">
+                        {currentCategory === 'rackets' && currentCondition === 'used' && (
+                          <>
+                            <label className="check-field checkbox-label">
+                              <input
+                                name="has_original_receipt"
+                                type="checkbox"
+                                defaultChecked={
+                                  state.values
+                                    ? state.values.has_original_receipt === 'on'
+                                    : listing.has_original_receipt
+                                }
+                              />
+                              <span>{t('has_original_receipt')}</span>
+                            </label>
+                            <label className="check-field checkbox-label">
+                              <input
+                                name="has_original_cover"
+                                type="checkbox"
+                                defaultChecked={
+                                  state.values
+                                    ? state.values.has_original_cover === 'on'
+                                    : listing.has_original_cover
+                                }
+                              />
+                              <span>{t('has_original_cover')}</span>
+                            </label>
+                          </>
+                        )}
+                        <label className="check-field checkbox-label">
+                          <input
+                            name="meetup_inspect_ok"
+                            type="checkbox"
+                            defaultChecked={
+                              state.values
+                                ? state.values.meetup_inspect_ok === 'on'
+                                : listing.meetup_inspect_ok
+                            }
+                          />
+                          <span>{t('meetup_inspect_ok')}</span>
+                        </label>
+                        <p className="field-hint">{t('meetup_inspect_hint')}</p>
+                      </div>
                     </div>
 
                     <div id="editor-field-offer" className="editor-offer-group">
@@ -1305,6 +1366,11 @@ export function ListingForm({
                           <div className="editor-location-summary-text">
                             <MapPin size={15} aria-hidden />
                             <strong>{account(`governorates.${currentGov}`)}</strong>
+                            {currentZone && (
+                              <span className="editor-location-district">
+                                · {account(`zones.${currentZone}`)}
+                              </span>
+                            )}
                             {currentDistrict.trim() && (
                               <span className="editor-location-district">
                                 · <bdi>{currentDistrict.trim()}</bdi>
@@ -1327,9 +1393,17 @@ export function ListingForm({
                       )}
 
                       <div className="form-columns editor-location-fields" hidden={locationCollapsed}>
-                        {renderSelectField('governorate_slug', EGYPT_GOVERNORATES, (next) =>
-                          setGovOverride(next),
-                        )}
+                        {renderSelectField('governorate_slug', EGYPT_GOVERNORATES, (next) => {
+                          setGovOverride(next);
+                          setZoneOverride('');
+                        })}
+                        {availableZones.length > 0 &&
+                          renderSelectField(
+                            'zone_slug',
+                            availableZones,
+                            (next) => setZoneOverride(next),
+                            true,
+                          )}
                         {renderTextField('district_text', {
                           onInput: (next) => setDistrictOverride(next),
                         })}

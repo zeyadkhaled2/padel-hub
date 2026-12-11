@@ -50,6 +50,7 @@ export async function searchPublic(
     p_sort: params.sort,
     p_page: params.page,
     p_shoe_size: params.shoeSize,
+    p_zone: params.zone,
   });
 
   if (error) {

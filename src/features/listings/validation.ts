@@ -9,6 +9,7 @@ import {
   formatBrandLabel,
   getCategoryConfig,
   isBrandSupportedForCategory,
+  isZoneValidForGovernorate,
   type BrandSlug,
   type EquipmentCategory,
   type ListingFormIntent,
@@ -35,6 +36,7 @@ import {
   shoeSizeEuSchema,
   strictPositiveIntSchema,
   uuidSchema,
+  zoneSlugSchema,
 } from '@/lib/validation/shared';
 import type { Profile } from '@/features/profile/types';
 import type {
@@ -59,11 +61,15 @@ const baseOwnerListingSchema = z.object({
   model: z.string().nullable(),
   description: z.string().nullable(),
   governorate_slug: governorateSlugSchema.nullable(),
+  zone_slug: zoneSlugSchema.nullable().optional().default(null),
   district_text: z.string().nullable(),
   condition: listingConditionSchema.nullable(),
   condition_disclosure: z.string().nullable(),
   price_egp: listingPriceSchema.nullable(),
   is_negotiable: z.boolean(),
+  has_original_receipt: z.boolean().optional().default(false),
+  has_original_cover: z.boolean().optional().default(false),
+  meetup_inspect_ok: z.boolean().optional().default(false),
   version: strictPositiveIntSchema,
   content_version: strictPositiveIntSchema,
   last_approved_content_version: strictPositiveIntSchema.nullable(),
@@ -249,6 +255,9 @@ export function getListingFieldErrors(
   if (!parseOptionalChoice(governorateSlugSchema, values.governorate_slug).ok) {
     errors.governorate_slug = 'fieldInvalidChoice';
   }
+  if (!parseOptionalChoice(zoneSlugSchema, values.zone_slug).ok) {
+    errors.zone_slug = 'fieldInvalidChoice';
+  }
   if (!parseOptionalChoice(listingConditionSchema, values.condition).ok) {
     errors.condition = 'fieldInvalidChoice';
   }
@@ -381,11 +390,12 @@ export function buildListingDraftPatch(
 
   const brand = parseOptionalChoice(brandSlugSchema, values.brand_slug);
   const governorate = parseOptionalChoice(governorateSlugSchema, values.governorate_slug);
+  const zone = parseOptionalChoice(zoneSlugSchema, values.zone_slug);
   const condition = parseOptionalChoice(listingConditionSchema, values.condition);
   const offer = parseOptionalChoice(offerTypeSchema, values.offer_type);
   const price = parseOptionalPrice(values.price_egp);
 
-  if (!brand.ok || !governorate.ok || !condition.ok || !offer.ok || !price.ok) {
+  if (!brand.ok || !governorate.ok || !zone.ok || !condition.ok || !offer.ok || !price.ok) {
     return { ok: false, error: 'invalid' };
   }
 
@@ -443,6 +453,11 @@ export function buildListingDraftPatch(
     normalizedNegotiable = false;
   }
 
+  const normalizedZone = isZoneValidForGovernorate(zone.value, governorate.value)
+    ? zone.value
+    : null;
+  const isUsedRacket = effectiveCategory === 'rackets' && condition.value === 'used';
+
   const patch: ListingDraftPatch = {
     ...(effectiveCategory !== category ? { category: effectiveCategory } : {}),
     title: textValues.title,
@@ -451,12 +466,16 @@ export function buildListingDraftPatch(
     model: textValues.model,
     description: textValues.description,
     governorate_slug: governorate.value,
+    zone_slug: normalizedZone,
     district_text: textValues.district_text,
     condition: condition.value,
     condition_disclosure: textValues.condition_disclosure,
     offer_type: normalizedOfferType,
     price_egp: normalizedPrice,
     is_negotiable: normalizedNegotiable,
+    has_original_receipt: isUsedRacket && values.has_original_receipt === 'on',
+    has_original_cover: isUsedRacket && values.has_original_cover === 'on',
+    meetup_inspect_ok: values.meetup_inspect_ok === 'on',
     swap_preference: normalizedSwapPreference,
     racket_damage_repair_disclosure: textValues.racket_damage_repair_disclosure,
     racket_year: racketYear.value,
@@ -479,12 +498,16 @@ export function isDraftPatchUnchanged(listing: Listing, patch: ListingDraftPatch
     listing.model === patch.model &&
     listing.description === patch.description &&
     listing.governorate_slug === patch.governorate_slug &&
+    listing.zone_slug === patch.zone_slug &&
     listing.district_text === patch.district_text &&
     listing.condition === patch.condition &&
     listing.condition_disclosure === patch.condition_disclosure &&
     listing.offer_type === patch.offer_type &&
     listing.price_egp === patch.price_egp &&
     listing.is_negotiable === patch.is_negotiable &&
+    listing.has_original_receipt === patch.has_original_receipt &&
+    listing.has_original_cover === patch.has_original_cover &&
+    listing.meetup_inspect_ok === patch.meetup_inspect_ok &&
     listing.swap_preference === patch.swap_preference &&
     listing.racket_damage_repair_disclosure === patch.racket_damage_repair_disclosure &&
     listing.racket_year === patch.racket_year &&

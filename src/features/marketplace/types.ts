@@ -9,6 +9,7 @@ import type {
   PublicListingStatus,
   RacketShape,
   SearchSortOption,
+  ZoneSlug,
 } from '@/lib/domain/equipment';
 
 export type PublicSellerSummary = {
@@ -27,11 +28,15 @@ type BasePublicListing = {
   model: string | null;
   description: string | null;
   governorate_slug: GovernorateSlug;
+  zone_slug?: ZoneSlug | null;
   district_text: string | null;
   condition: ListingCondition;
   condition_disclosure: string | null;
   price_egp: number | null;
   is_negotiable: boolean;
+  has_original_receipt?: boolean;
+  has_original_cover?: boolean;
+  meetup_inspect_ok?: boolean;
   last_confirmed_available_at: string | null;
   published_at?: string | null;
   media_ids: string[];
@@ -113,6 +118,7 @@ export type MarketplaceSearchValues = {
   q: string;
   category: string;
   governorate: string;
+  zone?: string;
   brand: string;
   condition: string;
   offer: string;
@@ -127,6 +133,7 @@ export type ParsedMarketplaceSearch = {
   q: string;
   category: '' | EquipmentCategory;
   governorate: string;
+  zone: string;
   brand: string;
   condition: '' | ListingCondition;
   offer: '' | OfferType;

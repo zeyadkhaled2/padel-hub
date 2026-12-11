@@ -5,6 +5,7 @@ import {
   ACCOUNT_TYPES,
   CURATED_BRANDS,
   EGYPT_GOVERNORATES,
+  EGYPT_ZONES,
   EQUIPMENT_CATEGORIES,
   LISTING_CONDITIONS,
   LISTING_PRICE_BOUNDS,
@@ -55,6 +56,7 @@ export const offerTypeSchema = z.enum(OFFER_TYPES);
 export const racketShapeSchema = z.enum(RACKET_SHAPES);
 export const brandSlugSchema = z.enum(CURATED_BRANDS);
 export const governorateSlugSchema = z.enum(EGYPT_GOVERNORATES);
+export const zoneSlugSchema = z.enum(EGYPT_ZONES);
 export const accountTypeSchema = z.enum(ACCOUNT_TYPES);
 export const accountStatusSchema = z.enum(ACCOUNT_STATUSES);
 export const avatarPresetSchema = z.enum(AVATAR_PRESET_KEYS);

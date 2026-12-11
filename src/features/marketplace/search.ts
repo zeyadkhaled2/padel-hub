@@ -27,6 +27,7 @@ import {
   shoeSizeEuSchema,
   uuidSchema,
   whatsappE164Schema,
+  zoneSlugSchema,
 } from '@/lib/validation/shared';
 import type {
   ListingContact,
@@ -40,6 +41,7 @@ import type {
 const searchCategorySchema = z.union([z.literal(''), equipmentCategorySchema]);
 const searchConditionSchema = z.union([z.literal(''), listingConditionSchema]);
 const searchOfferSchema = z.union([z.literal(''), offerTypeSchema]);
+const searchZoneSchema = z.union([z.literal(''), zoneSlugSchema]);
 const searchSortSchema = z.enum(SEARCH_SORT_OPTIONS);
 
 const publicSellerSchema = z.object({
@@ -58,11 +60,15 @@ const basePublicListingSchema = z.object({
   model: z.string(),
   description: z.string().nullable(),
   governorate_slug: governorateSlugSchema,
+  zone_slug: zoneSlugSchema.nullable().optional().default(null),
   district_text: z.string().nullable(),
   condition: listingConditionSchema,
   condition_disclosure: z.string().nullable(),
   price_egp: listingPriceSchema.nullable(),
   is_negotiable: z.boolean(),
+  has_original_receipt: z.boolean().optional().default(false),
+  has_original_cover: z.boolean().optional().default(false),
+  meetup_inspect_ok: z.boolean().optional().default(false),
   last_confirmed_available_at: z.string().nullable(),
   published_at: z.string().nullable().optional(),
   media_ids: z.array(uuidSchema),
@@ -147,6 +153,7 @@ export function extractSearchValues(query: Query): MarketplaceSearchValues {
     q: readParam(query.q),
     category: normalizeLegacyCategoryInput(readParam(query.category)),
     governorate: readParam(query.governorate),
+    zone: readParam(query.zone),
     brand: readParam(query.brand),
     condition: readParam(query.condition),
     offer: readParam(query.offer),
@@ -178,6 +185,7 @@ export function parseMarketplaceSearch(
   const category = searchCategorySchema.safeParse(values.category);
   const condition = searchConditionSchema.safeParse(values.condition);
   const offer = searchOfferSchema.safeParse(values.offer);
+  const zone = searchZoneSchema.safeParse(values.zone ?? '');
   const sort = searchSortSchema.safeParse(values.sort);
   const page = parsePageParam(values.page);
   const min = parseOptionalPriceFilter(values.min);
@@ -188,6 +196,7 @@ export function parseMarketplaceSearch(
     !category.success ||
     !condition.success ||
     !offer.success ||
+    !zone.success ||
     !sort.success ||
     !page.ok ||
     !min.ok ||
@@ -210,6 +219,7 @@ export function parseMarketplaceSearch(
       q: values.q,
       category: category.data,
       governorate: values.governorate,
+      zone: zone.data,
       brand: values.brand,
       condition: condition.data,
       offer: offer.data,

@@ -10,6 +10,7 @@ import {
   type ListingTextFieldKey,
   type OfferType,
   type RacketShape,
+  type ZoneSlug,
 } from '@/lib/domain/equipment';
 
 type BaseOwnerListing = {
@@ -21,11 +22,15 @@ type BaseOwnerListing = {
   model: string | null;
   description: string | null;
   governorate_slug: GovernorateSlug | null;
+  zone_slug: ZoneSlug | null;
   district_text: string | null;
   condition: ListingCondition | null;
   condition_disclosure: string | null;
   price_egp: number | null;
   is_negotiable: boolean;
+  has_original_receipt: boolean;
+  has_original_cover: boolean;
+  meetup_inspect_ok: boolean;
   version: number;
   content_version: number;
   last_approved_content_version: number | null;
@@ -146,6 +151,7 @@ export type ListingFormFieldKey =
   | 'category'
   | 'brand_slug'
   | 'governorate_slug'
+  | 'zone_slug'
   | 'condition'
   | 'offer_type'
   | 'price_egp'
@@ -172,12 +178,16 @@ export type ListingDraftPatch = {
   model: string | null;
   description: string | null;
   governorate_slug: GovernorateSlug | null;
+  zone_slug: ZoneSlug | null;
   district_text: string | null;
   condition: ListingCondition | null;
   condition_disclosure: string | null;
   offer_type: OfferType | null;
   price_egp: number | null;
   is_negotiable: boolean;
+  has_original_receipt: boolean;
+  has_original_cover: boolean;
+  meetup_inspect_ok: boolean;
   swap_preference: string | null;
   racket_damage_repair_disclosure: string | null;
   racket_year: number | null;
