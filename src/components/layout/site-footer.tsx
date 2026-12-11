@@ -1,7 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { BrandLogo } from './brand-logo';
-import { SocialLinks } from '@/components/ui/social-links';
+import { GooglePlaySoonBadge, SocialLinks } from '@/components/ui/social-links';
 
 export async function SiteFooter() {
   const t = await getTranslations('shell');
@@ -13,7 +13,10 @@ export async function SiteFooter() {
           <BrandLogo label={t('brandName')} />
           <p className="footer-tagline">{t('footerTagline')}</p>
           <p className="footer-trust-pill">{t('footerSafetyNote')}</p>
-          <SocialLinks variant="footer" />
+          <div className="footer-social-row">
+            <SocialLinks variant="footer" />
+            <GooglePlaySoonBadge />
+          </div>
         </div>
 
         <div className="footer-meta-block">

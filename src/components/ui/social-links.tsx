@@ -74,3 +74,48 @@ export async function SocialLinks({
     </div>
   );
 }
+
+export function GooglePlayIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        d="M3.61 1.814L13.793 12 3.61 22.186a1.76 1.76 0 0 1-.41-1.132V2.946c0-.427.152-.826.41-1.132z"
+        fill="#4285F4"
+      />
+      <path
+        d="M17.204 8.589L13.793 12l3.411 3.411 3.854-2.192c.784-.446.784-1.992 0-2.438l-3.854-2.192z"
+        fill="#FBBC05"
+      />
+      <path
+        d="M3.61 22.186L13.793 12l3.411 3.411-12.164 6.918c-.553.314-1.08.234-1.43-.143z"
+        fill="#EA4335"
+      />
+      <path
+        d="M3.61 1.814c.35-.377.877-.457 1.43-.143l12.164 6.918L13.793 12 3.61 1.814z"
+        fill="#34A853"
+      />
+    </svg>
+  );
+}
+
+export async function GooglePlaySoonBadge() {
+  const t = await getTranslations('shell');
+
+  return (
+    <div className="footer-store-badge" role="note" aria-label={`${t('googlePlayEyebrow')} ${t('googlePlayTitle')}`}>
+      <GooglePlayIcon size={20} />
+      <div className="footer-store-badge-copy">
+        <span className="footer-store-badge-eyebrow">{t('googlePlayEyebrow')}</span>
+        <span className="footer-store-badge-title" dir="ltr">
+          {t('googlePlayTitle')}
+        </span>
+      </div>
+    </div>
+  );
+}
