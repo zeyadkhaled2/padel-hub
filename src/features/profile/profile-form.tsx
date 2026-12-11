@@ -45,7 +45,10 @@ import {
   type ProfileIntent,
   type ProfileState,
 } from './types';
-import { computeProfileReadiness } from './validation';
+import {
+  computeProfileReadiness,
+  suggestUsernameFromDisplayName,
+} from './validation';
 
 type ProfileHubTab = 'profile' | 'storefront' | 'privacy';
 
@@ -84,8 +87,19 @@ export function ProfileForm({
     profile: initial,
   });
   const [draft, setDraft] = useState<Partial<Record<ProfileFormField, string>>>({});
-  const change = (name: ProfileFormField, value: string) =>
-    setDraft((previous) => ({ ...previous, [name]: value }));
+  const [usernameTouched, setUsernameTouched] = useState(false);
+  const change = (name: ProfileFormField, value: string) => {
+    if (name === 'username') {
+      setUsernameTouched(true);
+    }
+    setDraft((previous) => {
+      const next: Partial<Record<ProfileFormField, string>> = { ...previous, [name]: value };
+      if (name === 'display_name' && !usernameTouched && !state.values?.username) {
+        next.username = suggestUsernameFromDisplayName(value);
+      }
+      return next;
+    });
+  };
   const status = useRef<HTMLDivElement>(null);
 
   const hashIsDeletion = useSyncExternalStore(
@@ -247,15 +261,15 @@ export function ProfileForm({
               />
             </div>
 
+            {field('display_name', '', {
+              required: true,
+              maxLength: PROFILE_TEXT_LIMITS.display_name,
+            })}
             {field('username', '', {
               dir: 'ltr',
               required: true,
               maxLength: PROFILE_TEXT_LIMITS.username,
               hint: 'usernameHint',
-            })}
-            {field('display_name', '', {
-              required: true,
-              maxLength: PROFILE_TEXT_LIMITS.display_name,
             })}
             <div className="form-field">
               <div className="field-header">

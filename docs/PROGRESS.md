@@ -1,5 +1,18 @@
 # PadelHub progress
 
+## First-Ad Onboarding Redirect & Username Auto-Suggest — 2026-12-11
+
+- **Redirect straight to `/account/listings?welcome=1` after profile creation (`src/features/profile/actions.ts`, `src/features/listings/index-page.tsx`, `messages/{en,ar}.json`, `tests/e2e/account.spec.ts`)**:
+  - Updated `saveProfile()` so `create_seller_profile` redirects directly to `/${targetLocale}/account/listings?welcome=1` instead of staying on `/account`, and added a `dashboardWelcomeFirstAd` banner when `?welcome=1` and `items.length === 0` (`"Profile ready! Pick a category below to post your first ad."` / `"ملفك جاهز! اختار القسم بالأسفل لنشر أول إعلان ليك."`).
+  - Updated `tests/e2e/account.spec.ts` to assert the `/en/account/listings?welcome=1` redirect and welcome banner before returning to `/en/account` for Profile Hub assertions.
+- **Auto-suggest `@username` from `display_name` (`src/features/profile/{validation,profile-form}.ts[x]`, `tests/unit/profile-and-auth.test.ts`)**:
+  - Added `suggestUsernameFromDisplayName()` (`>= 3` lowercase Latin/digit/underscore slug; returns `''` for non-Latin/too-short inputs), placed `display_name` above `username` on the Create Profile form, and auto-filled `username` as the user types until they edit `username` manually.
+- **Exact checks**:
+  - EN/AR ICU key parity: **`0` missing keys** (`missingInAr []`, `missingInEn []`).
+  - `npm run test:unit`: **`103 / 103` passed** (including `suggestUsernameFromDisplayName` assertions).
+  - `npm run check`: `eslint .` (`0` errors, `0` warnings), `next typegen && tsc --noEmit`, and `next build --webpack` (`44 / 44` routes) **passed**.
+  - `git diff --check`: **run below**.
+
 ## Decluttered My Ads Summary & Non-Zero Filter Pills — 2026-12-11
 
 - **Removed redundant `Total ads / Breakdown` box & hid `0`-count filter pills (`src/features/listings/seller-listings-board.tsx`, `src/app/globals.css`)**:

@@ -73,7 +73,10 @@ test.describe('local verified accounts', () => {
     await page.getByLabel('Display name').fill('Synthetic T03 Player');
     await page.getByLabel('Governorate').selectOption('cairo');
     await save(page, 'Create profile');
-    await expect(page.getByRole('status')).toContainText('Saved successfully');
+    await expect(page).toHaveURL(/\/en\/account\/listings\?welcome=1$/);
+    await expect(page.getByRole('status')).toContainText('Profile ready! Pick a category below to post your first ad.');
+    await page.goto('/en/account');
+    await expect(page.getByRole('heading', { name: 'My profile' })).toBeVisible();
     await expect(
       page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Synthetic T03 Player', exact: true }),
     ).toBeVisible();

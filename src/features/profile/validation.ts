@@ -444,6 +444,15 @@ export function parseProfileBundle(raw: unknown): Profile | null {
   return parsed.success ? parsed.data : null;
 }
 
+export function suggestUsernameFromDisplayName(displayName: string): string {
+  const normalized = displayName
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, PROFILE_TEXT_LIMITS.username);
+  return normalized.length >= 3 ? normalized : '';
+}
+
 export function computeProfileReadiness(profile: Profile): {
   completed: number;
   total: 5;

@@ -630,6 +630,7 @@
     "dashboardCreateHeading": "ابدأ إعلانًا جديدًا",
     "dashboardCreateHint": "اكتب بيانات معداتك وضيف {min}–{max} صور (يُفضل ٣–٤ صور)، وبعدين ابعت الإعلان للمراجعة.",
     "dashboardCreateFailed": "تعذّر إنشاء إعلان حاليًا. تأكد من إنشاء ملفك الشخصي وأنه نشط.",
+    "dashboardWelcomeFirstAd": "ملفك جاهز! اختار القسم بالأسفل لنشر أول إعلان ليك.",
     "dashboardCountsLabel": "عدد الإعلانات حسب الحالة",
     "dashboardTotal": "إجمالي الإعلانات",
     "dashboardStatsBreakdown": "التفاصيل",

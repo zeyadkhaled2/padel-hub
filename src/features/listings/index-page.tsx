@@ -38,7 +38,7 @@ export default async function ListingIndex({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ error?: string; deleted?: string }>;
+  searchParams: Promise<{ error?: string; deleted?: string; welcome?: string }>;
 }) {
   const { locale } = await params;
   const query = await searchParams;
@@ -209,6 +209,13 @@ export default async function ListingIndex({
           </form>
         )}
       </div>
+
+      {query.welcome === '1' && profile && listingsResult.items.length === 0 && (
+        <div role="status" className="seller-feedback-banner is-success">
+          <CheckCircle2 size={16} aria-hidden />
+          <span>{t('dashboardWelcomeFirstAd')}</span>
+        </div>
+      )}
 
       {query.deleted === '1' && (
         <div role="status" className="seller-feedback-banner is-success">

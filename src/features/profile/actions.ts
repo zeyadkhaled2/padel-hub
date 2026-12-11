@@ -1,6 +1,8 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { getLocale } from 'next-intl/server';
 import { localeValue } from '@/features/auth/types';
 import { getSiteOrigin } from '@/lib/seo';
 import { readFormStrings, usernameSchema, uuidSchema } from '@/lib/validation/shared';
@@ -229,6 +231,10 @@ export async function saveProfile(
 
   if (command.rpc === 'create_seller_profile' || command.rpc === 'update_seller_profile') {
     revalidatePath('/', 'layout');
+  }
+  if (command.rpc === 'create_seller_profile') {
+    const targetLocale = localeValue(await getLocale());
+    redirect(`/${targetLocale}/account/listings?welcome=1`);
   }
   return {
     profile: savedProfile,

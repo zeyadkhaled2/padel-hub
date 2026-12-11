@@ -7,6 +7,7 @@ import {
 } from '@/lib/avatars';
 import {
   computeProfileReadiness,
+  suggestUsernameFromDisplayName,
   hasProfileContactDiff,
   hasProfileDetailsDiff,
   mapProfileRpcError,
@@ -1059,4 +1060,8 @@ test('avatar preset allowlist, path resolution, and profile mutation parsing enf
       isComplete: true,
     },
   );
+
+  assert.equal(suggestUsernameFromDisplayName('Omar El-Masry 99'), 'omar_el_masry_99');
+  assert.equal(suggestUsernameFromDisplayName('عمر المصري'), '');
+  assert.equal(suggestUsernameFromDisplayName('Al'), '');
 });

@@ -630,6 +630,7 @@
     "dashboardCreateHeading": "Start a new ad",
     "dashboardCreateHint": "Fill in your gear details and add {min}–{max} photos (3–4 recommended), then send it for review.",
     "dashboardCreateFailed": "Could not create an ad right now. Ensure your seller profile is created and active.",
+    "dashboardWelcomeFirstAd": "Profile ready! Pick a category below to post your first ad.",
     "dashboardCountsLabel": "Ad counts by status",
     "dashboardTotal": "Total ads",
     "dashboardStatsBreakdown": "Breakdown",
