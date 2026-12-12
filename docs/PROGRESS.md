@@ -1,5 +1,14 @@
 # PadelHub progress
 
+## Vercel Web Analytics — 2026-12-13
+
+- **Installed `@vercel/analytics` and wired `<Analytics />` (`package.json`, `package-lock.json`, `src/app/[locale]/layout.tsx`)**:
+  - Added `@vercel/analytics` and rendered `<Analytics />` from `@vercel/analytics/next` in `LocaleLayout` (`<body>`) for cookie-free device (mobile/desktop), OS (iOS/Android/Windows/macOS), referrer, and page-view tracking.
+- **Exact checks**:
+  - `npm run check`: `eslint .`, `next typegen && tsc --noEmit`, and `next build --webpack` (`44 / 44` routes) **passed**.
+- **Rollout note**:
+  - Enable **Web Analytics** in the Vercel project dashboard (Analytics tab) if not already enabled so `/_vercel/insights/script.js` collects events.
+
 ## GEO (`public/llms.txt`) & Bilingual SEO Meta Descriptions — 2026-12-12
 
 - **Added `public/llms.txt`**:

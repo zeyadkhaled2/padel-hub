@@ -1,4 +1,5 @@
 import { Suspense, type ReactNode } from 'react';
+import { Analytics } from '@vercel/analytics/next';
 import type { Metadata, Viewport } from 'next';
 import { NextIntlClientProvider, hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
@@ -145,6 +146,7 @@ export default async function LocaleLayout({
             </SiteChrome>
           </ThemeProvider>
         </NextIntlClientProvider>
+        <Analytics />
       </body>
     </html>
   );
