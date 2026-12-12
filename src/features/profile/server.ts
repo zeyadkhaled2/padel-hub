@@ -2,6 +2,7 @@ import 'server-only';
 import { cache } from 'react';
 import { cookies } from 'next/headers';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { fetchOwnerListings } from '@/features/listings/server';
 import { hasSupabaseAuthCookie } from '@/features/auth/validation';
 import { usernameSchema } from '@/lib/validation/shared';
 import { anonClient } from '@/server/supabase/clients';
@@ -43,6 +44,52 @@ export async function fetchViewerDisplayName(): Promise<string | null> {
   const { displayName } = await fetchViewerHeaderState();
   return displayName;
 }
+
+export const fetchViewerActiveShareState = cache(
+  async function fetchViewerActiveShareState(): Promise<{
+    username: string;
+    publicId: string;
+  } | null> {
+    const store = await cookies();
+    if (!hasSupabaseAuthCookie(store.getAll())) {
+      return null;
+    }
+
+    try {
+      const client = await verifiedClient();
+      if (!client) return null;
+
+      const [profileBundle, listingsResult] = await Promise.all([
+        fetchMyProfileBundle(client),
+        fetchOwnerListings(client),
+      ]);
+
+      const profile = profileBundle.profile;
+      if (
+        profileBundle.error ||
+        !profile ||
+        profile.account_status !== 'active' ||
+        !profile.is_public
+      ) {
+        return null;
+      }
+
+      if (
+        listingsResult.error ||
+        !listingsResult.items.some((item) => item.status === 'active')
+      ) {
+        return null;
+      }
+
+      return {
+        username: profile.username,
+        publicId: profile.public_id,
+      };
+    } catch {
+      return null;
+    }
+  },
+);
 
 export async function fetchMyAccountDeletionRequest(
   client: SupabaseClient,

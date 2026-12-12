@@ -288,9 +288,9 @@ export function SearchControls({
           role="search"
           action="#equipment-heading"
           onSubmit={handleSearchSubmit}
-          className="flex flex-wrap items-center gap-1.5 rounded-2xl bg-card p-1.5 shadow-[0_2px_12px_-4px_rgba(14,22,41,0.08)] ring-1 ring-border/50 sm:flex-nowrap"
+          className="flex flex-wrap items-center gap-0.5 rounded-2xl bg-card p-1 shadow-[0_2px_12px_-4px_rgba(14,22,41,0.08)] ring-1 ring-border/50 sm:flex-nowrap sm:gap-1.5 sm:p-1.5"
         >
-          <div className="flex min-w-0 basis-full items-center gap-2.5 rounded-xl bg-transparent px-3 sm:basis-auto sm:flex-1">
+          <div className="flex min-w-0 basis-full items-center gap-2.5 rounded-xl bg-transparent px-2.5 sm:basis-auto sm:flex-1 sm:px-3">
             <Search size={18} className="shrink-0 text-muted-foreground" aria-hidden />
             <input
               id="marketplace-search-input"
@@ -301,7 +301,7 @@ export function SearchControls({
               maxLength={maxQueryLength}
               aria-label={labels.search}
               placeholder={labels.placeholder}
-              className="min-h-11 w-full min-w-0 border-0 bg-transparent py-2 text-base text-foreground outline-none placeholder:text-muted-foreground/85"
+              className="min-h-9 w-full min-w-0 border-0 bg-transparent py-1.5 text-base text-foreground outline-none placeholder:text-muted-foreground/85 sm:min-h-11 sm:py-2"
             />
             {searchText.length > 0 && (
               <button
@@ -328,7 +328,7 @@ export function SearchControls({
                 aria-expanded={sortOpen}
                 aria-label={labels.sort}
                 onClick={() => setSortOpen((prev) => !prev)}
-                className="inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-xl bg-transparent px-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-secondary/70 focus-visible:outline-2 focus-visible:outline-ring"
+                className="inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-xl bg-transparent px-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-secondary/70 focus-visible:outline-2 focus-visible:outline-ring sm:min-h-11"
               >
                 <ArrowUpDown
                   size={15}
@@ -386,7 +386,7 @@ export function SearchControls({
               <Button
                 type="button"
                 variant="ghost"
-                className="shrink-0 px-2.5 sm:px-3.5"
+                className="min-h-9 shrink-0 px-2.5 py-1.5 sm:min-h-11 sm:px-3.5 sm:py-2.5"
               >
                 <SlidersHorizontal size={16} aria-hidden />
                 <span>{labels.filtersShort}</span>
@@ -402,7 +402,7 @@ export function SearchControls({
             <Button
               type="submit"
               variant="default"
-              className="shrink-0 px-3.5 sm:px-4.5"
+              className="min-h-9 shrink-0 px-3.5 py-1.5 sm:min-h-11 sm:px-4.5 sm:py-2.5"
             >
               {labels.searchButton}
             </Button>

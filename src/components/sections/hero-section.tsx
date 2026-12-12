@@ -1,8 +1,9 @@
+import type { ReactNode } from 'react';
 import { getTranslations } from 'next-intl/server';
 import { MapPin, CheckCircle2 } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 
-export async function HeroSection() {
+export async function HeroSection({ shareTrigger }: { shareTrigger?: ReactNode } = {}) {
   const t = await getTranslations('market');
 
   return (
@@ -27,6 +28,7 @@ export async function HeroSection() {
           >
             {t('heroSellCta')}
           </Link>
+          {shareTrigger}
         </div>
       </div>
 

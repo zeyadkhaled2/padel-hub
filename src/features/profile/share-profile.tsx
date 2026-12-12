@@ -13,7 +13,15 @@ type ShareFeedbackKey =
   | 'qrImageCopied'
   | '';
 
-export function ShareProfile({ username, publicId }: { username: string; publicId: string }) {
+export function ShareProfile({
+  username,
+  publicId,
+  variant = 'default',
+}: {
+  username: string;
+  publicId: string;
+  variant?: 'default' | 'hero';
+}) {
   const t = useTranslations('publicProfile');
   const [message, setMessage] = useState<ShareFeedbackKey>('');
   const [link, setLink] = useState('');
@@ -24,15 +32,8 @@ export function ShareProfile({ username, publicId }: { username: string; publicI
   const qrPanelId = useId();
   const qrDialog = useRef<HTMLDialogElement>(null);
 
-  async function showQr() {
-    if (open) {
-      setOpen(false);
-      return;
-    }
-    if (qr) {
-      setOpen(true);
-      return;
-    }
+  async function ensureQr(): Promise<string | null> {
+    if (qr) return qr;
     setBusy(true);
     try {
       const cardDataUrl = await buildRaketnaQrCardDataUrl({
@@ -41,14 +42,33 @@ export function ShareProfile({ username, publicId }: { username: string; publicI
         username,
       });
       setQr(cardDataUrl);
-      setOpen(true);
       if (message === 'qrError') {
         setMessage('');
       }
+      return cardDataUrl;
     } catch {
       setMessage('qrError');
+      return null;
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function showQr() {
+    if (variant === 'hero') {
+      const card = await ensureQr();
+      if (card) {
+        qrDialog.current?.showModal();
+      }
+      return;
+    }
+    if (open) {
+      setOpen(false);
+      return;
+    }
+    const card = await ensureQr();
+    if (card) {
+      setOpen(true);
     }
   }
 
@@ -99,6 +119,107 @@ export function ShareProfile({ username, publicId }: { username: string; publicI
 
   const isSuccessFeedback =
     message === 'copied' || message === 'qrShared' || message === 'qrImageCopied';
+
+  if (variant === 'hero') {
+    return (
+      <div className="hero-share-group">
+        <button
+          type="button"
+          className="button secondary hero-share-btn"
+          onClick={copy}
+        >
+          {message === 'copied' ? (
+            <Check size={15} aria-hidden />
+          ) : (
+            <Link2 size={15} aria-hidden />
+          )}
+          <span>{t(message === 'copied' ? 'copiedShort' : 'shareMyLink')}</span>
+        </button>
+
+        <button
+          type="button"
+          className="button secondary hero-share-btn hero-share-qr-btn"
+          onClick={showQr}
+          disabled={busy}
+          aria-haspopup="dialog"
+          aria-label={t('showQr')}
+        >
+          <QrCode size={15} aria-hidden />
+          <span>{t(busy ? 'qrLoadingShort' : 'qrShort')}</span>
+        </button>
+
+        <dialog
+          ref={qrDialog}
+          className="profile-qr-dialog hero-qr-dialog"
+          aria-label={t('qrAlt', { username })}
+        >
+          <form method="dialog" className="profile-qr-dialog-close">
+            <button type="submit" className="button secondary" aria-label={t('closeQr')}>
+              <X size={20} aria-hidden />
+            </button>
+          </form>
+          {qr && (
+            <>
+              {/* eslint-disable-next-line @next/next/no-img-element -- Locally generated PNG card with a fixed white quiet zone. */}
+              <img src={qr} width={800} height={960} alt={t('qrAlt', { username })} />
+              <div className="hero-qr-dialog-actions">
+                <button
+                  type="button"
+                  className="button primary"
+                  onClick={shareQr}
+                  disabled={sharing}
+                >
+                  <Share2 size={16} aria-hidden />
+                  <span>{t(sharing ? 'sharingQr' : 'shareQr')}</span>
+                </button>
+                <a
+                  className="button secondary"
+                  href={qr}
+                  download={`raketna-${username}-qr.png`}
+                >
+                  <Download size={16} aria-hidden />
+                  <span>{t('downloadQr')}</span>
+                </a>
+                <button
+                  type="button"
+                  className="button secondary"
+                  onClick={copy}
+                >
+                  {message === 'copied' ? (
+                    <Check size={16} aria-hidden />
+                  ) : (
+                    <Link2 size={16} aria-hidden />
+                  )}
+                  <span>{t('copy')}</span>
+                </button>
+              </div>
+            </>
+          )}
+          {message && (
+            <p
+              role="status"
+              aria-live="polite"
+              className={`share-feedback${message === 'qrError' ? ' is-error' : ''}`}
+            >
+              {isSuccessFeedback && <Check size={15} aria-hidden />}
+              <span>{t(message)}</span>
+            </p>
+          )}
+          {link && (
+            <div className="share-manual-copy">
+              <input
+                aria-label={t('copy')}
+                readOnly
+                value={link}
+                dir="ltr"
+                onFocus={(event) => event.currentTarget.select()}
+              />
+            </div>
+          )}
+        </dialog>
+      </div>
+    );
+  }
 
   return (
     <div className="share-profile">

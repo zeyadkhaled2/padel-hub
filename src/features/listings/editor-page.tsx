@@ -8,7 +8,11 @@ import { Link } from '@/i18n/navigation';
 import { uuidSchema } from '@/lib/validation/shared';
 import { verifiedClient } from '@/server/supabase/server';
 import { ListingForm } from './listing-form';
-import { fetchOwnerListing, fetchOwnerListingDecision } from './server';
+import {
+  fetchOwnerListing,
+  fetchOwnerListingDecision,
+  fetchOwnerListings,
+} from './server';
 
 export default async function EditorPage({
   params,
@@ -21,9 +25,10 @@ export default async function EditorPage({
   const client = await verifiedClient();
   if (!client) redirect(`/${localeValue(locale)}/auth/signin`);
 
-  const [t, listingResult, profileBundle, deletion] = await Promise.all([
+  const [t, listingResult, listingsResult, profileBundle, deletion] = await Promise.all([
     getTranslations('listingEditor'),
     fetchOwnerListing(client, id),
+    fetchOwnerListings(client),
     fetchMyProfileBundle(client),
     fetchMyAccountDeletionRequest(client),
   ]);
@@ -48,6 +53,9 @@ export default async function EditorPage({
   if (!listing) notFound();
 
   const readOnly = deletion.error || deletion.request?.status === 'pending';
+  const hasActiveAds =
+    !listingsResult.error &&
+    listingsResult.items.some((item) => item.status === 'active');
 
   const decisionResult =
     listing.status === 'rejected' ? await fetchOwnerListingDecision(client, id) : null;
@@ -59,6 +67,7 @@ export default async function EditorPage({
         initial={listing}
         profile={profileBundle.profile}
         readOnly={readOnly}
+        hasActiveAds={hasActiveAds}
         decision={decisionResult?.decision ?? null}
         decisionError={Boolean(decisionResult?.error)}
       />

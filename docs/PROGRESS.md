@@ -1,5 +1,35 @@
 # PadelHub progress
 
+## GEO (`public/llms.txt`) & Bilingual SEO Meta Descriptions — 2026-12-12
+
+- **Added `public/llms.txt`**:
+  - Bilingual (English + Arabic) `llms.txt` summarizing Raketna (`raketna.com`), EGP pricing, 0% commission, manual ad review, direct WhatsApp contact, key entry URLs (`/en`, `/ar`, `/en/about`, `/en/plans`, `/sitemap.xml`), and natural EN/AR search terms (`padel shop Egypt`, `padel market`, `buy/sell/swap padel rackets`, `راكتنا`, `سوق ومتجر البادل في مصر`, `مضارب وراكتات بادل`).
+- **Refined `shell.metaDescription` (`messages/{en,ar}.json`)**:
+  - Updated EN and AR `metaDescription` strings to naturally include "padel shop & marketplace" / "سوق ومتجر معدات البادل" and both "مضارب" and "راكتات".
+- **Exact checks**:
+  - `npm run check`: `eslint .`, `next typegen && tsc --noEmit`, and `next build --webpack` (`44 / 44` routes) **passed** after final edit.
+
+## Hero & Post-Submit Share Link + QR for Active Sellers — 2026-12-12
+
+- **Active-seller share gate (`src/features/profile/server.ts`)**:
+  - Added cached `fetchViewerActiveShareState()` returning `{ username, publicId }` only when the viewer has a valid session cookie, an `active` + `is_public` profile, and at least one `active` listing (short-circuiting immediately for guests).
+- **Hero & Post-Submit Share UI (`src/features/profile/share-profile.tsx`, `src/components/sections/hero-section.tsx`, `src/features/marketplace/marketplace-page.tsx`, `src/features/listings/editor-page.tsx`, `src/features/listings/listing-form.tsx`, `src/app/globals.css`, `messages/{en,ar}.json`)**:
+  - Added `variant="hero"` to `<ShareProfile />`, rendering compact `Share my link` + `QR` pill buttons beside `Sell gear` on desktop (and a slim 2-button row beneath `Sell gear` on `<= 700px` mobile) plus a `<dialog>` modal for sharing/downloading the QR card.
+  - Wired `<HeroShareTriggerServer />` into `MarketplacePage` inside `<Suspense fallback={null}>` (live `/` only).
+  - Passed `hasActiveAds` from `EditorPage` to `ListingForm` and rendered a `.post-submit-share-card` below `FeedbackGroupCard` when `listing.status === 'pending'` and the seller already has `>= 1` active public ad.
+- **Exact checks**:
+  - `npm run test:unit`: **`103 / 103` passed** (before adding `'public_id' | 'username'` to `EditorProfileSummary` in `listing-form.tsx`).
+  - `npm run check`: `eslint .` (0 errors), `next typegen && tsc --noEmit`, and `next build --webpack` (`44 / 44` routes) **passed** after the final edit.
+  - Live browser visual verification: not run in this session.
+
+## Compact Mobile Search & Filter Bar — 2026-12-12
+
+- **Reduced mobile search bar vertical height (`src/features/marketplace/search-controls.tsx`)**:
+  - Tightened mobile (`< sm`) padding (`p-1 sm:p-1.5`), flex row gap (`gap-0.5 sm:gap-1.5`), input height/padding (`min-h-9 py-1.5 sm:min-h-11 sm:py-2`), and control button heights (`min-h-9 ... sm:min-h-11`) inside `#marketplace-search` while preserving desktop `sm+` 44px (`min-h-11`) touch targets and 16px (`text-base`) input font size.
+- **Exact checks**:
+  - `npm run check`: `eslint .`, `next typegen && tsc --noEmit`, and `next build --webpack` (`44 / 44` routes) **passed**.
+  - Browser visual check on mobile viewport: not run in this session (verified via build/typecheck only).
+
 ## Homepage Streamlining — 2026-12-11
 
 - **Hero, Category Showcase & Equipment Heading (`src/components/sections/hero-section.tsx`, `src/features/marketplace/marketplace-page.tsx`, `marketplace-results.tsx`, `product-grid-skeleton.tsx`)**:

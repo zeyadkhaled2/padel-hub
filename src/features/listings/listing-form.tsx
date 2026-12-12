@@ -16,11 +16,13 @@ import {
   Pencil,
   RotateCcw,
   Send,
+  Share2,
   Tag,
   Trash2,
 } from 'lucide-react';
 import { FeedbackGroupCard } from '@/components/ui/feedback-group-card';
 import { PhotoForm } from '@/features/photos/photo-form';
+import { ShareProfile } from '@/features/profile/share-profile';
 import type { Profile } from '@/features/profile/types';
 import { Link } from '@/i18n/navigation';
 import {
@@ -76,6 +78,8 @@ const READINESS_ORDER: readonly ListingReadinessItem['key'][] = [
 
 type EditorProfileSummary = Pick<
   Profile,
+  | 'public_id'
+  | 'username'
   | 'is_public'
   | 'public_contact_consent'
   | 'whatsapp_e164'
@@ -156,12 +160,14 @@ export function ListingForm({
   initial,
   profile,
   readOnly = false,
+  hasActiveAds = false,
   decision = null,
   decisionError = false,
 }: {
   initial: Listing;
   profile: EditorProfileSummary | null;
   readOnly?: boolean;
+  hasActiveAds?: boolean;
   decision?: ListingRejectionDecision | null;
   decisionError?: boolean;
 }) {
@@ -810,6 +816,28 @@ export function ListingForm({
       )}
 
       {listing.status === 'pending' && <FeedbackGroupCard dismissible />}
+
+      {listing.status === 'pending' &&
+        hasActiveAds &&
+        effectiveProfile?.is_public &&
+        effectiveProfile.account_status === 'active' &&
+        effectiveProfile.username && (
+          <section className="feedback-group-card post-submit-share-card" aria-label={t('postSubmitShareTitle')}>
+            <div className="feedback-group-head">
+              <span className="feedback-group-icon" aria-hidden>
+                <Share2 size={18} />
+              </span>
+              <div className="feedback-group-copy">
+                <h3>{t('postSubmitShareTitle')}</h3>
+                <p>{t('postSubmitShareBody')}</p>
+              </div>
+            </div>
+            <ShareProfile
+              username={effectiveProfile.username}
+              publicId={effectiveProfile.public_id}
+            />
+          </section>
+        )}
 
       <div className="editor-workspace-grid">
         <div className="editor-main-column">
