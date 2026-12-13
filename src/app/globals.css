@@ -4168,7 +4168,7 @@ nav a:hover,
   border: 0;
   border-radius: 0;
   padding: 14px 0 18px;
-  border-block-start: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+  border-block-start: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -4248,7 +4248,7 @@ nav a:hover,
   background: transparent;
   border: 0;
   border-radius: 0;
-  border-block-start: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+  border-block-start: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
   overflow: visible;
 }
 
@@ -4330,7 +4330,7 @@ nav a:hover,
   border: 0;
   border-radius: 0;
   padding: 24px 0 0;
-  border-block-start: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+  border-block-start: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
   min-width: 0;
 }
 
@@ -4369,10 +4369,6 @@ nav a:hover,
   flex-shrink: 0;
 }
 
-.detail-disclosures-panel.is-racket {
-  border-color: var(--border-strong);
-}
-
 .detail-disclosure-stack {
   display: flex;
   flex-direction: column;
@@ -4384,7 +4380,7 @@ nav a:hover,
   border-radius: 0;
   background: transparent;
   border: 0;
-  border-block-end: 1px solid color-mix(in srgb, var(--border) 50%, transparent);
+  border-block-end: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
 }
 
 .detail-disclosure-item:last-child {
@@ -4448,14 +4444,14 @@ nav a:hover,
   border-radius: 0;
   background: transparent;
   border: 0;
-  border-block-end: 1px solid color-mix(in srgb, var(--border) 50%, transparent);
+  border-block-end: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
   min-width: 0;
 }
 
 .spec-tile.is-highlighted {
   background: transparent;
   border: 0;
-  border-block-end: 1px solid color-mix(in srgb, var(--border) 50%, transparent);
+  border-block-end: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
 }
 
 .spec-tile.is-highlighted p {
@@ -4541,7 +4537,7 @@ nav a:hover,
 .detail-safety-disclaimer {
   margin-top: 16px;
   padding-top: 14px;
-  border-top: 1px solid var(--border);
+  border-block-start: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
   font-size: 13px;
   color: var(--muted);
   line-height: 1.6;
@@ -4550,7 +4546,7 @@ nav a:hover,
 .detail-safety-disclaimer.is-standalone {
   margin-top: 0;
   padding-top: 0;
-  border-top: 0;
+  border-block-start: 0;
 }
 
 .detail-report-box {
@@ -4563,7 +4559,7 @@ nav a:hover,
   border-radius: 0;
   background: transparent;
   border: 0;
-  border-block-start: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+  border-block-start: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
 }
 
 .detail-report-hint {

@@ -1,5 +1,12 @@
 # PadelHub progress
 
+## Unified Equipment Detail Page Dividers — 2026-12-13
+
+- **Consistent divider weight on `/equipment/[id]` (`src/app/globals.css`)**:
+  - Removed the heavier `.detail-disclosures-panel.is-racket { border-color: var(--border-strong); }` override and unified all horizontal dividers across `.detail-price-card`, `.detail-seller-card`, `.detail-panel`, `.detail-disclosure-item`, `.spec-tile`, `.detail-safety-disclaimer`, and `.detail-report-box` to a single `1px solid color-mix(in srgb, var(--border) 55%, transparent)` (using logical `border-block-start` / `border-block-end`).
+- **Exact checks**:
+  - `npm run check`: `eslint .`, `next typegen && tsc --noEmit`, and `next build --webpack` (`42 / 42` routes) **passed**.
+
 ## 1:1 Mobile Card Photos, Bottom-Left Avatar + Business Badge & `Today` Pill — 2026-12-13
 
 - **Option A seller footer + `1:1` mobile photo height + `• Today` badge (`src/features/marketplace/public-card.tsx`, `src/app/globals.css`, `messages/{en,ar}.json`)**:
