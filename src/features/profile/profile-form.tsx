@@ -518,18 +518,14 @@ export function ProfileForm({
       {/* Mobile compact header */}
       <div className="profile-hub-mobile-bar">
         <h1>{t('title')}</h1>
-        <div className="profile-hub-mobile-actions">
-          <Link className="button primary seller-compact-btn" href="/account/listings">
-            <LayoutGrid size={15} aria-hidden />
-            <span>{listingsLabel ?? t('tabProfile')}</span>
-          </Link>
-          {isAdmin && (
+        {isAdmin && (
+          <div className="profile-hub-mobile-actions">
             <Link className="button secondary seller-compact-btn" href="/admin">
               <ShieldCheck size={15} aria-hidden />
               <span>{adminQueueLabel}</span>
             </Link>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       <div className="profile-hub">
@@ -583,13 +579,6 @@ export function ProfileForm({
           </div>
 
           <div className="profile-hub-rail-actions">
-            <Link
-              className="button primary profile-hub-rail-btn profile-hub-rail-myads"
-              href="/account/listings"
-            >
-              <LayoutGrid size={16} aria-hidden />
-              <span>{listingsLabel}</span>
-            </Link>
             <Link
               className="button primary profile-hub-rail-btn profile-hub-rail-postad"
               href="/account/listings"

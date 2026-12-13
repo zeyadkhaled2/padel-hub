@@ -1,5 +1,12 @@
 # PadelHub progress
 
+## Removed Redundant `My ads` Button on `/account` — 2026-12-13
+
+- **Removed redundant `My ads` buttons (`src/features/profile/profile-form.tsx`)**:
+  - Removed the `My ads` button from `.profile-hub-mobile-bar` and `.profile-hub-rail-actions` since the seller's ads now appear inline directly on `/account` (with a `Manage all` link and the bottom nav `Sell` tab).
+- **Exact checks**:
+  - `npm run check`: `eslint .`, `next typegen && tsc --noEmit`, and `next build --webpack` (`42 / 42` routes) **passed**.
+
 ## Borderless Profile Settings Summary & Status Translation Key Fixes — 2026-12-13
 
 - **Removed background & dividers on `.profile-settings-summary` (`src/app/globals.css`)**:
