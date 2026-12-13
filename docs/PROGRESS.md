@@ -1,5 +1,20 @@
 # PadelHub progress
 
+## Unified Single-Page `/account`, Dubizzle Horizontal Active Ads & Personal Seller Names — 2026-12-13
+
+- **Personal seller name on marketplace cards (`src/features/marketplace/public-card.tsx`, `src/app/globals.css`)**:
+  - Added `.card-seller-name` beside the avatar for `individual` (personal) accounts while keeping the tinted `.card-seller-badge.is-business` pill for `business` accounts.
+- **Unified single-page `/account` on Mobile & PC (`src/features/profile/profile-form.tsx`, `profile-page.tsx`, `share-profile.tsx`, `src/app/globals.css`, `tests/e2e/account.spec.ts`)**:
+  - Moved `♡ likes` right next to the display name (and business badge if applicable) in `.profile-hub-name-row`.
+  - Added `variant="icon"` to `ShareProfile` and placed the `<QrCode />` icon button right beside `raketna.com/@username` (opening the QR modal for public profiles, or opening the visibility sheet if private).
+  - Removed all 3 tab pills (`Profile`, `Share & QR`, `Privacy & Account`) on both Mobile and PC; PC now renders a clean single-column `.profile-hub-main.is-single-column` stack.
+  - Removed border-radius (`border-radius: 0`) and background pills on `Basics`, `Padel & bio`, and `Visibility & contact`.
+  - Filtered `/account` My Ads to **active ads only** (`item.status === 'active'`; `Manage all` shows the full status split) and redesigned them as a Dubizzle-style horizontal scrollable rail (`.profile-dubizzle-ads-rail` / `.profile-dubizzle-ad-card`) with square thumbnail on the start side and Price → Title → Category + Edit on the end side.
+  - Placed Privacy & Account directly below Ads (mobile `Sign out`, Privacy guide text + `FeedbackGroupCard`, and `Delete account` last).
+- **Exact checks**:
+  - `npm run check`: `eslint .`, `next typegen && tsc --noEmit`, and `next build --webpack` (`42 / 42` routes) **passed**.
+  - `CI=true npx playwright test tests/e2e/foundation.spec.ts tests/e2e/shoe-search.spec.ts tests/e2e/preferences.spec.ts tests/e2e/media-boundary.spec.ts`: **`26 / 26` active tests passed** (`2` skipped).
+
 ## Solid Blue Sell Tab Icon, Compact Bottom Ad Activity & Full-Pill Filter Tabs — 2026-12-13
 
 - **Bottom navbar `Sell` (`+`) electric-blue badge (`src/components/layout/mobile-bottom-nav.tsx`, `src/app/globals.css`)**:

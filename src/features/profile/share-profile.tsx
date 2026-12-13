@@ -20,7 +20,7 @@ export function ShareProfile({
 }: {
   username: string;
   publicId: string;
-  variant?: 'default' | 'hero';
+  variant?: 'default' | 'hero' | 'icon';
 }) {
   const t = useTranslations('publicProfile');
   const [message, setMessage] = useState<ShareFeedbackKey>('');
@@ -55,7 +55,7 @@ export function ShareProfile({
   }
 
   async function showQr() {
-    if (variant === 'hero') {
+    if (variant === 'hero' || variant === 'icon') {
       const card = await ensureQr();
       if (card) {
         qrDialog.current?.showModal();
@@ -120,33 +120,49 @@ export function ShareProfile({
   const isSuccessFeedback =
     message === 'copied' || message === 'qrShared' || message === 'qrImageCopied';
 
-  if (variant === 'hero') {
+  if (variant === 'hero' || variant === 'icon') {
     return (
-      <div className="hero-share-group">
-        <button
-          type="button"
-          className="button secondary hero-share-btn"
-          onClick={copy}
-        >
-          {message === 'copied' ? (
-            <Check size={15} aria-hidden />
-          ) : (
-            <Link2 size={15} aria-hidden />
-          )}
-          <span>{t(message === 'copied' ? 'copiedShort' : 'shareMyLink')}</span>
-        </button>
+      <div className={variant === 'icon' ? 'profile-hub-qr-wrap' : 'hero-share-group'}>
+        {variant === 'icon' ? (
+          <button
+            type="button"
+            className="profile-hub-qr-icon-btn"
+            onClick={showQr}
+            disabled={busy}
+            aria-haspopup="dialog"
+            aria-label={t('showQr')}
+            title={t('showQr')}
+          >
+            <QrCode size={15} aria-hidden />
+          </button>
+        ) : (
+          <>
+            <button
+              type="button"
+              className="button secondary hero-share-btn"
+              onClick={copy}
+            >
+              {message === 'copied' ? (
+                <Check size={15} aria-hidden />
+              ) : (
+                <Link2 size={15} aria-hidden />
+              )}
+              <span>{t(message === 'copied' ? 'copiedShort' : 'shareMyLink')}</span>
+            </button>
 
-        <button
-          type="button"
-          className="button secondary hero-share-btn hero-share-qr-btn"
-          onClick={showQr}
-          disabled={busy}
-          aria-haspopup="dialog"
-          aria-label={t('showQr')}
-        >
-          <QrCode size={15} aria-hidden />
-          <span>{t(busy ? 'qrLoadingShort' : 'qrShort')}</span>
-        </button>
+            <button
+              type="button"
+              className="button secondary hero-share-btn hero-share-qr-btn"
+              onClick={showQr}
+              disabled={busy}
+              aria-haspopup="dialog"
+              aria-label={t('showQr')}
+            >
+              <QrCode size={15} aria-hidden />
+              <span>{t(busy ? 'qrLoadingShort' : 'qrShort')}</span>
+            </button>
+          </>
+        )}
 
         <dialog
           ref={qrDialog}

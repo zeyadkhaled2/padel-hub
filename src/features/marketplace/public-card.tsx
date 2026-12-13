@@ -108,7 +108,11 @@ export async function PublicCard({ listing }: { listing: PublicListing }) {
               >
                 <bdi>{sellerBadgeText}</bdi>
               </span>
-            ) : null}
+            ) : (
+              <span className="card-seller-name">
+                <bdi>{listing.seller.display_name}</bdi>
+              </span>
+            )}
           </Link>
 
           <p className="location">

@@ -2026,6 +2026,15 @@ nav a:hover,
   color: var(--accent);
 }
 
+.card-seller-name {
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .card-seller-badge.is-coach {
   background: color-mix(in srgb, var(--primary) 16%, transparent);
   color: var(--text);
@@ -3113,6 +3122,10 @@ nav a:hover,
   .card-seller-badge {
     padding: 1.5px 6px;
     font-size: 9.5px;
+  }
+
+  .card-seller-name {
+    font-size: 11px;
   }
 
   .location {
@@ -9794,8 +9807,8 @@ nav a:hover,
 
 .profile-hub-surface {
   background: var(--surface);
-  border-radius: var(--radius-panel);
-  overflow: hidden;
+  border-radius: 0;
+  overflow: visible;
 }
 
 .profile-hub-strip {
@@ -10218,6 +10231,14 @@ nav a:hover,
     grid-template-columns: 220px minmax(0, 1fr);
     gap: 48px;
     align-items: start;
+  }
+
+  .profile-hub-main.is-single-column {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    inline-size: 100%;
+    max-inline-size: 860px;
   }
 
   .profile-hub-tabs {
@@ -12154,17 +12175,175 @@ nav a:hover,
 .profile-settings-summary-body {
   padding-block-end: 8px;
   background: transparent;
+  border-radius: 0;
 }
 
 .profile-settings-summary-body .profile-hub-strip {
   border-block-start: 0;
   border-block-end: 0;
-  padding-inline: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 10px 0 6px;
 }
 
 .profile-settings-summary-body .profile-hub-row {
   border-block-end: 0;
+  border-radius: 0;
   padding-inline: 0;
+}
+
+.profile-hub-qr-wrap {
+  display: inline-flex;
+  align-items: center;
+}
+
+.profile-hub-qr-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--border));
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  color: var(--accent);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.16s var(--ease-calm), transform 0.14s var(--ease-calm);
+}
+
+.profile-hub-qr-icon-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 20%, var(--surface));
+}
+
+.profile-hub-qr-icon-btn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.profile-hub-qr-icon-btn:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+.profile-dubizzle-ads-rail {
+  display: flex;
+  flex-direction: row;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding-block-end: 4px;
+}
+
+.profile-dubizzle-ads-rail::-webkit-scrollbar {
+  display: none;
+}
+
+.profile-dubizzle-ad-card {
+  flex: 0 0 min(300px, 84vw);
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 12px;
+  padding: 10px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+  min-width: 0;
+}
+
+.profile-dubizzle-ad-visual {
+  position: relative;
+  flex: 0 0 92px;
+  inline-size: 92px;
+  block-size: 92px;
+  border-radius: var(--radius-control);
+  overflow: hidden;
+  background: var(--surface-soft);
+}
+
+.profile-dubizzle-ad-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.profile-dubizzle-ad-price {
+  font-size: 14.5px;
+  font-weight: 760;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  line-height: 1.2;
+}
+
+.profile-dubizzle-ad-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.profile-dubizzle-ad-title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.profile-dubizzle-ad-title a:hover {
+  color: var(--accent);
+}
+
+.profile-dubizzle-ad-foot {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.profile-dubizzle-ad-cat {
+  font-size: 11px;
+  font-weight: 550;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-hub-privacy-info {
+  background: transparent;
+  border-radius: 0;
+}
+
+.profile-hub-privacy-info .profile-hub-strip {
+  background: transparent;
+  padding-inline: 0;
+}
+
+.profile-hub-privacy-info .profile-hub-privacy-rows {
+  padding-inline: 0;
+}
+
+@media (min-width: 768px) {
+  .profile-dubizzle-ad-card {
+    flex: 0 0 330px;
+    padding: 12px;
+    gap: 14px;
+  }
+
+  .profile-dubizzle-ad-visual {
+    flex: 0 0 104px;
+    inline-size: 104px;
+    block-size: 104px;
+  }
 }
 
 .profile-hub-row.is-editing {

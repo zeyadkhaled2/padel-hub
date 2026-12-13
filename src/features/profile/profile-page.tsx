@@ -60,7 +60,7 @@ export async function ProfilePage({ locale }: { locale: string }) {
     const ownerListings: ProfileAdCardItem[] = ownerListingsResult.error
       ? []
       : ownerListingsResult.items
-          .filter((item) => item.status !== 'archived')
+          .filter((item) => item.status === 'active')
           .map((item) => ({
             id: item.id,
             title: item.title,

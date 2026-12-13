@@ -5,8 +5,6 @@ import {
   useEffect,
   useRef,
   useState,
-  useSyncExternalStore,
-  type KeyboardEvent,
   type ReactNode,
 } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
@@ -65,8 +63,6 @@ import {
   suggestUsernameFromDisplayName,
 } from './validation';
 
-type ProfileHubTab = 'profile' | 'storefront' | 'privacy';
-
 export type ProfileAdCardItem = {
   id: string;
   title: string | null;
@@ -76,19 +72,6 @@ export type ProfileAdCardItem = {
   priceEgp: number | null;
   mediaIds: string[];
 };
-
-function subscribeHash(onStoreChange: () => void) {
-  window.addEventListener('hashchange', onStoreChange);
-  return () => window.removeEventListener('hashchange', onStoreChange);
-}
-
-function getHashIsDeletion(): boolean {
-  return typeof window !== 'undefined' && window.location.hash === '#account-deletion';
-}
-
-function getServerHashIsDeletion(): boolean {
-  return false;
-}
 
 export function ProfileForm({
   initial,
@@ -133,17 +116,9 @@ export function ProfileForm({
   };
   const status = useRef<HTMLDivElement>(null);
 
-  const hashIsDeletion = useSyncExternalStore(
-    subscribeHash,
-    getHashIsDeletion,
-    getServerHashIsDeletion,
-  );
-  const [tab, setTab] = useState<ProfileHubTab>('profile');
-  const [userPickedTab, setUserPickedTab] = useState(false);
-  const activeTab: ProfileHubTab = !userPickedTab && hashIsDeletion ? 'privacy' : tab;
-
   const [sheetTarget, setSheetTarget] = useState<ProfileEditTarget | null>(null);
   const [sheetOpenedAtSaved, setSheetOpenedAtSaved] = useState<number | undefined>(undefined);
+  const [visibilitySheetMode, setVisibilitySheetMode] = useState(false);
 
   useEffect(() => {
     if (state.message) status.current?.focus();
@@ -183,14 +158,16 @@ export function ProfileForm({
       state.savedAt !== sheetOpenedAtSaved
     );
 
-  function openSheet(target: ProfileEditTarget) {
+  function openSheet(target: ProfileEditTarget, asDrawer = false) {
     setSheetOpenedAtSaved(state.savedAt);
+    setVisibilitySheetMode(asDrawer);
     setSheetTarget(target);
   }
 
   function handleSheetOpenChange(nextOpen: boolean) {
     if (!nextOpen) {
       setSheetTarget(null);
+      setVisibilitySheetMode(false);
     }
   }
 
@@ -460,53 +437,7 @@ export function ProfileForm({
     count: p.likes_count,
     formatted: formatAmount(p.likes_count, locale),
   });
-
-  const tabs: { id: ProfileHubTab; label: string; icon: ReactNode }[] = [
-    { id: 'profile', label: t('tabProfile'), icon: <User size={16} /> },
-    { id: 'storefront', label: t('tabStorefront'), icon: <QrCode size={16} /> },
-    { id: 'privacy', label: t('tabPrivacy'), icon: <Shield size={16} /> },
-  ];
-
-  function selectTab(nextTab: ProfileHubTab, focusElement = false) {
-    setUserPickedTab(true);
-    setTab(nextTab);
-    if (focusElement) {
-      document.getElementById(`profile-tab-${nextTab}`)?.focus();
-    }
-  }
-
-  function handleTabListKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    const isRtl = document.documentElement.dir === 'rtl';
-    const currentIndex = tabs.findIndex((item) => item.id === activeTab);
-    if (currentIndex === -1) return;
-
-    let nextIndex: number | null = null;
-    switch (event.key) {
-      case 'ArrowDown':
-        nextIndex = (currentIndex + 1) % tabs.length;
-        break;
-      case 'ArrowUp':
-        nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
-        break;
-      case 'ArrowRight':
-        nextIndex = (currentIndex + (isRtl ? -1 : 1) + tabs.length) % tabs.length;
-        break;
-      case 'ArrowLeft':
-        nextIndex = (currentIndex + (isRtl ? 1 : -1) + tabs.length) % tabs.length;
-        break;
-      case 'Home':
-        nextIndex = 0;
-        break;
-      case 'End':
-        nextIndex = tabs.length - 1;
-        break;
-      default:
-        return;
-    }
-
-    event.preventDefault();
-    selectTab(tabs[nextIndex].id, true);
-  }
+  const activeListings = ownerListings.filter((ad) => ad.status === 'active');
 
   return (
     <div className="profile-hub-shell">
@@ -554,7 +485,13 @@ export function ProfileForm({
               <h2 className="profile-hub-name">
                 <bdi>{p.display_name}</bdi>
               </h2>
-              <span className="condition">{t(p.account_type)}</span>
+              {p.account_type === 'business' && (
+                <span className="condition">{t(p.account_type)}</span>
+              )}
+              <span className="profile-hub-likes">
+                <Heart size={13} aria-hidden />
+                <span>{likesText}</span>
+              </span>
             </div>
             <div className="profile-hub-meta">
               <button
@@ -575,10 +512,19 @@ export function ProfileForm({
                   </>
                 )}
               </button>
-              <span className="profile-hub-likes">
-                <Heart size={13} aria-hidden />
-                <span>{likesText}</span>
-              </span>
+              {p.is_public && p.account_status === 'active' ? (
+                <ShareProfile username={p.username} publicId={p.public_id} variant="icon" />
+              ) : (
+                <button
+                  type="button"
+                  className="profile-hub-qr-icon-btn"
+                  aria-label={t('enablePublicAction')}
+                  title={t('storefrontPrivateNote')}
+                  onClick={() => openSheet('visibility', true)}
+                >
+                  <QrCode size={15} aria-hidden />
+                </button>
+              )}
             </div>
           </div>
 
@@ -607,44 +553,10 @@ export function ProfileForm({
           </div>
         </aside>
 
-        {/* Main Workspace: Nav/tabs + Borderless sectioned rows */}
-        <div className="profile-hub-main">
-          <div
-            className="profile-hub-tabs"
-            role="tablist"
-            aria-label={t('title')}
-            onKeyDown={handleTabListKeyDown}
-          >
-            {tabs.map((item) => {
-              const selected = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  id={`profile-tab-${item.id}`}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  aria-controls={`profile-panel-${item.id}`}
-                  className={`profile-hub-tab ${selected ? 'is-active' : ''}`}
-                  onClick={() => selectTab(item.id)}
-                >
-                  <span className="profile-hub-tab-icon" aria-hidden>
-                    {item.icon}
-                  </span>
-                  <span>{item.label}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div
-            className="profile-hub-panel"
-            role="tabpanel"
-            id={`profile-panel-${activeTab}`}
-            aria-labelledby={`profile-tab-${activeTab}`}
-          >
-            {activeTab === 'profile' && (
-              <div className="profile-hub-profile-stack">
+        {/* Main Workspace: Unified single-page profile */}
+        <div className="profile-hub-main is-single-column">
+          <div className="profile-hub-panel">
+            <div className="profile-hub-profile-stack">
                 <details className="profile-settings-summary">
                   <summary className="profile-settings-summary-head">
                     <div className="profile-settings-summary-copy">
@@ -941,16 +853,16 @@ export function ProfileForm({
                   <div className="profile-inline-ads-head">
                     <h3>
                       {listingsLabel}
-                      {ownerListings.length > 0 ? ` (${ownerListings.length})` : ''}
+                      {activeListings.length > 0 ? ` (${activeListings.length})` : ''}
                     </h3>
                     <Link href="/account/listings" className="profile-inline-ads-manage">
                       {t('manageAllAds')}
                     </Link>
                   </div>
 
-                  {ownerListings.length > 0 ? (
-                    <div className="profile-inline-ads-grid">
-                      {ownerListings.map((ad) => {
+                  {activeListings.length > 0 ? (
+                    <div className="profile-dubizzle-ads-rail">
+                      {activeListings.map((ad) => {
                         const adTitle = ad.title || marketText(ad.category);
                         const adPrice =
                           ad.offerType === 'swap'
@@ -959,29 +871,37 @@ export function ProfileForm({
                               ? marketText('price', { amount: formatAmount(ad.priceEgp, locale) })
                               : editorText('dashboardPriceUnset');
                         return (
-                          <article key={ad.id} className="profile-inline-ad-card">
-                            <div className="profile-inline-ad-visual">
-                              <span className={`profile-inline-ad-status is-${ad.status}`}>
-                                {editorText(ad.status)}
-                              </span>
+                          <article key={ad.id} className="profile-dubizzle-ad-card">
+                            <div className="profile-dubizzle-ad-visual">
                               {ad.mediaIds.length > 0 ? (
                                 <ListingCardPhoto
                                   listingId={ad.id}
                                   mediaIds={ad.mediaIds}
                                   alt={adTitle}
+                                  href={`/account/listings/${ad.id}`}
                                 />
                               ) : (
-                                <div className="profile-inline-ad-placeholder" aria-hidden>
-                                  <LayoutGrid size={22} />
-                                </div>
+                                <Link
+                                  href={`/account/listings/${ad.id}`}
+                                  prefetch={false}
+                                  className="profile-inline-ad-placeholder"
+                                  aria-label={adTitle}
+                                >
+                                  <LayoutGrid size={20} aria-hidden />
+                                </Link>
                               )}
                             </div>
-                            <div className="profile-inline-ad-body">
-                              <h4 className="profile-inline-ad-title">
-                                <bdi>{adTitle}</bdi>
+                            <div className="profile-dubizzle-ad-body">
+                              <span className="profile-dubizzle-ad-price">{adPrice}</span>
+                              <h4 className="profile-dubizzle-ad-title">
+                                <Link href={`/account/listings/${ad.id}`} prefetch={false}>
+                                  <bdi>{adTitle}</bdi>
+                                </Link>
                               </h4>
-                              <div className="profile-inline-ad-foot">
-                                <span className="profile-inline-ad-price">{adPrice}</span>
+                              <div className="profile-dubizzle-ad-foot">
+                                <span className="profile-dubizzle-ad-cat">
+                                  {marketText(ad.category)}
+                                </span>
                                 <Link
                                   href={`/account/listings/${ad.id}`}
                                   prefetch={false}
@@ -1006,104 +926,48 @@ export function ProfileForm({
                     </div>
                   )}
                 </section>
-              </div>
-            )}
 
-            {activeTab === 'storefront' && (
-              <section className="profile-hub-surface" aria-label={t('tabStorefront')}>
-                <div className="profile-hub-strip">{t('usernameTitle')}</div>
-                <div className="profile-hub-storefront-box">
-                  {p.is_public && p.account_status === 'active' ? (
-                    <>
-                      <div className="profile-hub-storefront-head">
-                        <div>
-                          <strong className="profile-hub-row-value">
-                            <bdi dir="ltr">@{p.username}</bdi>
-                          </strong>
-                          <p className="field-hint">{publicText('shareHeading')}</p>
-                        </div>
-                      </div>
-                      <ShareProfile username={p.username} publicId={p.public_id} />
-                    </>
-                  ) : (
-                    <div className="profile-hub-storefront-private">
-                      <p className="seller-private-storefront-note">
-                        <Lock size={15} aria-hidden />
-                        <span>{t('storefrontPrivateNote')}</span>
-                      </p>
-                      <button
-                        type="button"
-                        className="button secondary seller-compact-btn"
-                        onClick={() => openSheet('visibility')}
-                      >
-                        {t('enablePublicAction')}
+                <div className="profile-hub-privacy-stack">
+                  {signOutAction && (
+                    <form action={signOutAction} className="profile-hub-mobile-signout">
+                      <button type="submit" className="button secondary profile-hub-rail-btn">
+                        <LogOut size={15} aria-hidden />
+                        <span>{t('signout')}</span>
                       </button>
-                    </div>
+                    </form>
                   )}
+
+                  <section className="profile-hub-surface profile-hub-privacy-info" aria-label={t('privacyGuideTitle')}>
+                    <div className="profile-hub-strip">{t('privacyGuideTitle')}</div>
+                    <div className="profile-hub-privacy-rows">
+                      <div className="seller-privacy-block">
+                        <h3>
+                          <Globe size={15} aria-hidden />
+                          <span>{t('privacyPublicHeading')}</span>
+                        </h3>
+                        <p>{t('privacyPublicBody')}</p>
+                      </div>
+                      <div className="seller-privacy-block">
+                        <h3>
+                          <Lock size={15} aria-hidden />
+                          <span>{t('privacyPrivateHeading')}</span>
+                        </h3>
+                        <p>{t('privacyPrivateBody')}</p>
+                      </div>
+                    </div>
+                  </section>
+
+                  <FeedbackGroupCard variant="surface" />
+
+                  {deletionSlot}
                 </div>
-
-                <div className="profile-hub-strip">{t('account_type')}</div>
-                <div className="profile-hub-row">
-                  <div className="profile-hub-row-main">
-                    <span className="profile-hub-row-icon" aria-hidden>
-                      <UserCheck size={16} />
-                    </span>
-                    <div className="profile-hub-row-copy">
-                      <span className="profile-hub-row-label">{t('account_type')}</span>
-                      <strong className="profile-hub-row-value">{t(p.account_type)}</strong>
-                    </div>
-                  </div>
-                  {p.account_type === 'individual' && (
-                    <Link href="/plans" className="profile-hub-row-btn">
-                      {t('plansLinkLabel')}
-                    </Link>
-                  )}
-                </div>
-              </section>
-            )}
-
-            {activeTab === 'privacy' && (
-              <div className="profile-hub-privacy-stack">
-                <section className="profile-hub-surface" aria-label={t('privacyGuideTitle')}>
-                  <div className="profile-hub-strip">{t('privacyGuideTitle')}</div>
-                  <div className="profile-hub-privacy-rows">
-                    <div className="seller-privacy-block">
-                      <h3>
-                        <Globe size={15} aria-hidden />
-                        <span>{t('privacyPublicHeading')}</span>
-                      </h3>
-                      <p>{t('privacyPublicBody')}</p>
-                    </div>
-                    <div className="seller-privacy-block">
-                      <h3>
-                        <Lock size={15} aria-hidden />
-                        <span>{t('privacyPrivateHeading')}</span>
-                      </h3>
-                      <p>{t('privacyPrivateBody')}</p>
-                    </div>
-                  </div>
-                </section>
-
-                <FeedbackGroupCard variant="surface" />
-
-                {deletionSlot}
-
-                {signOutAction && (
-                  <form action={signOutAction} className="profile-hub-mobile-signout">
-                    <button type="submit" className="button secondary profile-hub-rail-btn">
-                      <LogOut size={15} aria-hidden />
-                      <span>{t('signout')}</span>
-                    </button>
-                  </form>
-                )}
-              </div>
-            )}
+            </div>
           </div>
         </div>
       </div>
 
       <ProfileEditSheet
-        open={sheetOpen && activeTab !== 'profile'}
+        open={sheetOpen && visibilitySheetMode}
         target={sheetTarget}
         profile={p}
         formAction={action}

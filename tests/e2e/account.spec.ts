@@ -630,8 +630,7 @@ test.describe('local verified accounts', () => {
     await expect(page).toHaveURL(/\/en\/account$/);
     await expect(page.locator('.profile-hub-name')).toHaveText('Latest saved player');
 
-    // Authenticated account deletion request: lives under Privacy & Account tab (and auto-selects on #account-deletion).
-    await page.getByRole('tab', { name: 'Privacy & Account', exact: true }).click();
+    // Authenticated account deletion request: lives directly below ads on /account.
     const deletionSection = page.locator('#account-deletion');
     await expect(deletionSection).toBeVisible();
     const deletionTrigger = deletionSection.getByRole('button', { name: /Delete account/i });
