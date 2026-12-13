@@ -19,7 +19,7 @@ Raketna connects padel players, coaches, and specialized shops across Egypt with
 
 ## What's built
 
-- **Bilingual & responsive storefront**: Full English (`en`) and Egyptian Arabic (`ar`, RTL) support, dark-first launch with light/dark/system themes, server-rendered discovery with skeleton loading states, floating mobile bottom navigation, and isolated `/demo` preview routes kept separate from live inventory.
+- **Bilingual & responsive storefront**: Full English (`en`) and Egyptian Arabic (`ar`, RTL) support, dark-first launch with light/dark/system themes, server-rendered discovery with skeleton loading states, and floating mobile bottom navigation.
 - **Equipment discovery & search**: Search across titles, brands, models, and descriptions; quick-filter pills and a mobile-friendly `Filters` sheet across **Rackets**, **Balls**, **Shoes**, and **Accessories**; governorate + curated Egypt padel zone filtering; price range, condition, category-curated brands, and offer-type filters; exact EU shoe-size filtering (`20–55`, including half sizes); URL-persisted state and pagination.
 - **Accounts, storefronts & sharing**: Email-verified sign-in, sign-up, and password recovery (via Resend custom SMTP, plus Google OAuth), private-by-default profiles (`Personal` and `Business` account types), permanent `/@username` storefronts with profile likes, branded QR cards with native sharing and PNG download backed by revocable `/api/profiles/[id]` redirects, and quick **Share my link + QR** triggers in the Hero and post-submit flow for sellers with active ads.
 - **Seller listings & media pipeline**: Category-adaptive listing editor with **1–4 photo** uploads, lifecycle management (`draft`, `pending`, `active`, `sold`, `traded`, `archived`, `rejected`, plus confirmed deletion), **1080×1920 Story Card** PNG generator, seller-declared trust signals, client-side JPEG/PNG/WebP/HEIC preparation (`libheif-js`) paired with server-side Sharp WebP processing (EXIF-stripped), private Storage (`media-private`), SHA-256 verification, upload idempotency, and conditional ETag public delivery.
@@ -32,7 +32,7 @@ Raketna connects padel players, coaches, and specialized shops across Egypt with
 - **Private by default**: Profiles stay private until opted in; WhatsApp contact requires explicit consent.
 - **No checkout or payments**: No commissions, delivery, escrow, or inventory reservations in MVP.
 - **No automatic expiry or media deletion**: Listings never expire automatically, and saved listing/profile images are never auto-deleted.
-- **Demo separation**: Illustrative `/demo` inventory never mixes with or falls back into live marketplace pages.
+- **Demo separation**: Removed — all routes now serve live marketplace data.
 
 ## Tech stack
 
@@ -50,7 +50,7 @@ npm ci
 npm run dev
 ```
 
-Visit `http://localhost:3000/en`, `http://localhost:3000/ar`, `http://localhost:3000/en/demo`, or `http://localhost:3000/ar/demo`. Demo routes run locally without environment variables or external accounts.
+Visit `http://localhost:3000/en` or `http://localhost:3000/ar`.
 
 For authenticated, listing, photo, and admin flows, configure the server-only environment variables documented in [`.env.example`](.env.example) (`PADELHUB_SUPABASE_URL`, `PADELHUB_SUPABASE_PUBLISHABLE_KEY`, `PADELHUB_SUPABASE_SERVICE_ROLE_KEY`, `PADELHUB_APP_ORIGIN`—never exposed as `NEXT_PUBLIC_*`) and see [docs/LOCAL_ACCOUNTS.md](docs/LOCAL_ACCOUNTS.md) and [docs/PHOTOS.md](docs/PHOTOS.md).
 

@@ -10,7 +10,6 @@ import {
   parsePublicListing,
 } from '@/features/marketplace/search';
 import { parseListingMetrics } from '@/features/analytics/validation';
-import { filterDemoListings } from '@/features/marketplace/demo-data';
 import { getPaginationItems } from '@/lib/utils';
 
 const LISTING_ID = '11111111-1111-4111-8111-111111111111';
@@ -238,14 +237,6 @@ test('parseListingMetrics keeps WhatsApp contacts strictly admin-only', () => {
 
   assert.equal(parseListingMetrics({ views: 14 }, true), null);
   assert.equal(parseListingMetrics({ views: -1 }, false), null);
-});
-
-test('filterDemoListings shows all items by default and filters all four equipment categories', () => {
-  assert.equal(filterDemoListings('', '', 'newest').length, 3);
-  assert.equal(filterDemoListings('', 'rackets', 'newest').length, 2);
-  assert.equal(filterDemoListings('', 'balls', 'newest').length, 1);
-  assert.equal(filterDemoListings('', 'shoes', 'newest').length, 0);
-  assert.equal(filterDemoListings('', 'accessories', 'newest').length, 0);
 });
 
 test('getPaginationItems computes clean numbered ranges, ellipses, and boundary clamps', () => {

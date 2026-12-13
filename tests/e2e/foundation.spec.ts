@@ -1,50 +1,43 @@
 import { test, expect } from '@playwright/test';
 
 test('search panel, category showcase filtering, and category-aware filters work cleanly', async ({ page }, info) => {
-  await page.goto('/en/demo');
+  await page.goto('/en');
   await expect(page.locator('.search-panel')).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.locator('.demo-banner')).toBeVisible();
-  await expect(page.locator('.demo-banner').getByRole('link', { name: 'Go to live marketplace' })).toBeVisible();
+  await expect(page.locator('.demo-banner')).toHaveCount(0);
   await expect(page.getByRole('group', { name: 'Equipment' })).toHaveCount(0);
-  await expect(page.locator('.listing-card')).toHaveCount(3);
   await expect(page.locator('.section-heading-meta').getByRole('link', { name: 'All equipment' })).toHaveCount(0);
 
-  // Search box filters demo listings directly and renders a removable chip.
+  // Search box updates URL and renders a removable chip.
   await page.locator('#marketplace-search-input').fill('Head');
   await page.locator('.search-panel button[type="submit"]').click();
-  await expect(page).toHaveURL(/\/en\/demo\?q=Head.*#equipment-heading$/);
-  await expect(page.locator('.listing-card')).toHaveCount(2);
+  await expect(page).toHaveURL(/\/en\?q=Head.*#equipment-heading$/);
   await expect(page.getByRole('dialog')).toHaveCount(0);
   const queryChip = page.locator('.search-panel').getByRole('button', { name: 'Remove “Head”' });
   await expect(queryChip).toBeVisible();
   await queryChip.click();
-  await expect(page).toHaveURL(/\/en\/demo#equipment-heading$/);
-  await expect(page.locator('.listing-card')).toHaveCount(3);
+  await expect(page).toHaveURL(/\/en#equipment-heading$/);
 
   // Category filtering via Filters sheet + "All equipment" reset.
   await page.locator('.search-panel').getByRole('button', { name: /Filters/ }).click();
-  const demoFilterDialog = page.getByRole('dialog');
-  await demoFilterDialog.getByRole('button', { name: 'Rackets', exact: true }).click();
-  await demoFilterDialog.getByRole('button', { name: 'Apply filters', exact: true }).click();
-  await expect(page).toHaveURL(/\/en\/demo\?category=rackets#equipment-heading$/);
+  const filterDialog = page.getByRole('dialog');
+  await filterDialog.getByRole('button', { name: 'Rackets', exact: true }).click();
+  await filterDialog.getByRole('button', { name: 'Apply filters', exact: true }).click();
+  await expect(page).toHaveURL(/\/en\?category=rackets#equipment-heading$/);
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.locator('.listing-card')).toHaveCount(2);
   await expect(page.locator('.section-heading-meta').getByRole('link', { name: 'All equipment' })).toBeVisible();
 
   // Clicking "All equipment" in the results header resets any active category filter.
   await page.locator('.section-heading-meta').getByRole('link', { name: 'All equipment' }).click();
-  await expect(page).toHaveURL(/\/en\/demo#equipment-heading$/);
-  await expect(page.locator('.listing-card')).toHaveCount(3);
+  await expect(page).toHaveURL(/\/en#equipment-heading$/);
 
   await page.locator('.search-panel').getByRole('button', { name: /Filters/ }).click();
   const ballsDialog = page.getByRole('dialog');
   await ballsDialog.getByRole('button', { name: 'Balls', exact: true }).click();
   await ballsDialog.getByRole('button', { name: 'Apply filters', exact: true }).click();
-  await expect(page.locator('.listing-card')).toHaveCount(1);
+  await expect(page).toHaveURL(/\/en\?category=balls#equipment-heading$/);
   await page.locator('.section-heading-meta').getByRole('link', { name: 'All equipment' }).click();
-  await expect(page).toHaveURL(/\/en\/demo#equipment-heading$/);
-  await expect(page.locator('.listing-card')).toHaveCount(3);
+  await expect(page).toHaveURL(/\/en#equipment-heading$/);
 
   // Category-aware filters inside Sheet: EU shoe size appears only for shoes; offer pills hide for shoes.
   await page.goto('/en?category=rackets');
@@ -96,8 +89,8 @@ test('search panel, category showcase filtering, and category-aware filters work
   }
 });
 
-test('category empty state, reset, detail and seller navigation', async ({ page }, info) => {
-  await page.goto('/en/demo');
+test('header, bottom navigation, and filter reset work cleanly', async ({ page }, info) => {
+  await page.goto('/en');
   if (info.project.name === 'mobile') {
     await expect(page.locator('.site-nav')).not.toBeVisible();
     const headerBox = await page.locator('.site-header').boundingBox();
@@ -132,76 +125,25 @@ test('category empty state, reset, detail and seller navigation', async ({ page 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'Raketna, Rock Your Game.',
   );
-  await page.goto('/en/demo?category=shoes');
-  await expect(
-    page.getByRole('heading', { name: 'No matching equipment yet' }),
-  ).toBeVisible();
-  await page.locator('.empty-state').getByRole('link', { name: 'All equipment' }).click();
-  await expect(page.locator('.listing-card')).toHaveCount(3);
+  await page.goto('/en?category=shoes');
+  await expect(page.locator('.section-heading-meta').getByRole('link', { name: 'All equipment' })).toBeVisible();
+  await page.locator('.section-heading-meta').getByRole('link', { name: 'All equipment' }).click();
+  await expect(page).toHaveURL(/\/en#equipment-heading$/);
   await expect(page.locator('.install-app-tip')).toHaveCount(0);
-  if (info.project.name === 'mobile') {
-    const gridBoxes = await page.locator('.listing-card').evaluateAll((cards) =>
-      cards.slice(0, 2).map((card) => {
-        const r = card.getBoundingClientRect();
-        return { top: Math.round(r.top), left: Math.round(r.left) };
-      }),
-    );
-    expect(Math.abs(gridBoxes[0].top - gridBoxes[1].top)).toBeLessThanOrEqual(2);
-    expect(gridBoxes[1].left).toBeGreaterThan(gridBoxes[0].left);
-    // Scroll the card into center so it clears the floating mobile bottom nav before tapping.
-    const priceTarget = page.locator('.listing-card .price').first();
-    await priceTarget.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
-    const priceBox = await priceTarget.boundingBox();
-    expect(priceBox).not.toBeNull();
-    await page.touchscreen.tap(
-      priceBox!.x + priceBox!.width / 2,
-      priceBox!.y + priceBox!.height / 2,
-    );
-  } else {
-    await page
-      .getByRole('heading', { name: 'Head Delta Motion' })
-      .getByRole('link')
-      .click();
-  }
-  await expect(page).toHaveURL(/\/en\/demo\/equipment\/head-delta-motion$/);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    'Head Delta Motion',
-  );
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThanOrEqual(4);
-  await expect(page.locator('.spec-value-pill.is-condition-used')).toBeVisible();
-  await expect(page.locator('.spec-value-pill.is-offer')).toBeVisible();
-  expect(
-    await page
-      .locator('.spec-tile')
-      .first()
-      .evaluate((el) => getComputedStyle(el).backgroundColor),
-  ).toBe('rgba(0, 0, 0, 0)');
-  if (info.project.name === 'mobile') {
-    await expect(page.locator('.mobile-bottom-nav')).toHaveCount(0);
-  }
-  await expect(
-    page.getByText('Contact is not connected in this preview.'),
-  ).toBeVisible();
-  await page.getByRole('link', { name: /Omar Hassan/ }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    'Omar Hassan',
-  );
 });
 
 test('dark theme persists and locale switch preserves filters without overflow', async ({
   page,
 }) => {
-  await page.goto('/en/demo?category=balls&sort=low');
-  await expect(page.locator('.listing-card')).toHaveCount(1);
+  await page.goto('/en?category=balls&sort=low');
   await expect(page.locator('.theme-switch')).toHaveCount(0);
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.getByRole('link', { name: 'العربية' }).click();
-  await expect(page).toHaveURL(/\/ar\/demo\?.*category=balls/);
+  await expect(page).toHaveURL(/\/ar\?.*category=balls/);
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await expect(page.locator('.listing-card')).toHaveCount(1);
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -212,7 +154,7 @@ test('dark theme persists and locale switch preserves filters without overflow',
 test('both locales fit a narrow screen with single-row header and floating island', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 780 });
   for (const locale of ['en', 'ar']) {
-    await page.goto(`/${locale}/demo`);
+    await page.goto(`/${locale}`);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await expect(page.locator('.site-nav')).not.toBeVisible();
     const island = page.locator('.mobile-bottom-nav');
@@ -232,21 +174,11 @@ test('both locales fit a narrow screen with single-row header and floating islan
   }
 });
 
-test('category showcase preserves search and sort, and equipment images load', async ({
+test('filters sheet preserves search and sort across category changes', async ({
   page,
 }) => {
-  await page.goto('/en/demo?q=Head&sort=low');
-  await expect(page.locator('.listing-card')).toHaveCount(2);
+  await page.goto('/en?q=Head&sort=low');
   await expect(page.locator('.section-heading-meta').getByRole('link', { name: 'All equipment' })).toBeVisible();
-  const image = page.locator('.listing-card .equipment-art img').first();
-  await image.scrollIntoViewIfNeeded();
-  await expect(image).toBeVisible();
-  await expect
-    .poll(() =>
-      image.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0),
-    )
-    .toBe(true);
-  await expect(page.locator('.listing-card .art-label')).toHaveCount(0);
 
   // Category filter via Filters sheet preserves search/sort and navigates to #equipment-heading
   await page.locator('.search-panel').getByRole('button', { name: /Filters/ }).click();
@@ -256,13 +188,11 @@ test('category showcase preserves search and sort, and equipment images load', a
   await expect(page).toHaveURL(/category=balls.*#equipment-heading$/);
   expect(new URL(page.url()).searchParams.get('q')).toBe('Head');
   expect(new URL(page.url()).searchParams.get('sort')).toBe('low');
-  await expect(page.locator('.listing-card')).toHaveCount(1);
 
   await page.locator('.search-panel').getByRole('button', { name: /Remove “Balls”|Balls/i }).first().click();
   await expect(page).not.toHaveURL(/category=balls/);
   expect(new URL(page.url()).searchParams.get('q')).toBe('Head');
   expect(new URL(page.url()).searchParams.get('sort')).toBe('low');
-  await expect(page.locator('.listing-card')).toHaveCount(2);
 });
 
 test.skip('mobile category showcase renders a stable 2x2 touch grid without vanishing surfaces on scroll or tap', async ({
@@ -271,7 +201,7 @@ test.skip('mobile category showcase renders a stable 2x2 touch grid without vani
   if (info.project.name !== 'mobile') return;
 
   for (const locale of ['en', 'ar'] as const) {
-    await page.goto(`/${locale}/demo`);
+    await page.goto(`/${locale}`);
     const showcase = page.locator('section[aria-labelledby="shop-by-category-heading"]');
     const cards = showcase.locator('a');
     await expect(cards).toHaveCount(4);
@@ -330,7 +260,7 @@ test.skip('mobile category showcase renders a stable 2x2 touch grid without vani
 test('streamlined homepage keeps 3-step workflow while How it works page hosts features and FAQ in both locales', async ({
   page,
 }, info) => {
-  await page.goto('/en/demo');
+  await page.goto('/en');
   await expect(page.locator('.inspection-section')).toHaveCount(0);
   await expect(page.locator('.features-section')).toHaveCount(0);
   await expect(page.locator('.faq-section')).toHaveCount(0);
@@ -434,7 +364,7 @@ test('sticky header clears #equipment-heading anchor in LTR and RTL and preserve
   await page.emulateMedia({ reducedMotion: 'reduce' });
 
   for (const locale of ['en', 'ar'] as const) {
-    await page.goto(`/${locale}/demo`);
+    await page.goto(`/${locale}`);
 
     // Verify scroll-padding-top is not duplicated on html and scroll-margin-top is scoped to intended anchors.
     const scrollStyles = await page.evaluate(() => {
@@ -461,7 +391,7 @@ test('sticky header clears #equipment-heading anchor in LTR and RTL and preserve
 
     // Submit search (#equipment-heading) and verify #equipment-heading lands at a tight 8px-36px distance below sticky header.
     await page.locator('.search-panel button[type="submit"]').click();
-    await expect(page).toHaveURL(new RegExp(`/${locale}/demo#equipment-heading$`));
+    await expect(page).toHaveURL(new RegExp(`/${locale}#equipment-heading$`));
 
     await expect
       .poll(async () =>
@@ -491,7 +421,7 @@ test('sticky header clears #equipment-heading anchor in LTR and RTL and preserve
     await anchorDialog.getByRole('button', { name: locale === 'ar' ? 'كرات' : 'Balls', exact: true }).click();
     await anchorDialog.getByRole('button', { name: locale === 'ar' ? 'تطبيق الفلاتر' : 'Apply filters', exact: true }).click();
     await expect(page).toHaveURL(
-      new RegExp(`/${locale}/demo\\?.*#equipment-heading$`),
+      new RegExp(`/${locale}\\?.*#equipment-heading$`),
     );
 
     await expect
@@ -523,7 +453,7 @@ test('legal policies, EGP plans, structured support, and HTTP security headers w
 }) => {
   test.slow();
   // Baseline HTTP security headers on normal pages & preserved no-referrer on auth callbacks.
-  const homeRes = await request.get('/en/demo');
+  const homeRes = await request.get('/en');
   expect(homeRes.status()).toBe(200);
   expect(homeRes.headers()['x-content-type-options']).toBe('nosniff');
   expect(homeRes.headers()['x-frame-options']).toBe('DENY');
@@ -544,8 +474,8 @@ test('legal policies, EGP plans, structured support, and HTTP security headers w
     expect(iconRes.headers()['content-type']).toContain('image/png');
   }
 
-  // Footer links reach localized Privacy, Terms, Refund Policy, and EGP Plans cleanly without a public demo link.
-  await page.goto('/en/demo');
+  // Footer links reach localized Privacy, Terms, Refund Policy, and EGP Plans cleanly.
+  await page.goto('/en');
   const footer = page.locator('footer.site-footer');
   await expect(footer.getByRole('link', { name: 'Explore the demo' })).toHaveCount(0);
 
@@ -645,14 +575,14 @@ test('legal policies, EGP plans, structured support, and HTTP security headers w
   }
 });
 
-test('SEO endpoints, canonical/hreflang tags, JSON-LD, and demo noindex guards work cleanly', async ({ page, request }) => {
+test('SEO endpoints, canonical/hreflang tags, and JSON-LD work cleanly', async ({ page, request }) => {
   const robotsRes = await request.get('/robots.txt');
   expect(robotsRes.status()).toBe(200);
   const robotsText = await robotsRes.text();
   expect(robotsText).toContain('Allow: /api/media/');
   expect(robotsText).toContain('Disallow: /en/admin');
   expect(robotsText).toContain('Disallow: /en/account');
-  expect(robotsText).toContain('Disallow: /en/demo');
+  expect(robotsText).not.toContain('Disallow: /en/demo');
   expect(robotsText).toContain('Sitemap:');
 
   const sitemapRes = await request.get('/sitemap.xml');
@@ -674,9 +604,6 @@ test('SEO endpoints, canonical/hreflang tags, JSON-LD, and demo noindex guards w
     await expect(page.locator('link[rel="alternate"][hreflang="x-default"]')).toHaveAttribute('href', /\/en$/);
     const homeLd = await page.locator('script[type="application/ld+json"]').first().textContent();
     expect(homeLd).toContain('"@type":"WebSite"');
-
-    await page.goto(`/${locale}/demo`);
-    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
   }
 
   await page.goto('/en/about');

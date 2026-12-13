@@ -14,7 +14,7 @@ function isMarketplaceReferrer(referrer: string): boolean {
   try {
     const refUrl = new URL(referrer);
     if (refUrl.origin !== window.location.origin) return false;
-    return /^\/(?:en|ar)?(?:\/demo)?\/?$/.test(refUrl.pathname);
+    return /^\/(?:en|ar)?\/?$/.test(refUrl.pathname);
   } catch {
     return false;
   }

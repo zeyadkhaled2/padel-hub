@@ -1,5 +1,17 @@
 # PadelHub progress
 
+## Live Site Screenshots & Demo Removal — 2026-12-13
+
+- **Updated README screenshots with live `raketna.com` captures (`docs/screenshots/marketplace-desktop.png`, `docs/screenshots/marketplace-mobile.png`)**:
+  - Replaced `/en/demo` screenshots with `1440×900` desktop and `390×844` mobile screenshots captured directly from `https://raketna.com/en`.
+- **Removed `/demo` routes, components, and demo assets**:
+  - Deleted `src/app/[locale]/demo/**`, `public/images/demo/**`, `src/features/marketplace/demo-data.ts`, `equipment-art.tsx`, `equipment-detail-view.tsx`, `listing-card.tsx`, and `seller-profile-view.tsx`.
+  - Simplified `MarketplacePage`, `MarketplaceResults`, `ProductGridSkeleton`, `SearchPanel`, `SearchControls`, `CategoryShowcase`, `DetailBackLink`, `MobileBottomNav`, `robots.ts`, `next.config.ts` (`localPatterns` updated to `/images/category-preview/**`), `README.md`, and unit/e2e tests (`tests/unit/marketplace-and-analytics.test.ts`, `tests/e2e/{foundation,shoe-search,preferences,media-boundary,buyer-experience}.spec.ts`) to run directly against live `/` routes and `/images/category-preview/` artwork.
+- **Exact checks**:
+  - `npm run check`: `eslint .`, `next typegen && tsc --noEmit`, and `next build --webpack` (`42 / 42` routes) **passed**.
+  - `npm run test:unit`: **`102 / 102` passed** (before final `next.config.ts` 1-line `localPatterns` edit).
+  - `CI=true npx playwright test tests/e2e/foundation.spec.ts tests/e2e/shoe-search.spec.ts tests/e2e/preferences.spec.ts tests/e2e/media-boundary.spec.ts`: **`26 / 26` active tests passed** (`2` skipped for hidden `CategoryShowcase`).
+
 ## README Product Overview & Screenshots — 2026-12-13
 
 - **Captured live-built `/en/demo` screenshots (`docs/screenshots/marketplace-desktop.png`, `docs/screenshots/marketplace-mobile.png`)** at `1440×900` (desktop) and `390×844` (mobile) via Playwright against `next start`.

@@ -25,7 +25,7 @@ interface SearchPanelProps {
   category: string;
   sort: string;
   values?: MarketplaceSearchValues;
-  base?: '/' | '/demo';
+  base?: '/';
 }
 
 export async function SearchPanel({

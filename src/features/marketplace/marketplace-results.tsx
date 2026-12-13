@@ -11,20 +11,18 @@ import {
 } from '@/components/ui/pagination';
 import { Link } from '@/i18n/navigation';
 import { MAX_PAGE, PAGE_SIZE } from '@/lib/domain/equipment';
-import { filterDemoListings } from './demo-data';
-import { ListingCard } from './listing-card';
 import { PublicCard } from './public-card';
 import { searchPublic } from './public-data';
 import type { MarketplaceSearchValues } from './types';
 
 const MIN_UNFILTERED_PUBLIC_AD_COUNT = 25;
 
-export async function MarketplaceResults({ values, demo }: { values: MarketplaceSearchValues; demo: boolean }) {
+export async function MarketplaceResults({ values }: { values: MarketplaceSearchValues }) {
   const tBuyer = await getTranslations('buyer');
   const tMarket = await getTranslations('market');
   const locale = await getLocale();
-  const { q: query, category, sort } = values;
-  const base = demo ? '/demo' : '/';
+  const { q: query, category } = values;
+  const base = '/';
   const hasActiveFilter = Boolean(
     category ||
       query ||
@@ -36,12 +34,11 @@ export async function MarketplaceResults({ values, demo }: { values: Marketplace
       values.max ||
       values.size,
   );
-  const listings = demo ? filterDemoListings(query, category, sort) : [];
-  const result = demo ? null : await searchPublic(values);
-  const totalCount = result?.total ?? listings.length;
-  const showResultCount = demo || hasActiveFilter || totalCount >= MIN_UNFILTERED_PUBLIC_AD_COUNT;
+  const result = await searchPublic(values);
+  const totalCount = result.total;
+  const showResultCount = hasActiveFilter || totalCount >= MIN_UNFILTERED_PUBLIC_AD_COUNT;
   const totalPages =
-    result && result.status === 'ok'
+    result.status === 'ok'
       ? Math.min(MAX_PAGE, Math.ceil(result.total / PAGE_SIZE))
       : 0;
   const rawPage = Number(values.page) || 1;
@@ -60,12 +57,6 @@ export async function MarketplaceResults({ values, demo }: { values: Marketplace
       <div className="section-heading">
         <div>
           <h2 id="equipment-heading">{tMarket('heading')}</h2>
-          {demo && (
-            <p>
-              {tMarket('subheading')} ·{' '}
-              <span className="demo-inline-note">{tMarket('demo')}</span>
-            </p>
-          )}
         </div>
         {(hasActiveFilter || showResultCount) && (
           <div className="section-heading-meta">
@@ -87,23 +78,17 @@ export async function MarketplaceResults({ values, demo }: { values: Marketplace
         )}
       </div>
 
-      {result && result.status !== 'ok' ? (
+      {result.status !== 'ok' ? (
         <p role="alert" className="form-notice">
           {tBuyer(result.status === 'invalid' ? 'invalidSearch' : 'unavailable')}
         </p>
-      ) : result && result.items.length > 0 ? (
+      ) : result.items.length > 0 ? (
         <div className="listing-grid">
           {result.items.map((listing) => (
             <PublicCard key={listing.id} listing={listing} />
           ))}
         </div>
-      ) : listings.length > 0 ? (
-        <div className="listing-grid">
-          {listings.map((listing) => (
-            <ListingCard key={listing.id} listing={listing} />
-          ))}
-        </div>
-      ) : !demo && !hasActiveFilter ? (
+      ) : !hasActiveFilter ? (
         <div className="empty-state">
           <h3>{tBuyer('emptyNoFilter')}</h3>
           <p>{tBuyer('emptyNoFilterHint')}</p>
@@ -114,7 +99,7 @@ export async function MarketplaceResults({ values, demo }: { values: Marketplace
       ) : (
         <div className="empty-state">
           <h3>{tMarket('empty')}</h3>
-          <p>{demo ? tMarket('emptyHint') : tBuyer('emptyHint')}</p>
+          <p>{tBuyer('emptyHint')}</p>
           <Link
             prefetch={false}
             href={{ pathname: base, hash: 'equipment-heading' }}

@@ -24,10 +24,8 @@ async function HeroShareTriggerServer() {
 
 export async function MarketplacePage({
   searchParams,
-  demo = false,
 }: {
   searchParams: Promise<Query>;
-  demo?: boolean;
 }) {
   const tMarket = await getTranslations('market');
 
@@ -39,11 +37,9 @@ export async function MarketplacePage({
     <main id="main" className="container">
       <HeroSection
         shareTrigger={
-          demo ? undefined : (
-            <Suspense fallback={null}>
-              <HeroShareTriggerServer />
-            </Suspense>
-          )
+          <Suspense fallback={null}>
+            <HeroShareTriggerServer />
+          </Suspense>
         }
       />
 
@@ -51,25 +47,23 @@ export async function MarketplacePage({
         query={query}
         category={category}
         sort={sort}
-        values={demo ? undefined : values}
-        base={demo ? '/demo' : '/'}
+        values={values}
+        base="/"
       />
 
       {/* Reserved placeholder for future Founding Business partner logos */}
       <section id="founders-strip" hidden aria-hidden="true" />
 
       <Suspense
-        key={JSON.stringify({ values, demo })}
+        key={JSON.stringify(values)}
         fallback={
           <ProductGridSkeleton
             heading={tMarket('heading')}
-            description={demo ? tMarket('subheading') : undefined}
-            note={demo ? tMarket('demo') : undefined}
             loadingLabel={tMarket('loading')}
           />
         }
       >
-        <MarketplaceResults values={values} demo={demo} />
+        <MarketplaceResults values={values} />
       </Suspense>
 
       <HowItWorksSection />

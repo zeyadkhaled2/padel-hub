@@ -74,44 +74,6 @@ commit;`,
   );
 }
 
-test('demo product detail and seller storefront fit responsive matrix in EN/AR dark mode', async ({
-  page,
-}, info) => {
-  test.setTimeout(90_000);
-  const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-
-  if (info.project.name === 'desktop') {
-    for (const width of VIEWPORTS) {
-      await page.setViewportSize({ width, height: 900 });
-      for (const locale of ['en', 'ar'] as const) {
-        await page.goto(`/${locale}/demo/equipment/head-delta-motion`);
-        await expect(page.locator('html')).toHaveAttribute('dir', locale === 'ar' ? 'rtl' : 'ltr');
-        await expect(page.getByRole('heading', { level: 1 })).toHaveText('Head Delta Motion');
-        await expect(page.getByText(locale === 'en' ? 'Before you agree' : 'قبل ما تتفق')).toBeVisible();
-        await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-        await assertNoOverflow(page, `demo detail ${locale} dark ${width}px`);
-
-        await page.goto(`/${locale}/demo/sellers/omar_padel`);
-        await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-          locale === 'en' ? 'Omar Hassan' : 'عمر حسن',
-        );
-        await expect(page.locator('.listing-card')).toHaveCount(3);
-        await assertNoOverflow(page, `demo seller ${locale} ${width}px`);
-      }
-    }
-  } else {
-    await page.goto('/en/demo/equipment/head-delta-motion');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Head Delta Motion');
-    await assertNoOverflow(page, 'demo detail mobile');
-    await page.getByRole('link', { name: /Omar Hassan/ }).click();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Omar Hassan');
-    await assertNoOverflow(page, 'demo seller mobile');
-  }
-
-  expect(errors).toEqual([]);
-});
-
 test.describe('live buyer experience (UI-B)', () => {
   test.skip(process.env.PADELHUB_AUTH_E2E !== '1', 'Requires local Supabase Auth and Storage');
   test.setTimeout(150_000);
@@ -214,11 +176,11 @@ test.describe('live buyer experience (UI-B)', () => {
       },
     });
 
-    // Load realistic demo artwork buffers to attach as distinct WebP listing photos
+    // Load realistic category artwork buffers to attach as distinct WebP listing photos
     const photoSources = await Promise.all([
-      readFile(join(process.cwd(), 'public/images/demo/racket-court.webp')),
-      readFile(join(process.cwd(), 'public/images/demo/racket-coral.webp')),
-      readFile(join(process.cwd(), 'public/images/demo/balls.webp')),
+      readFile(join(process.cwd(), 'public/images/category-preview/racket.webp')),
+      readFile(join(process.cwd(), 'public/images/category-preview/shoes.webp')),
+      readFile(join(process.cwd(), 'public/images/category-preview/balls.webp')),
     ]);
     const photoBuffers = await Promise.all(
       photoSources.map((buf) =>

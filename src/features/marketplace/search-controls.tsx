@@ -46,7 +46,7 @@ export type ActiveChip = {
 };
 
 export interface SearchControlsProps {
-  base: '/' | '/demo';
+  base: '/';
   hasLiveFilters: boolean;
   initialValues: FilterState;
   activeFilterCount: number;
@@ -92,7 +92,7 @@ export interface SearchControlsProps {
   };
 }
 
-function buildSearchHref(base: '/' | '/demo', state: FilterState): string {
+function buildSearchHref(base: '/', state: FilterState): string {
   const params = new URLSearchParams();
   const orderedKeys: (keyof FilterState)[] = [
     'q',

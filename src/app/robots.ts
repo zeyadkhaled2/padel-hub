@@ -26,8 +26,6 @@ export default function robots(): MetadataRoute.Robots {
         '/ar/account',
         '/en/auth',
         '/ar/auth',
-        '/en/demo',
-        '/ar/demo',
         '/en/preview',
         '/ar/preview',
         '/api/admin/',

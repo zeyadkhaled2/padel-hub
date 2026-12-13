@@ -80,7 +80,6 @@ export function MobileBottomNav({ accountTab }: MobileBottomNavProps) {
 
   if (
     pathname.startsWith('/equipment/') ||
-    pathname.startsWith('/demo/equipment/') ||
     pathname.startsWith('/account/listings/') ||
     pathname.startsWith('/auth/')
   ) {
@@ -102,7 +101,7 @@ export function MobileBottomNav({ accountTab }: MobileBottomNavProps) {
   };
 
   const handleSearchClick = (event: MouseEvent<HTMLAnchorElement>) => {
-    if (pathname !== '/' && pathname !== '/demo') return;
+    if (pathname !== '/') return;
     const form = document.getElementById('marketplace-search');
     if (!form) return;
     event.preventDefault();

@@ -23,7 +23,7 @@ export interface CategoryShowcaseProps {
   query: string;
   category: string;
   sort: string;
-  base?: '/' | '/demo';
+  base?: '/';
   values?: Partial<MarketplaceSearchValues>;
 }
 

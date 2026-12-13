@@ -9,7 +9,7 @@ const config: NextConfig = {
   // Seller photos use authorization-checked, no-store delivery endpoints.
   images: {
     localPatterns: [
-      { pathname: '/images/demo/**', search: '' },
+      { pathname: '/images/category-preview/**', search: '' },
       { pathname: '/brand/**', search: '' },
     ],
     remotePatterns: [],
