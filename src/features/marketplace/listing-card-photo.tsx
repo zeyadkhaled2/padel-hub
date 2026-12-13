@@ -11,14 +11,16 @@ import {
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { SkeletonPhotoIcon } from '@/components/ui/skeleton-photo-icon';
+import { Link } from '@/i18n/navigation';
 
 interface ListingCardPhotoProps {
   listingId: string;
   mediaIds: string[];
   alt: string;
+  href?: string;
 }
 
-export function ListingCardPhoto({ listingId, mediaIds, alt }: ListingCardPhotoProps) {
+export function ListingCardPhoto({ listingId, mediaIds, alt, href }: ListingCardPhotoProps) {
   const t = useTranslations('buyer');
   const [activeIndex, setActiveIndex] = useState(0);
   const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
@@ -91,11 +93,28 @@ export function ListingCardPhoto({ listingId, mediaIds, alt }: ListingCardPhotoP
     }
   }
 
+  const photoImg = (
+    <img
+      ref={imgRef}
+      src={src}
+      alt={alt}
+      width={640}
+      height={480}
+      loading="lazy"
+      decoding="async"
+      draggable={false}
+      className={`card-photo-img${isLoaded ? ' is-loaded' : ' is-loading'}`}
+      onLoad={() => setLoadedSrc(src)}
+      onError={() => setLoadedSrc(src)}
+    />
+  );
+
   return (
     <div
       className="card-photo-stage"
       onTouchStart={count > 1 ? handleTouchStart : undefined}
       onTouchEnd={count > 1 ? handleTouchEnd : undefined}
+      onTouchCancel={count > 1 ? () => { touchStartRef.current = null; } : undefined}
       onClickCapture={count > 1 ? handleStageClickCapture : undefined}
     >
       {!isLoaded && (
@@ -103,18 +122,13 @@ export function ListingCardPhoto({ listingId, mediaIds, alt }: ListingCardPhotoP
           <SkeletonPhotoIcon size={36} />
         </span>
       )}
-      <img
-        ref={imgRef}
-        src={src}
-        alt={alt}
-        width={640}
-        height={480}
-        loading="lazy"
-        decoding="async"
-        className={`card-photo-img${isLoaded ? ' is-loaded' : ' is-loading'}`}
-        onLoad={() => setLoadedSrc(src)}
-        onError={() => setLoadedSrc(src)}
-      />
+      {href ? (
+        <Link href={href} prefetch={false} className="card-photo-link" tabIndex={-1} aria-hidden="true">
+          {photoImg}
+        </Link>
+      ) : (
+        photoImg
+      )}
 
       {count > 1 && (
         <>

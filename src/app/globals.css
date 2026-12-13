@@ -1548,9 +1548,16 @@ nav a:hover,
 
 .card-photo-stage {
   position: relative;
+  z-index: 2;
   inline-size: 100%;
   block-size: 100%;
   touch-action: pan-y;
+}
+
+.card-photo-link {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
 }
 
 .card-photo-nav {
@@ -1637,7 +1644,7 @@ nav a:hover,
   position: absolute;
   inset-block-start: 10px;
   inset-inline-start: 10px;
-  z-index: 2;
+  z-index: 3;
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
@@ -1650,7 +1657,8 @@ nav a:hover,
   position: absolute;
   inset-block-start: 10px;
   inset-inline-end: 10px;
-  z-index: 2;
+  z-index: 3;
+  pointer-events: none;
   display: inline-flex;
   align-items: center;
   gap: 5px;

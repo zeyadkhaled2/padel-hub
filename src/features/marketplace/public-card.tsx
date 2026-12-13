@@ -49,6 +49,7 @@ export async function PublicCard({ listing }: { listing: PublicListing }) {
           listingId={listing.id}
           mediaIds={listing.media_ids}
           alt={listing.title}
+          href={`/equipment/${listing.id}`}
         />
       </div>
 

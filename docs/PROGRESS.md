@@ -1,5 +1,15 @@
 # PadelHub progress
 
+## Profile Shadcn Buttons & Mobile Card Photo Swipe Fix — 2026-12-13
+
+- **Consistent shadcn `<Button>` on profile editors (`src/features/profile/profile-edit-sheet.tsx`)**:
+  - Replaced raw `.button.seller-compact-btn` / `.button` buttons in `ProfileInlineEditor` (`size="sm"`) and `ProfileEditSheet` (`size="default"`) with the shared shadcn `<Button variant="secondary" | "default">` from `@/components/ui/button` so `Cancel`, `Save profile details`, and `Save contact preferences` share identical height, padding, radius, and non-wrapping alignment.
+- **Fixed mobile touch swipe on listing card photos (`src/features/marketplace/listing-card-photo.tsx`, `src/features/marketplace/public-card.tsx`, `src/app/globals.css`)**:
+  - Root cause: `.listing-card-link::after` stretched across the card at `z-index: 1`, sitting above `.card-photo-stage` (`z-index: auto`) and intercepting all touch events before `onTouchStart`/`onTouchEnd` could fire.
+  - Raised `.card-photo-stage` to `z-index: 2` (and `.card-photo-badges` / `.card-photo-fresh-badge` to `z-index: 3` with `pointer-events: none`), passed `href={`/equipment/${listing.id}`}` into `ListingCardPhoto` so tapping the photo still navigates to the ad while horizontal swipes swap photos and suppress click navigation, and added `onTouchCancel` cleanup + `draggable={false}`.
+- **Exact checks**:
+  - `npm run check`: `eslint .`, `next typegen && tsc --noEmit`, and `next build --webpack` (`42 / 42` routes) **passed**.
+
 ## Inline Profile Info Editing & Circular Pen Icon Buttons — 2026-12-13
 
 - **Pen icon trigger & inline editing on `/account` (`src/features/profile/profile-form.tsx`, `src/features/profile/profile-edit-sheet.tsx`, `src/app/globals.css`, `tests/e2e/account.spec.ts`)**:

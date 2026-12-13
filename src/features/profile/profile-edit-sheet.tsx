@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { AlertTriangle, ChevronDown } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { Button } from '@/components/ui/button';
 import {
   Sheet,
   SheetContent,
@@ -413,19 +414,21 @@ function ProfileEditSheetBody({
 
       {inline ? (
         <div className="profile-inline-editor-actions">
-          <button
+          <Button
             type="button"
-            className="button secondary seller-compact-btn"
+            variant="secondary"
+            size="sm"
             disabled={pending}
             onClick={onClose}
           >
             {t('cancelEdit')}
-          </button>
-          <button
+          </Button>
+          <Button
             type="submit"
+            variant="default"
+            size="sm"
             name="intent"
             value={isContact ? 'contact' : 'details'}
-            className="button primary seller-compact-btn"
             disabled={
               pending ||
               state.message === 'conflict' ||
@@ -433,23 +436,23 @@ function ProfileEditSheetBody({
             }
           >
             {t(pending ? 'working' : isContact ? 'saveContact' : 'saveDetails')}
-          </button>
+          </Button>
         </div>
       ) : (
         <SheetFooter className="profile-sheet-footer">
-          <button
+          <Button
             type="button"
-            className="button secondary"
+            variant="secondary"
             disabled={pending}
             onClick={onClose}
           >
             {t('cancelEdit')}
-          </button>
-          <button
+          </Button>
+          <Button
             type="submit"
+            variant="default"
             name="intent"
             value={isContact ? 'contact' : 'details'}
-            className="button primary"
             disabled={
               pending ||
               state.message === 'conflict' ||
@@ -457,7 +460,7 @@ function ProfileEditSheetBody({
             }
           >
             {t(pending ? 'working' : isContact ? 'saveContact' : 'saveDetails')}
-          </button>
+          </Button>
         </SheetFooter>
       )}
     </form>
