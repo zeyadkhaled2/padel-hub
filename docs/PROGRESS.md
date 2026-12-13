@@ -1,5 +1,14 @@
 # PadelHub progress
 
+## Fixed `/account` PC Grid Row Stretch, Tablet Squish & Sidebar Privacy Columns — 2026-12-13
+
+- **Fixed 3 CSS layout regressions on `/account` and `/equipment/[id]` (`src/app/globals.css`)**:
+  - Set `.profile-hub-privacy-stack .profile-hub-privacy-rows` to `grid-template-columns: 1fr` (with transparent paddingless `.seller-privacy-block`) so the 316px right utility rail doesn't crush Public/Private copy into 2 narrow columns.
+  - Added `.profile-hub-main.is-single-column` override inside `@media (min-width: 768px) and (max-width: 1023px)` so tablet/narrow desktop viewports don't fall back to the legacy `184px` sidebar column.
+  - Added `grid-template-rows: max-content 1fr` on `.profile-hub-profile-stack` and `grid-template-rows: max-content max-content 1fr` on `.detail-pdp-grid` so spanning sticky right rails never stretch vertical gaps between stacked left-column sections.
+- **Exact checks**:
+  - `npm run check`: `eslint .`, `next typegen && tsc --noEmit`, and `next build --webpack` (`42 / 42` routes) **passed**.
+
 ## Amazon-Inspired Borderless Equipment Detail & PC 2-Column Profile Dashboard — 2026-12-13
 
 - **Amazon-inspired borderless Equipment Details (`/equipment/[id]`, `src/features/marketplace/public-detail.tsx`, `src/app/globals.css`)**:

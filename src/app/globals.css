@@ -10463,6 +10463,12 @@ nav a:hover,
     gap: 28px;
   }
 
+  .profile-hub-main.is-single-column {
+    display: flex;
+    flex-direction: column;
+    max-inline-size: none;
+  }
+
   .profile-hub-row-main {
     grid-template-columns: 18px 156px minmax(0, 1fr);
     column-gap: 10px;
@@ -12660,11 +12666,12 @@ nav a:hover,
 @media (min-width: 1024px) {
   .detail-pdp-grid {
     grid-template-columns: minmax(0, 1.32fr) 372px;
+    grid-template-rows: max-content max-content 1fr;
     grid-template-areas:
       "media buybox"
       "details buybox"
       "safety buybox";
-    gap: 28px 36px;
+    gap: 24px 36px;
   }
 
   .detail-buy-box-col {
@@ -12754,10 +12761,11 @@ nav a:hover,
   .profile-hub-profile-stack {
     display: grid;
     grid-template-columns: minmax(0, 1.45fr) 316px;
+    grid-template-rows: max-content 1fr;
     grid-template-areas:
       "ads side"
       "settings side";
-    gap: 28px 36px;
+    gap: 24px 36px;
     align-items: start;
   }
 
@@ -12797,7 +12805,16 @@ nav a:hover,
   }
 
   .profile-hub-privacy-stack .profile-hub-privacy-rows {
+    grid-template-columns: 1fr;
+    padding: 4px 0 0;
     gap: 12px;
+  }
+
+  .profile-hub-privacy-stack .seller-privacy-block {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
   }
 
   .profile-hub-privacy-stack .feedback-group-card,
