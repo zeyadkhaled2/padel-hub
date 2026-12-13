@@ -1,5 +1,15 @@
 # PadelHub progress
 
+## Foundation E2E Checks Alignment — 2026-12-13
+
+- **Updated E2E specs for streamlined homepage (`tests/e2e/foundation.spec.ts`, `tests/e2e/shoe-search.spec.ts`)**:
+  - Updated category-filter, empty-state, `#equipment-heading` anchor-scroll, and shoe-size category-switch assertions to use the `Filters` `<Sheet>` and search submit instead of the temporarily hidden `<CategoryShowcase />` and removed `heroBrowseCta` (skipped `mobile category showcase` test until `<CategoryShowcase />` is re-enabled).
+  - Centered the mobile demo card into view (`block: 'center'`) before `touchscreen.tap` so it clears `.mobile-bottom-nav`, and added `test.slow()` + `15s` URL timeouts to the multi-route legal/plans navigation test.
+- **Exact checks**:
+  - `npm run check`: `eslint .`, `next typegen && tsc --noEmit`, and `next build --webpack` (`44 / 44` routes) **passed**.
+  - `npm run test:unit`: **`103 / 103` passed**.
+  - `CI=true npx playwright test tests/e2e/foundation.spec.ts tests/e2e/shoe-search.spec.ts tests/e2e/preferences.spec.ts tests/e2e/media-boundary.spec.ts tests/e2e/buyer-experience.spec.ts`: **`28 / 28` non-DB tests passed** (`4` skipped: `2` live-DB `buyer-experience` tests without Supabase env + `2` hidden `mobile category showcase` tests).
+
 ## Vercel Web Analytics — 2026-12-13
 
 - **Installed `@vercel/analytics` and wired `<Analytics />` (`package.json`, `package-lock.json`, `src/app/[locale]/layout.tsx`)**:

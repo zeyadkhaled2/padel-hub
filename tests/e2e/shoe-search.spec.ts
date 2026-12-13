@@ -12,10 +12,10 @@ test('shoe size search URL persists across refresh, locale and category navigati
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   if (info.project.name === 'mobile') await page.screenshot({ path: '.cache/shoe-search-ar-dark.png', fullPage: true });
   await page.goto('/en?category=shoes&size=45.5&min=100');
-  await page
-    .locator('section[aria-labelledby="shop-by-category-heading"]')
-    .getByRole('link', { name: 'Accessories', exact: true })
-    .click();
+  await page.locator('.search-panel').getByRole('button', { name: /Filters/ }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Accessories', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Apply filters', exact: true }).click();
   await expect(page).toHaveURL(/category=accessories/);
   expect(new URL(page.url()).searchParams.has('size')).toBe(false);
   expect(new URL(page.url()).searchParams.get('min')).toBe('100');
