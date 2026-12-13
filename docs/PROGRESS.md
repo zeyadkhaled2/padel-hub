@@ -1,5 +1,14 @@
 # PadelHub progress
 
+## Increased Starter & Pro Plan Discounts by 50 EGP — 2026-12-13
+
+- **Updated EN/AR plan copy & E2E assertions (`messages/{en,ar}.json`, `tests/e2e/foundation.spec.ts`)**:
+  - **Starter**: `399 EGP` → **`349 EGP`** (`Save 150 EGP/mo` / `وفّر ١٥٠ ج.م/شهر` off `499 EGP`).
+  - **Pro**: `599 EGP` → **`549 EGP`** (`Save 250 EGP/mo` / `وفّر ٢٥٠ ج.م/شهر` off `799 EGP`).
+- **Exact checks**:
+  - `npm run check`: `eslint .`, `next typegen && tsc --noEmit`, and `next build --webpack` (`42 / 42` routes) **passed**.
+  - `CI=true npx playwright test tests/e2e/foundation.spec.ts -g "legal policies"`: **`2 / 2` passed** (desktop & mobile).
+
 ## Business plan & `/plans` pricing updated (399/499 Starter, 599/799 Pro) — 2026-12-13
 
 - Updated Starter and Pro monthly prices (+100 EGP across both intro and regular tiers) in [BUSINESS_SUBSCRIPTIONS_PLAN.md](BUSINESS_SUBSCRIPTIONS_PLAN.md), bilingual copy in `messages/en.json` and `messages/ar.json` (`/plans` and FAQ `a1`), and E2E assertions in `tests/e2e/foundation.spec.ts`:
