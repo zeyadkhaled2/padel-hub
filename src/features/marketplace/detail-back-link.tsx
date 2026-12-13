@@ -3,6 +3,7 @@
 import type { MouseEvent } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { Link, useRouter } from '@/i18n/navigation';
+import { readSavedMarketplaceScroll } from './marketplace-scroll-restore';
 
 interface DetailBackLinkProps {
   fallbackHref: string;
@@ -27,7 +28,7 @@ export function DetailBackLink({ fallbackHref, label }: DetailBackLinkProps) {
     if (
       typeof window !== 'undefined' &&
       window.history.length > 1 &&
-      isMarketplaceReferrer(document.referrer)
+      (readSavedMarketplaceScroll() !== null || isMarketplaceReferrer(document.referrer))
     ) {
       event.preventDefault();
       router.back();

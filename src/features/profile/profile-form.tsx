@@ -15,7 +15,6 @@ import {
   AtSign,
   CheckCircle2,
   CircleDot,
-  ExternalLink,
   FileText,
   Globe,
   Heart,
@@ -521,16 +520,6 @@ export function ProfileForm({
               <LayoutGrid size={16} aria-hidden />
               <span>{listingsLabel}</span>
             </Link>
-            {p.is_public && p.account_status === 'active' && (
-              <Link
-                href={`/@${p.username}`}
-                prefetch={false}
-                className="button secondary profile-hub-rail-btn"
-              >
-                <ExternalLink size={15} aria-hidden />
-                <span>{publicText('view')}</span>
-              </Link>
-            )}
             {isAdmin && (
               <Link className="button secondary profile-hub-rail-btn" href="/admin">
                 <ShieldCheck size={16} aria-hidden />
@@ -779,14 +768,6 @@ export function ProfileForm({
                           </strong>
                           <p className="field-hint">{publicText('shareHeading')}</p>
                         </div>
-                        <Link
-                          href={`/@${p.username}`}
-                          prefetch={false}
-                          className="button primary seller-compact-btn"
-                        >
-                          <ExternalLink size={15} aria-hidden />
-                          <span>{publicText('view')}</span>
-                        </Link>
                       </div>
                       <ShareProfile username={p.username} publicId={p.public_id} />
                     </>

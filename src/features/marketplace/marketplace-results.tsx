@@ -12,11 +12,12 @@ import {
 import { Link } from '@/i18n/navigation';
 import { MAX_PAGE, PAGE_SIZE } from '@/lib/domain/equipment';
 import { formatRelativeTime } from '@/lib/format';
+import { MarketplaceScrollRestore } from './marketplace-scroll-restore';
 import { PublicCard } from './public-card';
 import { searchPublic } from './public-data';
 import type { MarketplaceSearchValues } from './types';
 
-const MIN_UNFILTERED_PUBLIC_AD_COUNT = 25;
+const MIN_UNFILTERED_PUBLIC_AD_COUNT = 50;
 
 export async function MarketplaceResults({ values }: { values: MarketplaceSearchValues }) {
   const tBuyer = await getTranslations('buyer');
@@ -70,6 +71,7 @@ export async function MarketplaceResults({ values }: { values: MarketplaceSearch
 
   return (
     <section className="market-section" aria-labelledby="equipment-heading">
+      <MarketplaceScrollRestore />
       <div className="section-heading">
         <div>
           <h2 id="equipment-heading">{tMarket('heading')}</h2>

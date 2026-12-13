@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
-import { ArrowLeft, CircleDot, Info, MapPin, PackageOpen } from 'lucide-react';
+import { ArrowLeft, ChevronDown, CircleDot, Info, Link2, MapPin, PackageOpen, Pencil } from 'lucide-react';
 import { SellerAvatar } from '@/components/ui/seller-avatar';
+import { MarketplaceScrollRestore } from '@/features/marketplace/marketplace-scroll-restore';
 import { PublicCard } from '@/features/marketplace/public-card';
 import { ReportForm } from '@/features/reports/forms';
 import { Link } from '@/i18n/navigation';
@@ -108,15 +109,28 @@ export async function PublicProfilePage({
         </Link>
       </div>
 
-      <header className="storefront-header">
+      <header className="storefront-header is-compact">
         <div className="storefront-identity">
-          <SellerAvatar
-            avatarPreset={profile.avatar_preset}
-            displayName={profile.display_name}
-            size={76}
-            className="avatar storefront-avatar"
-            priority
-          />
+          <div className="storefront-avatar-wrap">
+            <SellerAvatar
+              avatarPreset={profile.avatar_preset}
+              displayName={profile.display_name}
+              size={64}
+              className="avatar storefront-avatar"
+              priority
+            />
+            {profile.is_own_profile && (
+              <Link
+                href="/account"
+                prefetch={false}
+                className="avatar-edit-badge storefront-avatar-edit"
+                aria-label={t('editProfile')}
+                title={t('editProfile')}
+              >
+                <Pencil size={13} strokeWidth={2.25} aria-hidden />
+              </Link>
+            )}
+          </div>
 
           <div className="storefront-copy">
             <div className="storefront-eyebrow-row">
@@ -132,40 +146,16 @@ export async function PublicProfilePage({
 
             <div className="storefront-meta-row">
               <span className="storefront-meta-item">
-                <MapPin size={15} aria-hidden />
-                <span>
-                  {a(`governorates.${profile.governorate_slug}`)}
-                  {profile.district_text && (
-                    <>
-                      {' · '}
-                      <bdi>{profile.district_text}</bdi>
-                    </>
-                  )}
-                </span>
+                <MapPin size={14} aria-hidden />
+                <span>{a(`governorates.${profile.governorate_slug}`)}</span>
               </span>
-
-              {profile.favorite_racket && (
-                <span className="storefront-meta-item">
-                  <CircleDot size={15} aria-hidden />
-                  <span>
-                    {t('favoriteRacket')}: <bdi>{profile.favorite_racket}</bdi>
-                  </span>
+              {!profile.is_own_profile && (
+                <span className="storefront-link-preview" dir="ltr">
+                  <Link2 size={13} aria-hidden />
+                  <span>raketna.com/@{profile.username}</span>
                 </span>
               )}
             </div>
-
-            {profile.bio && (
-              <p className="user-copy storefront-bio">
-                <bdi>{profile.bio}</bdi>
-              </p>
-            )}
-
-            {profile.account_type === 'business' && (
-              <p className="storefront-business-note">
-                <Info size={14} aria-hidden />
-                <span>{t('businessNotice')}</span>
-              </p>
-            )}
           </div>
         </div>
 
@@ -179,13 +169,54 @@ export async function PublicProfilePage({
             isAuthenticated={isAuthenticated}
           />
           <ShareProfile username={profile.username} publicId={profile.public_id} />
-          <div className="storefront-report-wrap">
-            <ReportForm type="profile" target={profile.public_id} />
-          </div>
         </div>
+
+        <details className="storefront-details-disclosure">
+          <summary className="storefront-details-summary">
+            <span>{t('sellerDetails')}</span>
+            <ChevronDown size={15} className="storefront-details-chevron" aria-hidden />
+          </summary>
+          <div className="storefront-details-body">
+            {profile.district_text && (
+              <p className="storefront-meta-item">
+                <MapPin size={14} aria-hidden />
+                <span>
+                  {a(`governorates.${profile.governorate_slug}`)} · <bdi>{profile.district_text}</bdi>
+                </span>
+              </p>
+            )}
+
+            {profile.favorite_racket && (
+              <p className="storefront-meta-item">
+                <CircleDot size={14} aria-hidden />
+                <span>
+                  {t('favoriteRacket')}: <bdi>{profile.favorite_racket}</bdi>
+                </span>
+              </p>
+            )}
+
+            {profile.bio && (
+              <p className="user-copy storefront-bio">
+                <bdi>{profile.bio}</bdi>
+              </p>
+            )}
+
+            {profile.account_type === 'business' && (
+              <p className="storefront-business-note">
+                <Info size={14} aria-hidden />
+                <span>{t('businessNotice')}</span>
+              </p>
+            )}
+
+            <div className="storefront-report-wrap">
+              <ReportForm type="profile" target={profile.public_id} />
+            </div>
+          </div>
+        </details>
       </header>
 
       <section className="storefront-listings" aria-labelledby="storefront-listings-heading">
+        <MarketplaceScrollRestore />
         <div className="section-heading">
           <div>
             <h2 id="storefront-listings-heading">{t('listings')}</h2>

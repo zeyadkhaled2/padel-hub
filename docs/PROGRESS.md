@@ -1,5 +1,21 @@
 # PadelHub progress
 
+## Card Photo Switcher, Back Scroll Restore, 50-Ad Threshold & Compact Profile UX — 2026-12-13
+
+- **Card photo switcher (`src/features/marketplace/listing-card-photo.tsx`, `public-card.tsx`, `globals.css`, `messages/{en,ar}.json`)**:
+  - Upgraded `ListingCardPhoto` to accept `listingId` + `mediaIds[]`, rendering prev/next arrows, bottom dot indicators, and RTL-aware touch swipe when `mediaIds.length > 1` while lazy-loading extra photos strictly on demand.
+- **Exact back scroll restoration (`src/features/marketplace/marketplace-scroll-restore.tsx`, `marketplace-results.tsx`, `detail-back-link.tsx`, `public-page.tsx`)**:
+  - Persisted `{ url, scrollY, listingId }` in `sessionStorage` on listing card clicks and restored `scrollY` (with `listing-${id}` fallback) on back navigation from both `/` and `/@username`, and updated `DetailBackLink` to check `sessionStorage` in addition to `document.referrer`.
+- **Homepage ad count threshold & freshness pill (`src/features/marketplace/marketplace-results.tsx`, `src/app/globals.css`)**:
+  - Raised `MIN_UNFILTERED_PUBLIC_AD_COUNT` from `25` to **`50`** so unfiltered homepage ad counts stay hidden until >50 active listings, and centered `.live-freshness-pill` text on mobile.
+- **Compact `/@username` & `/account` UX (`src/features/profile/public-page.tsx`, `profile-form.tsx`, `globals.css`, `tests/e2e/{seller-experience,buyer-experience}.spec.ts`)**:
+  - Compacted `/@username` header with a collapsible `<details>` (`Seller details` / `تفاصيل البائع`) for bio/district/favorite racket/business notice/report so `Available equipment` appears immediately; added a `raketna.com/@username` link preview pill when viewing someone else's profile, and a bottom-right `Pencil` edit badge on the avatar when viewing your own profile (and fixed `.profile-hub-rail .avatar-edit-badge` to bottom-right on `/account`).
+  - Removed the two `View public profile` links from `/account` (`profile-form.tsx`) and updated `seller-experience.spec.ts` and `buyer-experience.spec.ts` accordingly.
+- **Exact checks**:
+  - `npm run check`: `eslint .`, `next typegen && tsc --noEmit`, and `next build --webpack` (`42 / 42` routes) **passed**.
+  - `npm run test:unit`: **`102 / 102` passed**.
+  - `CI=true npx playwright test tests/e2e/foundation.spec.ts tests/e2e/shoe-search.spec.ts tests/e2e/preferences.spec.ts tests/e2e/media-boundary.spec.ts`: **`26 / 26` active tests passed** (`2` skipped).
+
 ## Live Freshness Pulse, `New today` Highlight & Zone Display — 2026-12-13
 
 - **Live Freshness & `"New today"` (`src/lib/format.ts`, `src/features/marketplace/marketplace-results.tsx`, `src/features/marketplace/public-card.tsx`, `src/app/globals.css`, `messages/{en,ar}.json`)**:
@@ -28,6 +44,13 @@
 - **Exact checks**:
   - `npm run check`: `eslint .`, `next typegen && tsc --noEmit`, and `next build --webpack` (`42 / 42` routes) **passed**.
   - `CI=true npx playwright test tests/e2e/foundation.spec.ts -g "legal policies"`: **`2 / 2` passed** (desktop & mobile).
+
+## Business plan synced with live `/plans` copy (349/499 Starter, 549/799 Pro, 3-mo intro, 30-day trial) — 2026-12-13
+
+- Synced [BUSINESS_SUBSCRIPTIONS_PLAN.md](BUSINESS_SUBSCRIPTIONS_PLAN.md) to match the live `/plans` copy in `messages/en.json`:
+  - **Business Starter:** **349 EGP/mo** intro (3 months, first 15 coaches) → **499 EGP/mo** regular · **30-day free trial**.
+  - **Business Pro:** **549 EGP/mo** intro (3 months, first 10 shops) → **799 EGP/mo** regular · **30-day free trial**.
+- **Checks:** documentation-only sync (no code or messages modified in this step; earlier `npm run test:unit` `102/102` and `npm run check` passed).
 
 ## Business plan & `/plans` pricing updated (399/499 Starter, 599/799 Pro) — 2026-12-13
 

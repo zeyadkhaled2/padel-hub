@@ -894,7 +894,10 @@
     "storyCardScanHint": "Scan to view & message",
     "postedOn": "Posted {date}",
     "postedAgo": "Posted {time}",
-    "newToday": "New today"
+    "newToday": "New today",
+    "prevPhoto": "Previous photo",
+    "nextPhoto": "Next photo",
+    "photoCounter": "Photo {current} of {total}"
   },
   "admin": {
     "account": "Back to your account",
@@ -1291,6 +1294,8 @@
     "qrTitle": "Profile QR code",
     "businessNotice": "Business account · describes the account type, not an identity verification.",
     "favoriteRacket": "Favorite racket",
+    "sellerDetails": "Seller details",
+    "editProfile": "Edit profile",
     "page": "Page {page} of {pages}",
     "enlargeQr": "Enlarge QR code",
     "closeQr": "Close enlarged QR code",

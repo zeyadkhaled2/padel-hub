@@ -19,7 +19,7 @@ export async function PublicCard({ listing }: { listing: PublicListing }) {
   const isNewToday = isPublishedWithinHours(listing.published_at, 24);
 
   return (
-    <article className="listing-card">
+    <article id={`listing-${listing.id}`} data-listing-id={listing.id} className="listing-card">
       <div className="listing-visual public-photo">
         <div className="card-photo-badges">
           <span className="card-overlay-pill is-primary">
@@ -30,7 +30,8 @@ export async function PublicCard({ listing }: { listing: PublicListing }) {
           </span>
         </div>
         <ListingCardPhoto
-          src={`/api/media/${listing.media_ids[0]}?listing=${listing.id}&variant=card`}
+          listingId={listing.id}
+          mediaIds={listing.media_ids}
           alt={listing.title}
         />
       </div>

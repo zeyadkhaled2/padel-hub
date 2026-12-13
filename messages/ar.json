@@ -894,7 +894,10 @@
     "storyCardScanHint": "امسح الكود للتفاصيل والتواصل",
     "postedOn": "نُشر في {date}",
     "postedAgo": "نُشر {time}",
-    "newToday": "جديد اليوم"
+    "newToday": "جديد اليوم",
+    "prevPhoto": "الصورة السابقة",
+    "nextPhoto": "الصورة التالية",
+    "photoCounter": "صورة {current} من {total}"
   },
   "admin": {
     "account": "العودة إلى حسابك",
@@ -1291,6 +1294,8 @@
     "qrTitle": "رمز QR لصفحة البائع",
     "businessNotice": "حساب تجاري · يوضّح نوع الحساب ولا يعني توثيق الهوية.",
     "favoriteRacket": "الراكت المفضّل",
+    "sellerDetails": "تفاصيل البائع",
+    "editProfile": "تعديل الملف الشخصي",
     "page": "صفحة {page} من {pages}",
     "enlargeQr": "كبّر رمز QR",
     "closeQr": "اقفل رمز QR المكبّر",
