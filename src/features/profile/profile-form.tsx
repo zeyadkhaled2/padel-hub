@@ -659,7 +659,7 @@ export function ProfileForm({
                       <span>
                         {t(`governorates.${p.governorate_slug}`)}
                         {' · '}
-                        {t(p.is_public ? 'statusPublic' : 'statusPrivate')}
+                        {t(p.is_public ? 'statusLive' : 'statusPrivate')}
                         {' · '}
                         {t(
                           p.public_contact_consent && p.whatsapp_e164
@@ -879,7 +879,7 @@ export function ProfileForm({
                           <article key={ad.id} className="profile-inline-ad-card">
                             <div className="profile-inline-ad-visual">
                               <span className={`profile-inline-ad-status is-${ad.status}`}>
-                                {editorText(`status.${ad.status}`)}
+                                {editorText(ad.status)}
                               </span>
                               {ad.mediaIds.length > 0 ? (
                                 <ListingCardPhoto

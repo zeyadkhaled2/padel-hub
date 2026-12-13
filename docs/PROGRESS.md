@@ -1,5 +1,14 @@
 # PadelHub progress
 
+## Borderless Profile Settings Summary & Status Translation Key Fixes — 2026-12-13
+
+- **Removed background & dividers on `.profile-settings-summary` (`src/app/globals.css`)**:
+  - Made `.profile-settings-summary` and `.profile-settings-summary-body` transparent (`background: transparent`) and stripped remaining top/bottom borders on `.profile-hub-strip` and `.profile-hub-row` inside it.
+- **Fixed two missing translation keys on `/account` (`src/features/profile/profile-form.tsx`)**:
+  - Replaced `t('statusPublic')` with `t('statusLive')` in the settings summary subtitle, and replaced `editorText(\`status.${ad.status}\`)` with `editorText(ad.status)` on inline My Ads status pills.
+- **Exact checks**:
+  - `npm run check`: `eslint .`, `next typegen && tsc --noEmit`, and `next build --webpack` (`42 / 42` routes) **passed**.
+
 ## Mobile Swipe-Only Card Photo Switcher (No Arrows on Touch/Mobile) — 2026-12-13
 
 - **Hid `.card-photo-nav` arrows on mobile/touch (`src/app/globals.css`, `src/features/marketplace/listing-card-photo.tsx`)**:

@@ -11887,9 +11887,9 @@ nav a:hover,
 }
 
 .profile-settings-summary {
-  border-radius: var(--radius-card);
-  background: var(--surface);
-  overflow: hidden;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
 }
 
 .profile-settings-summary-head {
@@ -11897,7 +11897,7 @@ nav a:hover,
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 14px 16px;
+  padding: 6px 0 10px;
   cursor: pointer;
   list-style: none;
   user-select: none;
@@ -11947,10 +11947,18 @@ nav a:hover,
 
 .profile-settings-summary-body {
   padding-block-end: 8px;
+  background: transparent;
+}
+
+.profile-settings-summary-body .profile-hub-strip {
+  border-block-start: 0;
+  border-block-end: 0;
+  padding-inline: 0;
 }
 
 .profile-settings-summary-body .profile-hub-row {
   border-block-end: 0;
+  padding-inline: 0;
 }
 
 .profile-inline-ads-section {
