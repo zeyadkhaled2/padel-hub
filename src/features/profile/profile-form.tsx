@@ -13,17 +13,22 @@ import { useLocale, useTranslations } from 'next-intl';
 import {
   AlertTriangle,
   AtSign,
+  Check,
   CheckCircle2,
+  ChevronDown,
   CircleDot,
   FileText,
   Globe,
   Heart,
   Info,
   LayoutGrid,
+  Link2,
   Lock,
   LogOut,
   MapPin,
   MessageCircle,
+  Pencil,
+  Plus,
   QrCode,
   Shield,
   ShieldCheck,
@@ -31,8 +36,14 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { FeedbackGroupCard } from '@/components/ui/feedback-group-card';
+import { ListingCardPhoto } from '@/features/marketplace/listing-card-photo';
 import { Link } from '@/i18n/navigation';
-import { EGYPT_GOVERNORATES } from '@/lib/domain/equipment';
+import {
+  EGYPT_GOVERNORATES,
+  type EquipmentCategory,
+  type ListingStatus,
+  type OfferType,
+} from '@/lib/domain/equipment';
 import { formatAmount } from '@/lib/format';
 import { saveProfile } from './actions';
 import { AvatarEditButton } from './avatar-picker';
@@ -51,6 +62,16 @@ import {
 } from './validation';
 
 type ProfileHubTab = 'profile' | 'storefront' | 'privacy';
+
+export type ProfileAdCardItem = {
+  id: string;
+  title: string | null;
+  category: EquipmentCategory;
+  status: ListingStatus;
+  offerType: OfferType | null;
+  priceEgp: number | null;
+  mediaIds: string[];
+};
 
 function subscribeHash(onStoreChange: () => void) {
   window.addEventListener('hashchange', onStoreChange);
@@ -72,6 +93,7 @@ export function ProfileForm({
   deletionSlot,
   listingsLabel,
   adminQueueLabel,
+  ownerListings = [],
 }: {
   initial: Profile | null;
   isAdmin?: boolean;
@@ -79,10 +101,15 @@ export function ProfileForm({
   deletionSlot?: ReactNode;
   listingsLabel?: string;
   adminQueueLabel?: string;
+  ownerListings?: ProfileAdCardItem[];
 }) {
   const t = useTranslations('account');
   const publicText = useTranslations('publicProfile');
+  const editorText = useTranslations('listingEditor');
+  const marketText = useTranslations('market');
   const locale = useLocale();
+  const [handleCopied, setHandleCopied] = useState(false);
+  const handleCopyTimerRef = useRef<number | null>(null);
   const [state, action, pending] = useActionState<ProfileState, FormData>(saveProfile, {
     profile: initial,
   });
@@ -117,6 +144,30 @@ export function ProfileForm({
   useEffect(() => {
     if (state.message) status.current?.focus();
   }, [state]);
+
+  useEffect(() => {
+    return () => {
+      if (handleCopyTimerRef.current !== null) {
+        window.clearTimeout(handleCopyTimerRef.current);
+      }
+    };
+  }, []);
+
+  async function copyProfileHandle(username: string) {
+    const url = `${window.location.origin}/@${encodeURIComponent(username)}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setHandleCopied(true);
+      if (handleCopyTimerRef.current !== null) {
+        window.clearTimeout(handleCopyTimerRef.current);
+      }
+      handleCopyTimerRef.current = window.setTimeout(() => {
+        setHandleCopied(false);
+      }, 2000);
+    } catch {
+      // Clipboard blocked; ignore silently.
+    }
+  }
 
   const p = state.profile;
   const isErrorMessage = Boolean(state.message && state.message !== 'saved');
@@ -505,20 +556,46 @@ export function ProfileForm({
               </h2>
               <span className="condition">{t(p.account_type)}</span>
             </div>
-            <p className="profile-hub-meta">
-              <bdi dir="ltr">@{p.username}</bdi>
-              {' · '}
+            <div className="profile-hub-meta">
+              <button
+                type="button"
+                className={`profile-hub-handle-copy${handleCopied ? ' is-copied' : ''}`}
+                onClick={() => copyProfileHandle(p.username)}
+                dir="ltr"
+              >
+                {handleCopied ? (
+                  <>
+                    <Check size={13} aria-hidden />
+                    <span>{publicText('copiedShort')}</span>
+                  </>
+                ) : (
+                  <>
+                    <Link2 size={13} aria-hidden />
+                    <span>raketna.com/@{p.username}</span>
+                  </>
+                )}
+              </button>
               <span className="profile-hub-likes">
                 <Heart size={13} aria-hidden />
                 <span>{likesText}</span>
               </span>
-            </p>
+            </div>
           </div>
 
           <div className="profile-hub-rail-actions">
-            <Link className="button primary profile-hub-rail-btn" href="/account/listings">
+            <Link
+              className="button primary profile-hub-rail-btn profile-hub-rail-myads"
+              href="/account/listings"
+            >
               <LayoutGrid size={16} aria-hidden />
               <span>{listingsLabel}</span>
+            </Link>
+            <Link
+              className="button primary profile-hub-rail-btn profile-hub-rail-postad"
+              href="/account/listings"
+            >
+              <Plus size={16} aria-hidden />
+              <span>{marketText('heroSellCta')}</span>
             </Link>
             {isAdmin && (
               <Link className="button secondary profile-hub-rail-btn" href="/admin">
@@ -574,8 +651,30 @@ export function ProfileForm({
             aria-labelledby={`profile-tab-${activeTab}`}
           >
             {activeTab === 'profile' && (
-              <section className="profile-hub-surface" aria-label={t('tabProfile')}>
-                <div className="profile-hub-strip">{t('sectionBasics')}</div>
+              <div className="profile-hub-profile-stack">
+                <details className="profile-settings-summary">
+                  <summary className="profile-settings-summary-head">
+                    <div className="profile-settings-summary-copy">
+                      <strong>{t('settingsSummaryTitle')}</strong>
+                      <span>
+                        {t(`governorates.${p.governorate_slug}`)}
+                        {' · '}
+                        {t(p.is_public ? 'statusPublic' : 'statusPrivate')}
+                        {' · '}
+                        {t(
+                          p.public_contact_consent && p.whatsapp_e164
+                            ? 'statusActive'
+                            : 'statusOff',
+                        )}
+                      </span>
+                    </div>
+                    <span className="profile-settings-summary-chevron" aria-hidden>
+                      <ChevronDown size={16} />
+                    </span>
+                  </summary>
+
+                  <section className="profile-hub-surface profile-settings-summary-body" aria-label={t('tabProfile')}>
+                    <div className="profile-hub-strip">{t('sectionBasics')}</div>
 
                 <div className="profile-hub-row">
                   <div className="profile-hub-row-main">
@@ -752,7 +851,79 @@ export function ProfileForm({
                     </button>
                   </div>
                 </div>
-              </section>
+                  </section>
+                </details>
+
+                <section className="profile-inline-ads-section" aria-label={listingsLabel ?? t('tabProfile')}>
+                  <div className="profile-inline-ads-head">
+                    <h3>
+                      {listingsLabel}
+                      {ownerListings.length > 0 ? ` (${ownerListings.length})` : ''}
+                    </h3>
+                    <Link href="/account/listings" className="profile-inline-ads-manage">
+                      {t('manageAllAds')}
+                    </Link>
+                  </div>
+
+                  {ownerListings.length > 0 ? (
+                    <div className="profile-inline-ads-grid">
+                      {ownerListings.map((ad) => {
+                        const adTitle = ad.title || marketText(ad.category);
+                        const adPrice =
+                          ad.offerType === 'swap'
+                            ? editorText('swap')
+                            : ad.priceEgp !== null
+                              ? marketText('price', { amount: formatAmount(ad.priceEgp, locale) })
+                              : editorText('dashboardPriceUnset');
+                        return (
+                          <article key={ad.id} className="profile-inline-ad-card">
+                            <div className="profile-inline-ad-visual">
+                              <span className={`profile-inline-ad-status is-${ad.status}`}>
+                                {editorText(`status.${ad.status}`)}
+                              </span>
+                              {ad.mediaIds.length > 0 ? (
+                                <ListingCardPhoto
+                                  listingId={ad.id}
+                                  mediaIds={ad.mediaIds}
+                                  alt={adTitle}
+                                />
+                              ) : (
+                                <div className="profile-inline-ad-placeholder" aria-hidden>
+                                  <LayoutGrid size={22} />
+                                </div>
+                              )}
+                            </div>
+                            <div className="profile-inline-ad-body">
+                              <h4 className="profile-inline-ad-title">
+                                <bdi>{adTitle}</bdi>
+                              </h4>
+                              <div className="profile-inline-ad-foot">
+                                <span className="profile-inline-ad-price">{adPrice}</span>
+                                <Link
+                                  href={`/account/listings/${ad.id}`}
+                                  prefetch={false}
+                                  className="profile-inline-ad-edit"
+                                >
+                                  <Pencil size={12} aria-hidden />
+                                  <span>{t('editAction')}</span>
+                                </Link>
+                              </div>
+                            </div>
+                          </article>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="profile-inline-ads-empty">
+                      <p>{editorText('dashboardEmptyTitle')}</p>
+                      <Link href="/account/listings" className="button primary seller-compact-btn">
+                        <Plus size={15} aria-hidden />
+                        <span>{marketText('heroSellCta')}</span>
+                      </Link>
+                    </div>
+                  )}
+                </section>
+              </div>
             )}
 
             {activeTab === 'storefront' && (

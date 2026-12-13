@@ -84,6 +84,14 @@ test.describe('local verified accounts', () => {
     await expect(page.getByText('0 likes', { exact: true })).toBeVisible();
     await expect(page.getByLabel('Display name')).toHaveCount(0);
 
+    const openProfileSettings = async (targetPage: Page) => {
+      const summary = targetPage.locator('.profile-settings-summary');
+      if ((await summary.getAttribute('open')) === null) {
+        await summary.locator('.profile-settings-summary-head').click();
+      }
+    };
+
+    await openProfileSettings(page);
     await expect(page.getByLabel('Username', { exact: true })).toHaveCount(0);
     await expect(page.locator('.profile-hub-row', { hasText: 'Username' }).getByText('Fixed', { exact: true })).toBeVisible();
     expect((await request.get(`/en/@${username}`)).status()).toBe(404);
@@ -105,6 +113,7 @@ test.describe('local verified accounts', () => {
     await expect(page.getByLabel('WhatsApp number (optional)')).toHaveCount(0);
     await expect(page.locator('.profile-hub-row', { hasText: 'WhatsApp contact' })).toContainText('Active');
     await page.reload();
+    await openProfileSettings(page);
     await page.locator('.profile-hub-row', { hasText: 'WhatsApp contact' }).getByRole('button').click();
     await page.getByRole('button', { name: /WhatsApp consent/i }).click();
     await expect(page.getByLabel(/I agree to let buyers/)).toBeChecked();
@@ -117,6 +126,7 @@ test.describe('local verified accounts', () => {
 
     const stale = await context.newPage();
     await stale.goto('/en/account');
+    await openProfileSettings(stale);
     await stale.locator('.profile-hub-row', { hasText: 'Display name' }).getByRole('button').click();
     await stale.getByLabel('Display name').fill('Stale edit must remain');
     await page.locator('.profile-hub-row', { hasText: 'Display name' }).getByRole('button').click();
@@ -135,11 +145,13 @@ test.describe('local verified accounts', () => {
     await stale.close();
 
     await page.reload();
+    await openProfileSettings(page);
     await page.locator('.profile-hub-row', { hasText: 'Public profile' }).getByRole('button').click();
     await page.getByLabel('Allow my seller profile to be public').check();
     await save(page, 'Save profile details');
     await expect(page.getByRole('status')).toContainText('Saved successfully');
     await page.reload();
+    await openProfileSettings(page);
     await page.locator('.profile-hub-row', { hasText: 'Public profile' }).getByRole('button').click();
     await expect(page.getByLabel('Allow my seller profile to be public')).toBeChecked();
     await page.getByLabel('Allow my seller profile to be public').uncheck();
@@ -151,6 +163,7 @@ test.describe('local verified accounts', () => {
     await save(page, 'Save contact preferences');
     await expect(page.getByRole('status')).toContainText('Saved successfully');
     await page.reload();
+    await openProfileSettings(page);
     await page.locator('.profile-hub-row', { hasText: 'Public profile' }).getByRole('button').click();
     await expect(page.getByLabel('Allow my seller profile to be public')).not.toBeChecked();
     await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click();
@@ -346,6 +359,7 @@ test.describe('local verified accounts', () => {
     await page.getByRole('button', { name: 'Submit for review', exact: true }).click();
     await expect(page.getByRole('status')).toContainText('Submission needs');
     await page.goto('/en/account');
+    await openProfileSettings(page);
     await page.locator('.profile-hub-row', { hasText: 'Public profile' }).getByRole('button').click();
     await page.getByLabel('Allow my seller profile to be public').check();
     await save(page, 'Save profile details');

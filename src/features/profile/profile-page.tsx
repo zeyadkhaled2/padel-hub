@@ -11,26 +11,33 @@ import { SellerAvatar } from '@/components/ui/seller-avatar';
 import { parseAdminAccess } from '@/features/admin/validation';
 import { signOut } from '@/features/auth/actions';
 import { localeValue } from '@/features/auth/types';
+import { fetchOwnerListings } from '@/features/listings/server';
 import { Link } from '@/i18n/navigation';
 import { verifiedClient } from '@/server/supabase/server';
-import { ProfileForm } from './profile-form';
+import { ProfileForm, type ProfileAdCardItem } from './profile-form';
 import { MutationNotice } from './mutation-notice';
 import { AccountDeletionCard } from './account-deletion-card';
-import { fetchMyAccountDeletionRequest, fetchMyProfileBundle } from './server';
+import {
+  fetchMyAccountDeletionRequest,
+  fetchMyProfileBundle,
+  fetchPublicProfile,
+} from './server';
 
 export async function ProfilePage({ locale }: { locale: string }) {
   const safeLocale = localeValue(locale);
   const client = await verifiedClient();
   if (!client) redirect(`/${safeLocale}/auth/signin`);
 
-  const [t, listings, admin, accessResponse, bundle, deletion] = await Promise.all([
-    getTranslations('account'),
-    getTranslations('listingEditor'),
-    getTranslations('admin'),
-    client.rpc('get_my_admin_access'),
-    fetchMyProfileBundle(client),
-    fetchMyAccountDeletionRequest(client),
-  ]);
+  const [t, listings, admin, accessResponse, bundle, deletion, ownerListingsResult] =
+    await Promise.all([
+      getTranslations('account'),
+      getTranslations('listingEditor'),
+      getTranslations('admin'),
+      client.rpc('get_my_admin_access'),
+      fetchMyProfileBundle(client),
+      fetchMyAccountDeletionRequest(client),
+      fetchOwnerListings(client),
+    ]);
   const adminAccess = accessResponse.error ? null : parseAdminAccess(accessResponse.data);
   const profile = bundle.profile;
   const isPendingDeletion = deletion.request?.status === 'pending';
@@ -38,6 +45,34 @@ export async function ProfilePage({ locale }: { locale: string }) {
   const showHub = Boolean(profile && !isPendingDeletion && !hasLoadError);
 
   if (showHub && profile) {
+    const publicMediaById = new Map<string, string[]>();
+    if (profile.is_public && profile.account_status === 'active') {
+      const publicLookup = await fetchPublicProfile(profile.username, 1);
+      if (publicLookup.status === 'ok') {
+        for (const item of publicLookup.profile.items) {
+          if (item.media_ids.length > 0) {
+            publicMediaById.set(item.id, item.media_ids);
+          }
+        }
+      }
+    }
+
+    const ownerListings: ProfileAdCardItem[] = ownerListingsResult.error
+      ? []
+      : ownerListingsResult.items
+          .filter((item) => item.status !== 'archived')
+          .map((item) => ({
+            id: item.id,
+            title: item.title,
+            category: item.category,
+            status: item.status,
+            offerType: item.offer_type,
+            priceEgp: item.price_egp,
+            mediaIds:
+              publicMediaById.get(item.id) ??
+              (item.cover_media_id ? [item.cover_media_id] : []),
+          }));
+
     return (
       <main id="main" className="container seller-page seller-profile-page profile-hub-page">
         <ProfileForm
@@ -46,6 +81,7 @@ export async function ProfilePage({ locale }: { locale: string }) {
           signOutAction={signOut.bind(null, locale)}
           listingsLabel={listings('myListings')}
           adminQueueLabel={admin('queue')}
+          ownerListings={ownerListings}
           deletionSlot={
             <AccountDeletionCard initial={deletion.request} loadError={deletion.error} />
           }

@@ -467,7 +467,6 @@ test.describe('live buyer experience (UI-B)', () => {
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('Karim El-Masry');
       await expect(page.getByText(`@${sellerUsername}`, { exact: true })).toBeVisible();
       await expect(page.getByText(`raketna.com/@${sellerUsername}`, { exact: true })).toBeVisible();
-      await page.locator('.storefront-details-summary').click();
       await expect(page.getByText('Maadi', { exact: true })).toBeVisible();
       await expect(page.locator('.listing-card')).toHaveCount(3); // Only active listings, NOT sold listing!
       expect(await page.content()).not.toContain('+201000000088');
@@ -512,7 +511,6 @@ test.describe('live buyer experience (UI-B)', () => {
       await page.goto(`/en/@${bizUsername}`);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('Courtside Gear Egypt');
       await expect(page.getByText('Business', { exact: true })).toBeVisible();
-      await page.locator('.storefront-details-summary').click();
       await expect(
         page.getByText('Business account · describes the account type, not an identity verification.'),
       ).toBeVisible();

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
-import { ArrowLeft, ChevronDown, CircleDot, Info, Link2, MapPin, PackageOpen, Pencil } from 'lucide-react';
+import { ArrowLeft, CircleDot, Info, Link2, MapPin, PackageOpen, Pencil } from 'lucide-react';
 import { SellerAvatar } from '@/components/ui/seller-avatar';
 import { MarketplaceScrollRestore } from '@/features/marketplace/marketplace-scroll-restore';
 import { PublicCard } from '@/features/marketplace/public-card';
@@ -147,8 +147,24 @@ export async function PublicProfilePage({
             <div className="storefront-meta-row">
               <span className="storefront-meta-item">
                 <MapPin size={14} aria-hidden />
-                <span>{a(`governorates.${profile.governorate_slug}`)}</span>
+                <span>
+                  {a(`governorates.${profile.governorate_slug}`)}
+                  {profile.district_text && (
+                    <>
+                      {' · '}
+                      <bdi>{profile.district_text}</bdi>
+                    </>
+                  )}
+                </span>
               </span>
+              {profile.favorite_racket && (
+                <span className="storefront-meta-item">
+                  <CircleDot size={14} aria-hidden />
+                  <span>
+                    {t('favoriteRacket')}: <bdi>{profile.favorite_racket}</bdi>
+                  </span>
+                </span>
+              )}
               {!profile.is_own_profile && (
                 <span className="storefront-link-preview" dir="ltr">
                   <Link2 size={13} aria-hidden />
@@ -156,44 +172,6 @@ export async function PublicProfilePage({
                 </span>
               )}
             </div>
-          </div>
-        </div>
-
-        <div className="storefront-controls">
-          <LikeProfileButton
-            publicId={profile.public_id}
-            username={profile.username}
-            initialLikesCount={profile.likes_count}
-            initialLiked={profile.viewer_has_liked}
-            isOwnProfile={profile.is_own_profile}
-            isAuthenticated={isAuthenticated}
-          />
-          <ShareProfile username={profile.username} publicId={profile.public_id} />
-        </div>
-
-        <details className="storefront-details-disclosure">
-          <summary className="storefront-details-summary">
-            <span>{t('sellerDetails')}</span>
-            <ChevronDown size={15} className="storefront-details-chevron" aria-hidden />
-          </summary>
-          <div className="storefront-details-body">
-            {profile.district_text && (
-              <p className="storefront-meta-item">
-                <MapPin size={14} aria-hidden />
-                <span>
-                  {a(`governorates.${profile.governorate_slug}`)} · <bdi>{profile.district_text}</bdi>
-                </span>
-              </p>
-            )}
-
-            {profile.favorite_racket && (
-              <p className="storefront-meta-item">
-                <CircleDot size={14} aria-hidden />
-                <span>
-                  {t('favoriteRacket')}: <bdi>{profile.favorite_racket}</bdi>
-                </span>
-              </p>
-            )}
 
             {profile.bio && (
               <p className="user-copy storefront-bio">
@@ -207,12 +185,23 @@ export async function PublicProfilePage({
                 <span>{t('businessNotice')}</span>
               </p>
             )}
-
-            <div className="storefront-report-wrap">
-              <ReportForm type="profile" target={profile.public_id} />
-            </div>
           </div>
-        </details>
+        </div>
+
+        <div className="storefront-controls">
+          <LikeProfileButton
+            publicId={profile.public_id}
+            username={profile.username}
+            initialLikesCount={profile.likes_count}
+            initialLiked={profile.viewer_has_liked}
+            isOwnProfile={profile.is_own_profile}
+            isAuthenticated={isAuthenticated}
+          />
+          <ShareProfile username={profile.username} publicId={profile.public_id} />
+          <div className="storefront-report-wrap">
+            <ReportForm type="profile" target={profile.public_id} />
+          </div>
+        </div>
       </header>
 
       <section className="storefront-listings" aria-labelledby="storefront-listings-heading">
