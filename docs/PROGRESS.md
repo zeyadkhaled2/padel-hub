@@ -1,5 +1,17 @@
 # PadelHub progress
 
+## Business plan & `/plans` pricing updated (399/499 Starter, 599/799 Pro) — 2026-12-13
+
+- Updated Starter and Pro monthly prices (+100 EGP across both intro and regular tiers) in [BUSINESS_SUBSCRIPTIONS_PLAN.md](BUSINESS_SUBSCRIPTIONS_PLAN.md), bilingual copy in `messages/en.json` and `messages/ar.json` (`/plans` and FAQ `a1`), and E2E assertions in `tests/e2e/foundation.spec.ts`:
+  - **Business Starter:** **399 EGP/mo** intro (6 months, first 15 coaches) → **499 EGP/mo** regular.
+  - **Business Pro:** **599 EGP/mo** intro (6 months, first 10 shops) → **799 EGP/mo** regular.
+- **Exact checks:**
+  - `npm run test:unit`: **`102/102` passed** (`0` failures).
+  - `npm run check`: **passed** (`eslint .`, `next typegen && tsc --noEmit`, `next build --webpack` with `42/42` pages generated).
+- **Limitations & next steps:**
+  - `tests/e2e/foundation.spec.ts` was updated for the new price strings, but `npm run test:e2e` was not executed in this session.
+  - Changes remain local and uncommitted for owner review.
+
 ## Live Site Screenshots & Demo Removal — 2026-12-13
 
 - **Updated README screenshots with live `raketna.com` captures (`docs/screenshots/marketplace-desktop.png`, `docs/screenshots/marketplace-mobile.png`)**:

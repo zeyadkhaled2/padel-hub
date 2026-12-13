@@ -506,12 +506,12 @@ test('legal policies, EGP plans, structured support, and HTTP security headers w
   await expect(page.locator('.is-tier-pro')).not.toContainText('Priority review before publishing');
   await expect(page.locator('.is-tier-starter')).not.toContainText('WhatsApp tap insights');
   await expect(page.locator('.is-tier-pro')).not.toContainText('views & taps');
-  await expect(page.locator('.is-tier-starter .plan-price')).toHaveText('299 EGP');
-  await expect(page.locator('.is-tier-starter .plan-price-regular')).toContainText('399 EGP');
+  await expect(page.locator('.is-tier-starter .plan-price')).toHaveText('399 EGP');
+  await expect(page.locator('.is-tier-starter .plan-price-regular')).toContainText('499 EGP');
   await expect(page.locator('.is-tier-starter')).toContainText('Earn a Coach page (first 15 coaches)');
   await expect(page.locator('.is-tier-starter [data-badge-preview="founding-coach"]')).toContainText('Coach');
-  await expect(page.locator('.is-tier-pro .plan-price')).toHaveText('499 EGP');
-  await expect(page.locator('.is-tier-pro .plan-price-regular')).toContainText('699 EGP');
+  await expect(page.locator('.is-tier-pro .plan-price')).toHaveText('599 EGP');
+  await expect(page.locator('.is-tier-pro .plan-price-regular')).toContainText('799 EGP');
   await expect(page.getByText('79 EGP / 30 days', { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { level: 2, name: 'Add-ons', exact: true })).toBeVisible();
   await expect(page.locator('.addons-grid')).toContainText('699 EGP / year');
