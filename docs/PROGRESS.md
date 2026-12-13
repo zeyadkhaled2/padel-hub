@@ -1,5 +1,19 @@
 # PadelHub progress
 
+## Borderless My Profile Redesign & Public Profile Cleanup — 2026-12-13
+
+- **Removed empty `Seller details` disclosure from `/@username` (`src/features/profile/public-page.tsx`, `src/app/globals.css`, `tests/e2e/buyer-experience.spec.ts`)**:
+  - Removed the collapsed `<details>` wrapper and its divider on `/@username` so bio, favorite racket, district, business notice, and report render directly only when present.
+- **Borderless `/account` My Profile UX (`src/features/profile/profile-page.tsx`, `profile-form.tsx`, `src/app/globals.css`, `messages/{en,ar}.json`, `tests/e2e/account.spec.ts`)**:
+  - Replaced plain `@username` under the display name with a 1-tap clickable `raketna.com/@username` pill that copies the profile URL and shows inline `Copied` feedback.
+  - Removed section/row dividers across the Profile Hub for a clean borderless layout.
+  - Collapsed `Basics`, `Padel bio`, and `Visibility & contact` inside a single tap-to-expand summary (`Profile info & contact settings`) showing live governorate/visibility/WhatsApp status.
+  - Added an inline **My ads** section right below the settings summary: horizontal scroll-snap carousel on mobile and 3-column grid on desktop (removing the desktop `My ads` rail button in favor of a compact `+ Sell gear` shortcut), powered by `ListingCardPhoto` so sellers can swap between ad photos directly without opening each ad and tap `Edit` straight into `/account/listings/[id]`.
+- **Exact checks**:
+  - `npm run check`: `eslint .`, `next typegen && tsc --noEmit`, and `next build --webpack` (`42 / 42` routes) **passed**.
+  - `npm run test:unit`: **`102 / 102` passed**.
+  - `CI=true npx playwright test tests/e2e/foundation.spec.ts tests/e2e/shoe-search.spec.ts tests/e2e/preferences.spec.ts tests/e2e/media-boundary.spec.ts`: **`26 / 26` active tests passed** (`2` skipped).
+
 ## Dark-Default Electric Court Blue Palette & Semantic Card Badges (`feat/dark-mode-visual-polish`) — 2026-12-13
 
 - **Dark-default Electric Court Blue accent & CTA tokens (`src/app/globals.css`, `src/components/ui/button.tsx`)**:
