@@ -71,7 +71,7 @@ export function ListingCardPhoto({ listingId, mediaIds, alt }: ListingCardPhotoP
     const dx = end.clientX - start.x;
     const dy = end.clientY - start.y;
 
-    if (Math.abs(dx) >= 30 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+    if (Math.abs(dx) >= 24 && Math.abs(dx) > Math.abs(dy) * 1.1) {
       const isRtl =
         typeof document !== 'undefined' && document.documentElement.dir === 'rtl';
       const moveNext = isRtl ? dx > 0 : dx < 0;

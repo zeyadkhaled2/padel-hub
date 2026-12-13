@@ -1558,7 +1558,7 @@ nav a:hover,
   inset-block-start: 50%;
   transform: translateY(-50%);
   z-index: 3;
-  display: inline-flex;
+  display: none;
   align-items: center;
   justify-content: center;
   inline-size: 28px;
@@ -1571,7 +1571,7 @@ nav a:hover,
   cursor: pointer;
   backdrop-filter: blur(6px);
   box-shadow: 0 2px 8px rgba(14, 22, 41, 0.22);
-  opacity: 0.85;
+  opacity: 0;
   transition: opacity 0.18s var(--ease-calm), background-color 0.18s var(--ease-calm), transform 0.16s var(--ease-calm);
 }
 
@@ -1583,12 +1583,13 @@ nav a:hover,
   inset-inline-end: 8px;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) and (min-width: 701px) {
   .card-photo-nav {
-    opacity: 0;
+    display: inline-flex;
   }
 
   .listing-card:hover .card-photo-nav,
+  .profile-inline-ad-card:hover .card-photo-nav,
   .card-photo-nav:focus-visible {
     opacity: 1;
   }

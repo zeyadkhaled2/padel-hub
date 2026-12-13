@@ -1,5 +1,12 @@
 # PadelHub progress
 
+## Mobile Swipe-Only Card Photo Switcher (No Arrows on Touch/Mobile) — 2026-12-13
+
+- **Hid `.card-photo-nav` arrows on mobile/touch (`src/app/globals.css`, `src/features/marketplace/listing-card-photo.tsx`)**:
+  - Kept prev/next chevron arrows strictly on desktop hover/focus (`@media (hover: hover) and (pointer: fine) and (min-width: 701px)`) so 2-column mobile cards stay uncluttered with touch swipe + bottom dot indicators only, and lowered the horizontal swipe threshold from `30px` to `24px`.
+- **Exact checks**:
+  - `npm run check`: `eslint .`, `next typegen && tsc --noEmit`, and `next build --webpack` (`42 / 42` routes) **passed**.
+
 ## Borderless My Profile Redesign & Public Profile Cleanup — 2026-12-13
 
 - **Removed empty `Seller details` disclosure from `/@username` (`src/features/profile/public-page.tsx`, `src/app/globals.css`, `tests/e2e/buyer-experience.spec.ts`)**:
