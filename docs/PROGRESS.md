@@ -1,5 +1,17 @@
 # PadelHub progress
 
+## Card Consistency Polish, 8px Mobile Spacing Rhythm & Search Icon Button — 2026-12-13
+
+- **Consistent card baselines & de-pilling (`src/features/marketplace/public-card.tsx`, `src/app/globals.css`)**:
+  - Replaced multi-pill category/spec tags in `.card-topline` with a single non-wrapping muted text line (`Rackets · 375 g` / `Padel shoes · EU 44`) and moved `• New today` to the top-end corner of the photo (`.card-photo-fresh-badge`) so sibling card titles align on the exact same baseline.
+  - Locked `.listing-content h3` to a consistent 2-line height (`min-block-size`), kept visited card links `var(--text)` (preventing blue visited titles), removed `.card-negotiable-tag` border, and removed the `.card-footer` `border-top` divider.
+- **Tighter 8px mobile rhythm & icon-only Search submit (`src/features/marketplace/search-controls.tsx`, `src/app/globals.css`)**:
+  - Replaced the `Search` submit button text with the `lucide-react` `<Search />` magnifying glass icon (`aria-label={labels.searchButton}`).
+  - Tightened mobile gaps (`my-3 sm:my-4`, `.quick-filter-rail` `margin-block-start: 8px`, mobile `.market-section` `margin-block: 4px 56px`, and `.section-heading` `margin-bottom: 12px`).
+- **Exact checks**:
+  - `npm run check`: `eslint .`, `next typegen && tsc --noEmit`, and `next build --webpack` (`42 / 42` routes) **passed**.
+  - `CI=true npx playwright test tests/e2e/foundation.spec.ts tests/e2e/shoe-search.spec.ts tests/e2e/preferences.spec.ts tests/e2e/media-boundary.spec.ts`: **`26 / 26` active tests passed** (`2` skipped).
+
 ## Removed Redundant `My ads` Button on `/account` — 2026-12-13
 
 - **Removed redundant `My ads` buttons (`src/features/profile/profile-form.tsx`)**:

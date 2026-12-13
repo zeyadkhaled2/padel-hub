@@ -18,6 +18,13 @@ export async function PublicCard({ listing }: { listing: PublicListing }) {
   const relativePosted = formatRelativeTime(listing.published_at, locale);
   const isNewToday = isPublishedWithinHours(listing.published_at, 24);
 
+  const specLabel =
+    listing.category === 'shoes'
+      ? t('euSizeShort', { size: listing.shoe_size_eu })
+      : listing.category === 'rackets' && listing.racket_weight_grams
+        ? t('weightGramsShort', { weight: listing.racket_weight_grams })
+        : null;
+
   return (
     <article id={`listing-${listing.id}`} data-listing-id={listing.id} className="listing-card">
       <div className="listing-visual public-photo">
@@ -29,6 +36,15 @@ export async function PublicCard({ listing }: { listing: PublicListing }) {
             {e(listing.offer_type)}
           </span>
         </div>
+        {isNewToday && relativePosted ? (
+          <span
+            className="card-photo-fresh-badge"
+            title={b('postedAgo', { time: relativePosted })}
+          >
+            <span className="card-new-today-dot" aria-hidden="true" />
+            <span>{b('newToday')}</span>
+          </span>
+        ) : null}
         <ListingCardPhoto
           listingId={listing.id}
           mediaIds={listing.media_ids}
@@ -38,32 +54,19 @@ export async function PublicCard({ listing }: { listing: PublicListing }) {
 
       <div className="listing-content">
         <div className="card-topline">
-          <div className="card-tags">
-            <span className="card-meta-tag">{t(listing.category)}</span>
-            {listing.category === 'shoes' ? (
-              <span className="card-meta-tag is-spec">
-                {t('euSizeShort', { size: listing.shoe_size_eu })}
-              </span>
-            ) : listing.category === 'rackets' && listing.racket_weight_grams ? (
-              <span className="card-meta-tag is-spec">
-                {t('weightGramsShort', { weight: listing.racket_weight_grams })}
-              </span>
+          <p className="card-meta-line">
+            <span>{t(listing.category)}</span>
+            {specLabel ? (
+              <>
+                <span aria-hidden="true"> · </span>
+                <span>{specLabel}</span>
+              </>
             ) : null}
-          </div>
-          {relativePosted ? (
-            isNewToday ? (
-              <p
-                className="card-new-today-pill"
-                title={b('postedAgo', { time: relativePosted })}
-              >
-                <span className="card-new-today-dot" aria-hidden="true" />
-                <span>{b('newToday')}</span>
-              </p>
-            ) : (
-              <p className="card-posted-time">
-                {b('postedAgo', { time: relativePosted })}
-              </p>
-            )
+          </p>
+          {relativePosted && !isNewToday ? (
+            <p className="card-posted-time">
+              {b('postedAgo', { time: relativePosted })}
+            </p>
           ) : null}
         </div>
 

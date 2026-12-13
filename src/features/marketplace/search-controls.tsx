@@ -281,7 +281,7 @@ export function SearchControls({
   ];
 
   return (
-    <section className="search-panel my-4" aria-label={labels.search}>
+    <section className="search-panel my-3 sm:my-4" aria-label={labels.search}>
       <Sheet open={open} onOpenChange={handleOpenChange}>
         <form
           id="marketplace-search"
@@ -402,9 +402,11 @@ export function SearchControls({
             <Button
               type="submit"
               variant="default"
-              className="min-h-9 shrink-0 px-3.5 py-1.5 sm:min-h-11 sm:px-4.5 sm:py-2.5"
+              aria-label={labels.searchButton}
+              title={labels.searchButton}
+              className="min-h-9 min-w-10 shrink-0 px-3 py-1.5 sm:min-h-11 sm:min-w-11 sm:px-4 sm:py-2.5"
             >
-              {labels.searchButton}
+              <Search size={17} aria-hidden />
             </Button>
           </div>
         </form>
