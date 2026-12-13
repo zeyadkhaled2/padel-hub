@@ -1,17 +1,30 @@
 # Raketna (راكتنا) — PadelHub
 
-An Egypt-first, bilingual (English & Egyptian Arabic) marketplace for buying, selling, and swapping padel equipment in EGP. Live at **[raketna.com](https://raketna.com)** (`PadelHub` is the repository and working name).
+An Egypt-first, bilingual (**English** & **Egyptian Arabic RTL**) marketplace for buying, selling, and swapping padel equipment in **EGP**, live at **[raketna.com](https://raketna.com)** (`PadelHub` is the repository and working name).
 
-Raketna is built as a lightweight connection bridge: anonymous visitors browse manually reviewed listings and tap through to WhatsApp to coordinate payment and meetup directly with sellers—with zero platform commission, checkout, or escrow.
+## What Raketna does
+
+Raketna connects padel players, coaches, and specialized shops across Egypt without acting as a middleman:
+
+1. **Browse & filter gear**: Visitors search and filter manually reviewed listings across **Rackets**, **Balls**, **Shoes**, and **Accessories** by price (EGP), governorate & Egypt padel zone, condition, brand, offer type (sale / swap / both), and exact EU shoe size—with no account required.
+2. **List & share gear**: Players and shops sign up via email or Google OAuth, create a `/@username` storefront, and post ads with **1–4 photos**, category-specific specs, and seller-declared trust signals (original receipt, cover, meetup & inspect).
+3. **Connect directly on WhatsApp**: Buyers tap **Contact on WhatsApp** to message the seller directly, inspect the gear in person, and agree on payment or swap—with **0% platform commission**, no checkout, and no escrow.
+4. **Manual moderation & growth tools**: Admins review every ad before it goes live (with Telegram instant alerts), while active sellers get one-tap **Share my link + QR** cards and **1080×1920 Story Card** exports to promote their gear in WhatsApp groups and Instagram/TikTok stories.
+
+<p align="center">
+  <img src="docs/screenshots/marketplace-desktop.png" alt="Raketna desktop marketplace view" width="68%" />
+  &nbsp;
+  <img src="docs/screenshots/marketplace-mobile.png" alt="Raketna mobile marketplace view" width="27%" />
+</p>
 
 ## What's built
 
-- **Bilingual & responsive storefront**: Full English (`en`) and Egyptian Arabic (`ar`, RTL) support, light/dark/system themes, server-rendered discovery with pulsing photo-icon skeleton states, and isolated `/demo` preview routes kept separate from live inventory.
-- **Equipment discovery & search**: Interactive category showcase and filters across **Rackets**, **Balls**, **Shoes**, and **Accessories**; search across titles, brands, models, and descriptions; location, price, condition, category-curated brand, and offer-type filters; exact EU shoe-size filtering (`20–55`, including half sizes); URL-persisted state and pagination.
-- **Accounts & shareable storefronts**: Email-verified sign-in, sign-up, and password recovery (via Resend custom SMTP, with optional Google OAuth), private-by-default profiles (`Personal` and `Business` account types—every account can both buy and sell), permanent `/@username` storefronts with profile likes, and client-side branded QR cards with native sharing and PNG download backed by revocable `/api/profiles/[id]` redirects.
-- **Seller listings & media pipeline**: Express category-adaptive listing editor with inline photo uploads, lifecycle management (`draft`, `pending`, `active`, `sold`, `traded`, `archived`, `rejected`, plus confirmed seller deletion), mandatory damage/repair disclosures for used rackets, 3–4 photo rules, client-side JPEG/PNG/WebP/HEIC preparation paired with server-side Sharp WebP processing (EXIF-stripped), private Storage (`media-private`), SHA-256 verification, upload idempotency, and conditional ETag public delivery.
-- **Direct WhatsApp contact & privacy-safe analytics**: Server-controlled `/api/contact/[id]` WhatsApp handoff gated by explicit seller consent and active listing eligibility; approximate 30-day listing views for sellers and admin-only WhatsApp click totals (no visitor IP or identity tracking).
-- **Manual moderation & security**: TOTP MFA-protected (`aal2`) admin console (Overview, Listings, Reports, Sellers), manual listing approval before publication, optimistic concurrency checks, PostgreSQL `ENABLE` + `FORCE ROW LEVEL SECURITY` with least-privilege capability roles, bilingual `/privacy` and `/terms` pages, and authenticated account-deletion requests.
+- **Bilingual & responsive storefront**: Full English (`en`) and Egyptian Arabic (`ar`, RTL) support, dark-first launch with light/dark/system themes, server-rendered discovery with skeleton loading states, floating mobile bottom navigation, and isolated `/demo` preview routes kept separate from live inventory.
+- **Equipment discovery & search**: Search across titles, brands, models, and descriptions; quick-filter pills and a mobile-friendly `Filters` sheet across **Rackets**, **Balls**, **Shoes**, and **Accessories**; governorate + curated Egypt padel zone filtering; price range, condition, category-curated brands, and offer-type filters; exact EU shoe-size filtering (`20–55`, including half sizes); URL-persisted state and pagination.
+- **Accounts, storefronts & sharing**: Email-verified sign-in, sign-up, and password recovery (via Resend custom SMTP, plus Google OAuth), private-by-default profiles (`Personal` and `Business` account types), permanent `/@username` storefronts with profile likes, branded QR cards with native sharing and PNG download backed by revocable `/api/profiles/[id]` redirects, and quick **Share my link + QR** triggers in the Hero and post-submit flow for sellers with active ads.
+- **Seller listings & media pipeline**: Category-adaptive listing editor with **1–4 photo** uploads, lifecycle management (`draft`, `pending`, `active`, `sold`, `traded`, `archived`, `rejected`, plus confirmed deletion), **1080×1920 Story Card** PNG generator, seller-declared trust signals, client-side JPEG/PNG/WebP/HEIC preparation (`libheif-js`) paired with server-side Sharp WebP processing (EXIF-stripped), private Storage (`media-private`), SHA-256 verification, upload idempotency, and conditional ETag public delivery.
+- **Direct WhatsApp contact & analytics**: Server-controlled `/api/contact/[id]` WhatsApp handoff gated by explicit seller consent and active listing eligibility; approximate 30-day listing views for sellers, admin-only WhatsApp click totals, and cookie-free Vercel Web Analytics.
+- **Manual moderation, SEO & GEO**: TOTP MFA-protected (`aal2`) admin console (Overview, Listings, Reports, Sellers) with Telegram alerts, manual listing approval before publication, optimistic concurrency checks, PostgreSQL `ENABLE` + `FORCE ROW SECURITY`, bilingual JSON-LD (`WebSite`, `Product`, `ProfilePage`, `FAQPage`), dynamic `sitemap.xml`, `public/llms.txt`, and bilingual `/privacy`, `/terms`, and `/refund-policy` pages.
 
 ## Product boundaries
 

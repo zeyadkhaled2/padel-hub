@@ -1,5 +1,11 @@
 # PadelHub progress
 
+## README Product Overview & Screenshots — 2026-12-13
+
+- **Captured live-built `/en/demo` screenshots (`docs/screenshots/marketplace-desktop.png`, `docs/screenshots/marketplace-mobile.png`)** at `1440×900` (desktop) and `390×844` (mobile) via Playwright against `next start`.
+- **Updated `README.md`**: Added a clear "What Raketna does" overview, embedded the desktop and mobile screenshots, and aligned "What's built" with the current product (streamlined search + Filters sheet, 1–4 photos, Egypt zones & trust signals, Story Cards, Hero/post-submit Share Link + QR, Telegram alerts, Vercel Web Analytics, and `public/llms.txt`).
+- **Exact checks**: Markdown/asset-only update following `npm run check`, `npm run test:unit` (`103 / 103`), and `CI=true` Playwright (`28 / 28` non-DB tests passed).
+
 ## Foundation E2E Checks Alignment — 2026-12-13
 
 - **Updated E2E specs for streamlined homepage (`tests/e2e/foundation.spec.ts`, `tests/e2e/shoe-search.spec.ts`)**:
