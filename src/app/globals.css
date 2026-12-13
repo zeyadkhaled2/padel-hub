@@ -5704,6 +5704,74 @@ nav a:hover,
 
 /* Seller Analytics Card */
 
+.seller-analytics-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+}
+
+.seller-analytics-summary-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.seller-analytics-summary-icon {
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.seller-analytics-summary-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 680;
+  color: var(--text);
+}
+
+.seller-analytics-summary-metrics {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+}
+
+.seller-analytics-summary-stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-soft);
+}
+
+.seller-analytics-summary-stat dd {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 760;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.seller-analytics-summary-stat dt {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
 .seller-analytics-card {
   margin-block: 0;
   padding: 20px 24px;
@@ -5969,6 +6037,7 @@ nav a:hover,
 
 .seller-filter-pill {
   gap: 8px;
+  border-radius: var(--radius-pill);
 }
 
 .seller-pill-count {
@@ -10857,15 +10926,37 @@ nav a:hover,
     transition: border-color 150ms ease, box-shadow 150ms ease, opacity 150ms ease;
   }
 
+  .mobile-bottom-sell-badge {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 22px;
+    block-size: 22px;
+    border-radius: var(--radius-pill);
+    background: var(--cta);
+    color: var(--cta-text);
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--cta) 42%, transparent);
+    transition: transform 0.16s var(--ease-calm), background-color 0.16s var(--ease-calm);
+  }
+
+  .mobile-bottom-tab.is-sell:hover .mobile-bottom-sell-badge {
+    background: var(--cta-hover);
+  }
+
   .mobile-bottom-tab.is-active {
     color: var(--text);
     background: color-mix(in srgb, var(--accent) 18%, transparent);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent);
   }
 
-  .mobile-bottom-tab.is-active svg,
-  .mobile-bottom-tab.is-sell svg {
+  .mobile-bottom-tab.is-active svg {
     color: var(--accent);
+  }
+
+  .mobile-bottom-tab.is-sell .mobile-bottom-sell-badge svg,
+  .mobile-bottom-tab.is-sell.is-active .mobile-bottom-sell-badge svg,
+  .mobile-bottom-nav[data-pending-tab="sell"] .mobile-bottom-tab[data-tab="sell"] .mobile-bottom-sell-badge svg {
+    color: var(--cta-text);
+    opacity: 1;
   }
 
   .mobile-bottom-tab.is-active .mobile-bottom-avatar {

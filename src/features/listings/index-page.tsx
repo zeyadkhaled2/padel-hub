@@ -232,7 +232,6 @@ export default async function ListingIndex({
       )}
 
       {readOnly && <MutationNotice error={deletion.error} />}
-      {!listingsResult.error && listingsResult.items.length > 0 && <AnalyticsSummary />}
 
       {listingsResult.error ? (
         <div role="alert" className="seller-feedback-banner is-error">
@@ -246,6 +245,10 @@ export default async function ListingIndex({
           hasProfile={profile !== null}
           profileReadyForPublic={profileReadyForPublic}
         />
+      )}
+
+      {!listingsResult.error && listingsResult.items.length > 0 && (
+        <AnalyticsSummary compact />
       )}
     </main>
   );

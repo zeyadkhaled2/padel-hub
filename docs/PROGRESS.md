@@ -1,5 +1,16 @@
 # PadelHub progress
 
+## Solid Blue Sell Tab Icon, Compact Bottom Ad Activity & Full-Pill Filter Tabs — 2026-12-13
+
+- **Bottom navbar `Sell` (`+`) electric-blue badge (`src/components/layout/mobile-bottom-nav.tsx`, `src/app/globals.css`)**:
+  - Replaced the outlined `<PlusCircle />` in `MobileBottomNav` with a 22×22 solid `var(--cta)` (`#2563eb`) circle (`.mobile-bottom-sell-badge`) containing a crisp white `<Plus />` icon, matching the 22px profile avatar baseline while keeping `Home`, `Search`, and `Profile` calm.
+- **Summarized Ad Activity moved to bottom of Sell page (`src/features/listings/index-page.tsx`, `src/features/analytics/summary.tsx`, `src/app/globals.css`)**:
+  - Added `compact` mode to `AnalyticsSummary` (single-row icon + `Ad activity` heading + pill-shaped views count) and moved `<AnalyticsSummary compact />` below `<SellerListingsBoard />` on `/account/listings`.
+- **Standardized `var(--radius-pill)` filter pills (`src/app/globals.css`, `docs/DESIGN_SPEC.md`)**:
+  - Applied `border-radius: var(--radius-pill)` to `.seller-filter-pill` (`All / Published / Sold / ...`) matching the homepage filter pills, and recorded `--radius-pill: 999px` in `docs/DESIGN_SPEC.md` as the project-wide reference for filter/status pills.
+- **Exact checks**:
+  - `npm run check`: `eslint .`, `next typegen && tsc --noEmit`, and `next build --webpack` (`42 / 42` routes) **passed**.
+
 ## Unified Equipment Detail Page Dividers — 2026-12-13
 
 - **Consistent divider weight on `/equipment/[id]` (`src/app/globals.css`)**:

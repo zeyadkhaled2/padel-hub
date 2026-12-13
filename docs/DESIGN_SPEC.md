@@ -78,7 +78,7 @@ Research basis: [Radix semantic color roles](https://www.radix-ui.com/colors/doc
     - `--radius-card: 18px` — Product cards (`.listing-card`), step cards (`.step-card`), FAQ cards (`.faq-item`), and nested media stages inside `24px` containers (`.hero-equipment`, `.inspection-stage`).
     - `--radius-panel: 20px` (`--radius-md: 20px`) — Larger content cards and panels (`.search-panel`, `.features-list`, `.community-banner`, `.empty-state`, `.disclosure`, and mobile hero/inspection containers).
     - `--radius-lg: 24px` — Homepage hero (`.hero`), interactive inspection showcase (`.inspection-section`), and major containers.
-    - `--radius-pill: 999px` — Small capsule badges (`.hero-badge`, `.result-count`, `.filters-count-pill`, `.card-negotiable-tag`). Category shortcuts instead use 8px corners, with accent-soft selected fill and an accent border.
+    - `--radius-pill: 999px` — **Standard pill roundness reference** for all filter pills (`.quick-filter-chip`, `.seller-filter-pill`), capsule badges (`.hero-badge`, `.result-count`, `.filters-count-pill`, `.card-overlay-pill`, `.card-seller-badge`), and status chips across the app. Use `var(--radius-pill)` consistently for future filter/tab/status pills.
   - Sticky-header anchor offset: `--sticky-header-offset: 92px` on desktop/tablet (`> 700px`) and `128px` on mobile (`<= 700px`, accounting for the 2-row mobile sticky header), applied via `scroll-margin-top` scoped exclusively to intended page/section anchors (`#equipment-heading`, `#main-content`, `#pending-queue`, `#inspection-heading`, `#features-heading`, `#how-it-works-heading`, `#faq-heading`) without duplicating `scroll-padding-top` on `html`.
 
 ## Responsive global shell and marketplace layout (Phase UI-A)

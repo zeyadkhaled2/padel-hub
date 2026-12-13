@@ -7,7 +7,7 @@ import {
   type MouseEvent,
   type ReactNode,
 } from 'react';
-import { Home, PlusCircle, Search, User } from 'lucide-react';
+import { Home, Plus, Search, User } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { SellerAvatar } from '@/components/ui/seller-avatar';
 import { Link, usePathname } from '@/i18n/navigation';
@@ -169,7 +169,9 @@ export function MobileBottomNav({ accountTab }: MobileBottomNavProps) {
         className={`mobile-bottom-tab is-sell${isSellActive ? ' is-active' : ''}`}
         aria-current={isSellActive ? 'page' : undefined}
       >
-        <PlusCircle size={19} aria-hidden />
+        <span className="mobile-bottom-sell-badge" aria-hidden="true">
+          <Plus size={14} strokeWidth={2.75} />
+        </span>
         <span>{t('navSell')}</span>
       </Link>
 
