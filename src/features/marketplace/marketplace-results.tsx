@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/pagination';
 import { Link } from '@/i18n/navigation';
 import { MAX_PAGE, PAGE_SIZE } from '@/lib/domain/equipment';
+import { formatRelativeTime } from '@/lib/format';
 import { PublicCard } from './public-card';
 import { searchPublic } from './public-data';
 import type { MarketplaceSearchValues } from './types';
@@ -37,6 +38,21 @@ export async function MarketplaceResults({ values }: { values: MarketplaceSearch
   const result = await searchPublic(values);
   const totalCount = result.total;
   const showResultCount = hasActiveFilter || totalCount >= MIN_UNFILTERED_PUBLIC_AD_COUNT;
+  let newestTimestamp = 0;
+  let newestPublishedAt: string | null = null;
+  if (result.status === 'ok') {
+    for (const item of result.items) {
+      if (!item.published_at) continue;
+      const ms = Date.parse(item.published_at);
+      if (Number.isFinite(ms) && ms > newestTimestamp) {
+        newestTimestamp = ms;
+        newestPublishedAt = item.published_at;
+      }
+    }
+  }
+  const newestRelative = newestPublishedAt
+    ? formatRelativeTime(newestPublishedAt, locale)
+    : null;
   const totalPages =
     result.status === 'ok'
       ? Math.min(MAX_PAGE, Math.ceil(result.total / PAGE_SIZE))
@@ -58,8 +74,16 @@ export async function MarketplaceResults({ values }: { values: MarketplaceSearch
         <div>
           <h2 id="equipment-heading">{tMarket('heading')}</h2>
         </div>
-        {(hasActiveFilter || showResultCount) && (
+        {(hasActiveFilter || showResultCount || Boolean(newestRelative)) && (
           <div className="section-heading-meta">
+            {newestRelative && (
+              <span className="live-freshness-pill">
+                <span className="live-freshness-dot" aria-hidden="true">
+                  <span className="live-freshness-ring" />
+                </span>
+                <span>{tMarket('updatedAgo', { time: newestRelative })}</span>
+              </span>
+            )}
             {hasActiveFilter && (
               <Link
                 prefetch={false}

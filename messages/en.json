@@ -80,6 +80,7 @@
     "low": "Price: low to high",
     "high": "Price: high to low",
     "heading": "Find gear for your next match",
+    "updatedAgo": "Updated {time}",
     "subheading": "Sample ads to explore. Compare prices and condition; these items are not for sale.",
     "count": "{count, plural, =0 {No ads} one {# ad} other {# ads}}",
     "new": "New",
@@ -892,7 +893,8 @@
     "storyCardDownloaded": "Equipment card saved",
     "storyCardScanHint": "Scan to view & message",
     "postedOn": "Posted {date}",
-    "postedAgo": "Posted {time}"
+    "postedAgo": "Posted {time}",
+    "newToday": "New today"
   },
   "admin": {
     "account": "Back to your account",

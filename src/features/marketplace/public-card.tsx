@@ -2,7 +2,7 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { MapPin } from 'lucide-react';
 import { SellerAvatar } from '@/components/ui/seller-avatar';
 import { Link } from '@/i18n/navigation';
-import { formatAmount, formatRelativeTime } from '@/lib/format';
+import { formatAmount, formatRelativeTime, isPublishedWithinHours } from '@/lib/format';
 import { ListingCardPhoto } from './listing-card-photo';
 import type { PublicListing } from './public-data';
 
@@ -16,6 +16,7 @@ export async function PublicCard({ listing }: { listing: PublicListing }) {
   ]);
 
   const relativePosted = formatRelativeTime(listing.published_at, locale);
+  const isNewToday = isPublishedWithinHours(listing.published_at, 24);
 
   return (
     <article className="listing-card">
@@ -49,9 +50,19 @@ export async function PublicCard({ listing }: { listing: PublicListing }) {
             ) : null}
           </div>
           {relativePosted ? (
-            <p className="card-posted-time">
-              {b('postedAgo', { time: relativePosted })}
-            </p>
+            isNewToday ? (
+              <p
+                className="card-new-today-pill"
+                title={b('postedAgo', { time: relativePosted })}
+              >
+                <span className="card-new-today-dot" aria-hidden="true" />
+                <span>{b('newToday')}</span>
+              </p>
+            ) : (
+              <p className="card-posted-time">
+                {b('postedAgo', { time: relativePosted })}
+              </p>
+            )
           ) : null}
         </div>
 
@@ -75,7 +86,11 @@ export async function PublicCard({ listing }: { listing: PublicListing }) {
         <div className="card-footer">
           <p className="location">
             <MapPin size={14} aria-hidden />
-            <span>{a(`governorates.${listing.governorate_slug}`)}</span>
+            <span>
+              {listing.zone_slug && listing.zone_slug !== 'other'
+                ? a(`zones.${listing.zone_slug}`)
+                : a(`governorates.${listing.governorate_slug}`)}
+            </span>
           </p>
 
           <Link

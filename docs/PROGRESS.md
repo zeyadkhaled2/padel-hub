@@ -1,5 +1,16 @@
 # PadelHub progress
 
+## Live Freshness Pulse, `New today` Highlight & Zone Display — 2026-12-13
+
+- **Live Freshness & `"New today"` (`src/lib/format.ts`, `src/features/marketplace/marketplace-results.tsx`, `src/features/marketplace/public-card.tsx`, `src/app/globals.css`, `messages/{en,ar}.json`)**:
+  - Computed newest `published_at` across `result.items` in `MarketplaceResults` and rendered `.live-freshness-pill` (`Updated {time}` / `آخر تحديث {time}`) with a `prefers-reduced-motion`-safe pulsing indicator beside `#equipment-heading`.
+  - Added pure `isPublishedWithinHours(isoDate, 24)` in `src/lib/format.ts` and rendered `.card-new-today-pill` (`New today` / `جديد اليوم`) on `PublicCard` for listings published in the last 24 hours.
+  - Surfaced `zone_slug` (when present and `!== 'other'`) on `PublicCard` `.location` with governorate fallback, alongside existing hover/tap card & photo micro-interactions.
+- **Exact checks**:
+  - `npm run check`: `eslint .`, `next typegen && tsc --noEmit`, and `next build --webpack` (`42 / 42` routes) **passed**.
+  - `npm run test:unit`: **`102 / 102` passed**.
+  - `CI=true npx playwright test tests/e2e/foundation.spec.ts tests/e2e/shoe-search.spec.ts tests/e2e/preferences.spec.ts tests/e2e/media-boundary.spec.ts`: **`26 / 26` active tests passed** (`2` skipped).
+
 ## 3-Month Intro Discount & 30-Day Free Trial (`/plans`) — 2026-12-13
 
 - **Updated EN/AR `/plans` copy & E2E assertions (`messages/{en,ar}.json`, `tests/e2e/foundation.spec.ts`)**:

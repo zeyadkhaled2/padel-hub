@@ -46,3 +46,18 @@ export function formatRelativeTime(
   }
   return formatRelativeHoursAgo(Math.floor(absSeconds / 3600), locale);
 }
+
+/**
+ * Returns true when an ISO timestamp falls within the given trailing hour window.
+ */
+export function isPublishedWithinHours(
+  isoDate: string | null | undefined,
+  hours: number,
+  nowMs: number = Date.now(),
+): boolean {
+  if (!isoDate || hours <= 0) return false;
+  const parsed = Date.parse(isoDate);
+  if (!Number.isFinite(parsed)) return false;
+  const ageMs = nowMs - parsed;
+  return ageMs >= 0 && ageMs <= hours * 60 * 60 * 1000;
+}

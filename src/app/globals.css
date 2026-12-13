@@ -1587,6 +1587,85 @@ nav a:hover,
   flex-shrink: 0;
 }
 
+.card-new-today-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--success) 14%, transparent);
+  color: var(--success);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.card-new-today-dot {
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  background: var(--success);
+  flex-shrink: 0;
+}
+
+.live-freshness-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 11px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.live-freshness-dot {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: var(--success);
+  flex-shrink: 0;
+}
+
+.live-freshness-ring {
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  background: var(--success);
+  opacity: 0.55;
+  animation: live-pulse-ring 2.2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+}
+
+@keyframes live-pulse-ring {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.65;
+  }
+  75%,
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-freshness-ring {
+    animation: none;
+    opacity: 0.25;
+  }
+}
+
 .listing-content {
   display: flex;
   flex-direction: column;
@@ -2726,6 +2805,17 @@ nav a:hover,
   .card-posted-time {
     font-size: 10.5px;
     margin: 0;
+  }
+
+  .card-new-today-pill {
+    padding: 1.5px 6px;
+    font-size: 10px;
+    gap: 4px;
+  }
+
+  .card-new-today-dot {
+    inline-size: 5px;
+    block-size: 5px;
   }
 
   .card-topline {
