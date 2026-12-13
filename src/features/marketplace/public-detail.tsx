@@ -206,7 +206,9 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
               </>
             )}
             <span className="card-meta-tag">{market(listing.category)}</span>
-            <span className="detail-offer-pill">{e(listing.offer_type)}</span>
+            <span className={`detail-offer-pill is-offer-${listing.offer_type}`}>
+              {e(listing.offer_type)}
+            </span>
           </div>
 
           <h1>

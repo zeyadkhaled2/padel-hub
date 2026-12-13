@@ -22,10 +22,10 @@ export async function PublicCard({ listing }: { listing: PublicListing }) {
     <article id={`listing-${listing.id}`} data-listing-id={listing.id} className="listing-card">
       <div className="listing-visual public-photo">
         <div className="card-photo-badges">
-          <span className="card-overlay-pill is-primary">
+          <span className={`card-overlay-pill is-condition-${listing.condition}`}>
             {e(listing.condition)}
           </span>
-          <span className="card-overlay-pill is-secondary">
+          <span className={`card-overlay-pill is-offer-${listing.offer_type}`}>
             {e(listing.offer_type)}
           </span>
         </div>

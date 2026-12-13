@@ -1,5 +1,22 @@
 # PadelHub progress
 
+## Dark-Default Electric Court Blue Palette & Semantic Card Badges (`feat/dark-mode-visual-polish`) — 2026-12-13
+
+- **Dark-default Electric Court Blue accent & CTA tokens (`src/app/globals.css`, `src/components/ui/button.tsx`)**:
+  - Introduced `--cta: #2563eb`, `--cta-hover: #2f6ef2`, and `--cta-text: #ffffff` in `[data-theme="dark"]` (falling back to `var(--accent)` in `:root`) and wired them to `.primary`, `Button` `variant="default"`, and `.quick-filter-pill.is-active` so primary CTAs (`Sell gear`, `Search`, active quick-filter pills) read as vivid athletic court blue instead of pastel periwinkle while preserving WCAG AA contrast.
+  - Upgraded dark-mode `--accent` / `--focus` / `.brand-logo-tone-light .brand-monogram` / `.auth-brand-check` from `#94b0ff` to crisp sky-cobalt `#60a5fa` (`--accent-hover: #8cc0ff`, `--accent-soft: #152a52`, `--accent-text: #071124`) so links, badges, icons, and the `R` monogram kick pop cleanly on dark surfaces.
+  - Defined missing `--success` tokens (`#15803d` light, `#34d399` dark) so `.card-new-today-pill` and `.live-freshness-dot` render with full emerald visibility.
+- **Semantic listing card & detail badges (`src/features/marketplace/public-card.tsx`, `src/features/marketplace/public-detail.tsx`, `src/app/globals.css`)**:
+  - Replaced uniform `.is-primary` / `.is-secondary` overlay pills on `PublicCard` with semantic condition and offer modifiers: `.is-condition-new` (emerald glass), `.is-condition-used` (neutral slate glass), `.is-offer-sale` (subtle slate glass), and `.is-offer-swap` / `.is-offer-both` (warm amber-gold glass) with `backdrop-filter: blur(8px)` for crisp legibility over gear photography.
+  - Extended `.detail-offer-pill` on `PublicDetail` with `is-offer-${listing.offer_type}` so `Swap` / `Sale or swap` pills carry `--status-warn-*` styling consistently, and refined `.card-negotiable-tag` and `.quick-filter-pill` with subtle semantic borders.
+- **Exact checks**:
+  - `npm run check`: `eslint .`, `next typegen && tsc --noEmit`, and `next build --webpack` (`42 / 42` routes) **passed**.
+  - `npm run test:unit`: **`102 / 102` passed**.
+  - `CI=true npx playwright test tests/e2e/foundation.spec.ts tests/e2e/shoe-search.spec.ts tests/e2e/preferences.spec.ts tests/e2e/media-boundary.spec.ts`: **`26 / 26` active tests passed** (`2` skipped).
+  - Local `next start` Playwright screenshots inspected at `1440×900` (EN LTR & AR RTL) and `390×844` (EN mobile), confirming vivid `#2563eb` CTAs, `#60a5fa` accents, clean quick-filter pill borders, and `0px` overflow.
+- **Limitations & next steps**:
+  - Local Docker Supabase was not running during screenshot capture, so live listing cards rendered the graceful unavailable state; inspect live cards locally with Supabase running (or on a preview deployment) to verify `New`/`Used`/`Swap`/`New today` badge contrast over real user photos before merging `feat/dark-mode-visual-polish` into `main`.
+
 ## Card Photo Switcher, Back Scroll Restore, 50-Ad Threshold & Compact Profile UX — 2026-12-13
 
 - **Card photo switcher (`src/features/marketplace/listing-card-photo.tsx`, `public-card.tsx`, `globals.css`, `messages/{en,ar}.json`)**:
