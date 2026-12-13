@@ -1,5 +1,17 @@
 # PadelHub progress
 
+## Inline Profile Info Editing & Circular Pen Icon Buttons — 2026-12-13
+
+- **Pen icon trigger & inline editing on `/account` (`src/features/profile/profile-form.tsx`, `src/features/profile/profile-edit-sheet.tsx`, `src/app/globals.css`, `tests/e2e/account.spec.ts`)**:
+  - Replaced the `Edit` / `Add` text buttons on all 6 editable profile info rows (`display_name`, `location`, `favorite_racket`, `bio`, `visibility`, `whatsapp`) with a 30×30 circular `<Pencil />` icon button (`.profile-hub-row-pen-btn`) matching the avatar edit button, with descriptive `aria-label` and `title` attributes.
+  - Added `ProfileInlineEditor` (reusing `ProfileEditSheetBody` in `inline` mode) so clicking a row's pen icon expands an inline edit form directly inside that row on both PC and mobile—showing the previous value as the input `placeholder` and auto-focusing the field—instead of opening the slide-out drawer (`ProfileEditSheet` remains mounted only for non-`profile` tabs such as enabling public profile from `Storefront`).
+  - Updated `tests/e2e/account.spec.ts` assertions from `getByRole('dialog')` to `.profile-inline-editor`.
+- **Exact checks**:
+  - `npm run check`: `eslint .`, `next typegen && tsc --noEmit`, and `next build --webpack` (`42 / 42` routes) **passed**.
+  - `npm run test:unit`: **`102 / 102` passed**.
+  - `CI=true npx playwright test tests/e2e/foundation.spec.ts tests/e2e/shoe-search.spec.ts tests/e2e/preferences.spec.ts tests/e2e/media-boundary.spec.ts`: **`26 / 26` active tests passed** (`2` skipped).
+  - Note: `tests/e2e/account.spec.ts` requires the dedicated local Supabase Auth + Mailpit harness (`PADELHUB_AUTH_E2E=1`) and was not executed in this turn.
+
 ## Card Consistency Polish, 8px Mobile Spacing Rhythm & Search Icon Button — 2026-12-13
 
 - **Consistent card baselines & de-pilling (`src/features/marketplace/public-card.tsx`, `src/app/globals.css`)**:

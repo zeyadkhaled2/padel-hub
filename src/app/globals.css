@@ -12013,6 +12013,65 @@ nav a:hover,
   padding-inline: 0;
 }
 
+.profile-hub-row.is-editing {
+  display: block;
+  padding-block: 10px;
+}
+
+.profile-hub-row-pen-btn {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 30px;
+  block-size: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface-soft);
+  color: var(--accent);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.16s var(--ease-calm), transform 0.14s var(--ease-calm);
+}
+
+.profile-hub-row-pen-btn:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+
+.profile-hub-row-pen-btn:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.profile-hub-row-pen-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.profile-inline-editor {
+  inline-size: 100%;
+  padding: 12px 14px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.profile-inline-editor-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.profile-inline-editor-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.profile-inline-editor-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 .profile-inline-ads-section {
   display: flex;
   flex-direction: column;

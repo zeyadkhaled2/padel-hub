@@ -103,7 +103,7 @@ test.describe('local verified accounts', () => {
     await page.getByLabel('WhatsApp number (optional)').fill('not-a-number');
     await page.getByLabel(/I agree to let buyers/).check();
     await save(page, 'Save contact preferences');
-    await expect(page.getByRole('dialog').getByRole('alert')).toContainText('Check the highlighted fields');
+    await expect(page.locator('.profile-inline-editor').getByRole('alert')).toContainText('Check the highlighted fields');
     await expect(page.getByLabel('WhatsApp number (optional)')).toHaveValue('not-a-number');
     await expect(page.getByLabel(/I agree to let buyers/)).toBeChecked();
     await page.getByLabel('WhatsApp number (optional)').fill('+201000000000');
@@ -117,7 +117,7 @@ test.describe('local verified accounts', () => {
     await page.locator('.profile-hub-row', { hasText: 'WhatsApp contact' }).getByRole('button').click();
     await page.getByRole('button', { name: /WhatsApp consent/i }).click();
     await expect(page.getByLabel(/I agree to let buyers/)).toBeChecked();
-    await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click();
+    await page.locator('.profile-inline-editor').getByRole('button', { name: 'Cancel', exact: true }).click();
 
     await page.locator('.profile-hub-row', { hasText: 'About you' }).getByRole('button').click();
     await page.getByLabel('About you (optional)').fill('Unsaved biography remains across validation errors.');
@@ -137,7 +137,7 @@ test.describe('local verified accounts', () => {
       page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Latest saved player', exact: true }),
     ).toBeVisible();
     await stale.getByRole('button', { name: 'Save profile details' }).click();
-    await expect(stale.getByRole('dialog').getByRole('alert')).toContainText('profile changed in another session');
+    await expect(stale.locator('.profile-inline-editor').getByRole('alert')).toContainText('profile changed in another session');
     await expect(stale.getByLabel('Display name')).toHaveValue('Stale edit must remain');
     await expect(stale.getByRole('button', { name: 'Save profile details' })).toBeDisabled();
     await stale.getByRole('link', { name: 'Reload saved profile' }).click();
@@ -166,7 +166,7 @@ test.describe('local verified accounts', () => {
     await openProfileSettings(page);
     await page.locator('.profile-hub-row', { hasText: 'Public profile' }).getByRole('button').click();
     await expect(page.getByLabel('Allow my seller profile to be public')).not.toBeChecked();
-    await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click();
+    await page.locator('.profile-inline-editor').getByRole('button', { name: 'Cancel', exact: true }).click();
 
     // A separate verified account gets its own empty profile, never this profile.
     const other = await browser.newContext({ baseURL: 'http://127.0.0.1:3100' });

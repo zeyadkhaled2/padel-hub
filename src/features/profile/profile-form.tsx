@@ -47,7 +47,11 @@ import {
 import { formatAmount } from '@/lib/format';
 import { saveProfile } from './actions';
 import { AvatarEditButton } from './avatar-picker';
-import { ProfileEditSheet, type ProfileEditTarget } from './profile-edit-sheet';
+import {
+  ProfileEditSheet,
+  ProfileInlineEditor,
+  type ProfileEditTarget,
+} from './profile-edit-sheet';
 import { ShareProfile } from './share-profile';
 import {
   PROFILE_TEXT_LIMITS,
@@ -665,26 +669,41 @@ export function ProfileForm({
                   <section className="profile-hub-surface profile-settings-summary-body" aria-label={t('tabProfile')}>
                     <div className="profile-hub-strip">{t('sectionBasics')}</div>
 
-                <div className="profile-hub-row">
-                  <div className="profile-hub-row-main">
-                    <span className="profile-hub-row-icon" aria-hidden>
-                      <User size={16} />
-                    </span>
-                    <div className="profile-hub-row-copy">
-                      <span className="profile-hub-row-label">{t('display_name')}</span>
-                      <strong className="profile-hub-row-value">
-                        <bdi>{p.display_name}</bdi>
-                      </strong>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="profile-hub-row-btn"
-                    disabled={!canEdit}
-                    onClick={() => openSheet('display_name')}
-                  >
-                    {t('editAction')}
-                  </button>
+                <div className={`profile-hub-row ${sheetOpen && sheetTarget === 'display_name' ? 'is-editing' : ''}`}>
+                  {sheetOpen && sheetTarget === 'display_name' ? (
+                    <ProfileInlineEditor
+                      target="display_name"
+                      profile={p}
+                      formAction={action}
+                      pending={pending}
+                      state={state}
+                      onClose={() => handleSheetOpenChange(false)}
+                    />
+                  ) : (
+                    <>
+                      <div className="profile-hub-row-main">
+                        <span className="profile-hub-row-icon" aria-hidden>
+                          <User size={16} />
+                        </span>
+                        <div className="profile-hub-row-copy">
+                          <span className="profile-hub-row-label">{t('display_name')}</span>
+                          <strong className="profile-hub-row-value">
+                            <bdi>{p.display_name}</bdi>
+                          </strong>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className="profile-hub-row-pen-btn"
+                        disabled={!canEdit}
+                        aria-label={`${t('editAction')} ${t('display_name')}`}
+                        title={t('editAction')}
+                        onClick={() => openSheet('display_name')}
+                      >
+                        <Pencil size={13} strokeWidth={2.25} aria-hidden />
+                      </button>
+                    </>
+                  )}
                 </div>
 
                 <div className="profile-hub-row">
@@ -702,143 +721,218 @@ export function ProfileForm({
                   <span className="profile-hub-fixed-pill">{t('fixedTag')}</span>
                 </div>
 
-                <div className="profile-hub-row">
-                  <div className="profile-hub-row-main">
-                    <span className="profile-hub-row-icon" aria-hidden>
-                      <MapPin size={16} />
-                    </span>
-                    <div className="profile-hub-row-copy">
-                      <span className="profile-hub-row-label">{t('rowLocation')}</span>
-                      <strong className="profile-hub-row-value">
-                        <bdi>{t(`governorates.${p.governorate_slug}`)}</bdi>
-                        {p.district_text && (
-                          <>
-                            {' · '}
-                            <bdi>{p.district_text}</bdi>
-                          </>
-                        )}
-                      </strong>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="profile-hub-row-btn"
-                    disabled={!canEdit}
-                    onClick={() => openSheet('location')}
-                  >
-                    {t('editAction')}
-                  </button>
+                <div className={`profile-hub-row ${sheetOpen && sheetTarget === 'location' ? 'is-editing' : ''}`}>
+                  {sheetOpen && sheetTarget === 'location' ? (
+                    <ProfileInlineEditor
+                      target="location"
+                      profile={p}
+                      formAction={action}
+                      pending={pending}
+                      state={state}
+                      onClose={() => handleSheetOpenChange(false)}
+                    />
+                  ) : (
+                    <>
+                      <div className="profile-hub-row-main">
+                        <span className="profile-hub-row-icon" aria-hidden>
+                          <MapPin size={16} />
+                        </span>
+                        <div className="profile-hub-row-copy">
+                          <span className="profile-hub-row-label">{t('rowLocation')}</span>
+                          <strong className="profile-hub-row-value">
+                            <bdi>{t(`governorates.${p.governorate_slug}`)}</bdi>
+                            {p.district_text && (
+                              <>
+                                {' · '}
+                                <bdi>{p.district_text}</bdi>
+                              </>
+                            )}
+                          </strong>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className="profile-hub-row-pen-btn"
+                        disabled={!canEdit}
+                        aria-label={`${t('editAction')} ${t('rowLocation')}`}
+                        title={t('editAction')}
+                        onClick={() => openSheet('location')}
+                      >
+                        <Pencil size={13} strokeWidth={2.25} aria-hidden />
+                      </button>
+                    </>
+                  )}
                 </div>
 
                 <div className="profile-hub-strip">{t('sectionPadelBio')}</div>
 
-                <div className="profile-hub-row">
-                  <div className="profile-hub-row-main">
-                    <span className="profile-hub-row-icon" aria-hidden>
-                      <CircleDot size={16} />
-                    </span>
-                    <div className="profile-hub-row-copy">
-                      <span className="profile-hub-row-label">{t('favorite_racket')}</span>
-                      <strong
-                        className={`profile-hub-row-value ${p.favorite_racket ? '' : 'is-empty'}`}
+                <div className={`profile-hub-row ${sheetOpen && sheetTarget === 'favorite_racket' ? 'is-editing' : ''}`}>
+                  {sheetOpen && sheetTarget === 'favorite_racket' ? (
+                    <ProfileInlineEditor
+                      target="favorite_racket"
+                      profile={p}
+                      formAction={action}
+                      pending={pending}
+                      state={state}
+                      onClose={() => handleSheetOpenChange(false)}
+                    />
+                  ) : (
+                    <>
+                      <div className="profile-hub-row-main">
+                        <span className="profile-hub-row-icon" aria-hidden>
+                          <CircleDot size={16} />
+                        </span>
+                        <div className="profile-hub-row-copy">
+                          <span className="profile-hub-row-label">{t('favorite_racket')}</span>
+                          <strong
+                            className={`profile-hub-row-value ${p.favorite_racket ? '' : 'is-empty'}`}
+                          >
+                            <bdi>{p.favorite_racket || t('notSet')}</bdi>
+                          </strong>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className="profile-hub-row-pen-btn"
+                        disabled={!canEdit}
+                        aria-label={`${t(p.favorite_racket ? 'editAction' : 'addAction')} ${t('favorite_racket')}`}
+                        title={t(p.favorite_racket ? 'editAction' : 'addAction')}
+                        onClick={() => openSheet('favorite_racket')}
                       >
-                        <bdi>{p.favorite_racket || t('notSet')}</bdi>
-                      </strong>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="profile-hub-row-btn"
-                    disabled={!canEdit}
-                    onClick={() => openSheet('favorite_racket')}
-                  >
-                    {t(p.favorite_racket ? 'editAction' : 'addAction')}
-                  </button>
+                        <Pencil size={13} strokeWidth={2.25} aria-hidden />
+                      </button>
+                    </>
+                  )}
                 </div>
 
-                <div className="profile-hub-row">
-                  <div className="profile-hub-row-main">
-                    <span className="profile-hub-row-icon" aria-hidden>
-                      <FileText size={16} />
-                    </span>
-                    <div className="profile-hub-row-copy">
-                      <span className="profile-hub-row-label">{t('bio')}</span>
-                      <strong className={`profile-hub-row-value ${p.bio ? '' : 'is-empty'}`}>
-                        <bdi>{p.bio || t('notSet')}</bdi>
-                      </strong>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="profile-hub-row-btn"
-                    disabled={!canEdit}
-                    onClick={() => openSheet('bio')}
-                  >
-                    {t(p.bio ? 'editAction' : 'addAction')}
-                  </button>
+                <div className={`profile-hub-row ${sheetOpen && sheetTarget === 'bio' ? 'is-editing' : ''}`}>
+                  {sheetOpen && sheetTarget === 'bio' ? (
+                    <ProfileInlineEditor
+                      target="bio"
+                      profile={p}
+                      formAction={action}
+                      pending={pending}
+                      state={state}
+                      onClose={() => handleSheetOpenChange(false)}
+                    />
+                  ) : (
+                    <>
+                      <div className="profile-hub-row-main">
+                        <span className="profile-hub-row-icon" aria-hidden>
+                          <FileText size={16} />
+                        </span>
+                        <div className="profile-hub-row-copy">
+                          <span className="profile-hub-row-label">{t('bio')}</span>
+                          <strong className={`profile-hub-row-value ${p.bio ? '' : 'is-empty'}`}>
+                            <bdi>{p.bio || t('notSet')}</bdi>
+                          </strong>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className="profile-hub-row-pen-btn"
+                        disabled={!canEdit}
+                        aria-label={`${t(p.bio ? 'editAction' : 'addAction')} ${t('bio')}`}
+                        title={t(p.bio ? 'editAction' : 'addAction')}
+                        onClick={() => openSheet('bio')}
+                      >
+                        <Pencil size={13} strokeWidth={2.25} aria-hidden />
+                      </button>
+                    </>
+                  )}
                 </div>
 
                 <div className="profile-hub-strip">{t('sectionContactVisibility')}</div>
 
-                <div className="profile-hub-row">
-                  <div className="profile-hub-row-main">
-                    <span className="profile-hub-row-icon" aria-hidden>
-                      {p.is_public ? <Globe size={16} /> : <Lock size={16} />}
-                    </span>
-                    <div className="profile-hub-row-copy">
-                      <span className="profile-hub-row-label">{t('rowVisibility')}</span>
-                      <strong className="profile-hub-row-value">
-                        {t(p.is_public ? 'publicSelected' : 'privateSelected')}
-                      </strong>
-                    </div>
-                  </div>
-                  <div className="profile-hub-row-end">
-                    <span className={`seller-pill ${p.is_public ? 'is-ready' : 'is-muted'}`}>
-                      {t(p.is_public ? 'statusLive' : 'statusPrivate')}
-                    </span>
-                    <button
-                      type="button"
-                      className="profile-hub-row-btn"
-                      onClick={() => openSheet('visibility')}
-                    >
-                      {t('editAction')}
-                    </button>
-                  </div>
+                <div className={`profile-hub-row ${sheetOpen && sheetTarget === 'visibility' ? 'is-editing' : ''}`}>
+                  {sheetOpen && sheetTarget === 'visibility' ? (
+                    <ProfileInlineEditor
+                      target="visibility"
+                      profile={p}
+                      formAction={action}
+                      pending={pending}
+                      state={state}
+                      onClose={() => handleSheetOpenChange(false)}
+                    />
+                  ) : (
+                    <>
+                      <div className="profile-hub-row-main">
+                        <span className="profile-hub-row-icon" aria-hidden>
+                          {p.is_public ? <Globe size={16} /> : <Lock size={16} />}
+                        </span>
+                        <div className="profile-hub-row-copy">
+                          <span className="profile-hub-row-label">{t('rowVisibility')}</span>
+                          <strong className="profile-hub-row-value">
+                            {t(p.is_public ? 'publicSelected' : 'privateSelected')}
+                          </strong>
+                        </div>
+                      </div>
+                      <div className="profile-hub-row-end">
+                        <span className={`seller-pill ${p.is_public ? 'is-ready' : 'is-muted'}`}>
+                          {t(p.is_public ? 'statusLive' : 'statusPrivate')}
+                        </span>
+                        <button
+                          type="button"
+                          className="profile-hub-row-pen-btn"
+                          aria-label={`${t('editAction')} ${t('rowVisibility')}`}
+                          title={t('editAction')}
+                          onClick={() => openSheet('visibility')}
+                        >
+                          <Pencil size={13} strokeWidth={2.25} aria-hidden />
+                        </button>
+                      </div>
+                    </>
+                  )}
                 </div>
 
-                <div className="profile-hub-row">
-                  <div className="profile-hub-row-main">
-                    <span className="profile-hub-row-icon" aria-hidden>
-                      <MessageCircle size={16} />
-                    </span>
-                    <div className="profile-hub-row-copy">
-                      <span className="profile-hub-row-label">{t('contactTitle')}</span>
-                      <strong className="profile-hub-row-value">
-                        <bdi dir="ltr">{whatsappSummary}</bdi>
-                      </strong>
-                    </div>
-                  </div>
-                  <div className="profile-hub-row-end">
-                    <span
-                      className={`seller-pill ${
-                        p.public_contact_consent && p.whatsapp_e164 ? 'is-ready' : 'is-muted'
-                      }`}
-                    >
-                      {t(
-                        p.public_contact_consent && p.whatsapp_e164
-                          ? 'statusActive'
-                          : 'statusOff',
-                      )}
-                    </span>
-                    <button
-                      type="button"
-                      className="profile-hub-row-btn"
-                      disabled={!canEdit}
-                      onClick={() => openSheet('whatsapp')}
-                    >
-                      {t(p.whatsapp_e164 ? 'editAction' : 'addAction')}
-                    </button>
-                  </div>
+                <div className={`profile-hub-row ${sheetOpen && sheetTarget === 'whatsapp' ? 'is-editing' : ''}`}>
+                  {sheetOpen && sheetTarget === 'whatsapp' ? (
+                    <ProfileInlineEditor
+                      target="whatsapp"
+                      profile={p}
+                      formAction={action}
+                      pending={pending}
+                      state={state}
+                      onClose={() => handleSheetOpenChange(false)}
+                    />
+                  ) : (
+                    <>
+                      <div className="profile-hub-row-main">
+                        <span className="profile-hub-row-icon" aria-hidden>
+                          <MessageCircle size={16} />
+                        </span>
+                        <div className="profile-hub-row-copy">
+                          <span className="profile-hub-row-label">{t('contactTitle')}</span>
+                          <strong className="profile-hub-row-value">
+                            <bdi dir="ltr">{whatsappSummary}</bdi>
+                          </strong>
+                        </div>
+                      </div>
+                      <div className="profile-hub-row-end">
+                        <span
+                          className={`seller-pill ${
+                            p.public_contact_consent && p.whatsapp_e164 ? 'is-ready' : 'is-muted'
+                          }`}
+                        >
+                          {t(
+                            p.public_contact_consent && p.whatsapp_e164
+                              ? 'statusActive'
+                              : 'statusOff',
+                          )}
+                        </span>
+                        <button
+                          type="button"
+                          className="profile-hub-row-pen-btn"
+                          disabled={!canEdit}
+                          aria-label={`${t(p.whatsapp_e164 ? 'editAction' : 'addAction')} ${t('contactTitle')}`}
+                          title={t(p.whatsapp_e164 ? 'editAction' : 'addAction')}
+                          onClick={() => openSheet('whatsapp')}
+                        >
+                          <Pencil size={13} strokeWidth={2.25} aria-hidden />
+                        </button>
+                      </div>
+                    </>
+                  )}
                 </div>
                   </section>
                 </details>
@@ -1009,7 +1103,7 @@ export function ProfileForm({
       </div>
 
       <ProfileEditSheet
-        open={sheetOpen}
+        open={sheetOpen && activeTab !== 'profile'}
         target={sheetTarget}
         profile={p}
         formAction={action}

@@ -66,7 +66,7 @@ export function ProfileEditSheet({
   );
 }
 
-function ProfileEditSheetBody({
+export function ProfileInlineEditor({
   target,
   profile,
   formAction,
@@ -80,6 +80,39 @@ function ProfileEditSheetBody({
   pending: boolean;
   state: ProfileState;
   onClose: () => void;
+}) {
+  return (
+    <div className="profile-inline-editor">
+      <ProfileEditSheetBody
+        key={`${target}-${profile.version}-${profile.contact_version}`}
+        target={target}
+        profile={profile}
+        formAction={formAction}
+        pending={pending}
+        state={state}
+        onClose={onClose}
+        inline
+      />
+    </div>
+  );
+}
+
+function ProfileEditSheetBody({
+  target,
+  profile,
+  formAction,
+  pending,
+  state,
+  onClose,
+  inline = false,
+}: {
+  target: ProfileEditTarget;
+  profile: Profile;
+  formAction: (formData: FormData) => void;
+  pending: boolean;
+  state: ProfileState;
+  onClose: () => void;
+  inline?: boolean;
 }) {
   const t = useTranslations('account');
 
@@ -131,11 +164,13 @@ function ProfileEditSheetBody({
   };
 
   return (
-    <form action={formAction} className="profile-sheet-form">
-      <SheetHeader>
-        <SheetTitle>{titleMap[target]}</SheetTitle>
-        <SheetDescription>{subtitleMap[target]}</SheetDescription>
-      </SheetHeader>
+    <form action={formAction} className={inline ? 'profile-inline-editor-form' : 'profile-sheet-form'}>
+      {!inline && (
+        <SheetHeader>
+          <SheetTitle>{titleMap[target]}</SheetTitle>
+          <SheetDescription>{subtitleMap[target]}</SheetDescription>
+        </SheetHeader>
+      )}
 
       <input type="hidden" name="version" value={profile.version} />
 
@@ -164,7 +199,7 @@ function ProfileEditSheetBody({
         </>
       )}
 
-      <div className="profile-sheet-body">
+      <div className={inline ? 'profile-inline-editor-body' : 'profile-sheet-body'}>
         {hasError && state.message && (
           <div role="alert" className="seller-feedback-banner is-error">
             <AlertTriangle size={16} aria-hidden />
@@ -196,7 +231,9 @@ function ProfileEditSheetBody({
               name="display_name"
               type="text"
               required
+              autoFocus={inline}
               maxLength={PROFILE_TEXT_LIMITS.display_name}
+              placeholder={profile.display_name}
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
               aria-invalid={!!state.errors?.display_name}
@@ -237,6 +274,7 @@ function ProfileEditSheetBody({
                 name="district_text"
                 type="text"
                 maxLength={PROFILE_TEXT_LIMITS.district_text}
+                placeholder={profile.district_text ?? undefined}
                 value={district}
                 onChange={(e) => setDistrict(e.target.value)}
                 aria-invalid={!!state.errors?.district_text}
@@ -252,7 +290,9 @@ function ProfileEditSheetBody({
               id="sheet-racket"
               name="favorite_racket"
               type="text"
+              autoFocus={inline}
               maxLength={PROFILE_TEXT_LIMITS.favorite_racket}
+              placeholder={profile.favorite_racket ?? undefined}
               value={favoriteRacket}
               onChange={(e) => setFavoriteRacket(e.target.value)}
               aria-invalid={!!state.errors?.favorite_racket}
@@ -271,8 +311,10 @@ function ProfileEditSheetBody({
             <textarea
               id="sheet-bio"
               name="bio"
-              rows={5}
+              rows={inline ? 3 : 5}
+              autoFocus={inline}
               maxLength={PROFILE_TEXT_LIMITS.bio}
+              placeholder={profile.bio ?? undefined}
               value={bio}
               onChange={(e) => setBio(e.target.value)}
               aria-invalid={!!state.errors?.bio}
@@ -308,7 +350,8 @@ function ProfileEditSheetBody({
                 dir="ltr"
                 autoComplete="tel"
                 maxLength={PROFILE_TEXT_LIMITS.whatsapp_e164}
-                placeholder="010XXXXXXXX"
+                placeholder={profile.whatsapp_e164 || '010XXXXXXXX'}
+                autoFocus={inline}
                 value={whatsapp}
                 onChange={(e) => setWhatsapp(e.target.value)}
                 aria-invalid={!!state.errors?.whatsapp_e164}
@@ -368,29 +411,55 @@ function ProfileEditSheetBody({
         )}
       </div>
 
-      <SheetFooter className="profile-sheet-footer">
-        <button
-          type="button"
-          className="button secondary"
-          disabled={pending}
-          onClick={onClose}
-        >
-          {t('cancelEdit')}
-        </button>
-        <button
-          type="submit"
-          name="intent"
-          value={isContact ? 'contact' : 'details'}
-          className="button primary"
-          disabled={
-            pending ||
-            state.message === 'conflict' ||
-            state.message === 'sessionExpired'
-          }
-        >
-          {t(pending ? 'working' : isContact ? 'saveContact' : 'saveDetails')}
-        </button>
-      </SheetFooter>
+      {inline ? (
+        <div className="profile-inline-editor-actions">
+          <button
+            type="button"
+            className="button secondary seller-compact-btn"
+            disabled={pending}
+            onClick={onClose}
+          >
+            {t('cancelEdit')}
+          </button>
+          <button
+            type="submit"
+            name="intent"
+            value={isContact ? 'contact' : 'details'}
+            className="button primary seller-compact-btn"
+            disabled={
+              pending ||
+              state.message === 'conflict' ||
+              state.message === 'sessionExpired'
+            }
+          >
+            {t(pending ? 'working' : isContact ? 'saveContact' : 'saveDetails')}
+          </button>
+        </div>
+      ) : (
+        <SheetFooter className="profile-sheet-footer">
+          <button
+            type="button"
+            className="button secondary"
+            disabled={pending}
+            onClick={onClose}
+          >
+            {t('cancelEdit')}
+          </button>
+          <button
+            type="submit"
+            name="intent"
+            value={isContact ? 'contact' : 'details'}
+            className="button primary"
+            disabled={
+              pending ||
+              state.message === 'conflict' ||
+              state.message === 'sessionExpired'
+            }
+          >
+            {t(pending ? 'working' : isContact ? 'saveContact' : 'saveDetails')}
+          </button>
+        </SheetFooter>
+      )}
     </form>
   );
 }
