@@ -48,24 +48,30 @@ const updateProfileDetailsSchema = baseProfileDetailsSchema.extend({
   ),
 });
 
-const profileBundleSchema = z.object({
-  public_id: uuidSchema,
-  username: usernameSchema,
-  display_name: z.string(),
-  governorate_slug: governorateSlugSchema,
-  account_type: accountTypeSchema,
-  bio: z.string().nullable(),
-  district_text: z.string().nullable(),
-  favorite_racket: z.string().nullable(),
-  avatar_preset: avatarPresetSchema.nullable().optional().default(null),
-  likes_count: nonNegativeIntSchema.default(0),
-  is_public: z.boolean(),
-  account_status: accountStatusSchema,
-  version: strictPositiveIntSchema,
-  contact_version: strictPositiveIntSchema,
-  whatsapp_e164: whatsappE164Schema.nullable(),
-  public_contact_consent: z.boolean(),
-});
+const profileBundleSchema = z
+  .object({
+    public_id: uuidSchema,
+    username: usernameSchema,
+    display_name: z.string(),
+    governorate_slug: governorateSlugSchema,
+    account_type: accountTypeSchema,
+    bio: z.string().nullable(),
+    district_text: z.string().nullable(),
+    favorite_racket: z.string().nullable(),
+    avatar_preset: avatarPresetSchema.nullable().optional().default(null),
+    likes_count: nonNegativeIntSchema.default(0),
+    is_public: z.boolean(),
+    account_status: accountStatusSchema,
+    version: strictPositiveIntSchema,
+    contact_version: strictPositiveIntSchema,
+    whatsapp_e164: whatsappE164Schema.nullable(),
+    public_contact_consent: z.boolean(),
+    listing_limit: strictPositiveIntSchema.optional(),
+  })
+  .transform((data) => ({
+    ...data,
+    listing_limit: data.listing_limit ?? (data.account_type === 'business' ? 20 : 5),
+  }));
 
 const publicProfileSchema = z.object({
   public_id: uuidSchema,

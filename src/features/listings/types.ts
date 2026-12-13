@@ -142,6 +142,7 @@ export type ListingEditorMessage =
   | 'unavailable'
   | 'conflict'
   | 'conflictOrLimit'
+  | 'limitReached'
   | 'requirements';
 
 import type { Profile } from '@/features/profile/types';

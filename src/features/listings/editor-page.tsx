@@ -56,6 +56,11 @@ export default async function EditorPage({
   const hasActiveAds =
     !listingsResult.error &&
     listingsResult.items.some((item) => item.status === 'active');
+  const activePendingCount = listingsResult.error
+    ? 0
+    : listingsResult.items.filter(
+        (item) => item.status === 'active' || item.status === 'pending',
+      ).length;
 
   const decisionResult =
     listing.status === 'rejected' ? await fetchOwnerListingDecision(client, id) : null;
@@ -68,6 +73,7 @@ export default async function EditorPage({
         profile={profileBundle.profile}
         readOnly={readOnly}
         hasActiveAds={hasActiveAds}
+        activePendingCount={activePendingCount}
         decision={decisionResult?.decision ?? null}
         decisionError={Boolean(decisionResult?.error)}
       />

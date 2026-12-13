@@ -527,6 +527,7 @@ export function mapListingRpcError(
   if (operation === 'save') {
     return kind === 'conflict' ? 'conflict' : 'invalid';
   }
+  if (kind === 'limit_reached') return 'limitReached';
   if (kind === 'conflict') return 'conflictOrLimit';
   if (kind === 'requirements_unmet') return 'requirements';
   return 'unavailable';

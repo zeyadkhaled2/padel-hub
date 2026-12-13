@@ -121,6 +121,7 @@ test('shared validators parse page params, profile handles, phones and FormData 
 
 test('RPC error classifier maps Postgres SQLSTATEs to domain error kinds without leaking details', () => {
   assert.equal(classifyRpcError({ code: PG_ERROR_CODE.CONFLICT }), 'conflict');
+  assert.equal(classifyRpcError({ code: PG_ERROR_CODE.LIMIT_EXCEEDED }), 'limit_reached');
   assert.equal(classifyRpcError({ code: PG_ERROR_CODE.RATE_LIMITED }), 'rate_limited');
   assert.equal(classifyRpcError({ code: PG_ERROR_CODE.UNIQUE_VIOLATION }), 'duplicate');
   assert.equal(classifyRpcError({ code: PG_ERROR_CODE.INSUFFICIENT_PRIVILEGE }), 'forbidden');

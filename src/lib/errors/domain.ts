@@ -4,6 +4,7 @@ export const PG_ERROR_CODE = {
   UNIQUE_VIOLATION: '23505',
   CHECK_VIOLATION: '23514',
   INSUFFICIENT_PRIVILEGE: '42501',
+  LIMIT_EXCEEDED: '54000',
   CONFLICT: 'PT409',
   RATE_LIMITED: 'PT429',
 } as const;
@@ -14,6 +15,7 @@ export type DomainErrorKind =
   | 'forbidden'
   | 'conflict'
   | 'duplicate'
+  | 'limit_reached'
   | 'rate_limited'
   | 'requirements_unmet'
   | 'not_found'
@@ -25,6 +27,8 @@ export function classifyRpcError(error: RpcErrorLike): DomainErrorKind {
   switch (error?.code) {
     case PG_ERROR_CODE.CONFLICT:
       return 'conflict';
+    case PG_ERROR_CODE.LIMIT_EXCEEDED:
+      return 'limit_reached';
     case PG_ERROR_CODE.RATE_LIMITED:
       return 'rate_limited';
     case PG_ERROR_CODE.UNIQUE_VIOLATION:

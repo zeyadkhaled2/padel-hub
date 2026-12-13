@@ -271,6 +271,7 @@ test('mapListingRpcError preserves exact editor message keys for conflicts and r
   assert.equal(mapListingRpcError({ code: 'PT409' }, 'save'), 'conflict');
   assert.equal(mapListingRpcError({ code: '22023' }, 'save'), 'invalid');
   assert.equal(mapListingRpcError({ code: 'PT409' }, 'transition'), 'conflictOrLimit');
+  assert.equal(mapListingRpcError({ code: '54000' }, 'transition'), 'limitReached');
   assert.equal(mapListingRpcError({ code: '23514' }, 'transition'), 'requirements');
   assert.equal(mapListingRpcError({ code: '42501' }, 'transition'), 'unavailable');
 });

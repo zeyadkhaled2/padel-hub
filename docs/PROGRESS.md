@@ -1,5 +1,25 @@
 # PadelHub progress
 
+## First-Class Listing Quota UX & Dedicated `54000` Limit Error — 2026-12-14
+
+- **SQL migration (`supabase/migrations/20261214000000_listing_quota_and_limit_errcode.sql`)**:
+  - Updated `public.get_my_profile_bundle()` (owned by `padelhub_profile_writer`) to expose the seller's effective `listing_limit` (`coalesce(p.listing_limit_override, business/individual platform_settings default)`), keeping the UI synced with admin overrides and platform defaults.
+  - Updated `public.submit_listing()` (owned by `padelhub_listing_writer`) to raise SQLSTATE `54000` (`program_limit_exceeded`) when `counted >= cap` instead of sharing `PT409` with stale-version conflicts.
+- **Error mapping & DTO parsing (`src/lib/errors/domain.ts`, `src/features/profile/{types,validation}.ts`, `src/features/listings/{types,validation}.ts`, `tests/unit/{equipment-and-shared,listings-validation}.test.ts`)**:
+  - Added `PG_ERROR_CODE.LIMIT_EXCEEDED = '54000'` → `'limit_reached'` → `'limitReached'`.
+  - Added `listing_limit` to `Profile` with a safe `account_type`-based fallback (`5` / `20`) in `parseProfileBundle` for backwards compatibility prior to applying the migration.
+- **Quota pill, at-limit banner, 6th-draft editor notice & `/plans` CTA (`src/features/listings/{index-page,editor-page,listing-form,seller-listings-board}.tsx`, `src/app/globals.css`, `messages/{en,ar}.json`)**:
+  - Added a live `{used} / {limit} active slots` pill in the `/account/listings` header (neutral when under cap, amber when at cap).
+  - Rendered an amber `.seller-quota-banner` on `/account/listings` at cap explaining how to free a slot (mark sold/archive) while keeping draft creation open, paired with a primary `View plans` CTA linking directly to `/plans`.
+  - On `/account/listings/[id]`, when an editable draft/rejected listing is opened at cap, rendered `.editor-quota-notice` with `View plans` and `Manage my ads` links and switched the primary action to `Save draft` (and mobile island to `Save draft` + `View plans`).
+  - Added a `View plans` button to `limitReached` error banners on dashboard Relist and editor transitions.
+- **Exact checks**:
+  - `npm run test:unit`: **`102 / 102` passed** (including `54000` / `limitReached` assertions).
+  - `npm run check`: `eslint .`, `next typegen && tsc --noEmit`, and `next build --webpack` (`42 / 42` routes) **passed**.
+  - Production `next start` Playwright capture (against local loopback mock Supabase at `5 / 5` active+pending + 1 draft): verified desktop (`1440×900`) and mobile (`390×844`, `0px` horizontal overflow) dashboard banners, 6th-draft editor notice, and clicking `View plans` → `/en/plans`.
+- **Production rollout note**:
+  - Apply `supabase/migrations/20261214000000_listing_quota_and_limit_errcode.sql` in Supabase SQL Editor when deploying (UI gracefully falls back to `5`/`20` before migration).
+
 ## Fixed `/account` PC Grid Row Stretch, Tablet Squish & Sidebar Privacy Columns — 2026-12-13
 
 - **Fixed 3 CSS layout regressions on `/account` and `/equipment/[id]` (`src/app/globals.css`)**:

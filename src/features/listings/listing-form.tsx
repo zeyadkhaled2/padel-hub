@@ -15,8 +15,10 @@ import {
   MapPin,
   Pencil,
   RotateCcw,
+  Save,
   Send,
   Share2,
+  Sparkles,
   Tag,
   Trash2,
 } from 'lucide-react';
@@ -86,6 +88,7 @@ type EditorProfileSummary = Pick<
   | 'account_status'
   | 'governorate_slug'
   | 'district_text'
+  | 'listing_limit'
 >;
 
 function readListingFieldValue(
@@ -161,6 +164,7 @@ export function ListingForm({
   profile,
   readOnly = false,
   hasActiveAds = false,
+  activePendingCount = 0,
   decision = null,
   decisionError = false,
 }: {
@@ -168,6 +172,7 @@ export function ListingForm({
   profile: EditorProfileSummary | null;
   readOnly?: boolean;
   hasActiveAds?: boolean;
+  activePendingCount?: number;
   decision?: ListingRejectionDecision | null;
   decisionError?: boolean;
 }) {
@@ -220,6 +225,9 @@ export function ListingForm({
   const [isEnablingConsent, startConsentTransition] = useTransition();
 
   const editable = !readOnly && isListingEditable(listing.status);
+  const listingLimit = effectiveProfile?.listing_limit ?? 5;
+  const atListingLimit =
+    editable && effectiveProfile !== null && activePendingCount >= listingLimit;
   const formLocked = readOnly || busy || state.message === 'conflict';
   const value = (key: ListingFormFieldKey) =>
     state.values?.[key] ?? readListingFieldValue(listing, key, effectiveProfile);
@@ -801,6 +809,13 @@ export function ListingForm({
           )}
           <div>
             <p>{t(state.message)}</p>
+            {state.message === 'limitReached' && (
+              <p className="seller-status-action">
+                <Link className="button primary seller-inline-btn" href="/plans">
+                  {t('quotaViewPlans')}
+                </Link>
+              </p>
+            )}
             {state.message === 'conflict' && (
               <p className="seller-status-action">
                 <a
@@ -1832,6 +1847,13 @@ export function ListingForm({
                   )}
                   <div>
                     <p>{feedbackText}</p>
+                    {state.message === 'limitReached' && (
+                      <p className="seller-status-action">
+                        <Link className="button primary seller-inline-btn" href="/plans">
+                          {t('quotaViewPlans')}
+                        </Link>
+                      </p>
+                    )}
                     {state.message === 'conflict' && (
                       <p className="seller-status-action">
                         <a
@@ -1846,18 +1868,57 @@ export function ListingForm({
                 </div>
               )}
 
+              {atListingLimit && (
+                <div role="status" aria-live="polite" className="editor-quota-notice">
+                  <div className="editor-quota-notice-head">
+                    <AlertTriangle size={16} aria-hidden />
+                    <strong>
+                      {t('editorLimitBannerTitle', {
+                        used: activePendingCount,
+                        limit: listingLimit,
+                      })}
+                    </strong>
+                  </div>
+                  <p>{t('editorLimitBannerBody')}</p>
+                  <div className="editor-quota-notice-links">
+                    <Link href="/plans" className="button primary seller-inline-btn">
+                      <Sparkles size={14} aria-hidden />
+                      <span>{t('quotaViewPlans')}</span>
+                    </Link>
+                    <Link href="/account/listings" className="button secondary seller-inline-btn">
+                      <span>{t('quotaManageAds')}</span>
+                    </Link>
+                  </div>
+                </div>
+              )}
+
               <div className="editor-summary-actions">
-                <button
-                  type="submit"
-                  form="listing-editor-form"
-                  name="intent"
-                  value="submit"
-                  disabled={formLocked}
-                  className="button primary editor-summary-submit"
-                >
-                  <Send size={15} aria-hidden />
-                  <span>{t('submit')}</span>
-                </button>
+                {atListingLimit ? (
+                  <button
+                    type="submit"
+                    form="listing-editor-form"
+                    name="intent"
+                    value="save"
+                    formNoValidate
+                    disabled={formLocked}
+                    className="button secondary editor-summary-submit"
+                  >
+                    <Save size={15} aria-hidden />
+                    <span>{t('save')}</span>
+                  </button>
+                ) : (
+                  <button
+                    type="submit"
+                    form="listing-editor-form"
+                    name="intent"
+                    value="submit"
+                    disabled={formLocked}
+                    className="button primary editor-summary-submit"
+                  >
+                    <Send size={15} aria-hidden />
+                    <span>{t('submit')}</span>
+                  </button>
+                )}
               </div>
             </div>
           )}
@@ -1867,7 +1928,7 @@ export function ListingForm({
       {/* Mobile Floating Glass Action Island (<= 700px) */}
       {editable && (
         <div className="editor-mobile-island">
-          {(feedbackText || missingItems.length > 0) && (
+          {(feedbackText || atListingLimit || missingItems.length > 0) && (
             <div className="editor-island-top">
               {feedbackText ? (
                 <div
@@ -1883,6 +1944,11 @@ export function ListingForm({
                     <AlertTriangle size={14} aria-hidden />
                   )}
                   <span>{feedbackText}</span>
+                  {state.message === 'limitReached' && (
+                    <Link className="editor-island-reload" href="/plans">
+                      {t('quotaViewPlans')}
+                    </Link>
+                  )}
                   {state.message === 'conflict' && (
                     <a
                       className="editor-island-reload"
@@ -1891,6 +1957,19 @@ export function ListingForm({
                       {t('reload')}
                     </a>
                   )}
+                </div>
+              ) : atListingLimit ? (
+                <div role="status" aria-live="polite" className="editor-island-status is-warn">
+                  <AlertTriangle size={14} aria-hidden />
+                  <span>
+                    {t('editorLimitBannerTitle', {
+                      used: activePendingCount,
+                      limit: listingLimit,
+                    })}
+                  </span>
+                  <Link className="editor-island-reload" href="/account/listings">
+                    {t('quotaManageAds')}
+                  </Link>
                 </div>
               ) : (
                 <button
@@ -1911,16 +1990,36 @@ export function ListingForm({
           )}
 
           <div className="editor-island-actions">
-            <button
-              type="submit"
-              form="listing-editor-form"
-              name="intent"
-              value="submit"
-              disabled={formLocked}
-              className="button primary editor-island-submit"
-            >
-              <span>{t('submit')}</span>
-            </button>
+            {atListingLimit ? (
+              <>
+                <button
+                  type="submit"
+                  form="listing-editor-form"
+                  name="intent"
+                  value="save"
+                  formNoValidate
+                  disabled={formLocked}
+                  className="button secondary editor-island-submit"
+                >
+                  <span>{t('save')}</span>
+                </button>
+                <Link href="/plans" className="button primary editor-island-submit">
+                  <Sparkles size={14} aria-hidden />
+                  <span>{t('quotaViewPlans')}</span>
+                </Link>
+              </>
+            ) : (
+              <button
+                type="submit"
+                form="listing-editor-form"
+                name="intent"
+                value="submit"
+                disabled={formLocked}
+                className="button primary editor-island-submit"
+              >
+                <span>{t('submit')}</span>
+              </button>
+            )}
           </div>
         </div>
       )}

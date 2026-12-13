@@ -4,11 +4,14 @@ import { redirect } from 'next/navigation';
 import {
   AlertTriangle,
   ArrowLeft,
+  ArrowRight,
   CheckCircle2,
   ExternalLink,
   EyeOff,
   Info,
+  Layers,
   Plus,
+  Sparkles,
   UserRound,
 } from 'lucide-react';
 import { SellerAvatar } from '@/components/ui/seller-avatar';
@@ -64,6 +67,15 @@ export default async function ListingIndex({
   );
 
   const readOnly = deletion.error || deletion.request?.status === 'pending';
+  const activePendingCount = listingsResult.error
+    ? 0
+    : listingsResult.items.filter(
+        (item) => item.status === 'active' || item.status === 'pending',
+      ).length;
+  const listingLimit = profile?.listing_limit ?? 5;
+  const atListingLimit = Boolean(
+    profile && !listingsResult.error && activePendingCount >= listingLimit,
+  );
 
   return (
     <main id="main" className="container seller-page">
@@ -147,6 +159,18 @@ export default async function ListingIndex({
                       : t('dashboardContactOff')}
                   </span>
                 </span>
+                {!listingsResult.error && (
+                  <span className={`seller-pill ${atListingLimit ? 'is-warn' : 'is-muted'}`}>
+                    {atListingLimit ? (
+                      <AlertTriangle size={13} aria-hidden />
+                    ) : (
+                      <Layers size={13} aria-hidden />
+                    )}
+                    <span>
+                      {t('quotaSlots', { used: activePendingCount, limit: listingLimit })}
+                    </span>
+                  </span>
+                )}
               </div>
               {profile.account_type === 'business' && (
                 <p className="seller-inline-hint">
@@ -209,6 +233,27 @@ export default async function ListingIndex({
           </form>
         )}
       </div>
+
+      {atListingLimit && !readOnly && (
+        <section role="status" aria-live="polite" className="seller-quota-banner">
+          <div className="seller-quota-banner-copy">
+            <span className="seller-quota-banner-icon" aria-hidden>
+              <AlertTriangle size={18} />
+            </span>
+            <div>
+              <h2 className="seller-quota-banner-title">
+                {t('quotaLimitBannerTitle', { limit: listingLimit })}
+              </h2>
+              <p className="seller-quota-banner-body">{t('quotaLimitBannerBody')}</p>
+            </div>
+          </div>
+          <Link href="/plans" className="button primary seller-quota-cta">
+            <Sparkles size={15} aria-hidden />
+            <span>{t('quotaViewPlans')}</span>
+            <ArrowRight size={15} className="icon-directional" aria-hidden />
+          </Link>
+        </section>
+      )}
 
       {query.welcome === '1' && profile && listingsResult.items.length === 0 && (
         <div role="status" className="seller-feedback-banner is-success">

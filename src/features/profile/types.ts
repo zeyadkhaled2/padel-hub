@@ -33,6 +33,7 @@ export type Profile = {
   contact_version: number;
   whatsapp_e164: string | null;
   public_contact_consent: boolean;
+  listing_limit: number;
 };
 
 export type PublicProfile = {

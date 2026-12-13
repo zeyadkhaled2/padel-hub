@@ -6028,6 +6028,112 @@ nav a:hover,
   border-color: var(--border);
 }
 
+.seller-quota-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  border-radius: var(--radius-card);
+  background: var(--status-warn-bg);
+  color: var(--status-warn-text);
+  border: 1px solid color-mix(in srgb, var(--status-warn-text) 20%, transparent);
+}
+
+.seller-quota-banner-copy {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.seller-quota-banner-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--status-warn-text) 14%, transparent);
+}
+
+.seller-quota-banner-title {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--status-warn-text);
+}
+
+.seller-quota-banner-body {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: color-mix(in srgb, var(--status-warn-text) 88%, var(--text));
+}
+
+.seller-quota-cta.button {
+  flex-shrink: 0;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+
+.editor-quota-notice {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: var(--radius-control);
+  background: var(--status-warn-bg);
+  color: var(--status-warn-text);
+  border: 1px solid color-mix(in srgb, var(--status-warn-text) 20%, transparent);
+}
+
+.editor-quota-notice-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.editor-quota-notice-head svg {
+  flex-shrink: 0;
+}
+
+.editor-quota-notice p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: color-mix(in srgb, var(--status-warn-text) 88%, var(--text));
+}
+
+.editor-quota-notice-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-start: 2px;
+}
+
+.editor-island-status.is-warn {
+  color: var(--status-warn-text);
+}
+
+@media (max-width: 700px) {
+  .seller-quota-banner {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 14px 16px;
+  }
+
+  .seller-quota-cta.button {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
 .editor-error-state {
   display: flex;
   flex-direction: column;

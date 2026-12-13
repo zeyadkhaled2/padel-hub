@@ -576,6 +576,11 @@ export function SellerListingsBoard({
           className={`seller-feedback-banner ${feedback.kind === 'error' ? 'is-error' : 'is-success'}`}
         >
           <span>{t(feedback.message)}</span>
+          {feedback.message === 'limitReached' && (
+            <Link href="/plans" className="button primary seller-inline-btn">
+              {t('quotaViewPlans')}
+            </Link>
+          )}
           {(feedback.message === 'conflict' || feedback.message === 'conflictOrLimit') && (
             <button
               type="button"
