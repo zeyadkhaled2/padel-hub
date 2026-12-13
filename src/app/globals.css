@@ -1987,12 +1987,48 @@ nav a:hover,
 .card-footer {
   display: flex;
   align-items: center;
-  justify-content: flex-start;
-  gap: 6px;
+  justify-content: space-between;
+  gap: 8px;
   margin-top: auto;
-  padding-top: 4px;
+  padding-top: 6px;
   border-top: 0;
-  min-height: 20px;
+  min-height: 24px;
+}
+
+.card-seller-chip {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  max-width: 62%;
+  text-decoration: none;
+  color: inherit;
+}
+
+.card-seller-badge {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  font-size: 10.5px;
+  font-weight: 650;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card-seller-badge.is-business {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.card-seller-badge.is-coach {
+  background: color-mix(in srgb, var(--primary) 16%, transparent);
+  color: var(--text);
 }
 
 .card-location-text {
@@ -2962,6 +2998,10 @@ nav a:hover,
     gap: 6px;
   }
 
+  .listing-card .public-photo {
+    aspect-ratio: 1 / 1;
+  }
+
   .card-photo-badges {
     inset-block-start: 8px;
     inset-inline-start: 8px;
@@ -3059,14 +3099,26 @@ nav a:hover,
   .card-footer {
     flex-direction: row;
     align-items: center;
+    justify-content: space-between;
+    gap: 5px;
+    padding-top: 4px;
+    min-height: 22px;
+  }
+
+  .card-seller-chip {
     gap: 4px;
-    padding-top: 3px;
-    min-height: 0;
+    max-width: 58%;
+  }
+
+  .card-seller-badge {
+    padding: 1.5px 6px;
+    font-size: 9.5px;
   }
 
   .location {
-    font-size: 11.5px;
-    max-width: 100%;
+    font-size: 11px;
+    max-width: 50%;
+    flex-shrink: 0;
   }
 
   .card-footer .seller-link {

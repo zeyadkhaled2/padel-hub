@@ -1,28 +1,35 @@
 import { getLocale, getTranslations } from 'next-intl/server';
 import { MapPin } from 'lucide-react';
+import { SellerAvatar } from '@/components/ui/seller-avatar';
 import { Link } from '@/i18n/navigation';
-import { formatAmount } from '@/lib/format';
+import { formatAmount, formatRelativeTime, isPublishedWithinHours } from '@/lib/format';
 import { ListingCardPhoto } from './listing-card-photo';
 import type { PublicListing } from './public-data';
 
 export async function PublicCard({ listing }: { listing: PublicListing }) {
-  const [t, e, a, locale] = await Promise.all([
+  const [t, b, e, a, locale] = await Promise.all([
     getTranslations('market'),
+    getTranslations('buyer'),
     getTranslations('listingEditor'),
     getTranslations('account'),
     getLocale(),
   ]);
 
+  const relativePosted = formatRelativeTime(listing.published_at, locale);
+  const isToday = isPublishedWithinHours(listing.published_at, 24);
+
   const showNewBadge = listing.condition === 'new';
   const showSwapBadge = listing.offer_type === 'swap';
   const hasPhotoBadge = showNewBadge || showSwapBadge;
 
-  const specLabel =
-    listing.category === 'shoes'
-      ? t('euSizeShort', { size: listing.shoe_size_eu })
-      : listing.category === 'rackets' && listing.racket_weight_grams
-        ? t('weightGramsShort', { weight: listing.racket_weight_grams })
-        : null;
+  const isBusinessSeller = listing.seller.account_type === 'business';
+
+  const sellerBadgeText = isBusinessSeller
+    ? listing.seller.display_name.length > 16 &&
+      listing.seller.username.length < listing.seller.display_name.length
+      ? listing.seller.username
+      : listing.seller.display_name
+    : null;
 
   const locationLabel =
     listing.zone_slug && listing.zone_slug !== 'other'
@@ -45,6 +52,15 @@ export async function PublicCard({ listing }: { listing: PublicListing }) {
               </span>
             ) : null}
           </div>
+        ) : null}
+        {isToday ? (
+          <span
+            className="card-photo-fresh-badge"
+            title={relativePosted ? b('postedAgo', { time: relativePosted }) : undefined}
+          >
+            <span className="card-new-today-dot" aria-hidden="true" />
+            <span>{b('today')}</span>
+          </span>
         ) : null}
         <ListingCardPhoto
           listingId={listing.id}
@@ -73,17 +89,31 @@ export async function PublicCard({ listing }: { listing: PublicListing }) {
         </h3>
 
         <div className="card-footer">
+          <Link
+            href={`/@${listing.seller.username}`}
+            prefetch={false}
+            className="card-seller-chip"
+            aria-label={listing.seller.display_name}
+            title={listing.seller.display_name}
+          >
+            <SellerAvatar
+              avatarPreset={listing.seller.avatar_preset}
+              displayName={listing.seller.display_name}
+              size={22}
+              className="avatar small"
+            />
+            {sellerBadgeText ? (
+              <span
+                className={`card-seller-badge is-${listing.seller.account_type}`}
+              >
+                <bdi>{sellerBadgeText}</bdi>
+              </span>
+            ) : null}
+          </Link>
+
           <p className="location">
             <MapPin size={13} aria-hidden />
-            <span className="card-location-text">
-              {locationLabel}
-              {specLabel ? (
-                <>
-                  <span aria-hidden="true"> · </span>
-                  <span>{specLabel}</span>
-                </>
-              ) : null}
-            </span>
+            <span className="card-location-text">{locationLabel}</span>
           </p>
         </div>
       </div>

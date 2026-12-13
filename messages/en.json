@@ -897,6 +897,7 @@
     "postedOn": "Posted {date}",
     "postedAgo": "Posted {time}",
     "newToday": "New today",
+    "today": "Today",
     "prevPhoto": "Previous photo",
     "nextPhoto": "Next photo",
     "photoCounter": "Photo {current} of {total}"

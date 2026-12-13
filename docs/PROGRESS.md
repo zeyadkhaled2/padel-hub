@@ -1,5 +1,15 @@
 # PadelHub progress
 
+## 1:1 Mobile Card Photos, Bottom-Left Avatar + Business Badge & `Today` Pill — 2026-12-13
+
+- **Option A seller footer + `1:1` mobile photo height + `• Today` badge (`src/features/marketplace/public-card.tsx`, `src/app/globals.css`, `messages/{en,ar}.json`)**:
+  - Set `.listing-card .public-photo` to `aspect-ratio: 1 / 1` on mobile (`<= 700px`) while keeping `4 / 3` on desktop.
+  - Added compact `• Today` (`buyer.today`: `"Today"` / `"اليوم"`) top-end photo pill for listings published within 24h alongside exception-only `New` / `Swap` top-start pills.
+  - Updated `.card-footer` to show the seller avatar on the bottom-start side—plus a tinted business-name pill (`display_name`, falling back to `username` if longer than 16 chars) for `business` accounts only—and **location only** on the bottom-end side (removed grams / EU size from the footer).
+- **Exact checks**:
+  - `npm run check`: `eslint .`, `next typegen && tsc --noEmit`, and `next build --webpack` (`42 / 42` routes) **passed**.
+  - `CI=true npx playwright test tests/e2e/foundation.spec.ts tests/e2e/shoe-search.spec.ts tests/e2e/preferences.spec.ts tests/e2e/media-boundary.spec.ts`: **`26 / 26` active tests passed** (`2` skipped).
+
 ## Pro Clean Marketplace Listing Cards (De-cluttered Pills & Price-First Layout) — 2026-12-13
 
 - **Decluttered `PublicCard` (`src/features/marketplace/public-card.tsx`, `src/app/globals.css`)**:

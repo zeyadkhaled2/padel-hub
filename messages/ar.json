@@ -897,6 +897,7 @@
     "postedOn": "نُشر في {date}",
     "postedAgo": "نُشر {time}",
     "newToday": "جديد اليوم",
+    "today": "اليوم",
     "prevPhoto": "الصورة السابقة",
     "nextPhoto": "الصورة التالية",
     "photoCounter": "صورة {current} من {total}"
