@@ -1,5 +1,15 @@
 # PadelHub progress
 
+## Pro Clean Marketplace Listing Cards (De-cluttered Pills & Price-First Layout) — 2026-12-13
+
+- **Decluttered `PublicCard` (`src/features/marketplace/public-card.tsx`, `src/app/globals.css`)**:
+  - **Exception-only photo badges**: Removed redundant `Used`, `Sale`, and `New today` photo pills; photo overlays now appear only for non-default signals (`New` condition or `Swap` offer).
+  - **Price above title**: Moved `.card-price-row` (bold price + borderless inline `Negotiable` text) above the 2-line `<h3>` title for faster deal scanning.
+  - **Single quiet footer (`Location · Spec`)**: Removed the duplicate category row above the title and the seller avatar/name row on the card (seller details remain on `/equipment/[id]`), folding optional racket weight (`365 g`) or shoe size (`EU 44`) beside the location in a single truncating footer line.
+- **Exact checks**:
+  - `npm run check`: `eslint .`, `next typegen && tsc --noEmit`, and `next build --webpack` (`42 / 42` routes) **passed**.
+  - `CI=true npx playwright test tests/e2e/foundation.spec.ts tests/e2e/shoe-search.spec.ts tests/e2e/preferences.spec.ts tests/e2e/media-boundary.spec.ts`: **`26 / 26` active tests passed** (`2` skipped).
+
 ## Profile Shadcn Buttons & Mobile Card Photo Swipe Fix — 2026-12-13
 
 - **Consistent shadcn `<Button>` on profile editors (`src/features/profile/profile-edit-sheet.tsx`)**:
