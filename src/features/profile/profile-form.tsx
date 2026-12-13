@@ -553,9 +553,9 @@ export function ProfileForm({
           </div>
         </aside>
 
-        {/* Main Workspace: Unified single-page profile */}
+        {/* Main Workspace: Unified single-page on mobile, balanced 2-column dashboard on PC */}
         <div className="profile-hub-main is-single-column">
-          <div className="profile-hub-panel">
+          <div className="profile-hub-panel is-full-width">
             <div className="profile-hub-profile-stack">
                 <details className="profile-settings-summary">
                   <summary className="profile-settings-summary-head">

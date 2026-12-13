@@ -1,5 +1,16 @@
 # PadelHub progress
 
+## Amazon-Inspired Borderless Equipment Detail & PC 2-Column Profile Dashboard — 2026-12-13
+
+- **Amazon-inspired borderless Equipment Details (`/equipment/[id]`, `src/features/marketplace/public-detail.tsx`, `src/app/globals.css`)**:
+  - Replaced stacked 2-column grids with a unified CSS Grid Areas `.detail-pdp-grid`: on desktop (`>= 1024px`), a borderless tonal **Sticky Buy Box** (`.detail-buy-box-col` / `.detail-buy-box`, `372px` wide) stays pinned on the right with Condition/Category/Offer pills, Title, Price + Negotiable, full-width WhatsApp CTA, and Seller card while the left column scrolls smoothly through the gallery, at-a-glance highlights strip (`.detail-highlights-strip`), disclosures, specifications, description, and meetup safety/report.
+  - Added Amazon-style vertical left thumbnail rail on desktop `ProductGallery` (`>= 1024px`, 68×68 thumbs) while preserving horizontal thumbnails and natural vertical reading order on mobile (`Gallery → Buy Box → Highlights → Disclosures/Specs/Description → Safety/Report`).
+- **Balanced 2-column borderless PC My Profile (`/account`, `src/features/profile/profile-form.tsx`, `src/app/globals.css`)**:
+  - Centered `.profile-hub-shell` at `1120px` on desktop (`>= 960px`) and switched `.profile-hub-profile-stack` to a 2-column grid (`1.45fr` main / `316px` sticky right utility rail): Active Ads (borderless 2-column grid of Dubizzle horizontal cards) + Profile info & contact settings on the left, and borderless tonal Privacy guide, Feedback group, and Delete account cards pinned on the right. Mobile single-column flow remains unchanged.
+- **Exact checks**:
+  - `npm run check`: `eslint .`, `next typegen && tsc --noEmit`, and `next build --webpack` (`42 / 42` routes) **passed**.
+  - `CI=true npx playwright test tests/e2e/foundation.spec.ts tests/e2e/shoe-search.spec.ts tests/e2e/preferences.spec.ts tests/e2e/media-boundary.spec.ts`: **`26 / 26` active tests passed** (`2` skipped).
+
 ## Unified Single-Page `/account`, Dubizzle Horizontal Active Ads & Personal Seller Names — 2026-12-13
 
 - **Personal seller name on marketplace cards (`src/features/marketplace/public-card.tsx`, `src/app/globals.css`)**:

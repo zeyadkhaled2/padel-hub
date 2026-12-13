@@ -182,149 +182,189 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
         />
       </div>
 
-      <div className="detail-hero-grid">
-        <ProductGallery
-          listingId={id}
-          title={listing.title}
-          mediaIds={listing.media_ids}
-        />
+      <div className="detail-pdp-grid">
+        <div className="detail-pdp-media">
+          <ProductGallery
+            listingId={id}
+            title={listing.title}
+            mediaIds={listing.media_ids}
+          />
+        </div>
 
-        <section className="detail-summary">
-          <div className="detail-badges">
-            {isActive ? (
-              <span className={`condition is-${listing.condition}`}>
-                {e(listing.condition)}
-              </span>
-            ) : (
-              <>
-                <span className={`condition detail-status-pill is-status-${listing.status}`}>
-                  {e(listing.status)}
-                </span>
-                <span className={`detail-condition-pill is-${listing.condition}`}>
+        <aside className="detail-buy-box-col">
+          <section className="detail-summary detail-buy-box">
+            <div className="detail-badges">
+              {isActive ? (
+                <span className={`condition is-${listing.condition}`}>
                   {e(listing.condition)}
                 </span>
-              </>
-            )}
-            <span className="card-meta-tag">{market(listing.category)}</span>
-            <span className={`detail-offer-pill is-offer-${listing.offer_type}`}>
-              {e(listing.offer_type)}
-            </span>
-          </div>
-
-          <h1>
-            <bdi>{listing.title}</bdi>
-          </h1>
-
-          <div className="detail-submeta">
-            <span className="detail-brand-model">
-              <strong className={isCuratedBrand ? 'is-curated-brand' : undefined}>
-                <bdi>{brandLabel}</bdi>
-              </strong>
-              {listing.model && (
+              ) : (
                 <>
-                  <span aria-hidden>·</span>
-                  <bdi>{listing.model}</bdi>
+                  <span className={`condition detail-status-pill is-status-${listing.status}`}>
+                    {e(listing.status)}
+                  </span>
+                  <span className={`detail-condition-pill is-${listing.condition}`}>
+                    {e(listing.condition)}
+                  </span>
                 </>
               )}
-            </span>
-            <span className="detail-location">
-              <MapPin size={15} aria-hidden />
-              <span>
-                {governorateLabel}
-                {zoneLabel && ` · ${zoneLabel}`}
-                {listing.district_text && (
+              <span className="card-meta-tag">{market(listing.category)}</span>
+              <span className={`detail-offer-pill is-offer-${listing.offer_type}`}>
+                {e(listing.offer_type)}
+              </span>
+            </div>
+
+            <h1>
+              <bdi>{listing.title}</bdi>
+            </h1>
+
+            <div className="detail-submeta">
+              <span className="detail-brand-model">
+                <strong className={isCuratedBrand ? 'is-curated-brand' : undefined}>
+                  <bdi>{brandLabel}</bdi>
+                </strong>
+                {listing.model && (
                   <>
-                    {' · '}
-                    <bdi>{listing.district_text}</bdi>
+                    <span aria-hidden>·</span>
+                    <bdi>{listing.model}</bdi>
                   </>
                 )}
               </span>
-            </span>
-            {postedDateText && (
-              <span className="detail-posted-date">{postedDateText}</span>
-            )}
-          </div>
-
-          {!isActive && (
-            <div className={`detail-status-banner is-status-${listing.status}`}>
-              <AlertCircle size={19} aria-hidden />
-              <div>
-                <p className="detail-status-title">{t(statusHeadingKey)}</p>
-                <p className="detail-status-copy">{t('noContact')}</p>
-              </div>
-            </div>
-          )}
-
-          <div className="detail-price-card">
-            <div className="detail-price-row">
-              <p className="price detail-price">{priceDisplay}</p>
-              {listing.is_negotiable && listing.price_egp !== null && (
-                <span className="card-negotiable-tag">{market('negotiable')}</span>
+              <span className="detail-location">
+                <MapPin size={15} aria-hidden />
+                <span>
+                  {governorateLabel}
+                  {zoneLabel && ` · ${zoneLabel}`}
+                  {listing.district_text && (
+                    <>
+                      {' · '}
+                      <bdi>{listing.district_text}</bdi>
+                    </>
+                  )}
+                </span>
+              </span>
+              {postedDateText && (
+                <span className="detail-posted-date">{postedDateText}</span>
               )}
             </div>
 
-            {listing.price_egp === null && (
-              <p className="detail-price-note">{t('swapOnlySublabel')}</p>
-            )}
-            {listing.category === 'balls' && (
-              <p className="detail-price-note">{t('wholeOfferHint')}</p>
+            {!isActive && (
+              <div className={`detail-status-banner is-status-${listing.status}`}>
+                <AlertCircle size={19} aria-hidden />
+                <div>
+                  <p className="detail-status-title">{t(statusHeadingKey)}</p>
+                  <p className="detail-status-copy">{t('noContact')}</p>
+                </div>
+              </div>
             )}
 
-            {isActive && (
-              <div id="detail-primary-cta" className="detail-cta-wrap">
-                <a
-                  className="button primary detail-whatsapp-cta"
-                  href={`/api/contact/${id}?locale=${locale}`}
-                  rel="nofollow"
-                >
-                  <MessageCircle size={18} aria-hidden />
-                  <span>{t('whatsapp')}</span>
-                </a>
-                {confirmedText && (
-                  <p className="detail-availability-note">
-                    <CalendarCheck size={15} aria-hidden />
-                    <span>{confirmedText}</span>
-                  </p>
+            <div className="detail-price-card">
+              <div className="detail-price-row">
+                <p className="price detail-price">{priceDisplay}</p>
+                {listing.is_negotiable && listing.price_egp !== null && (
+                  <span className="card-negotiable-tag">{market('negotiable')}</span>
                 )}
               </div>
-            )}
-          </div>
 
-          <div className="detail-seller-card">
-            <Link
-              href={`/@${listing.seller.username}`}
-              prefetch={false}
-              className="detail-seller-link"
-            >
-              <SellerAvatar
-                avatarPreset={listing.seller.avatar_preset}
-                displayName={listing.seller.display_name}
-                size={48}
-                className="avatar"
-              />
-              <div className="detail-seller-info">
-                <span className="detail-seller-eyebrow">{t('seller')}</span>
-                <strong className="detail-seller-name">
-                  <bdi>{listing.seller.display_name}</bdi>
-                </strong>
-                <span className="detail-seller-meta">
-                  <span className="detail-seller-handle">
-                    <bdi>@{listing.seller.username}</bdi>
+              {listing.price_egp === null && (
+                <p className="detail-price-note">{t('swapOnlySublabel')}</p>
+              )}
+              {listing.category === 'balls' && (
+                <p className="detail-price-note">{t('wholeOfferHint')}</p>
+              )}
+
+              {isActive && (
+                <div id="detail-primary-cta" className="detail-cta-wrap">
+                  <a
+                    className="button primary detail-whatsapp-cta"
+                    href={`/api/contact/${id}?locale=${locale}`}
+                    rel="nofollow"
+                  >
+                    <MessageCircle size={18} aria-hidden />
+                    <span>{t('whatsapp')}</span>
+                  </a>
+                  {confirmedText && (
+                    <p className="detail-availability-note">
+                      <CalendarCheck size={15} aria-hidden />
+                      <span>{confirmedText}</span>
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="detail-seller-card">
+              <Link
+                href={`/@${listing.seller.username}`}
+                prefetch={false}
+                className="detail-seller-link"
+              >
+                <SellerAvatar
+                  avatarPreset={listing.seller.avatar_preset}
+                  displayName={listing.seller.display_name}
+                  size={44}
+                  className="avatar"
+                />
+                <div className="detail-seller-info">
+                  <span className="detail-seller-eyebrow">{t('seller')}</span>
+                  <strong className="detail-seller-name">
+                    <bdi>{listing.seller.display_name}</bdi>
+                  </strong>
+                  <span className="detail-seller-meta">
+                    <span className="detail-seller-handle">
+                      <bdi>@{listing.seller.username}</bdi>
+                    </span>
+                    <span className="detail-seller-type">{t(listing.seller.account_type)}</span>
                   </span>
-                  <span className="detail-seller-type">{t(listing.seller.account_type)}</span>
+                </div>
+                <span className="detail-seller-cta">
+                  <span>{t('viewSellerProfile')}</span>
+                  <ChevronRight size={16} className="icon-directional" aria-hidden />
                 </span>
-              </div>
-              <span className="detail-seller-cta">
-                <span>{t('viewSellerProfile')}</span>
-                <ChevronRight size={16} className="icon-directional" aria-hidden />
-              </span>
-            </Link>
-          </div>
-        </section>
-      </div>
+              </Link>
+            </div>
+          </section>
+        </aside>
 
-      <div className="detail-body-grid">
-        <div className="detail-main-column">
+        <div className="detail-pdp-details">
+          <div className="detail-highlights-strip">
+            <div className="detail-highlight-item">
+              <span className="detail-highlight-label">{e('condition')}</span>
+              <strong className="detail-highlight-value">{e(listing.condition)}</strong>
+            </div>
+            <div className="detail-highlight-item">
+              <span className="detail-highlight-label">{e('brand_slug')}</span>
+              <strong className="detail-highlight-value">
+                <bdi>{brandLabel}</bdi>
+              </strong>
+            </div>
+            {listing.category === 'shoes' ? (
+              <div className="detail-highlight-item">
+                <span className="detail-highlight-label">{e('shoe_size_eu')}</span>
+                <strong className="detail-highlight-value spec-tabular">
+                  {listing.shoe_size_eu}
+                </strong>
+              </div>
+            ) : listing.category === 'rackets' && listing.racket_weight_grams ? (
+              <div className="detail-highlight-item">
+                <span className="detail-highlight-label">{e('racket_weight_grams')}</span>
+                <strong className="detail-highlight-value spec-tabular">
+                  {market('weightGramsShort', { weight: listing.racket_weight_grams })}
+                </strong>
+              </div>
+            ) : (
+              <div className="detail-highlight-item">
+                <span className="detail-highlight-label">{e('offer_type')}</span>
+                <strong className="detail-highlight-value">{e(listing.offer_type)}</strong>
+              </div>
+            )}
+            <div className="detail-highlight-item">
+              <span className="detail-highlight-label">{t('location')}</span>
+              <strong className="detail-highlight-value">
+                {zoneLabel ?? governorateLabel}
+              </strong>
+            </div>
+          </div>
           {(listing.condition_disclosure ||
             (listing.category === 'rackets' && listing.racket_damage_repair_disclosure) ||
             listing.has_original_receipt ||
@@ -522,7 +562,7 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
           )}
         </div>
 
-        <aside className="detail-side-column">
+        <div className="detail-pdp-safety">
           <section className="detail-panel detail-safety-panel" aria-labelledby="safety-heading">
             <div className="detail-panel-head">
               <span className="detail-panel-icon" aria-hidden>
@@ -555,7 +595,7 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
             <p className="detail-report-hint">{reports('sectionHint')}</p>
             <ReportForm type="listing" target={id} />
           </div>
-        </aside>
+        </div>
       </div>
 
       {isActive && (
