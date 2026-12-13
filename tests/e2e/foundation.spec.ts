@@ -522,8 +522,8 @@ test('legal policies, EGP plans, structured support, and HTTP security headers w
   await expect(page.locator('#main')).not.toContainText(/coming soon/i);
   await expect(page.locator('#main')).not.toContainText(/shop insights/i);
   await expect(page.locator('.is-tier-personal .plan-trial-pill')).toHaveCount(0);
-  await expect(page.locator('.is-tier-starter .plan-trial-pill')).toContainText('14-day free trial');
-  await expect(page.locator('.is-tier-pro .plan-trial-pill')).toContainText('14-day free trial');
+  await expect(page.locator('.is-tier-starter .plan-trial-pill')).toContainText('30-day free trial');
+  await expect(page.locator('.is-tier-pro .plan-trial-pill')).toContainText('30-day free trial');
   await expect(page.locator('.is-tier-personal')).toContainText('Free, forever');
   await expect(page.locator('.is-tier-pro li [data-badge-preview="founding"]')).toBeVisible();
   await expect(page.locator('.is-tier-pro li [data-badge-preview="verified"]')).toBeVisible();
@@ -550,7 +550,7 @@ test('legal policies, EGP plans, structured support, and HTTP security headers w
   await expect(plansCopyButton).toContainText('Email copied');
 
   // Starter/Pro CTAs route users to /about#support where support email and copy button live.
-  await page.getByRole('link', { name: 'Request 14-day Starter trial', exact: true }).click();
+  await page.getByRole('link', { name: 'Request 30-day Starter trial', exact: true }).click();
   await expect(page).toHaveURL(/\/en\/about#support$/);
   await expect(page.locator('#support')).toContainText('Cairo, Egypt');
   await expect(page.locator('#support')).toContainText('support@raketna.com');

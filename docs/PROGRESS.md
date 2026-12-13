@@ -1,5 +1,14 @@
 # PadelHub progress
 
+## 3-Month Intro Discount & 30-Day Free Trial (`/plans`) — 2026-12-13
+
+- **Updated EN/AR `/plans` copy & E2E assertions (`messages/{en,ar}.json`, `tests/e2e/foundation.spec.ts`)**:
+  - Changed the Starter (`349 EGP`) and Pro (`549 EGP`) intro discount window from `6 months` to **`3 months`** (`٣ أشهر`).
+  - Extended the free trial from `14 days` to **`30 days`** (`٣٠ يومًا`) across the plans subtitle, gateway notice, trial badges/pills, CTA labels, explainer copy, and `foundation.spec.ts`.
+- **Exact checks**:
+  - `npm run check`: `eslint .`, `next typegen && tsc --noEmit`, and `next build --webpack` (`42 / 42` routes) **passed**.
+  - `CI=true npx playwright test tests/e2e/foundation.spec.ts -g "legal policies"`: **`2 / 2` passed** (desktop & mobile).
+
 ## Increased Starter & Pro Plan Discounts by 50 EGP — 2026-12-13
 
 - **Updated EN/AR plan copy & E2E assertions (`messages/{en,ar}.json`, `tests/e2e/foundation.spec.ts`)**:
