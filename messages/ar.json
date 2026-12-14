@@ -49,6 +49,15 @@
     "googlePlayTitle": "Google Play"
   },
   "market": {
+    "browseAllShort": "الكل",
+    "browseShoesShort": "أحذية",
+    "allEgypt": "كل مصر",
+    "anyCondition": "أي حالة",
+    "minShort": "من",
+    "maxShort": "إلى",
+    "browseHeading": "تصفّح معدات البادل",
+    "latestListings": "أحدث الإعلانات",
+    "priceRangeEgp": "السعر (جنيه مصري)",
     "eyebrow": "عشان بنحب اللعبة",
     "title": "راكتنا، عيش لعبتك.",
     "intro": "بيع واشتري وبدّل راكتات وكور وأحذية وإكسسوارات البادل في مصر.",
@@ -461,6 +470,10 @@
     "emailAlreadyRegistered": "الإيميل ده مسجل بالفعل. سجّل دخولك، أو غيّر كلمة السر لو نسيتها."
   },
   "photos": {
+    "photoGuideTitle": "صور بتساعد المشتري يقرر",
+    "photoGuideAngles": "صوّر المعدّات من قدّام ومن ورا، وخُد صور قريبة للحواف أو المقبض.",
+    "photoGuideWear": "صوّر أي آثار استخدام أو شروخ أو إصلاحات واضحة.",
+    "photoGuideReview": "راكتنا بيراجع إعلانك قبل ما يظهر في السوق.",
     "title": "صور المعدات",
     "embeddedHeading": "الصور",
     "embeddedHint": "أضف {min}–{max} صور واضحة (يُفضل ٣–٤ صور لردود أسرع) — أول صورة هي الغلاف",
@@ -552,6 +565,8 @@
     "accessories": "إكسسوارات"
   },
   "listingEditor": {
+    "editorSteps": "خطوات الإعلان",
+    "reviewStep": "مراجعة",
     "heading": "تفاصيل الإعلان",
     "intro": "اكتب التفاصيل اللي تحب تعرفها لو إنت المشتري. ضيف ١–٤ صور (يُفضل ٣–٤ صور)، وابعت الإعلان للمراجعة.",
     "account": "العودة إلى حسابك",
@@ -832,6 +847,8 @@
     }
   },
   "buyer": {
+    "sellerReportedCondition": "{condition} · حسب وصف البائع",
+    "inspectBeforePayment": "عاين المعدّات بنفسك قبل الدفع. راكتنا مش طرف في الدفع أو التسليم.",
     "approvedOnly": "الإعلانات المعتمدة فقط",
     "unavailable": "السوق غير متاح مؤقتًا. حاول مجددًا بعد قليل.",
     "invalidSearch": "راجع الفلاتر ونطاق السعر ثم ابحث مجددًا.",

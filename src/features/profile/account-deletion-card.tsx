@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
 import { useActionState, useState, useSyncExternalStore } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { AlertTriangle, CheckCircle2, ChevronDown, Trash2 } from 'lucide-react';
@@ -202,21 +203,19 @@ export function AccountDeletionCard({
                 </div>
 
                 <div className="account-deletion-actions">
-                  <button
+                  <Button variant="danger"
                     type="submit"
-                    className="button seller-danger-button"
                     disabled={pending || !confirmed}
                   >
                     {t(pending ? 'submitting' : 'submit')}
-                  </button>
-                  <button
+                  </Button>
+                  <Button variant="secondary"
                     type="button"
-                    className="button secondary"
                     onClick={collapsePanel}
                     disabled={pending}
                   >
                     {t('cancel')}
-                  </button>
+                  </Button>
                 </div>
               </form>
             </div>

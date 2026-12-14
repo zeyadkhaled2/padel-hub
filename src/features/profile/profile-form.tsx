@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
 import {
   useActionState,
   useEffect,
@@ -216,14 +217,13 @@ export function ProfileForm({
   };
 
   const button = (intent: ProfileIntent, label: string) => (
-    <button
-      className="button primary"
+    <Button variant="primary" type="submit"
       name="intent"
       value={intent}
       disabled={pending || state.message === 'conflict' || state.message === 'sessionExpired'}
     >
       {t(pending ? 'working' : label)}
-    </button>
+    </Button>
   );
 
   const feedbackBanner = (
@@ -455,10 +455,12 @@ export function ProfileForm({
         <h1>{t('title')}</h1>
         {isAdmin && (
           <div className="profile-hub-mobile-actions">
-            <Link className="button secondary seller-compact-btn" href="/admin">
-              <ShieldCheck size={15} aria-hidden />
-              <span>{adminQueueLabel}</span>
-            </Link>
+            <Button asChild variant="secondary" className="seller-compact-btn">
+              <Link href="/admin">
+                <ShieldCheck size={15} aria-hidden />
+                <span>{adminQueueLabel}</span>
+              </Link>
+            </Button>
           </div>
         )}
       </div>
@@ -529,18 +531,21 @@ export function ProfileForm({
           </div>
 
           <div className="profile-hub-rail-actions">
-            <Link
-              className="button primary profile-hub-rail-btn profile-hub-rail-postad"
-              href="/account/listings"
-            >
-              <Plus size={16} aria-hidden />
-              <span>{marketText('heroSellCta')}</span>
-            </Link>
-            {isAdmin && (
-              <Link className="button secondary profile-hub-rail-btn" href="/admin">
-                <ShieldCheck size={16} aria-hidden />
-                <span>{adminQueueLabel}</span>
+            <Button asChild variant="primary" className="profile-hub-rail-btn profile-hub-rail-postad">
+              <Link
+                href="/account/listings"
+              >
+                <Plus size={16} aria-hidden />
+                <span>{marketText('heroSellCta')}</span>
               </Link>
+            </Button>
+            {isAdmin && (
+              <Button asChild variant="secondary" className="profile-hub-rail-btn">
+                <Link href="/admin">
+                  <ShieldCheck size={16} aria-hidden />
+                  <span>{adminQueueLabel}</span>
+                </Link>
+              </Button>
             )}
             {signOutAction && (
               <form action={signOutAction} className="profile-hub-signout-form">
@@ -919,10 +924,12 @@ export function ProfileForm({
                   ) : (
                     <div className="profile-inline-ads-empty">
                       <p>{editorText('dashboardEmptyTitle')}</p>
-                      <Link href="/account/listings" className="button primary seller-compact-btn">
-                        <Plus size={15} aria-hidden />
-                        <span>{marketText('heroSellCta')}</span>
-                      </Link>
+                      <Button asChild variant="primary" className="seller-compact-btn">
+                        <Link href="/account/listings">
+                          <Plus size={15} aria-hidden />
+                          <span>{marketText('heroSellCta')}</span>
+                        </Link>
+                      </Button>
                     </div>
                   )}
                 </section>
@@ -930,10 +937,10 @@ export function ProfileForm({
                 <div className="profile-hub-privacy-stack">
                   {signOutAction && (
                     <form action={signOutAction} className="profile-hub-mobile-signout">
-                      <button type="submit" className="button secondary profile-hub-rail-btn">
+                      <Button variant="secondary" className="profile-hub-rail-btn" type="submit">
                         <LogOut size={15} aria-hidden />
                         <span>{t('signout')}</span>
-                      </button>
+                      </Button>
                     </form>
                   )}
 

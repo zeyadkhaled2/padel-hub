@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { isHistoryScrollDestination } from '@/components/navigation/route-scroll';
 
 export const MARKETPLACE_SCROLL_KEY = 'raketna.scroll_restore.v1';
 const MAX_RESTORE_AGE_MS = 10 * 60 * 1000;
@@ -66,20 +67,23 @@ export function MarketplaceScrollRestore() {
       } catch {
         // Ignore storage errors.
       }
-      requestAnimationFrame(() => {
-        if (saved.scrollY > 0) {
-          window.scrollTo({ top: saved.scrollY, behavior: 'instant' });
-        } else if (saved.listingId) {
-          document
-            .getElementById(`listing-${saved.listingId}`)
-            ?.scrollIntoView({ block: 'center', behavior: 'instant' });
-        }
-      });
+      if (isHistoryScrollDestination()) {
+        requestAnimationFrame(() => {
+          if (saved.scrollY > 0) {
+            window.scrollTo({ top: saved.scrollY, behavior: 'instant' });
+          } else if (saved.listingId) {
+            document
+              .getElementById(`listing-${saved.listingId}`)
+              ?.scrollIntoView({ block: 'center', behavior: 'instant' });
+          }
+        });
+      }
     }
 
     const handleClickCapture = (event: MouseEvent) => {
-      const target = event.target as HTMLElement | null;
-      const link = target?.closest('a.listing-card-link');
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const target = event.target instanceof Element ? event.target : null;
+      const link = target?.closest('a.listing-card-link, a.card-photo-link');
       if (!link) return;
       const card = link.closest('article[data-listing-id]');
       const listingId = card?.getAttribute('data-listing-id') ?? undefined;

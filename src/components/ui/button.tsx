@@ -1,14 +1,15 @@
-import type { ButtonHTMLAttributes } from 'react';
+import type { ComponentProps } from 'react';
+import { Slot } from '@radix-ui/react-slot';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
-const buttonVariants = cva(
+const utilityButtonVariants = cva(
   'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius-control)] text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-60 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
   {
     variants: {
       variant: {
         default: 'bg-[var(--cta)] text-[var(--cta-text)] hover:bg-[var(--cta-hover)]',
-        secondary:
+        tonal:
           'border border-border bg-secondary text-secondary-foreground hover:border-[var(--border-strong)] hover:bg-secondary/80',
         outline:
           'border border-border bg-transparent text-foreground hover:border-[var(--border-strong)] hover:bg-secondary',
@@ -31,24 +32,58 @@ const buttonVariants = cva(
   },
 );
 
-export interface ButtonProps
-  extends ButtonHTMLAttributes<HTMLButtonElement>,
-    VariantProps<typeof buttonVariants> {}
+// Site variants keep the approved storefront styles; utility variants are used
+// for compact tools and existing shadcn controls.
+const siteButtonTones = {
+  primary: 'primary',
+  secondary: 'secondary',
+  danger: 'seller-danger-button',
+  whatsapp: 'primary is-whatsapp',
+} as const;
+
+type UtilityButtonVariant = VariantProps<typeof utilityButtonVariants>['variant'];
+type ButtonSize = VariantProps<typeof utilityButtonVariants>['size'];
+type SiteButtonVariant = keyof typeof siteButtonTones;
+type ButtonVariant = UtilityButtonVariant | SiteButtonVariant;
+
+function isSiteVariant(variant: ButtonVariant | undefined): variant is SiteButtonVariant {
+  return typeof variant === 'string' && Object.hasOwn(siteButtonTones, variant);
+}
+
+export function buttonVariants({
+  variant,
+  size,
+  className,
+}: {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  className?: string;
+} = {}) {
+  if (isSiteVariant(variant)) {
+    return cn('button', siteButtonTones[variant], size && size !== 'default' && `button-size-${size}`, className);
+  }
+  return cn(utilityButtonVariants({ variant, size }), className);
+}
+
+export interface ButtonProps extends ComponentProps<'button'> {
+  asChild?: boolean;
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+}
 
 export function Button({
+  asChild = false,
   className,
   variant,
   size,
   type = 'button',
   ...props
 }: ButtonProps) {
-  return (
-    <button
-      type={type}
-      className={cn(buttonVariants({ variant, size, className }))}
-      {...props}
-    />
-  );
-}
+  const styles = buttonVariants({ variant, size, className });
 
-export { buttonVariants };
+  if (asChild) {
+    return <Slot data-slot="button" className={styles} {...props} />;
+  }
+
+  return <button type={type} data-slot="button" className={styles} {...props} />;
+}

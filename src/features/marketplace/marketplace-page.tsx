@@ -34,14 +34,17 @@ export async function MarketplacePage({
   const { q: query, category, sort } = values;
 
   return (
-    <main id="main" className="container">
-      <HeroSection
-        shareTrigger={
-          <Suspense fallback={null}>
-            <HeroShareTriggerServer />
-          </Suspense>
-        }
-      />
+    <main id="main" className="container storefront-v2">
+      <div className="browse-main-mobile">
+        <HeroSection
+          shareTrigger={
+            <Suspense fallback={null}>
+              <HeroShareTriggerServer />
+            </Suspense>
+          }
+        />
+        <SearchPanel query={query} category={category} sort={sort} values={values} variant="main-mobile" />
+      </div>
 
       <SearchPanel
         query={query}
@@ -49,22 +52,26 @@ export async function MarketplacePage({
         sort={sort}
         values={values}
         base="/"
-      />
-
-      {/* Reserved placeholder for future Founding Business partner logos */}
-      <section id="founders-strip" hidden aria-hidden="true" />
-
-      <Suspense
-        key={JSON.stringify(values)}
-        fallback={
-          <ProductGridSkeleton
-            heading={tMarket('heading')}
-            loadingLabel={tMarket('loading')}
-          />
-        }
       >
-        <MarketplaceResults values={values} />
-      </Suspense>
+        <Suspense
+          key={JSON.stringify(values)}
+          fallback={
+            <ProductGridSkeleton
+              heading={tMarket('latestListings')}
+              mobileHeading={tMarket('heading')}
+              loadingLabel={tMarket('loading')}
+            />
+          }
+        >
+          <MarketplaceResults values={values} />
+        </Suspense>
+      </SearchPanel>
+
+      <div className="browse-desktop-only">
+        <Suspense fallback={null}>
+          <HeroShareTriggerServer />
+        </Suspense>
+      </div>
 
       <HowItWorksSection />
 

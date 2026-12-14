@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
 import { useEffect, useRef, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 
@@ -73,15 +74,14 @@ export function CopyEmailButton({
   }
 
   return (
-    <button
+    <Button variant="secondary" className={`copy-email-btn${compact ? ' is-compact' : ''}${copied ? ' is-copied' : ''}`}
       type="button"
       onClick={handleCopy}
       aria-label={ariaLabel}
       aria-live="polite"
-      className={`button secondary copy-email-btn${compact ? ' is-compact' : ''}${copied ? ' is-copied' : ''}`}
     >
       {copied ? <Check size={compact ? 14 : 16} aria-hidden="true" /> : <Copy size={compact ? 14 : 16} aria-hidden="true" />}
       <span>{copied ? copiedLabel : label}</span>
-    </button>
+    </Button>
   );
 }

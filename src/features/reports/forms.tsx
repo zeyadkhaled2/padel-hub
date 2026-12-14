@@ -180,9 +180,11 @@ export function ReportForm({ type, target }: { type: ReportTargetType; target: s
                         : null}
                 </p>
                 {!clientError && state.message === 'signin' && (
-                  <Link href="/auth/signin" className="button secondary report-signin-link">
-                    {t('signInLink')}
-                  </Link>
+                  <Button asChild variant="secondary" className="report-signin-link">
+                    <Link href="/auth/signin">
+                      {t('signInLink')}
+                    </Link>
+                  </Button>
                 )}
               </div>
             </div>
@@ -242,21 +244,19 @@ export function ReportForm({ type, target }: { type: ReportTargetType; target: s
             </p>
 
             <div className="report-dialog-actions">
-              <button
+              <Button variant="secondary"
                 type="button"
-                className="button secondary"
                 onClick={closeDialog}
                 disabled={busy}
               >
                 {t(isSubmitted ? 'close' : 'cancel')}
-              </button>
-              <button
+              </Button>
+              <Button variant="primary"
                 type="submit"
-                className="button primary"
                 disabled={busy || isSubmitted}
               >
                 {busy ? t('sending') : t('send')}
-              </button>
+              </Button>
             </div>
           </form>
         </div>

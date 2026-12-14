@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
 import { useActionState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
@@ -44,10 +45,10 @@ export function ForgotPasswordForm() {
             </AuthNotice>
           )}
         </div>
-        <button className="button primary" disabled={pending} aria-busy={pending}>
+        <Button variant="primary" type="submit" disabled={pending} aria-busy={pending}>
           {pending && <AuthSpinner />}
           <span>{t(pending ? 'sendingReset' : 'sendResetLink')}</span>
-        </button>
+        </Button>
       </form>
       <p className="account-switch">
         <Link href="/auth/signin">{t('backToSignIn')}</Link>

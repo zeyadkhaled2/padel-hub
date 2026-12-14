@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { MessageCircle } from 'lucide-react';
@@ -20,7 +21,7 @@ export function MobileContactBar({
   targetId,
 }: MobileContactBarProps) {
   const t = useTranslations('buyer');
-  const [visible, setVisible] = useState(false);
+  const [visible, setVisible] = useState(true);
 
   useEffect(() => {
     const target = document.getElementById(targetId);
@@ -30,7 +31,7 @@ export function MobileContactBar({
       (entries) => {
         const entry = entries[0];
         if (!entry) return;
-        setVisible(!entry.isIntersecting && entry.boundingClientRect.top < 0);
+        setVisible(!entry.isIntersecting);
       },
       { threshold: 0 },
     );
@@ -48,14 +49,15 @@ export function MobileContactBar({
           <strong>{priceLabel}</strong>
           {sublabel && <span>{sublabel}</span>}
         </div>
-        <a
-          className="button primary mobile-contact-cta"
-          href={`/api/contact/${listingId}?locale=${locale}`}
-          rel="nofollow"
-        >
-          <MessageCircle size={17} aria-hidden />
-          <span>{t('whatsapp')}</span>
-        </a>
+        <Button asChild variant="whatsapp" className="mobile-contact-cta">
+          <a
+            href={`/api/contact/${listingId}?locale=${locale}`}
+            rel="nofollow"
+          >
+            <MessageCircle size={17} aria-hidden />
+            <span>{t('whatsapp')}</span>
+          </a>
+        </Button>
       </div>
     </aside>
   );

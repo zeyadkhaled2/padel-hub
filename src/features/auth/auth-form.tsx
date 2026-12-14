@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
 import { useActionState, useEffect, useState, useTransition } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
@@ -151,9 +152,8 @@ export function AuthForm({
                 {t(visibleResendMessage)}
               </AuthNotice>
             )}
-            <button
+            <Button variant="secondary" className="auth-resend-button"
               type="button"
-              className="button secondary auth-resend-button"
               onClick={handleResendConfirmation}
               disabled={resendPending || cooldownSeconds > 0}
               aria-busy={resendPending}
@@ -166,13 +166,13 @@ export function AuthForm({
                     ? t('resendCooldown', { seconds: cooldownSeconds })
                     : t('resendConfirmation')}
               </span>
-            </button>
+            </Button>
           </div>
         )}
-        <button className="button primary auth-submit-button" disabled={pending} aria-busy={pending}>
+        <Button variant="primary" type="submit" className="auth-submit-button" disabled={pending} aria-busy={pending}>
           {pending && <AuthSpinner />}
           <span>{t(pending ? pendingKey : mode)}</span>
-        </button>
+        </Button>
         {mode === 'signup' && (
           <p className="field-hint auth-legal-hint">
             {t('legalAgreementPrefix')}{' '}

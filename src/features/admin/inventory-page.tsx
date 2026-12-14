@@ -306,7 +306,7 @@ async function AdminInventoryContent({
                       <Link
                         prefetch={false}
                         className={cn(
-                          buttonVariants({ variant: item.status === 'pending' ? 'secondary' : 'outline', size: 'sm' }),
+                          buttonVariants({ variant: item.status === 'pending' ? 'tonal' : 'outline', size: 'sm' }),
                           item.status === 'pending' && 'bg-status-warn-bg text-status-warn hover:opacity-90',
                         )}
                         href={`/admin/listings/${item.id}?returnTo=${encodeURIComponent(inventoryHref(query))}`}

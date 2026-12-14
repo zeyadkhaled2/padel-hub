@@ -7,6 +7,7 @@ import { readSavedMarketplaceScroll } from './marketplace-scroll-restore';
 
 interface DetailBackLinkProps {
   fallbackHref: string;
+  listingId: string;
   label: string;
 }
 
@@ -21,14 +22,15 @@ function isMarketplaceReferrer(referrer: string): boolean {
   }
 }
 
-export function DetailBackLink({ fallbackHref, label }: DetailBackLinkProps) {
+export function DetailBackLink({ fallbackHref, label, listingId }: DetailBackLinkProps) {
   const router = useRouter();
 
   const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     if (
       typeof window !== 'undefined' &&
       window.history.length > 1 &&
-      (readSavedMarketplaceScroll() !== null || isMarketplaceReferrer(document.referrer))
+      (readSavedMarketplaceScroll()?.listingId === listingId || isMarketplaceReferrer(document.referrer))
     ) {
       event.preventDefault();
       router.back();

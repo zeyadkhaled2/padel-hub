@@ -6,7 +6,13 @@ import { formatAmount, formatRelativeTime, isPublishedWithinHours } from '@/lib/
 import { ListingCardPhoto } from './listing-card-photo';
 import type { PublicListing } from './public-data';
 
-export async function PublicCard({ listing }: { listing: PublicListing }) {
+export async function PublicCard({
+  listing,
+  showUsedCondition = false,
+}: {
+  listing: PublicListing;
+  showUsedCondition?: boolean;
+}) {
   const [t, b, e, a, locale] = await Promise.all([
     getTranslations('market'),
     getTranslations('buyer'),
@@ -18,9 +24,8 @@ export async function PublicCard({ listing }: { listing: PublicListing }) {
   const relativePosted = formatRelativeTime(listing.published_at, locale);
   const isToday = isPublishedWithinHours(listing.published_at, 24);
 
-  const showNewBadge = listing.condition === 'new';
   const showSwapBadge = listing.offer_type === 'swap';
-  const hasPhotoBadge = showNewBadge || showSwapBadge;
+  const showConditionBadge = listing.condition === 'new' || showUsedCondition;
 
   const isBusinessSeller = listing.seller.account_type === 'business';
 
@@ -39,20 +44,16 @@ export async function PublicCard({ listing }: { listing: PublicListing }) {
   return (
     <article id={`listing-${listing.id}`} data-listing-id={listing.id} className="listing-card">
       <div className="listing-visual public-photo">
-        {hasPhotoBadge ? (
+        {(showConditionBadge || showSwapBadge) && (
           <div className="card-photo-badges">
-            {showNewBadge ? (
-              <span className="card-overlay-pill is-condition-new">
-                {e('new')}
+            {showConditionBadge && (
+              <span className={`card-overlay-pill is-condition-${listing.condition}`}>
+                {e(listing.condition)}
               </span>
-            ) : null}
-            {showSwapBadge ? (
-              <span className="card-overlay-pill is-offer-swap">
-                {e('swap')}
-              </span>
-            ) : null}
+            )}
+            {showSwapBadge && <span className="card-overlay-pill is-offer-swap">{e('swap')}</span>}
           </div>
-        ) : null}
+        )}
         {isToday ? (
           <span
             className="card-photo-fresh-badge"

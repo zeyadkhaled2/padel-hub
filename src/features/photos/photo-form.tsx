@@ -1,4 +1,5 @@
 'use client';
+import { Button } from '@/components/ui/button';
 /* eslint-disable @next/next/no-img-element -- Protected photos must bypass the shared optimizer. */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -735,6 +736,17 @@ export function PhotoForm({
               : t('embeddedHint', { min: minPhotos, max: maxPhotos })}
           </p>
 
+          {!readOnly && (
+            <div className="editor-photo-guide">
+              <h3>{t('photoGuideTitle')}</h3>
+              <ul>
+                <li>{t('photoGuideAngles')}</li>
+                <li>{t('photoGuideWear')}</li>
+              </ul>
+              <p>{t('photoGuideReview')}</p>
+            </div>
+          )}
+
           {/* Unified 4-Slot Grid: saved photos + in-flight uploads with progress bars + empty '+' slots */}
           <div className="photo-grid">
             {mediaIds.map((id, index) => {
@@ -787,19 +799,17 @@ export function PhotoForm({
                         )}
                         <div className="photo-slot-actions">
                           {replacingItem.status === 'failed' && replacingItem.canRetry && (
-                            <button
+                            <Button variant="secondary" className="photo-slot-action"
                               type="button"
-                              className="button secondary photo-slot-action"
                               disabled={busy || Boolean(retryBlock?.blocked)}
                               onClick={() => void runSequentialUpload(replacingItem.localId)}
                             >
                               <RotateCcw size={13} aria-hidden />
                               <span>{t('retry')}</span>
-                            </button>
+                            </Button>
                           )}
-                          <button
+                          <Button variant="secondary" className="photo-slot-action"
                             type="button"
-                            className="button secondary photo-slot-action"
                             onClick={() => {
                               removeOrCancelItem(replacingItem.localId);
                               setReplace(null);
@@ -807,14 +817,13 @@ export function PhotoForm({
                           >
                             <X size={13} aria-hidden />
                             <span>{t('cancelItem')}</span>
-                          </button>
+                          </Button>
                         </div>
                       </>
                     ) : (
                       <div className="photo-slot-actions is-full">
-                        <button
+                        <Button variant="secondary" className="photo-slot-action"
                           type="button"
-                          className="button secondary photo-slot-action"
                           disabled={busy || readOnly}
                           aria-label={`${t('replace')} — ${t('photoAlt', { number: index + 1 })}`}
                           onClick={() => {
@@ -828,17 +837,16 @@ export function PhotoForm({
                         >
                           <RefreshCw size={13} aria-hidden />
                           <span>{t('replace')}</span>
-                        </button>
-                        <button
+                        </Button>
+                        <Button variant="secondary" className="photo-slot-action photo-detach-btn"
                           type="button"
-                          className="button secondary photo-slot-action photo-detach-btn"
                           disabled={busy || readOnly}
                           aria-label={t('detachAria', { number: index + 1 })}
                           onClick={() => void handleDetach(id)}
                         >
                           <Trash2 size={13} aria-hidden />
                           <span>{detachingId === id ? t('detaching') : t('detach')}</span>
-                        </button>
+                        </Button>
                       </div>
                     )}
                   </figcaption>
@@ -911,19 +919,17 @@ export function PhotoForm({
                     )}
                     <div className="photo-slot-actions">
                       {item.status === 'failed' && item.canRetry && (
-                        <button
+                        <Button variant="secondary" className="photo-slot-action"
                           type="button"
-                          className="button secondary photo-slot-action"
                           disabled={busy || retryBlock.blocked}
                           onClick={() => void runSequentialUpload(item.localId)}
                         >
                           <RotateCcw size={13} aria-hidden />
                           <span>{t('retry')}</span>
-                        </button>
+                        </Button>
                       )}
-                      <button
+                      <Button variant="secondary" className="photo-slot-action"
                         type="button"
-                        className="button secondary photo-slot-action"
                         aria-label={
                           isActive
                             ? t('cancelItemAria', { name: item.fileName })
@@ -933,7 +939,7 @@ export function PhotoForm({
                       >
                         <X size={13} aria-hidden />
                         <span>{isActive ? t('cancelItem') : t('removeItem')}</span>
-                      </button>
+                      </Button>
                     </div>
                   </figcaption>
                 </figure>
@@ -983,14 +989,13 @@ export function PhotoForm({
           )}
 
           {hasConflict && (
-            <button
+            <Button variant="secondary" className="seller-compact-btn"
               type="button"
-              className="button secondary seller-compact-btn"
               disabled={busy}
               onClick={() => void handleReloadAfterConflict()}
             >
               {t('reload')}
-            </button>
+            </Button>
           )}
 
           <p className="field-hint photo-privacy-note photo-compact-privacy">
@@ -1100,9 +1105,8 @@ export function PhotoForm({
               <figcaption className="photo-slot-footer">
                 <span className="photo-slot-caption">{t('photoAlt', { number: index + 1 })}</span>
                 <div className="photo-slot-actions">
-                  <button
+                  <Button variant={isBeingReplaced ? 'primary' : 'secondary'} className="photo-slot-action"
                     type="button"
-                    className={`button ${isBeingReplaced ? 'primary' : 'secondary'} photo-slot-action`}
                     disabled={busy}
                     aria-pressed={isBeingReplaced}
                     onClick={() => {
@@ -1116,17 +1120,16 @@ export function PhotoForm({
                   >
                     <RefreshCw size={14} aria-hidden />
                     <span>{t('replace')}</span>
-                  </button>
-                  <button
+                  </Button>
+                  <Button variant="secondary" className="photo-slot-action photo-detach-btn"
                     type="button"
-                    className="button secondary photo-slot-action photo-detach-btn"
                     disabled={busy}
                     aria-label={t('detachAria', { number: index + 1 })}
                     onClick={() => handleDetach(id)}
                   >
                     <Trash2 size={14} aria-hidden />
                     <span>{detachingId === id ? t('detaching') : t('detach')}</span>
-                  </button>
+                  </Button>
                 </div>
               </figcaption>
             </figure>
@@ -1199,9 +1202,8 @@ export function PhotoForm({
               <strong>{t('replaceHeading', { number: replacingIndex + 1 })}</strong>
               <p className="field-hint">{t('replacement')}</p>
             </div>
-            <button
+            <Button variant="secondary" className="seller-compact-btn"
               type="button"
-              className="button secondary seller-compact-btn"
               disabled={busy}
               onClick={() => {
                 setReplace(null);
@@ -1210,7 +1212,7 @@ export function PhotoForm({
             >
               <X size={14} aria-hidden />
               <span>{t('cancel')}</span>
-            </button>
+            </Button>
           </div>
         )}
 
@@ -1244,15 +1246,14 @@ export function PhotoForm({
           <div className="photo-queue-panel" aria-label={t('queueHeading')}>
             <div className="photo-queue-header">
               <strong>{t('queueHeading')}</strong>
-              <button
+              <Button variant="secondary" className="seller-compact-btn"
                 type="button"
-                className="button secondary seller-compact-btn"
                 disabled={isUploadingQueue}
                 onClick={clearQueue}
               >
                 <X size={14} aria-hidden />
                 <span>{t('clearSelection')}</span>
-              </button>
+              </Button>
             </div>
 
             <ul className="photo-queue-list">
@@ -1354,20 +1355,18 @@ export function PhotoForm({
                     <div className="photo-queue-actions">
                       {(item.status === 'failed' || item.status === 'cancelled') &&
                         item.canRetry && (
-                          <button
+                          <Button variant="secondary" className="seller-compact-btn"
                             type="button"
-                            className="button secondary seller-compact-btn"
                             disabled={busy || retryBlock.blocked}
                             onClick={() => void runSequentialUpload(item.localId)}
                           >
                             <RotateCcw size={14} aria-hidden />
                             <span>{t('retry')}</span>
-                          </button>
+                          </Button>
                         )}
                       {item.status !== 'saved' && (
-                        <button
+                        <Button variant="secondary" className="seller-compact-btn"
                           type="button"
-                          className="button secondary seller-compact-btn"
                           aria-label={
                             isActive
                               ? t('cancelItemAria', { name: item.fileName })
@@ -1377,7 +1376,7 @@ export function PhotoForm({
                         >
                           <X size={14} aria-hidden />
                           <span>{isActive ? t('cancelItem') : t('removeItem')}</span>
-                        </button>
+                        </Button>
                       )}
                     </div>
                   </li>
@@ -1423,20 +1422,18 @@ export function PhotoForm({
         )}
 
         {hasConflict && (
-          <button
+          <Button variant="secondary"
             type="button"
-            className="button secondary"
             disabled={busy}
             onClick={() => void handleReloadAfterConflict()}
           >
             {t('reload')}
-          </button>
+          </Button>
         )}
 
         <div className="photo-upload-actions">
-          <button
+          <Button variant="primary"
             type="button"
-            className="button primary"
             disabled={
               !hasAnyQueueItems ||
               busy ||
@@ -1453,13 +1450,15 @@ export function PhotoForm({
               <Upload size={16} aria-hidden />
             )}
             <span>{primaryButtonLabel}</span>
-          </button>
+          </Button>
 
           {!embedded && (
-            <Link href={`/account/listings/${listing.id}`} className="button secondary">
-              <span>{t('returnToEditor')}</span>
-              <ArrowRight size={16} className="icon-directional" aria-hidden />
-            </Link>
+            <Button asChild variant="secondary">
+              <Link href={`/account/listings/${listing.id}`}>
+                <span>{t('returnToEditor')}</span>
+                <ArrowRight size={16} className="icon-directional" aria-hidden />
+              </Link>
+            </Button>
           )}
         </div>
       </div>

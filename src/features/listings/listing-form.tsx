@@ -1,4 +1,5 @@
 'use client';
+import { Button } from '@/components/ui/button';
 /* eslint-disable @next/next/no-img-element -- Owner preview photos bypass the shared optimizer. */
 
 import { useActionState, useRef, useState, useTransition } from 'react';
@@ -811,19 +812,22 @@ export function ListingForm({
             <p>{t(state.message)}</p>
             {state.message === 'limitReached' && (
               <p className="seller-status-action">
-                <Link className="button primary seller-inline-btn" href="/plans">
-                  {t('quotaViewPlans')}
-                </Link>
+                <Button asChild variant="primary" className="seller-inline-btn">
+                  <Link href="/plans">
+                    {t('quotaViewPlans')}
+                  </Link>
+                </Button>
               </p>
             )}
             {state.message === 'conflict' && (
               <p className="seller-status-action">
-                <a
-                  className="button secondary seller-inline-btn"
-                  href={`/${locale}/account/listings/${listing.id}`}
-                >
-                  {t('reload')}
-                </a>
+                <Button asChild variant="secondary" className="seller-inline-btn">
+                  <a
+                    href={`/${locale}/account/listings/${listing.id}`}
+                  >
+                    {t('reload')}
+                  </a>
+                </Button>
               </p>
             )}
           </div>
@@ -892,17 +896,26 @@ export function ListingForm({
 
               {canViewPublic && (
                 <div className="editor-readonly-actions">
-                  <Link
-                    href={`/equipment/${listing.id}`}
-                    prefetch={false}
-                    className="button secondary seller-compact-btn"
-                  >
-                    <ExternalLink size={15} aria-hidden />
-                    <span>{t('dashboardViewPublic')}</span>
-                  </Link>
+                  <Button asChild variant="secondary" className="seller-compact-btn">
+                    <Link
+                      href={`/equipment/${listing.id}`}
+                      prefetch={false}
+                    >
+                      <ExternalLink size={15} aria-hidden />
+                      <span>{t('dashboardViewPublic')}</span>
+                    </Link>
+                  </Button>
                 </div>
               )}
             </div>
+          )}
+
+          {editable && (
+            <nav className="editor-section-jumps" aria-label={t('editorSteps')}>
+              <a href="#editor-section-photos"><bdi>1</bdi> {photos('embeddedHeading')}</a>
+              <a href="#editor-section-details"><bdi>2</bdi> {t('sectionDetails')}</a>
+              <a href="#editor-section-review"><bdi>3</bdi> {t('reviewStep')}</a>
+            </nav>
           )}
 
           {/* Section 1: Photos (outside Server Action <form> so binary files never post with FormData) */}
@@ -1508,16 +1521,15 @@ export function ListingForm({
                         )}
 
                         <div className="editor-inline-consent-actions">
-                          <button
+                          <Button variant="secondary"
                             type="button"
-                            className="button secondary"
                             disabled={readOnly || isEnablingConsent}
                             onClick={handleEnableInlineConsent}
                           >
                             <span>
                               {isEnablingConsent ? t('inlineConsentSaving') : t('inlineConsentButton')}
                             </span>
-                          </button>
+                          </Button>
                         </div>
                       </section>
                     ) : (
@@ -1530,13 +1542,14 @@ export function ListingForm({
                           </div>
                         </div>
                         <div className="editor-inline-consent-actions">
-                          <Link
-                            id="inline-consent-create-profile"
-                            href="/account"
-                            className="button secondary"
-                          >
-                            {t('onboardingCreateProfile')}
-                          </Link>
+                          <Button asChild variant="secondary">
+                            <Link
+                              id="inline-consent-create-profile"
+                              href="/account"
+                            >
+                              {t('onboardingCreateProfile')}
+                            </Link>
+                          </Button>
                         </div>
                       </section>
                     ))}
@@ -1546,23 +1559,21 @@ export function ListingForm({
                     <div className="editor-danger-footer">
                       {confirmingDelete ? (
                         <div className="seller-delete-confirm-inline">
-                          <button
+                          <Button variant="danger"
                             type="submit"
                             name="intent"
                             value="delete"
                             formNoValidate
-                            className="button seller-danger-button"
                           >
                             <Trash2 size={15} aria-hidden />
                             <span>{t('deleteConfirm')}</span>
-                          </button>
-                          <button
+                          </Button>
+                          <Button variant="secondary"
                             type="button"
-                            className="button secondary"
                             onClick={() => setConfirmingDelete(false)}
                           >
                             <span>{t('deleteCancel')}</span>
-                          </button>
+                          </Button>
                         </div>
                       ) : (
                         <button
@@ -1590,16 +1601,16 @@ export function ListingForm({
                       <p className="field-hint">{t('completedHint')}</p>
                       <div className="editor-lifecycle-buttons">
                         {canMarkListingSold(listing.status, listing.offer_type) && (
-                          <button name="intent" value="sold" className="button secondary">
+                          <Button variant="secondary" type="submit" name="intent" value="sold">
                             <Tag size={15} aria-hidden />
                             <span>{t('markSold')}</span>
-                          </button>
+                          </Button>
                         )}
                         {canMarkListingTraded(listing.category, listing.status, listing.offer_type) && (
-                          <button name="intent" value="traded" className="button secondary">
+                          <Button variant="secondary" type="submit" name="intent" value="traded">
                             <RotateCcw size={15} aria-hidden />
                             <span>{t('markTraded')}</span>
-                          </button>
+                          </Button>
                         )}
                       </div>
                     </div>
@@ -1611,14 +1622,14 @@ export function ListingForm({
                       <p className="field-hint">
                         {t(listing.status === 'pending' ? 'withdrawHint' : 'editLiveHint')}
                       </p>
-                      <button name="intent" value="withdraw" className="button secondary">
+                      <Button variant="secondary" type="submit" name="intent" value="withdraw">
                         {listing.status === 'pending' ? (
                           <RotateCcw size={15} aria-hidden />
                         ) : (
                           <Pencil size={15} aria-hidden />
                         )}
                         <span>{t(listing.status === 'pending' ? 'withdraw' : 'editLiveCta')}</span>
-                      </button>
+                      </Button>
                     </div>
                   )}
 
@@ -1626,15 +1637,14 @@ export function ListingForm({
                     <div className="seller-card editor-lifecycle-card">
                       <h3>{t('archive')}</h3>
                       <p className="field-hint">{t('archiveHint')}</p>
-                      <button
+                      <Button variant="secondary" type="submit"
                         name="intent"
                         value="archive"
                         disabled={dirty}
-                        className="button secondary"
                       >
                         <Archive size={15} aria-hidden />
                         <span>{t('archive')}</span>
-                      </button>
+                      </Button>
                     </div>
                   )}
 
@@ -1668,20 +1678,20 @@ export function ListingForm({
                           <div className="editor-lifecycle-buttons">
                             {photoCountValid ? (
                               <>
-                                <button name="intent" value="relist" className="button primary">
+                                <Button variant="primary" type="submit" name="intent" value="relist">
                                   <Send size={15} aria-hidden />
                                   <span>{t('relist')}</span>
-                                </button>
-                                <button name="intent" value="reopen" className="button secondary">
+                                </Button>
+                                <Button variant="secondary" type="submit" name="intent" value="reopen">
                                   <RotateCcw size={15} aria-hidden />
                                   <span>{t('reopen')}</span>
-                                </button>
+                                </Button>
                               </>
                             ) : (
-                              <button name="intent" value="reopen" className="button primary">
+                              <Button variant="primary" type="submit" name="intent" value="reopen">
                                 <RotateCcw size={15} aria-hidden />
                                 <span>{t('reopen')}</span>
-                              </button>
+                              </Button>
                             )}
                           </div>
                         </div>
@@ -1694,32 +1704,29 @@ export function ListingForm({
                       <p className="field-hint">{t('deleteHint')}</p>
                       {confirmingDelete ? (
                         <div className="seller-delete-confirm-inline">
-                          <button
+                          <Button variant="danger" type="submit"
                             name="intent"
                             value="delete"
                             formNoValidate
-                            className="button seller-danger-button"
                           >
                             <Trash2 size={15} aria-hidden />
                             <span>{t('deleteConfirm')}</span>
-                          </button>
-                          <button
+                          </Button>
+                          <Button variant="secondary"
                             type="button"
-                            className="button secondary"
                             onClick={() => setConfirmingDelete(false)}
                           >
                             <span>{t('deleteCancel')}</span>
-                          </button>
+                          </Button>
                         </div>
                       ) : (
-                        <button
+                        <Button variant="secondary" className="seller-delete-trigger"
                           type="button"
-                          className="button secondary seller-delete-trigger"
                           onClick={() => setConfirmingDelete(true)}
                         >
                           <Trash2 size={15} aria-hidden />
                           <span>{t('delete')}</span>
-                        </button>
+                        </Button>
                       )}
                     </div>
                   )}
@@ -1792,7 +1799,7 @@ export function ListingForm({
           )}
 
           {editable && (
-            <div className="editor-summary-panel">
+            <div id="editor-section-review" className="editor-summary-panel">
               <div className="editor-summary-head">
                 <h2>{t('checklistTitle')}</h2>
                 <span
@@ -1849,19 +1856,22 @@ export function ListingForm({
                     <p>{feedbackText}</p>
                     {state.message === 'limitReached' && (
                       <p className="seller-status-action">
-                        <Link className="button primary seller-inline-btn" href="/plans">
-                          {t('quotaViewPlans')}
-                        </Link>
+                        <Button asChild variant="primary" className="seller-inline-btn">
+                          <Link href="/plans">
+                            {t('quotaViewPlans')}
+                          </Link>
+                        </Button>
                       </p>
                     )}
                     {state.message === 'conflict' && (
                       <p className="seller-status-action">
-                        <a
-                          className="button secondary seller-inline-btn"
-                          href={`/${locale}/account/listings/${listing.id}`}
-                        >
-                          {t('reload')}
-                        </a>
+                        <Button asChild variant="secondary" className="seller-inline-btn">
+                          <a
+                            href={`/${locale}/account/listings/${listing.id}`}
+                          >
+                            {t('reload')}
+                          </a>
+                        </Button>
                       </p>
                     )}
                   </div>
@@ -1881,43 +1891,45 @@ export function ListingForm({
                   </div>
                   <p>{t('editorLimitBannerBody')}</p>
                   <div className="editor-quota-notice-links">
-                    <Link href="/plans" className="button primary seller-inline-btn">
-                      <Sparkles size={14} aria-hidden />
-                      <span>{t('quotaViewPlans')}</span>
-                    </Link>
-                    <Link href="/account/listings" className="button secondary seller-inline-btn">
-                      <span>{t('quotaManageAds')}</span>
-                    </Link>
+                    <Button asChild variant="primary" className="seller-inline-btn">
+                      <Link href="/plans">
+                        <Sparkles size={14} aria-hidden />
+                        <span>{t('quotaViewPlans')}</span>
+                      </Link>
+                    </Button>
+                    <Button asChild variant="secondary" className="seller-inline-btn">
+                      <Link href="/account/listings">
+                        <span>{t('quotaManageAds')}</span>
+                      </Link>
+                    </Button>
                   </div>
                 </div>
               )}
 
               <div className="editor-summary-actions">
                 {atListingLimit ? (
-                  <button
+                  <Button variant="secondary" className="editor-summary-submit"
                     type="submit"
                     form="listing-editor-form"
                     name="intent"
                     value="save"
                     formNoValidate
                     disabled={formLocked}
-                    className="button secondary editor-summary-submit"
                   >
                     <Save size={15} aria-hidden />
                     <span>{t('save')}</span>
-                  </button>
+                  </Button>
                 ) : (
-                  <button
+                  <Button variant="primary" className="editor-summary-submit"
                     type="submit"
                     form="listing-editor-form"
                     name="intent"
                     value="submit"
                     disabled={formLocked}
-                    className="button primary editor-summary-submit"
                   >
                     <Send size={15} aria-hidden />
                     <span>{t('submit')}</span>
-                  </button>
+                  </Button>
                 )}
               </div>
             </div>
@@ -1992,33 +2004,33 @@ export function ListingForm({
           <div className="editor-island-actions">
             {atListingLimit ? (
               <>
-                <button
+                <Button variant="secondary" className="editor-island-submit"
                   type="submit"
                   form="listing-editor-form"
                   name="intent"
                   value="save"
                   formNoValidate
                   disabled={formLocked}
-                  className="button secondary editor-island-submit"
                 >
                   <span>{t('save')}</span>
-                </button>
-                <Link href="/plans" className="button primary editor-island-submit">
-                  <Sparkles size={14} aria-hidden />
-                  <span>{t('quotaViewPlans')}</span>
-                </Link>
+                </Button>
+                <Button asChild variant="primary" className="editor-island-submit">
+                  <Link href="/plans">
+                    <Sparkles size={14} aria-hidden />
+                    <span>{t('quotaViewPlans')}</span>
+                  </Link>
+                </Button>
               </>
             ) : (
-              <button
+              <Button variant="primary" className="editor-island-submit"
                 type="submit"
                 form="listing-editor-form"
                 name="intent"
                 value="submit"
                 disabled={formLocked}
-                className="button primary editor-island-submit"
               >
                 <span>{t('submit')}</span>
-              </button>
+              </Button>
             )}
           </div>
         </div>

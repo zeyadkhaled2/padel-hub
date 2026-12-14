@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
 import { useActionState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
@@ -38,15 +39,15 @@ export function RecoveryMfaForm() {
             </AuthNotice>
           )}
         </div>
-        <button className="button primary" disabled={pending} aria-busy={pending}>
+        <Button variant="primary" type="submit" disabled={pending} aria-busy={pending}>
           {pending && <AuthSpinner />}
           <span>{t(pending ? 'verifyingCode' : 'verifyMfaContinue')}</span>
-        </button>
+        </Button>
       </form>
       <form action={cancelRecovery.bind(null, locale)} className="auth-cancel-form">
-        <button type="submit" className="button secondary">
+        <Button variant="secondary" type="submit">
           {t('cancelReset')}
-        </button>
+        </Button>
       </form>
     </>
   );
@@ -109,15 +110,15 @@ export function ResetPasswordForm() {
           )}
         </div>
 
-        <button className="button primary" disabled={pending} aria-busy={pending}>
+        <Button variant="primary" type="submit" disabled={pending} aria-busy={pending}>
           {pending && <AuthSpinner />}
           <span>{t(pending ? 'updatingPassword' : 'updatePassword')}</span>
-        </button>
+        </Button>
       </form>
       <form action={cancelRecovery.bind(null, locale)} className="auth-cancel-form">
-        <button type="submit" className="button secondary">
+        <Button variant="secondary" type="submit">
           {t('cancelReset')}
-        </button>
+        </Button>
       </form>
     </>
   );

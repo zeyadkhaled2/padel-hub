@@ -1,5 +1,11 @@
 # Raketna (راكتنا) — Design Specification
 
+## Shared action buttons — 2026-12-14
+
+- Use the shadcn-based `Button` in `src/components/ui/button.tsx` for ordinary app actions. Use `variant="primary"` for the main action, `secondary` for a supporting action, and `danger` for an intentional destructive action. `whatsapp` is reserved for the green listing contact action. The `tonal`, `outline`, and `ghost` variants retain the existing treatment for tools and dense controls.
+- Keep HTML behavior: use `type="submit"` for form submission and `<Button asChild variant="secondary"><Link href="…">…</Link></Button>` for navigation. Keep accessible icon labels and existing disabled/pending behavior. If a specialized component owns the markup, use the same `buttonVariants` helper instead of copying the CSS classes.
+- Tabs, carousel controls, and category chips are distinct interaction patterns, not alternate primary buttons. Do not convert them just to make their shapes match.
+
 ## Homepage interactive category showcase & simplified browse — 2026-11-30
 
 - `MarketplacePage` (`/` and `/demo`) renders `CategoryShowcase` (`src/features/marketplace/category-showcase.tsx`, `category-showcase.module.css`) immediately below `HeroSection` with semantic `<section aria-labelledby="shop-by-category-heading">` and `<h2>` (`Shop by category` / `اختار فئتك`), followed directly by the streamed `MarketplaceResults` grid showing all approved equipment by default, `HowItWorksSection`, and `CommunityCtaSection`. `SearchPanel`, duplicate `CategoryPills`, `InspectionShowcase`, and sections already hosted on `/about` (`FeaturesSection`, `FaqSection`) are omitted from `MarketplacePage` for pilot launch simplicity while remaining preserved in the repository.

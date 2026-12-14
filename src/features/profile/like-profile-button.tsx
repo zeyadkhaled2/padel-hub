@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
@@ -48,17 +49,18 @@ export function LikeProfileButton({
   if (!isAuthenticated) {
     return (
       <div className="profile-like-wrap">
-        <Link
-          href="/auth/signin"
-          className="button secondary profile-like-btn"
-          aria-label={t('likeSignInAria', { username, count: formattedCount })}
-        >
-          <Heart size={16} aria-hidden />
-          <span>{t('likeAction')}</span>
-          <span className="profile-like-count-badge" dir="ltr">
-            {formattedCount}
-          </span>
-        </Link>
+        <Button asChild variant="secondary" className="profile-like-btn">
+          <Link
+            href="/auth/signin"
+            aria-label={t('likeSignInAria', { username, count: formattedCount })}
+          >
+            <Heart size={16} aria-hidden />
+            <span>{t('likeAction')}</span>
+            <span className="profile-like-count-badge" dir="ltr">
+              {formattedCount}
+            </span>
+          </Link>
+        </Button>
       </div>
     );
   }
@@ -99,19 +101,18 @@ export function LikeProfileButton({
 
   return (
     <div className="profile-like-wrap">
-      <button
+      <Button variant="secondary" className={`profile-like-btn${liked ? ' is-liked' : ''}`}
         type="button"
         aria-pressed={liked}
         disabled={isPending}
         onClick={handleToggle}
-        className={`button secondary profile-like-btn${liked ? ' is-liked' : ''}`}
       >
         <Heart size={16} aria-hidden className={liked ? 'is-filled' : undefined} />
         <span>{t(liked ? 'likedAction' : 'likeAction')}</span>
         <span className="profile-like-count-badge" dir="ltr">
           {formattedCount}
         </span>
-      </button>
+      </Button>
       {errorKey && (
         <p role="status" aria-live="polite" className="field-error profile-like-error">
           {t(errorKey)}

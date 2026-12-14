@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { getLocale, getTranslations } from 'next-intl/server';
 import {
   EGYPT_GOVERNORATES,
@@ -12,15 +13,18 @@ import {
   type BrandSlug,
 } from '@/lib/domain/equipment';
 import { formatAmount } from '@/lib/format';
+import { SearchControls } from './search-controls';
 import {
-  SearchControls,
+  DesktopSearchControls,
   type ActiveChip,
   type FilterOption,
   type FilterState,
-} from './search-controls';
+} from './desktop-search-controls';
 import type { MarketplaceSearchValues } from './types';
 
 interface SearchPanelProps {
+  children?: ReactNode;
+  variant?: 'desktop' | 'main-mobile';
   query: string;
   category: string;
   sort: string;
@@ -29,6 +33,8 @@ interface SearchPanelProps {
 }
 
 export async function SearchPanel({
+  children,
+  variant = 'desktop',
   query,
   category,
   sort,
@@ -48,6 +54,7 @@ export async function SearchPanel({
     category,
     sort,
     governorate: values?.governorate ?? '',
+    zone: variant === 'desktop' ? values?.zone ?? '' : '',
     brand: values?.brand ?? '',
     condition: values?.condition ?? '',
     offer: values?.offer ?? '',
@@ -61,6 +68,7 @@ export async function SearchPanel({
     initialValues.sort,
     initialValues.size,
     initialValues.governorate,
+    initialValues.zone,
     initialValues.brand,
     initialValues.condition,
     initialValues.offer,
@@ -136,17 +144,15 @@ export async function SearchPanel({
     pushChip('sort', t(initialValues.sort));
   }
 
-  return (
-    <SearchControls
-      key={JSON.stringify(initialValues)}
-      base={base}
-      hasLiveFilters={Boolean(values)}
-      initialValues={initialValues}
-      activeFilterCount={activeFilterCount}
-      maxQueryLength={MAX_SEARCH_QUERY_LENGTH}
-      priceMin={LISTING_PRICE_BOUNDS.searchMin}
-      priceMax={LISTING_PRICE_BOUNDS.max}
-      options={{
+  const props = {
+    base,
+    hasLiveFilters: Boolean(values),
+    initialValues,
+    activeFilterCount,
+    maxQueryLength: MAX_SEARCH_QUERY_LENGTH,
+    priceMin: LISTING_PRICE_BOUNDS.searchMin,
+    priceMax: LISTING_PRICE_BOUNDS.max,
+    options: {
         categories: EQUIPMENT_CATEGORIES.map((item) => ({
           value: item,
           label: t(item),
@@ -170,9 +176,11 @@ export async function SearchPanel({
         })),
         brandsByCategory,
         shoeSizes: SHOE_SIZES_EU.map((size) => String(size)),
-      }}
-      chips={chips}
-      labels={{
+    },
+    chips,
+    labels: {
+        heading: t('browseHeading'),
+        intro: t('intro'),
         search: t('search'),
         placeholder: t('placeholder'),
         searchButton: t('searchButton'),
@@ -184,11 +192,17 @@ export async function SearchPanel({
         activeFiltersSr: t('activeFilters', { count: activeFilterCount }),
         category: t('category'),
         allCategories: t('all'),
+        browseAllShort: t('browseAllShort'),
+        browseShoesShort: t('browseShoesShort'),
         sort: t('sort'),
         condition: b('condition'),
         all: t('all'),
+        allEgypt: t('allEgypt'),
+        anyCondition: t('anyCondition'),
+        minShort: t('minShort'),
+        maxShort: t('maxShort'),
         offer: b('offer'),
-        priceRange: `${b('min')} / ${b('max')}`,
+        priceRange: variant === 'desktop' ? t('priceRangeEgp') : `${b('min')} / ${b('max')}`,
         min: b('min'),
         max: b('max'),
         priceHint: b('priceHint'),
@@ -198,7 +212,14 @@ export async function SearchPanel({
         governorate: b('governorate'),
         applyFilters: t('applyFilters'),
         reset: t('reset'),
-      }}
-    />
-  );
+    },
+  };
+  const key = JSON.stringify(initialValues);
+
+  if (variant === 'main-mobile') {
+    const mobileChips = chips.flatMap(({ key, ...chip }) => key === 'zone' ? [] : [{ key, ...chip }]);
+    return <SearchControls key={key} {...props} chips={mobileChips} />;
+  }
+
+  return <DesktopSearchControls key={key} {...props}>{children}</DesktopSearchControls>;
 }
