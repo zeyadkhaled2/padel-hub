@@ -83,6 +83,7 @@ export async function ProfilePage({ locale }: { locale: string }) {
           listingsLabel={listings('myListings')}
           adminQueueLabel={admin('queue')}
           ownerListings={ownerListings}
+          ownerListingsUnavailable={ownerListingsResult.error}
           deletionSlot={
             <AccountDeletionCard initial={deletion.request} loadError={deletion.error} />
           }

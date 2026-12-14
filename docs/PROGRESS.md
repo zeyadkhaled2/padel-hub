@@ -1,5 +1,12 @@
 # PadelHub progress
 
+## Equipment Details and My Profile Polish — 2026-12-14
+
+- Standardized equipment detail section spacing to 16px on narrow layouts and 24px on desktop. Specs, descriptions, safety and reporting share one continuous flow, even when disclosures or descriptions are missing. Kept the gallery, seller profile link, WhatsApp color and mobile contact behavior.
+- Reorganized My Profile into a clear identity and visibility header, editable settings, an active-listings area and a separate privacy/support column on desktop. Sharing is only offered for active public profiles; private profiles can open the existing visibility editor. The listing area distinguishes empty results from a load error.
+- Preserved the existing palette, mobile browse, consent and account flows. No dependencies, data migrations, new services or billing.
+- Validation: 105 unit tests passed; the storefront browser regression checked English/Arabic browse and navigation, 16/24px detail spacing, contact behavior and a sold listing without optional sections. Signed-in local Chromium fixtures rendered the profile in both locales at 320/390/768/1440px and checked keyboard expansion and inline editing. No production account data or live mutations used.
+
 ## Button Audit and Page-Top Navigation — 2026-12-14
 
 - Audited the shared-button migration against its parent: all 143 migrated actions were included in a 273-element comparison across 35 files. Native types, destinations, event handlers, form intent, disabled state, and other non-style props matched. Signed-in seller/admin mutations were not exercised.

@@ -124,6 +124,17 @@ try {
   await expect(whatsapp).toHaveCSS('background-color','rgb(20, 101, 71)');
   await expect(page.locator('.detail-highlights-strip')).toContainText('seller reported');
   await expect(page.locator('.mobile-contact-bar')).toBeHidden();
+  const panelGaps = () => page.locator('.detail-pdp-details').evaluate((details) => {
+    const panelRects = [...details.children].map((el) => el.getBoundingClientRect());
+    return panelRects.slice(1).map((current, index) =>
+      Math.round(current.top - panelRects[index].bottom));
+  });
+  expect(await panelGaps()).toEqual([24, 24, 24, 24]);
+  expect(await page.evaluate(() => {
+    const gallery = document.querySelector('.detail-pdp-media').getBoundingClientRect();
+    const details = document.querySelector('.detail-pdp-details').getBoundingClientRect();
+    return Math.round(details.top - gallery.bottom);
+  })).toBe(24);
   await page.screenshot({path:'.cache/skeletons/storefront-v2-detail-desktop.png'});
 
   await page.setViewportSize({width:390,height:844});
@@ -138,6 +149,7 @@ try {
   const frameBox=await page.locator('.gallery-stage').boundingBox();
   expect(imageBox.height).toBeCloseTo(frameBox.height,0);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  expect(await panelGaps()).toEqual([16, 16, 16, 16]);
   await page.screenshot({path:'.cache/skeletons/storefront-v2-detail-mobile.png'});
   await page.locator('.detail-back-link').click();
   await expect(page).toHaveURL(/category=shoes&governorate=giza/);
@@ -187,6 +199,20 @@ try {
     return await page.getByRole('heading',{name:listing.title}).isVisible();
   }).toBe(true);
   await expect.poll(async()=>Math.abs((await page.evaluate(()=>window.scrollY))-browseY)).toBeLessThanOrEqual(10);
+  listing.status = 'sold';
+  listing.condition_disclosure = null;
+  listing.description = null;
+  for (const width of [390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(root + '/ar/equipment/' + listing.id);
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+    await expect(page.locator('.detail-status-banner')).toBeVisible();
+    await expect(page.locator('.detail-whatsapp-cta, .mobile-contact-bar')).toHaveCount(0);
+    const gap = width >= 1024 ? 24 : 16;
+    expect(await panelGaps()).toEqual([gap, gap]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+  console.log('PASS detail panel spacing in EN and AR, including sold listings without optional sections');
   console.log('PASS browse, buttons, page top, cross-page anchor, and Back restoration; page errors:',errors);
   expect(errors).toEqual([]);
 } finally {

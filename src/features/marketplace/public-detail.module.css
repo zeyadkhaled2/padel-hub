@@ -1,0 +1,96 @@
+.layout {
+  --detail-section-gap: 16px;
+}
+
+.layout :global(.detail-breadcrumb) {
+  margin-block-end: var(--detail-section-gap);
+}
+
+.layout :global(.detail-pdp-grid) {
+  grid-template-areas: "media" "buybox" "details";
+  gap: var(--detail-section-gap);
+}
+
+.layout :global(.detail-pdp-details) {
+  gap: var(--detail-section-gap);
+}
+
+.layout :global(.detail-buy-box-col) {
+  position: static;
+  min-inline-size: 0;
+}
+
+.layout :global(.detail-buy-box) {
+  gap: 14px;
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+
+.layout :global(.detail-price-card),
+.layout :global(.detail-cta-wrap) {
+  gap: 8px;
+}
+
+.layout :global(.detail-submeta) {
+  gap: 6px 14px;
+  overflow-wrap: anywhere;
+}
+
+.layout :global(.detail-seller-card) {
+  margin-block-start: 0;
+}
+
+.layout :global(.detail-seller-link) {
+  gap: 10px;
+  padding-block: 10px 0;
+  padding-inline: 0;
+  margin-inline: 0;
+  min-block-size: 54px;
+}
+
+.layout :global(.detail-seller-info) {
+  min-inline-size: 0;
+}
+
+.layout :global(.detail-panel),
+.layout :global(.detail-report-box) {
+  padding-block-start: var(--detail-section-gap);
+}
+
+.layout :global(.detail-panel) > h2,
+.layout :global(.detail-panel-head) {
+  margin-block-end: 12px;
+}
+
+@media (min-width: 1024px) {
+  .layout {
+    --detail-section-gap: 24px;
+  }
+
+  .layout :global(.detail-pdp-grid) {
+    grid-template-areas: "media buybox" "details buybox";
+    grid-template-rows: auto 1fr;
+    grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr);
+    align-content: start;
+  }
+
+  .layout :global(.detail-buy-box-col) {
+    position: sticky;
+  }
+
+  .layout :global(.detail-buy-box) {
+    padding: 20px;
+  }
+}
+
+.layout :global(.detail-seller-link:hover) {
+  background: var(--surface-soft);
+}
+
+@media (max-width: 768px) {
+  .layout:global(.detail-page.has-mobile-bar) {
+    padding-block-end: calc(96px + env(safe-area-inset-bottom));
+  }
+}

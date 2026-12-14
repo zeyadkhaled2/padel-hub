@@ -28,6 +28,7 @@ import { publicListing } from './public-data';
 import { getPublicRacketSpecRows } from './search';
 import { ShareListingButton } from './share-listing-button';
 import type { PublicListing } from './types';
+import styles from './public-detail.module.css';
 
 async function resolveListingSeo(listing: PublicListing, locale: string) {
   const [t, e, market, account, shell] = await Promise.all([
@@ -153,7 +154,7 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
   return (
     <main
       id="main"
-      className={`container detail-page detail-storefront-v2${isActive ? ' has-mobile-bar' : ''}`}
+      className={`container detail-page detail-storefront-v2 ${styles.layout}${isActive ? ' has-mobile-bar' : ''}`}
     >
       <script
         type="application/ld+json"
@@ -233,7 +234,6 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
               {listing.category === 'balls' && (
                 <p className="detail-price-note">{t('wholeOfferHint')}</p>
               )}
-
             </div>
 
             <div className="detail-submeta">
@@ -361,9 +361,9 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
                     <span>{confirmedText}</span>
                   </p>
                 )}
+                <p className="detail-contact-safety">{t('inspectBeforePayment')}</p>
               </div>
             )}
-            {isActive && <p className="detail-contact-safety">{t('inspectBeforePayment')}</p>}
           </section>
         </aside>
 
@@ -563,9 +563,7 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
               </p>
             </section>
           )}
-        </div>
 
-        <div className="detail-pdp-safety">
           <section className="detail-panel detail-safety-panel" aria-labelledby="safety-heading">
             <div className="detail-panel-head">
               <span className="detail-panel-icon" aria-hidden>
