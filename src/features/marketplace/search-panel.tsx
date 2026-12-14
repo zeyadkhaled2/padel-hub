@@ -190,6 +190,8 @@ export async function SearchPanel({
         activeFiltersSr: t('activeFilters', { count: activeFilterCount }),
         category: t('category'),
         allCategories: t('all'),
+        browseAllShort: t('browseAllShort'),
+        browseShoesShort: t('browseShoesShort'),
         sort: t('sort'),
         condition: b('condition'),
         all: t('all'),

@@ -1,5 +1,13 @@
 # PadelHub progress
 
+## Storefront V2 Visual Polish and Branch Preview — 2026-12-14
+
+- Polished `design/storefront-v2` in place. The phone category row uses shorter labels and wraps safely on narrow screens; desktop filters stay in view while browsing. Condition badges now distinguish new and used gear in the marketplace, seller/location are easier to scan on mobile, and duplicate result-reset UI was removed (active chips and empty-state reset are unchanged).
+- Consolidated the mobile listing header into one row with accessible share buttons. Fixed a photo-frame sizing bug that could clip tall gallery images even when `object-fit: contain` was set. The full image now fits in the frame without changing gallery or contact behavior.
+- Verified the live Raketna theme tokens were reused; the existing V2 WhatsApp green remains the only added UI color. No schema, auth, checkout or deployment changes.
+- Exact checks: `npm run check` passed (lint, types, production build, 42/42 pages); 102/102 unit tests passed. Production Chromium regression passed English/Arabic at 390/768/1440px, filter and Back behavior, empty/error, and responsive WhatsApp visibility. Additional screenshot checks passed browse/detail at 320/390/1440px and Arabic detail at 390/1440px, with all preview photos decoded and portrait image bounds matching the gallery frame.
+- The screenshots use the actual branch against loopback demo data and public product photos. No private inventory or signed-in seller session was used. Review the bundle or a non-production preview before merging.
+
 ## Storefront V2 Mockup Implementation — 2026-12-14
 
 - Implemented on `design/storefront-v2` from up-to-date `origin/main` (`3ea45a0`); no remote push or deployment.

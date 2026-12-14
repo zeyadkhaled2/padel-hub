@@ -77,9 +77,9 @@ try {
     console.log('PASS skeleton ->',mode);
   }
   // A new category selection on the same route must reset the Suspense boundary.
-  await page.locator('.browse-categories').getByRole('button',{name:'Padel shoes',exact:true}).click({noWaitAfter:true});
+  await page.locator('.browse-categories').getByRole('button',{name:'Shoes',exact:true}).click({noWaitAfter:true});
   await expect(page).toHaveURL(/category=shoes/);
-  await expect(page.locator('.browse-categories').getByRole('button',{name:'Padel shoes',exact:true})).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('.browse-categories').getByRole('button',{name:'Shoes',exact:true})).toHaveAttribute('aria-pressed','true');
   await expect(page.locator('.product-grid-loading')).toBeVisible();
   await expect.poll(()=>pending.length).toBeGreaterThan(0);release();
   await expect(page.getByRole('heading',{name:listing.title})).toBeVisible();
@@ -100,10 +100,16 @@ try {
   await page.screenshot({path:'.cache/skeletons/storefront-v2-detail-desktop.png'});
 
   await page.setViewportSize({width:390,height:844});
-  await page.evaluate(()=>window.scrollTo(0,0));
+  await page.locator('.detail-whatsapp-cta').scrollIntoViewIfNeeded();
+  await expect(page.locator('.mobile-contact-bar')).toBeHidden();
+  await page.locator('footer').scrollIntoViewIfNeeded();
   await expect(page.locator('.mobile-contact-bar')).toBeVisible();
   await expect(page.locator('.mobile-contact-cta')).toHaveCSS('background-color','rgb(20, 101, 71)');
-  await expect(page.locator('.gallery-main-image').first()).toHaveCSS('object-fit','contain');
+  const galleryImage=page.locator('.gallery-main-image').first();
+  await expect(galleryImage).toHaveCSS('object-fit','contain');
+  const imageBox=await galleryImage.boundingBox();
+  const frameBox=await page.locator('.gallery-stage').boundingBox();
+  expect(imageBox.height).toBeCloseTo(frameBox.height,0);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await page.screenshot({path:'.cache/skeletons/storefront-v2-detail-mobile.png'});
   await page.locator('.detail-back-link').click();

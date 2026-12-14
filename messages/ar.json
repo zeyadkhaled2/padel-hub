@@ -49,6 +49,8 @@
     "googlePlayTitle": "Google Play"
   },
   "market": {
+    "browseAllShort": "الكل",
+    "browseShoesShort": "أحذية",
     "allEgypt": "كل مصر",
     "anyCondition": "أي حالة",
     "minShort": "من",

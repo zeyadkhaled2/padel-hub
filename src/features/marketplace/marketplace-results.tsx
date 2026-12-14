@@ -87,15 +87,6 @@ export async function MarketplaceResults({ values }: { values: MarketplaceSearch
                 <span>{tMarket('updatedAgo', { time: newestRelative })}</span>
               </span>
             )}
-            {hasActiveFilter && (
-              <Link
-                prefetch={false}
-                href={{ pathname: base, hash: 'equipment-heading' }}
-                className="category-link"
-              >
-                {tMarket('all')}
-              </Link>
-            )}
             {showResultCount && (
               <span className="result-count">
                 {tMarket('count', { count: totalCount })}
@@ -112,7 +103,7 @@ export async function MarketplaceResults({ values }: { values: MarketplaceSearch
       ) : result.items.length > 0 ? (
         <div className="listing-grid">
           {result.items.map((listing) => (
-            <PublicCard key={listing.id} listing={listing} />
+            <PublicCard key={listing.id} listing={listing} showUsedCondition />
           ))}
         </div>
       ) : !hasActiveFilter ? (

@@ -78,6 +78,8 @@ export interface SearchControlsProps {
     activeFiltersSr: string;
     category: string;
     allCategories: string;
+    browseAllShort: string;
+    browseShoesShort: string;
     sort: string;
     condition: string;
     all: string;
@@ -383,7 +385,7 @@ export function SearchControls({
                   aria-pressed={initialValues.category === opt.value}
                   onClick={() => handleCategory(opt.value)}
                 >
-                  {opt.label}
+                  {opt.value === '' ? labels.browseAllShort : opt.value === 'shoes' ? labels.browseShoesShort : opt.label}
                 </button>
               ))}
             </div>

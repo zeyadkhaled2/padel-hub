@@ -49,6 +49,8 @@
     "googlePlayTitle": "Google Play"
   },
   "market": {
+    "browseAllShort": "All gear",
+    "browseShoesShort": "Shoes",
     "allEgypt": "All Egypt",
     "anyCondition": "Any condition",
     "minShort": "Min",

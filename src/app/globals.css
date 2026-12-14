@@ -13171,3 +13171,109 @@ nav a:hover,
 .editor-section-jumps a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .editor-section-jumps bdi { color: var(--accent); }
 #editor-section-review { scroll-margin-block-start: calc(var(--sticky-header-offset) + 12px); }
+
+/* Storefront v2 preview polish: keep the deployed palette and useful product cues. */
+.storefront-v2 .browse-categories button[aria-pressed="true"] {
+  border-color: var(--accent);
+}
+
+.storefront-v2 .listing-card .card-overlay-pill.is-condition-new {
+  border-color: var(--border);
+}
+
+.storefront-v2 :is(.live-freshness-dot, .live-freshness-ring) {
+  background: var(--accent);
+}
+
+/* The track must resolve against the frame, not the portrait photo's intrinsic height. */
+.detail-storefront-v2 .gallery-track {
+  position: absolute;
+  inset: 0;
+}
+
+.detail-storefront-v2 .gallery-main-image {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+}
+
+.storefront-v2 .listing-card .card-overlay-pill.is-condition-used {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+.storefront-v2 .listing-card .card-photo-fresh-badge {
+  background: var(--canvas);
+  color: var(--accent);
+}
+
+.storefront-v2 .listing-card .card-photo-fresh-badge .card-new-today-dot {
+  background: var(--accent);
+  box-shadow: none;
+}
+
+@media (min-width: 1024px) and (min-height: 720px) {
+  .storefront-v2 .browse-filter-rail {
+    position: sticky;
+    inset-block-start: calc(var(--sticky-header-offset) + 12px);
+  }
+}
+
+@media (max-width: 700px) {
+  .storefront-v2 .browse-categories {
+    flex-wrap: wrap;
+    overflow: visible;
+    gap: 5px;
+    padding: 3px;
+    margin-inline: -3px;
+  }
+
+  .storefront-v2 .browse-categories button {
+    padding-inline: 7px;
+    font-size: .75rem;
+  }
+
+  .storefront-v2 .listing-card .card-footer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+    align-items: start;
+  }
+
+  .storefront-v2 .listing-card .card-seller-chip {
+    justify-self: start;
+    max-inline-size: 100%;
+  }
+
+  .detail-storefront-v2 .detail-breadcrumb {
+    flex-wrap: nowrap;
+    gap: 4px 12px;
+    margin-block-end: 10px;
+  }
+
+  .detail-storefront-v2 .detail-back-link {
+    min-inline-size: 0;
+    padding-inline-end: 0;
+  }
+
+  .detail-storefront-v2 .detail-share-wrap { flex-shrink: 0; gap: 6px; }
+
+  .detail-storefront-v2 .share-listing-btn {
+    position: relative;
+    inline-size: 44px;
+    min-block-size: 44px;
+    padding: 0;
+  }
+
+  .detail-storefront-v2 .share-listing-btn span {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
