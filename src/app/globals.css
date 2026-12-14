@@ -894,6 +894,28 @@ nav a:hover,
   transition: background-color 0.18s var(--ease-calm), border-color 0.18s var(--ease-calm), color 0.18s var(--ease-calm), transform 0.14s var(--ease-calm);
 }
 
+.button.button-size-sm {
+  min-block-size: 36px;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+
+.button.button-size-lg {
+  min-block-size: 48px;
+  padding-inline: 20px;
+  font-size: 16px;
+}
+
+.button.button-size-icon {
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+}
+
+@media (pointer: coarse) {
+  .button.button-size-sm { min-block-size: 44px; }
+}
+
 .button:active:not(:disabled) {
   transform: scale(0.975);
 }
@@ -13098,13 +13120,14 @@ nav a:hover,
   color: var(--text);
   font-size: .8125rem;
 }
-.detail-storefront-v2 .button:is(.detail-whatsapp-cta, .mobile-contact-cta) {
-  background: #146547;
-  color: #fff;
-  border-color: #146547;
+.button.is-whatsapp {
+  --cta: #146547;
+  --cta-hover: var(--cta);
+  --cta-text: #fff;
+  border-color: var(--cta);
   border-radius: var(--radius-control);
 }
-.detail-storefront-v2 .button:is(.detail-whatsapp-cta, .mobile-contact-cta):hover {
+.button.is-whatsapp:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }

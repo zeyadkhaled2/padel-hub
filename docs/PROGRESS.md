@@ -1,5 +1,12 @@
 # PadelHub progress
 
+## Shared shadcn Button Actions — 2026-12-14
+
+- On `design/storefront-v2`, routed 143 existing standard actions through one shadcn-based `Button`, preserving the approved layouts, underlying links, form submitters, disabled states, and specialized control styling.
+- Added Radix Slot composition and explicit site variants (primary, secondary, danger, WhatsApp). The existing utility styling is still available on the same component. The listing WhatsApp action keeps the approved green at rest and on hover. The Radix Slot version was already present transitively and is now declared directly.
+- Exact checks: `npm run check` passed (lint, types, and production build; 42/42 pages). `npm run test:unit` passed 105/105. Chromium production regression passed English/Arabic at 390/768/1440px, loading/empty/error and filtered Back flows, link and sign-in submit semantics, and mobile/desktop contact with unchanged green hover. No browser page errors. Signed-in mutations were not run.
+- No push, merge to main, or deployment.
+
 ## Storefront V2 — Approved Desktop/Mobile Split — 2026-12-14
 
 - On `design/storefront-v2`, restore the `origin/main` mobile browse experience below 768px: original hero and Sell CTA, search/sort/filter controls, quick filters, result heading, and card styling. The original hero and mobile search control sources match upstream `3ea45a0` byte for byte.

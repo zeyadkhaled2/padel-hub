@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { MessageCircle } from 'lucide-react';
@@ -131,19 +132,22 @@ export default async function AboutPage() {
 
         <div className="photo-upload-actions">
           {hasWhatsApp && (
-            <a
-              href={buildSupportContactApiHref('general', safeLocale)}
-              target="_blank"
-              rel="noreferrer"
-              className="button primary"
-            >
-              <MessageCircle size={16} aria-hidden />
-              <span>{t('supportWhatsAppCta')}</span>
-            </a>
+            <Button asChild variant="primary">
+              <a
+                href={buildSupportContactApiHref('general', safeLocale)}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <MessageCircle size={16} aria-hidden />
+                <span>{t('supportWhatsAppCta')}</span>
+              </a>
+            </Button>
           )}
-          <a href="mailto:support@raketna.com" className="button secondary">
-            {t('supportEmailCta')}
-          </a>
+          <Button asChild variant="secondary">
+            <a href="mailto:support@raketna.com">
+              {t('supportEmailCta')}
+            </a>
+          </Button>
           <CopyEmailButton
             email="support@raketna.com"
             label={shell('copyEmail')}
@@ -165,19 +169,25 @@ export default async function AboutPage() {
         <h2 id="open-source-notices-heading">{t('openSourceHeading')}</h2>
         <p className="field-hint">{t('openSourceLibheifBody')}</p>
         <div className="photo-upload-actions">
-          <a href="/licenses/libheif-js-NOTICE.txt" className="button secondary">
-            {t('openSourceNoticeLink')}
-          </a>
-          <a href="/licenses/libheif-js-LICENSE.txt" className="button secondary">
-            {t('openSourceLicenseLink')}
-          </a>
+          <Button asChild variant="secondary">
+            <a href="/licenses/libheif-js-NOTICE.txt">
+              {t('openSourceNoticeLink')}
+            </a>
+          </Button>
+          <Button asChild variant="secondary">
+            <a href="/licenses/libheif-js-LICENSE.txt">
+              {t('openSourceLicenseLink')}
+            </a>
+          </Button>
         </div>
       </section>
 
       <div className="about-footer-actions">
-        <Link href="/" className="button secondary about-back-btn">
-          {t('back')}
-        </Link>
+        <Button asChild variant="secondary" className="about-back-btn">
+          <Link href="/">
+            {t('back')}
+          </Link>
+        </Button>
       </div>
     </main>
   );

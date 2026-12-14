@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
 import { useState } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { Check, Pencil, X } from 'lucide-react';
@@ -221,32 +222,30 @@ export function AvatarEditButton(props: AvatarEditButtonProps) {
 
           <div className="avatar-dialog-footer">
             <DialogPrimitive.Close asChild>
-              <button type="button" className="button secondary">
+              <Button variant="secondary" type="button">
                 {t('cancelEdit')}
-              </button>
+              </Button>
             </DialogPrimitive.Close>
 
             {props.mode === 'draft' ? (
-              <button
+              <Button variant="primary"
                 type="button"
-                className="button primary"
                 onClick={handleApplyDraft}
               >
                 {t('avatarApply')}
-              </button>
+              </Button>
             ) : (
               <form action={props.formAction} className="avatar-dialog-save-form">
                 <input type="hidden" name="version" value={props.version} />
                 <input type="hidden" name="avatar_preset" value={draftSelection} />
-                <button
+                <Button variant="primary"
                   type="submit"
                   name="intent"
                   value="avatar"
-                  className="button primary"
                   disabled={props.pending || draftSelection === selectedKey}
                 >
                   {t(props.pending ? 'working' : 'avatarSave')}
-                </button>
+                </Button>
               </form>
             )}
           </div>

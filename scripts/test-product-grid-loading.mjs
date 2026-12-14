@@ -62,6 +62,12 @@ try {
       if(visible)await view.toBeVisible();
       else await view.toBeHidden();
     }
+    if(mobile){
+      const sell=page.locator('.hero a.hero-cta');
+      await expect(sell).toHaveAttribute('data-slot','button');
+      await expect(sell).toHaveAttribute('href','/'+locale+'/account/listings');
+      expect(await sell.getAttribute('type')).toBeNull();
+    }
     await expect(page.locator('#equipment-heading')).toHaveCount(1);
     await expect(page.locator('#marketplace-search-input')).toHaveCount(1);
     await expect(page.getByRole('status')).toHaveText(locale==='en'?'Loading equipment…':'جارٍ تحميل المعدات…');
@@ -110,7 +116,12 @@ try {
   await expect(page.getByRole('heading',{name:listing.title})).toBeVisible();
   await page.locator('.listing-card-link').click();
   await expect(page.getByRole('heading',{level:1,name:listing.title})).toBeVisible();
-  await expect(page.locator('.detail-whatsapp-cta')).toHaveCSS('background-color','rgb(20, 101, 71)');
+  const whatsapp=page.locator('a.detail-whatsapp-cta');
+  await expect(whatsapp).toHaveAttribute('data-slot','button');
+  await expect(whatsapp).toHaveAttribute('href',/\/api\/contact\//);
+  await expect(whatsapp).toHaveCSS('background-color','rgb(20, 101, 71)');
+  await whatsapp.hover();
+  await expect(whatsapp).toHaveCSS('background-color','rgb(20, 101, 71)');
   await expect(page.locator('.detail-highlights-strip')).toContainText('seller reported');
   await expect(page.locator('.mobile-contact-bar')).toBeHidden();
   await page.screenshot({path:'.cache/skeletons/storefront-v2-detail-desktop.png'});
@@ -136,7 +147,12 @@ try {
   await expect(page.getByRole('dialog',{name:'Refine your search'})).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  console.log('PASS category transition; page errors:',errors);expect(errors).toEqual([]);
+  await page.goto('http://127.0.0.1:3192/en/auth/signin',{waitUntil:'domcontentloaded'});
+  const signIn=page.locator('button.auth-submit-button');
+  await expect(signIn).toHaveAttribute('type','submit');
+  await expect(signIn).toHaveAttribute('data-slot','button');
+  console.log('PASS browse, filtered Back, contact, and button/link semantics; page errors:',errors);
+  expect(errors).toEqual([]);
 } finally {
   release('error'); await browser?.close();app.kill();mock.closeAllConnections();await new Promise(resolve=>mock.close(resolve));
 }

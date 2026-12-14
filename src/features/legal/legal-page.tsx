@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
@@ -139,22 +140,30 @@ export async function LegalPage({ kind }: { kind: LegalDocumentKind }) {
         </div>
 
         <footer className="legal-footer-actions">
-          <Link href="/" className="button primary">
-            {market('back')}
-          </Link>
-          {siblingDocs.map((item) => (
-            <Link key={item.doc} href={item.href} className="button secondary">
-              {item.label}
+          <Button asChild variant="primary">
+            <Link href="/">
+              {market('back')}
             </Link>
+          </Button>
+          {siblingDocs.map((item) => (
+            <Button key={item.doc} asChild variant="secondary">
+              <Link href={item.href}>
+                {item.label}
+              </Link>
+            </Button>
           ))}
           {kind === 'privacy' ? (
-            <Link href="/account#account-deletion" className="button secondary" prefetch={false}>
-              {legal('goToDeletion')}
-            </Link>
+            <Button asChild variant="secondary">
+              <Link href="/account#account-deletion" prefetch={false}>
+                {legal('goToDeletion')}
+              </Link>
+            </Button>
           ) : (
-            <Link href="/plans" className="button secondary">
-              {legal('viewPlans')}
-            </Link>
+            <Button asChild variant="secondary">
+              <Link href="/plans">
+                {legal('viewPlans')}
+              </Link>
+            </Button>
           )}
         </footer>
       </article>

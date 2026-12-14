@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { MessageCircle } from 'lucide-react';
@@ -48,14 +49,15 @@ export function MobileContactBar({
           <strong>{priceLabel}</strong>
           {sublabel && <span>{sublabel}</span>}
         </div>
-        <a
-          className="button primary mobile-contact-cta"
-          href={`/api/contact/${listingId}?locale=${locale}`}
-          rel="nofollow"
-        >
-          <MessageCircle size={17} aria-hidden />
-          <span>{t('whatsapp')}</span>
-        </a>
+        <Button asChild variant="whatsapp" className="mobile-contact-cta">
+          <a
+            href={`/api/contact/${listingId}?locale=${locale}`}
+            rel="nofollow"
+          >
+            <MessageCircle size={17} aria-hidden />
+            <span>{t('whatsapp')}</span>
+          </a>
+        </Button>
       </div>
     </aside>
   );

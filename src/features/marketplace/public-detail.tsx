@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
@@ -86,9 +87,11 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
       <main id="main" className="container detail-page">
         <div className="empty-state">
           <p role="alert">{t('unavailable')}</p>
-          <Link href="/" className="button secondary">
-            {market('back')}
-          </Link>
+          <Button asChild variant="secondary">
+            <Link href="/">
+              {market('back')}
+            </Link>
+          </Button>
         </div>
       </main>
     );
@@ -345,14 +348,15 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
             </div>
             {isActive && (
               <div id="detail-primary-cta" className="detail-cta-wrap">
-                <a
-                  className="button primary detail-whatsapp-cta"
-                  href={`/api/contact/${id}?locale=${locale}`}
-                  rel="nofollow"
-                >
-                  <MessageCircle size={18} aria-hidden />
-                  <span>{t('whatsapp')}</span>
-                </a>
+                <Button asChild variant="whatsapp" className="detail-whatsapp-cta">
+                  <a
+                    href={`/api/contact/${id}?locale=${locale}`}
+                    rel="nofollow"
+                  >
+                    <MessageCircle size={18} aria-hidden />
+                    <span>{t('whatsapp')}</span>
+                  </a>
+                </Button>
                 {confirmedText && (
                   <p className="detail-availability-note">
                     <CalendarCheck size={15} aria-hidden />

@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
 import {
@@ -238,23 +239,25 @@ export async function PlansPage() {
 
                 <div className="plan-cta-group">
                   {tier.whatsappHref ? (
-                    <a
-                      href={tier.whatsappHref}
-                      target="_blank"
-                      rel="noreferrer"
-                      className={`button ${tier.featured ? 'primary' : 'secondary'} plan-cta`}
-                    >
-                      <MessageCircle size={16} aria-hidden />
-                      <span>{tier.ctaLabel}</span>
-                    </a>
+                    <Button asChild variant={tier.featured ? 'primary' : 'secondary'} className="plan-cta">
+                      <a
+                        href={tier.whatsappHref}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        <MessageCircle size={16} aria-hidden />
+                        <span>{tier.ctaLabel}</span>
+                      </a>
+                    </Button>
                   ) : (
-                    <Link
-                      href={tier.internalHref}
-                      prefetch={false}
-                      className={`button ${tier.featured ? 'primary' : 'secondary'} plan-cta`}
-                    >
-                      {tier.ctaLabel}
-                    </Link>
+                    <Button asChild variant={tier.featured ? 'primary' : 'secondary'} className="plan-cta">
+                      <Link
+                        href={tier.internalHref}
+                        prefetch={false}
+                      >
+                        {tier.ctaLabel}
+                      </Link>
+                    </Button>
                   )}
                   <p className="plan-cta-hint">{tier.ctaHint}</p>
                 </div>
@@ -320,15 +323,16 @@ export async function PlansPage() {
           </p>
           <div className="plans-banner-actions">
             {hasWhatsApp && (
-              <a
-                href={buildSupportContactApiHref('general', safeLocale)}
-                target="_blank"
-                rel="noreferrer"
-                className="button secondary plans-whatsapp-btn"
-              >
-                <MessageCircle size={15} aria-hidden />
-                <span>{t('whatsappCta')}</span>
-              </a>
+              <Button asChild variant="secondary" className="plans-whatsapp-btn">
+                <a
+                  href={buildSupportContactApiHref('general', safeLocale)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <MessageCircle size={15} aria-hidden />
+                  <span>{t('whatsappCta')}</span>
+                </a>
+              </Button>
             )}
             <CopyEmailButton
               email="support@raketna.com"
@@ -435,39 +439,49 @@ export async function PlansPage() {
         <div className="plans-custom-strip">
           <p className="plans-custom-note">{t('trust.customNote')}</p>
           {hasWhatsApp ? (
-            <a
-              href={buildSupportContactApiHref('general', safeLocale)}
-              target="_blank"
-              rel="noreferrer"
-              className="button secondary plans-custom-btn"
-            >
-              <MessageCircle size={15} aria-hidden />
-              <span>{t('trust.customCta')}</span>
-            </a>
+            <Button asChild variant="secondary" className="plans-custom-btn">
+              <a
+                href={buildSupportContactApiHref('general', safeLocale)}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <MessageCircle size={15} aria-hidden />
+                <span>{t('trust.customCta')}</span>
+              </a>
+            </Button>
           ) : (
-            <Link
-              href="/about#support"
-              prefetch={false}
-              className="button secondary plans-custom-btn"
-            >
-              {t('trust.customFallbackCta')}
-            </Link>
+            <Button asChild variant="secondary" className="plans-custom-btn">
+              <Link
+                href="/about#support"
+                prefetch={false}
+              >
+                {t('trust.customFallbackCta')}
+              </Link>
+            </Button>
           )}
         </div>
 
         <div className="plans-footer-links">
-          <Link href="/" className="button secondary plans-back-btn">
-            {market('back')}
-          </Link>
-          <Link href="/refund-policy" className="button secondary">
-            {legal('refund.title')}
-          </Link>
-          <Link href="/terms" className="button secondary">
-            {legal('terms.title')}
-          </Link>
-          <Link href="/privacy" className="button secondary">
-            {legal('privacy.title')}
-          </Link>
+          <Button asChild variant="secondary" className="plans-back-btn">
+            <Link href="/">
+              {market('back')}
+            </Link>
+          </Button>
+          <Button asChild variant="secondary">
+            <Link href="/refund-policy">
+              {legal('refund.title')}
+            </Link>
+          </Button>
+          <Button asChild variant="secondary">
+            <Link href="/terms">
+              {legal('terms.title')}
+            </Link>
+          </Button>
+          <Button asChild variant="secondary">
+            <Link href="/privacy">
+              {legal('privacy.title')}
+            </Link>
+          </Button>
         </div>
       </section>
     </main>

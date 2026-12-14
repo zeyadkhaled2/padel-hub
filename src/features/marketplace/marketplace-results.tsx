@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import { getLocale, getTranslations } from 'next-intl/server';
 import {
   Pagination,
@@ -122,21 +123,24 @@ export async function MarketplaceResults({ values }: { values: MarketplaceSearch
         <div className="empty-state">
           <h3>{tBuyer('emptyNoFilter')}</h3>
           <p>{tBuyer('emptyNoFilterHint')}</p>
-          <Link prefetch={false} href="/account/listings" className="button primary">
-            {tMarket('heroSellCta')}
-          </Link>
+          <Button asChild variant="primary">
+            <Link prefetch={false} href="/account/listings">
+              {tMarket('heroSellCta')}
+            </Link>
+          </Button>
         </div>
       ) : (
         <div className="empty-state">
           <h3>{tMarket('empty')}</h3>
           <p>{tBuyer('emptyHint')}</p>
-          <Link
-            prefetch={false}
-            href={{ pathname: base, hash: 'equipment-heading' }}
-            className="button primary"
-          >
-            {tMarket('all')}
-          </Link>
+          <Button asChild variant="primary">
+            <Link
+              prefetch={false}
+              href={{ pathname: base, hash: 'equipment-heading' }}
+            >
+              {tMarket('all')}
+            </Link>
+          </Button>
         </div>
       )}
 
