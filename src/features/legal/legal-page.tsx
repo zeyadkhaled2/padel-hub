@@ -1,7 +1,7 @@
-import { Button } from '@/components/ui/button';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
+import { ScrollToTop } from '@/components/navigation/scroll-to-top';
 import { CopyEmailButton } from '@/components/ui/copy-email-button';
 import { buildLocaleAlternates, getSiteOrigin, resolveSeoLocale } from '@/lib/seo';
 
@@ -94,6 +94,7 @@ export async function LegalPage({ kind }: { kind: LegalDocumentKind }) {
 
   return (
     <main id="main" className="container legal-page">
+      <ScrollToTop />
       <article className="legal-doc">
         <header className="legal-header">
           <p className="eyebrow">{legal('eyebrow')}</p>
@@ -138,30 +139,22 @@ export async function LegalPage({ kind }: { kind: LegalDocumentKind }) {
         </div>
 
         <footer className="legal-footer-actions">
-          <Button asChild variant="primary">
-            <Link href="/">
-              {market('back')}
-            </Link>
-          </Button>
+          <Link href="/" className="button primary">
+            {market('back')}
+          </Link>
           {siblingDocs.map((item) => (
-            <Button key={item.doc} asChild variant="secondary">
-              <Link href={item.href}>
-                {item.label}
-              </Link>
-            </Button>
+            <Link key={item.doc} href={item.href} className="button secondary">
+              {item.label}
+            </Link>
           ))}
           {kind === 'privacy' ? (
-            <Button asChild variant="secondary">
-              <Link href="/account#account-deletion" prefetch={false}>
-                {legal('goToDeletion')}
-              </Link>
-            </Button>
+            <Link href="/account#account-deletion" className="button secondary" prefetch={false}>
+              {legal('goToDeletion')}
+            </Link>
           ) : (
-            <Button asChild variant="secondary">
-              <Link href="/plans">
-                {legal('viewPlans')}
-              </Link>
-            </Button>
+            <Link href="/plans" className="button secondary">
+              {legal('viewPlans')}
+            </Link>
           )}
         </footer>
       </article>

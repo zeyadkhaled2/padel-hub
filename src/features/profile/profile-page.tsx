@@ -1,4 +1,3 @@
-import { Button } from '@/components/ui/button';
 import { getTranslations } from 'next-intl/server';
 import { redirect } from 'next/navigation';
 import {
@@ -130,27 +129,23 @@ export async function ProfilePage({ locale }: { locale: string }) {
 
         <div className="seller-profile-hero-actions">
           {profile && (
-            <Button asChild variant="primary" className="seller-compact-btn">
-              <Link href="/account/listings">
-                <LayoutGrid size={16} aria-hidden />
-                <span>{listings('myListings')}</span>
-              </Link>
-            </Button>
+            <Link className="button primary seller-compact-btn" href="/account/listings">
+              <LayoutGrid size={16} aria-hidden />
+              <span>{listings('myListings')}</span>
+            </Link>
           )}
           {adminAccess?.is_admin && (
-            <Button asChild variant="secondary" className="seller-compact-btn">
-              <Link href="/admin">
-                <ShieldCheck size={16} aria-hidden />
-                <span>{admin('queue')}</span>
-              </Link>
-            </Button>
+            <Link className="button secondary seller-compact-btn" href="/admin">
+              <ShieldCheck size={16} aria-hidden />
+              <span>{admin('queue')}</span>
+            </Link>
           )}
           {showHeroSignOut && (
             <form action={signOut.bind(null, locale)}>
-              <Button variant="secondary" type="submit" className="seller-compact-btn">
+              <button className="button secondary seller-compact-btn">
                 <LogOut size={15} aria-hidden />
                 <span>{t('signout')}</span>
-              </Button>
+              </button>
             </form>
           )}
         </div>

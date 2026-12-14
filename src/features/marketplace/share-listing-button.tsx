@@ -1,6 +1,5 @@
 'use client';
 
-import { Button } from '@/components/ui/button';
 import { useEffect, useState } from 'react';
 import { Check, ImageDown, Share2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
@@ -113,22 +112,24 @@ export function ShareListingButton({ title, storyCard }: ShareListingButtonProps
   return (
     <div className="detail-share-wrap">
       {storyCard && (
-        <Button variant="secondary" className="share-listing-btn"
+        <button
           type="button"
+          className="button secondary share-listing-btn"
           onClick={handleStoryCard}
           disabled={storyBusy}
         >
           {storyStatus ? <Check size={16} aria-hidden /> : <ImageDown size={16} aria-hidden />}
           <span>{storyButtonLabel}</span>
-        </Button>
+        </button>
       )}
-      <Button variant="secondary" className="share-listing-btn"
+      <button
         type="button"
+        className="button secondary share-listing-btn"
         onClick={handleShare}
       >
         {copied ? <Check size={16} aria-hidden /> : <Share2 size={16} aria-hidden />}
         <span>{copied ? t('linkCopied') : t('shareListing')}</span>
-      </Button>
+      </button>
       <span className="sr-only" role="status" aria-live="polite">
         {copied
           ? t('linkCopied')

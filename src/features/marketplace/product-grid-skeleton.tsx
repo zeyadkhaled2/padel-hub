@@ -2,23 +2,15 @@ import { SkeletonPhotoIcon } from '@/components/ui/skeleton-photo-icon';
 
 interface ProductGridSkeletonProps {
   heading: string;
-  mobileHeading?: string;
   loadingLabel: string;
 }
 
-export function ProductGridSkeleton({ heading, mobileHeading, loadingLabel }: ProductGridSkeletonProps) {
+export function ProductGridSkeleton({ heading, loadingLabel }: ProductGridSkeletonProps) {
   return (
     <section className="market-section" aria-labelledby="equipment-heading">
       <div className="section-heading">
         <div>
-          <h2 id="equipment-heading">
-            {mobileHeading ? (
-              <>
-                <span className="browse-mobile-heading">{mobileHeading}</span>
-                <span className="browse-desktop-heading">{heading}</span>
-              </>
-            ) : heading}
-          </h2>
+          <h2 id="equipment-heading">{heading}</h2>
         </div>
         <p className="result-count" role="status">{loadingLabel}</p>
       </div>

@@ -1,8 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- Protected photos must not enter the shared optimizer. */
 'use client';
 
-import { Button } from '@/components/ui/button';
-
 import {
   useEffect,
   useRef,
@@ -281,14 +279,15 @@ export function ProductGallery({ listingId, title, mediaIds }: ProductGalleryPro
                   <div className="gallery-fallback" role="status">
                     <ImageOff size={28} aria-hidden />
                     <p>{t('photoError')}</p>
-                    <Button variant="secondary" className="gallery-retry"
+                    <button
                       type="button"
+                      className="button secondary gallery-retry"
                       tabIndex={isActiveSlide ? undefined : -1}
                       onClick={() => retryPhoto(mediaId, slideKey)}
                     >
                       <RefreshCw size={15} aria-hidden />
                       <span>{t('photoRetry')}</span>
-                    </Button>
+                    </button>
                   </div>
                 ) : (
                   <img

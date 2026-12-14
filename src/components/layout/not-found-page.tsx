@@ -1,4 +1,3 @@
-import { Button } from '@/components/ui/button';
 import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 
@@ -9,7 +8,7 @@ export async function NotFoundPage() {
       <p className="not-found-code" aria-hidden="true">404</p>
       <h1>{t('title')}</h1>
       <p>{t('description')}</p>
-      <Button asChild variant="primary"><Link href="/">{t('browse')}</Link></Button>
+      <Link href="/" className="button primary">{t('browse')}</Link>
     </main>
   );
 }

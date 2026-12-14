@@ -1,44 +1,5 @@
 # PadelHub progress
 
-## Button Audit and Page-Top Navigation — 2026-12-14
-
-- Audited the shared-button migration against its parent: all 143 migrated actions were included in a 273-element comparison across 35 files. Native types, destinations, event handlers, form intent, disabled state, and other non-style props matched. Signed-in seller/admin mutations were not exercised.
-- The localized shell now scrolls fresh page visits to the top. Browser Back/Forward and same-page filters retain their context; cross-page fragment links wait for their streamed target and align it below the sticky header. Replaced the four isolated page-level top effects.
-- Opening a listing via its image now saves browse position as well as opening it via the title. The marketplace restores the saved position only on history navigation, and modified clicks leave the current tab's state alone.
-- Exact checks: `npm run check` and 105/105 unit tests passed. Production Chromium passed English/Arabic on 390/768/1440px, public link/submit/WhatsApp semantics, filtered Back, fresh page top, cross-page Support anchor, and Back restoration from the listing photo. No public browser page errors. No push, merge, or deploy.
-
-## Shared shadcn Button Actions — 2026-12-14
-
-- On `design/storefront-v2`, routed 143 existing standard actions through one shadcn-based `Button`, preserving the approved layouts, underlying links, form submitters, disabled states, and specialized control styling.
-- Added Radix Slot composition and explicit site variants (primary, secondary, danger, WhatsApp). The existing utility styling is still available on the same component. The listing WhatsApp action keeps the approved green at rest and on hover. The Radix Slot version was already present transitively and is now declared directly.
-- Exact checks: `npm run check` passed (lint, types, and production build; 42/42 pages). `npm run test:unit` passed 105/105. Chromium production regression passed English/Arabic at 390/768/1440px, loading/empty/error and filtered Back flows, link and sign-in submit semantics, and mobile/desktop contact with unchanged green hover. No browser page errors. Signed-in mutations were not run.
-- No push, merge to main, or deployment.
-
-## Storefront V2 — Approved Desktop/Mobile Split — 2026-12-14
-
-- On `design/storefront-v2`, restore the `origin/main` mobile browse experience below 768px: original hero and Sell CTA, search/sort/filter controls, quick filters, result heading, and card styling. The original hero and mobile search control sources match upstream `3ea45a0` byte for byte.
-- Keep the approved redesigned desktop browse and listing detail on desktop/mobile. Both browse variants share one streamed results grid, pagination, and scroll restoration; the original mobile Search anchor remains unique.
-- `npm run check` passed (lint, TypeScript, and production build, 42/42 routes); 102/102 unit tests passed. Chromium regression passed English/Arabic at 390/768/1440px, responsive browse visibility, filter behavior, Back-state restoration, and inline/sticky listing contact. Additional demo-data browser renders passed browse and listing at 320/390/1440px and RTL detail at 390/1440px.
-- No changes to main, deployment, or listing-detail implementation in this adjustment.
-
-## Storefront V2 Visual Polish and Branch Preview — 2026-12-14
-
-- Polished `design/storefront-v2` in place. The phone category row uses shorter labels and wraps safely on narrow screens; desktop filters stay in view while browsing. Condition badges now distinguish new and used gear in the marketplace, seller/location are easier to scan on mobile, and duplicate result-reset UI was removed (active chips and empty-state reset are unchanged).
-- Consolidated the mobile listing header into one row with accessible share buttons. Fixed a photo-frame sizing bug that could clip tall gallery images even when `object-fit: contain` was set. The full image now fits in the frame without changing gallery or contact behavior.
-- Verified the live Raketna theme tokens were reused; the existing V2 WhatsApp green remains the only added UI color. No schema, auth, checkout or deployment changes.
-- Exact checks: `npm run check` passed (lint, types, production build, 42/42 pages); 102/102 unit tests passed. Production Chromium regression passed English/Arabic at 390/768/1440px, filter and Back behavior, empty/error, and responsive WhatsApp visibility. Additional screenshot checks passed browse/detail at 320/390/1440px and Arabic detail at 390/1440px, with all preview photos decoded and portrait image bounds matching the gallery frame.
-- The screenshots use the actual branch against loopback demo data and public product photos. No private inventory or signed-in seller session was used. Review the bundle or a non-production preview before merging.
-
-## Storefront V2 Mockup Implementation — 2026-12-14
-
-- Implemented on `design/storefront-v2` from up-to-date `origin/main` (`3ea45a0`); no remote push or deployment.
-- Browse: compact search-first intro, scrollable category controls, desktop governorate/condition/price rail and mobile advanced-filter sheet. The search state stays in the URL; existing result streaming, card navigation, pagination and scroll restoration remain in place.
-- Listing: the full contained gallery remains available; the decision panel places price, seller, labeled condition and key specs before the contact action. Mobile contact is visible whenever its inline counterpart is outside the viewport. Existing contact policy, tracking endpoint and inactive-listing behavior are unchanged.
-- Seller editor: added Photos, Details and Review jump links and photograph/review guidance. Kept the current signed-in draft, upload and moderation workflows instead of adding guest drafts or automatic publication.
-- Kept Raketna's existing tokens and brand assets. The sole new UI color is `#146547` on listing WhatsApp buttons. Localized the additions in English and Egyptian Arabic.
-- Exact checks: `npm run check` passed (ESLint, generated route types/TypeScript, webpack production build, 42/42 routes); `npm run test:unit` passed 102/102. `PLAYWRIGHT_EXECUTABLE_PATH=/tmp/chromium npm run test:loading` passed against a production build with loopback fixtures: English/Arabic at 390/768/1440px, empty/error results, category and desktop rail filters, Back-state restoration, mobile filter dialog, contained images, and desktop/mobile WhatsApp visibility and color. No browser page errors. The signed-in seller editor was not exercised end to end.
-- Next: review the branch in a preview environment with a signed-in test seller before merging.
-
 ## First-Class Listing Quota UX & Dedicated `54000` Limit Error — 2026-12-14
 
 - **SQL migration (`supabase/migrations/20261214000000_listing_quota_and_limit_errcode.sql`)**:

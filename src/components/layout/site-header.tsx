@@ -1,4 +1,3 @@
-import { Button } from '@/components/ui/button';
 import { Suspense } from 'react';
 import { getTranslations } from 'next-intl/server';
 import { fetchViewerHeaderState } from '@/features/profile/server';
@@ -82,14 +81,13 @@ export async function SiteHeader() {
         </nav>
 
         <div className="header-actions">
-          <Button asChild variant="secondary" className="header-sell-link">
-            <Link
-              href="/account/listings"
-              prefetch={false}
-            >
-              {t('sell')}
-            </Link>
-          </Button>
+          <Link
+            href="/account/listings"
+            prefetch={false}
+            className="button secondary header-sell-link"
+          >
+            {t('sell')}
+          </Link>
           <Suspense>
             <Preferences />
           </Suspense>

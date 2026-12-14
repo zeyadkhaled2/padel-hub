@@ -1,4 +1,3 @@
-import { Button } from '@/components/ui/button';
 /* eslint-disable @next/next/no-img-element -- Owner photos use the private proxy. */
 import { MutationNotice } from '@/features/profile/mutation-notice';
 import { fetchMyAccountDeletionRequest } from '@/features/profile/server';
@@ -56,12 +55,10 @@ export default async function Page({
         </div>
 
         {selected && (
-          <Button asChild variant="primary" className="seller-compact-btn">
-            <Link href={`/account/listings/${selected.id}`}>
-              <FileEdit size={15} aria-hidden />
-              <span>{editor('heading')}</span>
-            </Link>
-          </Button>
+          <Link className="button primary seller-compact-btn" href={`/account/listings/${selected.id}`}>
+            <FileEdit size={15} aria-hidden />
+            <span>{editor('heading')}</span>
+          </Link>
         )}
       </div>
 
@@ -88,10 +85,10 @@ export default async function Page({
                   ))}
                 </select>
               </div>
-              <Button variant="secondary" type="submit" className="seller-compact-btn">
+              <button className="button secondary seller-compact-btn">
                 <FolderOpen size={15} aria-hidden />
                 <span>{t('open')}</span>
-              </Button>
+              </button>
             </form>
           )}
 
@@ -106,10 +103,10 @@ export default async function Page({
                 ))}
               </select>
             </div>
-            <Button variant="secondary" type="submit" className="seller-compact-btn">
+            <button className="button secondary seller-compact-btn">
               <Plus size={15} aria-hidden />
               <span>{t('create')}</span>
-            </Button>
+            </button>
           </form>}
         </div>
       </div>

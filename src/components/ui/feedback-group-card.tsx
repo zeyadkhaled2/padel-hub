@@ -1,6 +1,5 @@
 'use client';
 
-import { Button } from '@/components/ui/button';
 import { useSyncExternalStore } from 'react';
 import { MessageCircle, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -76,16 +75,15 @@ export function FeedbackGroupCard({
             </h3>
             <p>{t('body')}</p>
             <div className="feedback-group-actions">
-              <Button asChild variant="secondary" className="feedback-group-btn">
-                <a
-                  href={FEEDBACK_WHATSAPP_GROUP_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <MessageCircle size={15} aria-hidden />
-                  <span>{t('cta')}</span>
-                </a>
-              </Button>
+              <a
+                href={FEEDBACK_WHATSAPP_GROUP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="button secondary feedback-group-btn"
+              >
+                <MessageCircle size={15} aria-hidden />
+                <span>{t('cta')}</span>
+              </a>
             </div>
           </div>
         </div>
@@ -116,16 +114,15 @@ export function FeedbackGroupCard({
         )}
       </div>
       <div className="feedback-group-actions">
-        <Button asChild variant="secondary" className="feedback-group-btn">
-          <a
-            href={FEEDBACK_WHATSAPP_GROUP_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <MessageCircle size={15} aria-hidden />
-            <span>{t('cta')}</span>
-          </a>
-        </Button>
+        <a
+          href={FEEDBACK_WHATSAPP_GROUP_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="button secondary feedback-group-btn"
+        >
+          <MessageCircle size={15} aria-hidden />
+          <span>{t('cta')}</span>
+        </a>
       </div>
     </aside>
   );

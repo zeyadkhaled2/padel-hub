@@ -163,7 +163,7 @@ export async function AdminSellerDetailPage({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             href={returnTo}
-            className={cn(buttonVariants({ variant: 'tonal', size: 'sm' }), 'rounded-full text-primary')}
+            className={cn(buttonVariants({ variant: 'secondary', size: 'sm' }), 'rounded-full text-primary')}
           >
             {t('backToSellers')}
           </Link>

@@ -1,4 +1,3 @@
-import { Button } from '@/components/ui/button';
 import Image from 'next/image';
 import { getTranslations } from 'next-intl/server';
 import { redirect } from 'next/navigation';
@@ -87,15 +86,14 @@ export default async function ListingIndex({
         </Link>
         <div className="seller-top-links">
           {profile && profile.is_public && profile.account_status === 'active' && (
-            <Button asChild variant="secondary" className="seller-compact-btn">
-              <Link
-                href={`/@${profile.username}`}
-                prefetch={false}
-              >
-                <ExternalLink size={15} aria-hidden />
-                <span>{publicProfile('view')}</span>
-              </Link>
-            </Button>
+            <Link
+              href={`/@${profile.username}`}
+              prefetch={false}
+              className="button secondary seller-compact-btn"
+            >
+              <ExternalLink size={15} aria-hidden />
+              <span>{publicProfile('view')}</span>
+            </Link>
           )}
         </div>
       </div>
@@ -191,11 +189,9 @@ export default async function ListingIndex({
           ) : !readOnly ? (
             <div className="seller-profile-needed">
               <p>{t('dashboardCreateProfileFirst')}</p>
-              <Button asChild variant="primary" className="seller-compact-btn">
-                <Link href="/account">
-                  {account('createProfile')}
-                </Link>
-              </Button>
+              <Link href="/account" className="button primary seller-compact-btn">
+                {account('createProfile')}
+              </Link>
             </div>
           ) : null}
         </div>
@@ -251,13 +247,11 @@ export default async function ListingIndex({
               <p className="seller-quota-banner-body">{t('quotaLimitBannerBody')}</p>
             </div>
           </div>
-          <Button asChild variant="primary" className="seller-quota-cta">
-            <Link href="/plans">
-              <Sparkles size={15} aria-hidden />
-              <span>{t('quotaViewPlans')}</span>
-              <ArrowRight size={15} className="icon-directional" aria-hidden />
-            </Link>
-          </Button>
+          <Link href="/plans" className="button primary seller-quota-cta">
+            <Sparkles size={15} aria-hidden />
+            <span>{t('quotaViewPlans')}</span>
+            <ArrowRight size={15} className="icon-directional" aria-hidden />
+          </Link>
         </section>
       )}
 

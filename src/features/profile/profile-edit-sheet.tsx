@@ -416,7 +416,7 @@ function ProfileEditSheetBody({
         <div className="profile-inline-editor-actions">
           <Button
             type="button"
-            variant="tonal"
+            variant="secondary"
             size="sm"
             disabled={pending}
             onClick={onClose}
@@ -442,7 +442,7 @@ function ProfileEditSheetBody({
         <SheetFooter className="profile-sheet-footer">
           <Button
             type="button"
-            variant="tonal"
+            variant="secondary"
             disabled={pending}
             onClick={onClose}
           >

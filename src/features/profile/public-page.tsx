@@ -1,4 +1,3 @@
-import { Button } from '@/components/ui/button';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
@@ -82,11 +81,9 @@ export async function PublicProfilePage({
       <main id="main" className="container storefront-page">
         <div className="empty-state">
           <p role="alert">{t('unavailable')}</p>
-          <Button asChild variant="secondary">
-            <Link href="/">
-              {market('back')}
-            </Link>
-          </Button>
+          <Link href="/" className="button secondary">
+            {market('back')}
+          </Link>
         </div>
       </main>
     );
@@ -231,32 +228,26 @@ export async function PublicProfilePage({
             </span>
             <h3>{t('empty')}</h3>
             <p>{t('emptyHint')}</p>
-            <Button asChild variant="secondary">
-              <Link href="/">
-                {t('browseAll')}
-              </Link>
-            </Button>
+            <Link href="/" className="button secondary">
+              {t('browseAll')}
+            </Link>
           </div>
         )}
 
         {hasPagination && (
           <nav className="storefront-pagination" aria-label={t('pages')}>
             {page > 1 && (
-              <Button asChild variant="secondary">
-                <Link href={`${href}?page=${page - 1}`}>
-                  {t('previous')}
-                </Link>
-              </Button>
+              <Link href={`${href}?page=${page - 1}`} className="button secondary">
+                {t('previous')}
+              </Link>
             )}
             <span className="storefront-page-indicator">
               {t('page', { page, pages: totalPages })}
             </span>
             {page * PAGE_SIZE < profile.total && (
-              <Button asChild variant="secondary">
-                <Link href={`${href}?page=${page + 1}`}>
-                  {t('next')}
-                </Link>
-              </Button>
+              <Link href={`${href}?page=${page + 1}`} className="button secondary">
+                {t('next')}
+              </Link>
             )}
           </nav>
         )}

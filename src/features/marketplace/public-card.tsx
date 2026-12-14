@@ -6,13 +6,7 @@ import { formatAmount, formatRelativeTime, isPublishedWithinHours } from '@/lib/
 import { ListingCardPhoto } from './listing-card-photo';
 import type { PublicListing } from './public-data';
 
-export async function PublicCard({
-  listing,
-  showUsedCondition = false,
-}: {
-  listing: PublicListing;
-  showUsedCondition?: boolean;
-}) {
+export async function PublicCard({ listing }: { listing: PublicListing }) {
   const [t, b, e, a, locale] = await Promise.all([
     getTranslations('market'),
     getTranslations('buyer'),
@@ -24,8 +18,9 @@ export async function PublicCard({
   const relativePosted = formatRelativeTime(listing.published_at, locale);
   const isToday = isPublishedWithinHours(listing.published_at, 24);
 
+  const showNewBadge = listing.condition === 'new';
   const showSwapBadge = listing.offer_type === 'swap';
-  const showConditionBadge = listing.condition === 'new' || showUsedCondition;
+  const hasPhotoBadge = showNewBadge || showSwapBadge;
 
   const isBusinessSeller = listing.seller.account_type === 'business';
 
@@ -44,16 +39,20 @@ export async function PublicCard({
   return (
     <article id={`listing-${listing.id}`} data-listing-id={listing.id} className="listing-card">
       <div className="listing-visual public-photo">
-        {(showConditionBadge || showSwapBadge) && (
+        {hasPhotoBadge ? (
           <div className="card-photo-badges">
-            {showConditionBadge && (
-              <span className={`card-overlay-pill is-condition-${listing.condition}`}>
-                {e(listing.condition)}
+            {showNewBadge ? (
+              <span className="card-overlay-pill is-condition-new">
+                {e('new')}
               </span>
-            )}
-            {showSwapBadge && <span className="card-overlay-pill is-offer-swap">{e('swap')}</span>}
+            ) : null}
+            {showSwapBadge ? (
+              <span className="card-overlay-pill is-offer-swap">
+                {e('swap')}
+              </span>
+            ) : null}
           </div>
-        )}
+        ) : null}
         {isToday ? (
           <span
             className="card-photo-fresh-badge"

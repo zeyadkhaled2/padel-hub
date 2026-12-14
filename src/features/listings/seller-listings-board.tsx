@@ -1,5 +1,4 @@
 'use client';
-import { Button } from '@/components/ui/button';
 /* eslint-disable @next/next/no-img-element -- Owner listing thumbnails bypass the shared image optimizer. */
 
 import { useMemo, useState, useTransition } from 'react';
@@ -416,8 +415,9 @@ export function SellerListingsBoard({
                     <div className="seller-listing-actions">
                         {item.status === 'active' ? (
                           <>
-                            <Button variant="primary" className="seller-card-btn"
+                            <button
                               type="button"
+                              className="button primary seller-card-btn"
                               disabled={busy || storyBusyId === item.id}
                               onClick={() => handleExportStoryCard(item)}
                             >
@@ -429,20 +429,20 @@ export function SellerListingsBoard({
                                     ? buyer('storyCardDownloaded')
                                     : buyer('storyCard')}
                               </span>
-                            </Button>
+                            </button>
 
-                            <Button asChild variant="secondary" className="seller-card-btn">
-                              <Link
-                                href={`/equipment/${item.id}`}
-                                prefetch={false}
-                              >
-                                <ExternalLink size={15} aria-hidden />
-                                <span>{t('dashboardViewPublic')}</span>
-                              </Link>
-                            </Button>
+                            <Link
+                              href={`/equipment/${item.id}`}
+                              prefetch={false}
+                              className="button secondary seller-card-btn"
+                            >
+                              <ExternalLink size={15} aria-hidden />
+                              <span>{t('dashboardViewPublic')}</span>
+                            </Link>
 
-                            <Button variant="secondary" className="seller-card-icon-btn"
+                            <button
                               type="button"
+                              className="button secondary seller-card-icon-btn"
                               aria-label={t('moreActions')}
                               title={t('moreActions')}
                               onClick={() => {
@@ -452,28 +452,28 @@ export function SellerListingsBoard({
                               }}
                             >
                               <MoreHorizontal size={18} aria-hidden />
-                            </Button>
+                            </button>
                           </>
                         ) : item.status === 'draft' || item.status === 'rejected' ? (
                           <>
-                            <Button asChild variant="primary" className="seller-card-btn">
-                              <Link
-                                href={`/account/listings/${item.id}`}
-                              >
-                                <Pencil size={15} aria-hidden />
-                                <span>
-                                  {readOnly
-                                    ? t('dashboardManage')
-                                    : item.status === 'rejected'
-                                      ? t('dashboardFixResubmit')
-                                      : t('dashboardEdit')}
-                                </span>
-                              </Link>
-                            </Button>
+                            <Link
+                              href={`/account/listings/${item.id}`}
+                              className="button primary seller-card-btn"
+                            >
+                              <Pencil size={15} aria-hidden />
+                              <span>
+                                {readOnly
+                                  ? t('dashboardManage')
+                                  : item.status === 'rejected'
+                                    ? t('dashboardFixResubmit')
+                                    : t('dashboardEdit')}
+                              </span>
+                            </Link>
 
                             {isListingDeletable(item.status) && !readOnly && (
-                              <Button variant="secondary" className="seller-card-icon-btn seller-delete-trigger"
+                              <button
                                 type="button"
+                                className="button secondary seller-card-icon-btn seller-delete-trigger"
                                 aria-label={t('delete')}
                                 title={t('delete')}
                                 disabled={busy}
@@ -484,23 +484,23 @@ export function SellerListingsBoard({
                                 }}
                               >
                                 <Trash2 size={17} aria-hidden />
-                              </Button>
+                              </button>
                             )}
                           </>
                         ) : item.status === 'pending' ? (
                           <>
-                            <Button asChild variant="secondary" className="seller-card-btn">
-                              <Link
-                                href={`/account/listings/${item.id}`}
-                              >
-                                <Eye size={15} aria-hidden />
-                                <span>{t('dashboardManage')}</span>
-                              </Link>
-                            </Button>
+                            <Link
+                              href={`/account/listings/${item.id}`}
+                              className="button secondary seller-card-btn"
+                            >
+                              <Eye size={15} aria-hidden />
+                              <span>{t('dashboardManage')}</span>
+                            </Link>
 
                             {!readOnly && (
-                              <Button variant="secondary" className="seller-card-icon-btn"
+                              <button
                                 type="button"
+                                className="button secondary seller-card-icon-btn"
                                 aria-label={t('moreActions')}
                                 title={t('moreActions')}
                                 onClick={() => {
@@ -510,43 +510,45 @@ export function SellerListingsBoard({
                                 }}
                               >
                                 <MoreHorizontal size={18} aria-hidden />
-                              </Button>
+                              </button>
                             )}
                           </>
                         ) : (
                           <>
                             {relistable && relistPhotoValid && !readOnly ? (
-                              <Button variant="primary" className="seller-card-btn"
+                              <button
                                 type="button"
+                                className="button primary seller-card-btn"
                                 disabled={busy}
                                 onClick={() => triggerLifecycleAction(item, 'relist')}
                               >
                                 <RotateCcw size={15} aria-hidden />
                                 <span>{t('relist')}</span>
-                              </Button>
+                              </button>
                             ) : relistable && !relistPhotoValid && !readOnly ? (
-                              <Button variant="primary" className="seller-card-btn"
+                              <button
                                 type="button"
+                                className="button primary seller-card-btn"
                                 disabled={busy}
                                 onClick={() => triggerLifecycleAction(item, 'reopen')}
                               >
                                 <Pencil size={15} aria-hidden />
                                 <span>{t('reopen')}</span>
-                              </Button>
+                              </button>
                             ) : (
-                              <Button asChild variant="secondary" className="seller-card-btn">
-                                <Link
-                                  href={`/account/listings/${item.id}`}
-                                >
-                                  <Eye size={15} aria-hidden />
-                                  <span>{t('dashboardManage')}</span>
-                                </Link>
-                              </Button>
+                              <Link
+                                href={`/account/listings/${item.id}`}
+                                className="button secondary seller-card-btn"
+                              >
+                                <Eye size={15} aria-hidden />
+                                <span>{t('dashboardManage')}</span>
+                              </Link>
                             )}
 
                             {(canPreview || relistable || (isListingDeletable(item.status) && !readOnly)) && (
-                              <Button variant="secondary" className="seller-card-icon-btn"
+                              <button
                                 type="button"
+                                className="button secondary seller-card-icon-btn"
                                 aria-label={t('moreActions')}
                                 title={t('moreActions')}
                                 onClick={() => {
@@ -556,7 +558,7 @@ export function SellerListingsBoard({
                                 }}
                               >
                                 <MoreHorizontal size={18} aria-hidden />
-                              </Button>
+                              </button>
                             )}
                           </>
                         )}
@@ -575,22 +577,21 @@ export function SellerListingsBoard({
         >
           <span>{t(feedback.message)}</span>
           {feedback.message === 'limitReached' && (
-            <Button asChild variant="primary" className="seller-inline-btn">
-              <Link href="/plans">
-                {t('quotaViewPlans')}
-              </Link>
-            </Button>
+            <Link href="/plans" className="button primary seller-inline-btn">
+              {t('quotaViewPlans')}
+            </Link>
           )}
           {(feedback.message === 'conflict' || feedback.message === 'conflictOrLimit') && (
-            <Button variant="secondary" className="seller-inline-btn"
+            <button
               type="button"
+              className="button secondary seller-inline-btn"
               onClick={() => {
                 setFeedback(null);
                 router.refresh();
               }}
             >
               {t('dashboardRefresh')}
-            </Button>
+            </button>
           )}
         </div>
       )}
@@ -634,12 +635,10 @@ export function SellerListingsBoard({
           </ol>
           {(!hasProfile || !profileReadyForPublic) && !readOnly && (
             <div className="seller-empty-cta">
-              <Button asChild variant="secondary">
-                <Link href="/account">
-                  <span>{hasProfile ? t('onboardingConfigureProfile') : t('onboardingCreateProfile')}</span>
-                  <ArrowRight size={16} className="icon-directional" aria-hidden />
-                </Link>
-              </Button>
+              <Link href="/account" className="button secondary">
+                <span>{hasProfile ? t('onboardingConfigureProfile') : t('onboardingCreateProfile')}</span>
+                <ArrowRight size={16} className="icon-directional" aria-hidden />
+              </Link>
             </div>
           )}
         </div>
@@ -667,12 +666,13 @@ export function SellerListingsBoard({
             <div className="empty-state">
               <h3>{t('dashboardNoFilterMatch')}</h3>
               <p>{t('dashboardNoFilterMatchHint')}</p>
-              <Button variant="secondary"
+              <button
                 type="button"
+                className="button secondary"
                 onClick={() => setFilter('all')}
               >
                 {t('dashboardShowAll')}
-              </Button>
+              </button>
             </div>
           ) : (
             <>
@@ -801,21 +801,23 @@ export function SellerListingsBoard({
                     </button>
                   ) : confirmingEditId === menuItem.id ? (
                     <div className="seller-sheet-confirm-box">
-                      <Button variant="primary" className="seller-card-btn"
+                      <button
                         type="button"
+                        className="button primary seller-card-btn"
                         disabled={menuBusy}
                         onClick={() => triggerLifecycleAction(menuItem, 'withdraw', true)}
                       >
                         <Pencil size={15} aria-hidden />
                         <span>{t('editLiveConfirm')}</span>
-                      </Button>
-                      <Button variant="secondary" className="seller-card-btn"
+                      </button>
+                      <button
                         type="button"
+                        className="button secondary seller-card-btn"
                         disabled={menuBusy}
                         onClick={() => setConfirmingEditId(null)}
                       >
                         <span>{t('deleteCancel')}</span>
-                      </Button>
+                      </button>
                     </div>
                   ) : (
                     <button
@@ -873,21 +875,23 @@ export function SellerListingsBoard({
                 {isListingDeletable(menuItem.status) && !readOnly && (
                   confirmingDeleteId === menuItem.id ? (
                     <div className="seller-sheet-confirm-box is-danger">
-                      <Button variant="danger" className="seller-card-btn"
+                      <button
                         type="button"
+                        className="button seller-danger-button seller-card-btn"
                         disabled={menuBusy}
                         onClick={() => triggerLifecycleAction(menuItem, 'delete')}
                       >
                         <Trash2 size={15} aria-hidden />
                         <span>{t('deleteConfirm')}</span>
-                      </Button>
-                      <Button variant="secondary" className="seller-card-btn"
+                      </button>
+                      <button
                         type="button"
+                        className="button secondary seller-card-btn"
                         disabled={menuBusy}
                         onClick={() => setConfirmingDeleteId(null)}
                       >
                         <span>{t('deleteCancel')}</span>
-                      </Button>
+                      </button>
                     </div>
                   ) : (
                     <button

@@ -1,4 +1,3 @@
-import { Button } from '@/components/ui/button';
 import { getTranslations } from 'next-intl/server';
 import { notFound, redirect } from 'next/navigation';
 import { AlertTriangle, ArrowLeft } from 'lucide-react';
@@ -42,12 +41,10 @@ export default async function EditorPage({
           <span>{t('unavailable')}</span>
         </div>
         <div>
-          <Button asChild variant="secondary" className="editor-error-back">
-            <Link href="/account/listings">
-              <ArrowLeft size={16} className="icon-directional" aria-hidden />
-              <span>{t('myListings')}</span>
-            </Link>
-          </Button>
+          <Link href="/account/listings" className="button secondary editor-error-back">
+            <ArrowLeft size={16} className="icon-directional" aria-hidden />
+            <span>{t('myListings')}</span>
+          </Link>
         </div>
       </main>
     );

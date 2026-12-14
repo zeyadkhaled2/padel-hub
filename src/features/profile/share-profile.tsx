@@ -1,6 +1,5 @@
 'use client';
 
-import { Button } from '@/components/ui/button';
 import { useId, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Check, Download, Link2, Maximize2, QrCode, Share2, X } from 'lucide-react';
@@ -138,8 +137,9 @@ export function ShareProfile({
           </button>
         ) : (
           <>
-            <Button variant="secondary" className="hero-share-btn"
+            <button
               type="button"
+              className="button secondary hero-share-btn"
               onClick={copy}
             >
               {message === 'copied' ? (
@@ -148,10 +148,11 @@ export function ShareProfile({
                 <Link2 size={15} aria-hidden />
               )}
               <span>{t(message === 'copied' ? 'copiedShort' : 'shareMyLink')}</span>
-            </Button>
+            </button>
 
-            <Button variant="secondary" className="hero-share-btn hero-share-qr-btn"
+            <button
               type="button"
+              className="button secondary hero-share-btn hero-share-qr-btn"
               onClick={showQr}
               disabled={busy}
               aria-haspopup="dialog"
@@ -159,7 +160,7 @@ export function ShareProfile({
             >
               <QrCode size={15} aria-hidden />
               <span>{t(busy ? 'qrLoadingShort' : 'qrShort')}</span>
-            </Button>
+            </button>
           </>
         )}
 
@@ -169,34 +170,35 @@ export function ShareProfile({
           aria-label={t('qrAlt', { username })}
         >
           <form method="dialog" className="profile-qr-dialog-close">
-            <Button variant="secondary" type="submit" aria-label={t('closeQr')}>
+            <button type="submit" className="button secondary" aria-label={t('closeQr')}>
               <X size={20} aria-hidden />
-            </Button>
+            </button>
           </form>
           {qr && (
             <>
               {/* eslint-disable-next-line @next/next/no-img-element -- Locally generated PNG card with a fixed white quiet zone. */}
               <img src={qr} width={800} height={960} alt={t('qrAlt', { username })} />
               <div className="hero-qr-dialog-actions">
-                <Button variant="primary"
+                <button
                   type="button"
+                  className="button primary"
                   onClick={shareQr}
                   disabled={sharing}
                 >
                   <Share2 size={16} aria-hidden />
                   <span>{t(sharing ? 'sharingQr' : 'shareQr')}</span>
-                </Button>
-                <Button asChild variant="secondary">
-                  <a
-                    href={qr}
-                    download={`raketna-${username}-qr.png`}
-                  >
-                    <Download size={16} aria-hidden />
-                    <span>{t('downloadQr')}</span>
-                  </a>
-                </Button>
-                <Button variant="secondary"
+                </button>
+                <a
+                  className="button secondary"
+                  href={qr}
+                  download={`raketna-${username}-qr.png`}
+                >
+                  <Download size={16} aria-hidden />
+                  <span>{t('downloadQr')}</span>
+                </a>
+                <button
                   type="button"
+                  className="button secondary"
                   onClick={copy}
                 >
                   {message === 'copied' ? (
@@ -205,7 +207,7 @@ export function ShareProfile({
                     <Link2 size={16} aria-hidden />
                   )}
                   <span>{t('copy')}</span>
-                </Button>
+                </button>
               </div>
             </>
           )}
@@ -238,17 +240,18 @@ export function ShareProfile({
   return (
     <div className="share-profile">
       <div className="share-profile-actions">
-        <Button variant="secondary" className="share-action-btn" type="button" onClick={copy}>
+        <button type="button" className="button secondary share-action-btn" onClick={copy}>
           {message === 'copied' ? (
             <Check size={16} aria-hidden />
           ) : (
             <Link2 size={16} aria-hidden />
           )}
           <span>{t('copy')}</span>
-        </Button>
+        </button>
 
-        <Button variant="secondary" className={`share-action-btn${open ? ' is-active' : ''}`}
+        <button
           type="button"
+          className={`button secondary share-action-btn${open ? ' is-active' : ''}`}
           onClick={showQr}
           disabled={busy}
           aria-expanded={open}
@@ -256,7 +259,7 @@ export function ShareProfile({
         >
           <QrCode size={16} aria-hidden />
           <span>{t(busy ? 'qrLoading' : open ? 'hideQr' : 'showQr')}</span>
-        </Button>
+        </button>
       </div>
 
       {message && (
@@ -289,40 +292,41 @@ export function ShareProfile({
             <img src={qr} width={200} height={240} alt={t('qrAlt', { username })} />
           </div>
           <div className="profile-qr-body">
-            <Button variant="primary" className="profile-qr-share"
+            <button
               type="button"
+              className="button primary profile-qr-share"
               onClick={shareQr}
               disabled={sharing}
               aria-label={t(sharing ? 'sharingQr' : 'shareQr')}
               title={t(sharing ? 'sharingQr' : 'shareQr')}
             >
               <Share2 size={20} aria-hidden />
-            </Button>
-            <Button asChild variant="secondary" className="profile-qr-download">
-              <a
-                href={qr}
-                download={`raketna-${username}-qr.png`}
-                aria-label={t('downloadQr')}
-                title={t('downloadQr')}
-              >
-                <Download size={20} aria-hidden />
-              </a>
-            </Button>
-            <Button variant="secondary"
+            </button>
+            <a
+              className="button secondary profile-qr-download"
+              href={qr}
+              download={`raketna-${username}-qr.png`}
+              aria-label={t('downloadQr')}
+              title={t('downloadQr')}
+            >
+              <Download size={20} aria-hidden />
+            </a>
+            <button
               type="button"
+              className="button secondary"
               onClick={() => qrDialog.current?.showModal()}
               aria-haspopup="dialog"
               aria-label={t('enlargeQr')}
               title={t('enlargeQr')}
             >
               <Maximize2 size={20} aria-hidden />
-            </Button>
+            </button>
           </div>
           <dialog ref={qrDialog} className="profile-qr-dialog" aria-label={t('qrAlt', { username })}>
             <form method="dialog" className="profile-qr-dialog-close">
-              <Button variant="secondary" type="submit" aria-label={t('closeQr')}>
+              <button type="submit" className="button secondary" aria-label={t('closeQr')}>
                 <X size={20} aria-hidden />
-              </Button>
+              </button>
             </form>
             {/* eslint-disable-next-line @next/next/no-img-element -- Locally generated PNG card with a fixed white quiet zone. */}
             <img src={qr} width={800} height={960} alt={t('qrAlt', { username })} />

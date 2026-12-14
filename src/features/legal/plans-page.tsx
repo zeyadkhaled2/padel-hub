@@ -1,4 +1,3 @@
-import { Button } from '@/components/ui/button';
 import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
 import {
@@ -12,6 +11,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
+import { ScrollToTop } from '@/components/navigation/scroll-to-top';
 import { CopyEmailButton } from '@/components/ui/copy-email-button';
 import { buildLocaleAlternates, getSiteOrigin, resolveSeoLocale } from '@/lib/seo';
 import {
@@ -185,6 +185,7 @@ export async function PlansPage() {
 
   return (
     <main id="main" className="container plans-page">
+      <ScrollToTop />
       <header className="plans-header">
         <p className="eyebrow">{t('eyebrow')}</p>
         <h1>{t('title')}</h1>
@@ -237,25 +238,23 @@ export async function PlansPage() {
 
                 <div className="plan-cta-group">
                   {tier.whatsappHref ? (
-                    <Button asChild variant={tier.featured ? 'primary' : 'secondary'} className="plan-cta">
-                      <a
-                        href={tier.whatsappHref}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        <MessageCircle size={16} aria-hidden />
-                        <span>{tier.ctaLabel}</span>
-                      </a>
-                    </Button>
+                    <a
+                      href={tier.whatsappHref}
+                      target="_blank"
+                      rel="noreferrer"
+                      className={`button ${tier.featured ? 'primary' : 'secondary'} plan-cta`}
+                    >
+                      <MessageCircle size={16} aria-hidden />
+                      <span>{tier.ctaLabel}</span>
+                    </a>
                   ) : (
-                    <Button asChild variant={tier.featured ? 'primary' : 'secondary'} className="plan-cta">
-                      <Link
-                        href={tier.internalHref}
-                        prefetch={false}
-                      >
-                        {tier.ctaLabel}
-                      </Link>
-                    </Button>
+                    <Link
+                      href={tier.internalHref}
+                      prefetch={false}
+                      className={`button ${tier.featured ? 'primary' : 'secondary'} plan-cta`}
+                    >
+                      {tier.ctaLabel}
+                    </Link>
                   )}
                   <p className="plan-cta-hint">{tier.ctaHint}</p>
                 </div>
@@ -321,16 +320,15 @@ export async function PlansPage() {
           </p>
           <div className="plans-banner-actions">
             {hasWhatsApp && (
-              <Button asChild variant="secondary" className="plans-whatsapp-btn">
-                <a
-                  href={buildSupportContactApiHref('general', safeLocale)}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  <MessageCircle size={15} aria-hidden />
-                  <span>{t('whatsappCta')}</span>
-                </a>
-              </Button>
+              <a
+                href={buildSupportContactApiHref('general', safeLocale)}
+                target="_blank"
+                rel="noreferrer"
+                className="button secondary plans-whatsapp-btn"
+              >
+                <MessageCircle size={15} aria-hidden />
+                <span>{t('whatsappCta')}</span>
+              </a>
             )}
             <CopyEmailButton
               email="support@raketna.com"
@@ -437,49 +435,39 @@ export async function PlansPage() {
         <div className="plans-custom-strip">
           <p className="plans-custom-note">{t('trust.customNote')}</p>
           {hasWhatsApp ? (
-            <Button asChild variant="secondary" className="plans-custom-btn">
-              <a
-                href={buildSupportContactApiHref('general', safeLocale)}
-                target="_blank"
-                rel="noreferrer"
-              >
-                <MessageCircle size={15} aria-hidden />
-                <span>{t('trust.customCta')}</span>
-              </a>
-            </Button>
+            <a
+              href={buildSupportContactApiHref('general', safeLocale)}
+              target="_blank"
+              rel="noreferrer"
+              className="button secondary plans-custom-btn"
+            >
+              <MessageCircle size={15} aria-hidden />
+              <span>{t('trust.customCta')}</span>
+            </a>
           ) : (
-            <Button asChild variant="secondary" className="plans-custom-btn">
-              <Link
-                href="/about#support"
-                prefetch={false}
-              >
-                {t('trust.customFallbackCta')}
-              </Link>
-            </Button>
+            <Link
+              href="/about#support"
+              prefetch={false}
+              className="button secondary plans-custom-btn"
+            >
+              {t('trust.customFallbackCta')}
+            </Link>
           )}
         </div>
 
         <div className="plans-footer-links">
-          <Button asChild variant="secondary" className="plans-back-btn">
-            <Link href="/">
-              {market('back')}
-            </Link>
-          </Button>
-          <Button asChild variant="secondary">
-            <Link href="/refund-policy">
-              {legal('refund.title')}
-            </Link>
-          </Button>
-          <Button asChild variant="secondary">
-            <Link href="/terms">
-              {legal('terms.title')}
-            </Link>
-          </Button>
-          <Button asChild variant="secondary">
-            <Link href="/privacy">
-              {legal('privacy.title')}
-            </Link>
-          </Button>
+          <Link href="/" className="button secondary plans-back-btn">
+            {market('back')}
+          </Link>
+          <Link href="/refund-policy" className="button secondary">
+            {legal('refund.title')}
+          </Link>
+          <Link href="/terms" className="button secondary">
+            {legal('terms.title')}
+          </Link>
+          <Link href="/privacy" className="button secondary">
+            {legal('privacy.title')}
+          </Link>
         </div>
       </section>
     </main>

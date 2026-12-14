@@ -1,6 +1,5 @@
 'use client';
 
-import { Button } from '@/components/ui/button';
 import { useActionState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { continueWithGoogle } from './actions';
@@ -14,8 +13,9 @@ export function GoogleAuthButton() {
   return (
     <div className="auth-oauth-block">
       <form action={action} className="auth-oauth-form">
-        <Button variant="secondary" className="auth-google-button"
+        <button
           type="submit"
+          className="button secondary auth-google-button"
           disabled={pending}
           aria-busy={pending}
         >
@@ -48,7 +48,7 @@ export function GoogleAuthButton() {
             </svg>
           )}
           <span>{t(pending ? 'continuingWithGoogle' : 'continueWithGoogle')}</span>
-        </Button>
+        </button>
       </form>
       <div aria-live="polite" aria-atomic="true">
         {state.message && (

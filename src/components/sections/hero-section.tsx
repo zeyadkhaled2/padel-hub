@@ -1,4 +1,3 @@
-import { Button } from '@/components/ui/button';
 import type { ReactNode } from 'react';
 import { getTranslations } from 'next-intl/server';
 import { MapPin, CheckCircle2 } from 'lucide-react';
@@ -22,14 +21,13 @@ export async function HeroSection({ shareTrigger }: { shareTrigger?: ReactNode }
         </div>
 
         <div className="hero-actions">
-          <Button asChild variant="primary" className="hero-cta">
-            <Link
-              href="/account/listings"
-              prefetch={false}
-            >
-              {t('heroSellCta')}
-            </Link>
-          </Button>
+          <Link
+            href="/account/listings"
+            prefetch={false}
+            className="button primary hero-cta"
+          >
+            {t('heroSellCta')}
+          </Link>
           {shareTrigger}
         </div>
       </div>
