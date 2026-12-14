@@ -50,14 +50,14 @@ export function buildSupportWhatsAppMessage(
     switch (topic) {
       case 'starter':
         return [
-          'أهلاً فريق راكتنا، حابب أفعّل تجربة باقة Starter المجانية (١٤ يوم — حتى ٤٠ إعلان).',
+          'أهلاً فريق راكتنا، حابب أفعّل تجربة باقة Starter المجانية (٣٠ يوم — حتى ٤٠ إعلان).',
           accountLine,
           'اسم المدرب أو المتجر:',
           'عدد المنتجات التقريبي:',
         ].join('\n');
       case 'pro':
         return [
-          'أهلاً فريق راكتنا، حابب أفعّل تجربة باقة Pro المجانية (١٤ يوم — حتى ١٠٠ إعلان).',
+          'أهلاً فريق راكتنا، حابب أفعّل تجربة باقة Pro المجانية (٣٠ يوم — حتى ١٠٠ إعلان).',
           accountLine,
           'اسم المتجر أو النادي:',
           'عدد المنتجات التقريبي:',
@@ -80,14 +80,14 @@ export function buildSupportWhatsAppMessage(
   switch (topic) {
     case 'starter':
       return [
-        "Hi Raketna, I'd like to activate the 14-day free Starter trial (up to 40 ads).",
+        "Hi Raketna, I'd like to activate the 30-day free Starter trial (up to 40 ads).",
         accountLine,
         'Coach / shop name:',
         'Approx. items to list:',
       ].join('\n');
     case 'pro':
       return [
-        "Hi Raketna, I'd like to activate the 14-day free Pro trial (up to 100 ads).",
+        "Hi Raketna, I'd like to activate the 30-day free Pro trial (up to 100 ads).",
         accountLine,
         'Shop / club name:',
         'Approx. items to list:',

@@ -13,6 +13,7 @@ import {
 test('parseSupportTopic normalizes allowed topics and defaults safely', () => {
   assert.equal(parseSupportTopic('starter'), 'starter');
   assert.equal(parseSupportTopic('pro'), 'pro');
+  assert.equal(parseSupportTopic('request'), 'request');
   assert.equal(parseSupportTopic('general'), 'general');
   assert.equal(parseSupportTopic('unknown'), 'general');
   assert.equal(parseSupportTopic(null), 'general');
@@ -38,7 +39,7 @@ test('buildSupportWhatsAppUrl and buildSupportContactApiHref build structured EN
   });
   assert.ok(enStarter?.startsWith('https://wa.me/201001234567?text='));
   const enText = new URL(enStarter!).searchParams.get('text') ?? '';
-  assert.ok(enText.includes('14-day free Starter trial (up to 40 ads)'));
+  assert.ok(enText.includes('30-day free Starter trial (up to 40 ads)'));
   assert.ok(enText.includes('Account: @ (or "not signed up yet")'));
   assert.ok(enText.includes('Coach / shop name:'));
   assert.ok(enText.includes('Approx. items to list:'));
@@ -61,8 +62,14 @@ test('buildSupportWhatsAppUrl and buildSupportContactApiHref build structured EN
   assert.ok(arPro?.startsWith('https://wa.me/201001234567?text='));
   const arText = new URL(arPro!).searchParams.get('text') ?? '';
   assert.ok(arText.includes('Pro'));
+  assert.ok(arText.includes('٣٠ يوم'));
   assert.ok(arText.includes('١٠٠ إعلان'));
   assert.ok(arText.includes('الحساب: @ (أو "لسه مسجلتش")'));
+
+  const enRequest = buildSupportWhatsAppMessage('request', 'en', null, 'Nox AT10');
+  assert.ok(enRequest.includes('Nox AT10'));
+  const arRequest = buildSupportWhatsAppMessage('request', 'ar', null, 'Padel shoes · EU 44');
+  assert.ok(arRequest.includes('Padel shoes · EU 44'));
 
   const arGeneralSignedIn = buildSupportWhatsAppMessage('general', 'ar', 'padel_club');
   assert.ok(arGeneralSignedIn.includes('@padel_club'));
