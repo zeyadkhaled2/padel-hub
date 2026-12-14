@@ -142,7 +142,17 @@ export async function MarketplaceResults({ values }: { values: MarketplaceSearch
             </Button>
             <Button asChild variant="secondary">
               <a
-                href={`/api/support-contact?plan=request&locale=${locale}${query ? `&q=${encodeURIComponent(query)}` : ''}`}
+                href={`/api/support-contact?plan=request&locale=${locale}${(() => {
+                  const summary = [
+                    query?.trim(),
+                    category ? tMarket(category) : '',
+                    values.brand ? values.brand.replace(/-/g, ' ') : '',
+                    values.size ? tMarket('euSizeShort', { size: values.size }) : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' · ');
+                  return summary ? `&q=${encodeURIComponent(summary)}` : '';
+                })()}`}
                 rel="nofollow"
               >
                 <MessageCircle size={16} aria-hidden />

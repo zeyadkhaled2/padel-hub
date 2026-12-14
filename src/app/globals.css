@@ -12679,6 +12679,13 @@ nav a:hover,
   color: var(--text);
 }
 
+@media (min-width: 1024px) {
+  .detail-similar-section .listing-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+
 .detail-pdp-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
