@@ -11,9 +11,11 @@ import {
   ArrowLeftRight,
   ArrowRight,
   Camera,
+  Check,
   CheckCircle2,
   ChevronDown,
   Clock,
+  Copy,
   ExternalLink,
   Eye,
   ImagePlus,
@@ -97,6 +99,7 @@ export function SellerListingsBoard({
   const [busyListingId, setBusyListingId] = useState<string | null>(null);
   const [storyBusyId, setStoryBusyId] = useState<string | null>(null);
   const [storyDoneId, setStoryDoneId] = useState<string | null>(null);
+  const [copiedPostId, setCopiedPostId] = useState<string | null>(null);
   const [actionMenuListingId, setActionMenuListingId] = useState<string | null>(null);
   const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
   const [confirmingEditId, setConfirmingEditId] = useState<string | null>(null);
@@ -294,6 +297,39 @@ export function SellerListingsBoard({
     }
   }
 
+  async function handleCopyWhatsAppPost(item: OwnerListingSummary) {
+    if (typeof window === 'undefined') return;
+    const listingUrl = `${window.location.origin}/${locale}/equipment/${item.id}`;
+    const title = item.title?.trim() || t(item.category);
+    const priceLabel =
+      item.price_egp === null
+        ? buyer('swapOnlyLabel')
+        : market('price', { amount: formatAmount(item.price_egp, locale) });
+    const postText =
+      locale === 'ar'
+        ? [
+            `🎾 ${title}`,
+            `💰 ${priceLabel}`,
+            `📸 الصور والتفاصيل كاملة على راكتنا:`,
+            listingUrl,
+          ].join('\n')
+        : [
+            `🎾 ${title}`,
+            `💰 ${priceLabel}`,
+            `📸 Photos & full details on Raketna:`,
+            listingUrl,
+          ].join('\n');
+    try {
+      await navigator.clipboard.writeText(postText);
+      setCopiedPostId(item.id);
+      window.setTimeout(() => {
+        setCopiedPostId((prev) => (prev === item.id ? null : prev));
+      }, 2600);
+    } catch {
+      // Clipboard unavailable; fail silently.
+    }
+  }
+
   function renderListingCard(item: OwnerListingSummary, index: number) {
     const displayTitle = listingTitle(item);
     const editable = isListingEditable(item.status);
@@ -451,6 +487,25 @@ export function SellerListingsBoard({
                                   : storyDoneId === item.id
                                     ? buyer('storyCardDownloaded')
                                     : buyer('storyCard')}
+                              </span>
+                            </Button>
+
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              className="seller-card-btn"
+                              disabled={busy}
+                              onClick={() => handleCopyWhatsAppPost(item)}
+                            >
+                              {copiedPostId === item.id ? (
+                                <Check size={15} aria-hidden />
+                              ) : (
+                                <Copy size={15} aria-hidden />
+                              )}
+                              <span>
+                                {copiedPostId === item.id
+                                  ? t('whatsappPostCopied')
+                                  : t('copyWhatsAppPost')}
                               </span>
                             </Button>
 

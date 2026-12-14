@@ -12656,6 +12656,29 @@ nav a:hover,
    Amazon-Inspired Borderless Equipment Detail (PDP)
    ============================================================================ */
 
+.detail-similar-section {
+  margin-block-start: 40px;
+  padding-block-start: 28px;
+  border-block-start: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.detail-similar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.detail-similar-head h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 720;
+  color: var(--text);
+}
+
 .detail-pdp-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

@@ -1,7 +1,7 @@
 import { buildWhatsAppDestination } from '@/features/marketplace/search';
 import { usernameSchema, whatsappE164Schema } from '@/lib/validation/shared';
 
-export type SupportContactTopic = 'starter' | 'pro' | 'general';
+export type SupportContactTopic = 'starter' | 'pro' | 'general' | 'request';
 
 export function normalizeOptionalUsername(
   raw: string | null | undefined,
@@ -15,7 +15,7 @@ export function normalizeOptionalUsername(
 export function parseSupportTopic(
   raw: string | null | undefined,
 ): SupportContactTopic {
-  if (raw === 'starter' || raw === 'pro') return raw;
+  if (raw === 'starter' || raw === 'pro' || raw === 'request') return raw;
   return 'general';
 }
 
@@ -38,8 +38,10 @@ export function buildSupportWhatsAppMessage(
   topic: SupportContactTopic,
   locale: 'en' | 'ar',
   username?: string | null,
+  query?: string | null,
 ): string {
   const cleanHandle = normalizeOptionalUsername(username);
+  const cleanQuery = query?.replace(/[\r\n\t]+/g, ' ').trim().slice(0, 80) || '';
 
   if (locale === 'ar') {
     const accountLine = cleanHandle
@@ -60,6 +62,10 @@ export function buildSupportWhatsAppMessage(
           'اسم المتجر أو النادي:',
           'عدد المنتجات التقريبي:',
         ].join('\n');
+      case 'request':
+        return cleanQuery
+          ? `أهلاً راكتنا، بدوّر على: ${cleanQuery}. يا ريت تبلغوني أول ما ينزل على الموقع!`
+          : 'أهلاً راكتنا، بدوّر على معدة بادل معينة مش لاقيها حالياً على الموقع.';
       case 'general':
       default:
         return cleanHandle
@@ -86,6 +92,10 @@ export function buildSupportWhatsAppMessage(
         'Shop / club name:',
         'Approx. items to list:',
       ].join('\n');
+    case 'request':
+      return cleanQuery
+        ? `Hi Raketna, I'm looking for: ${cleanQuery}. Please let me know when one gets listed!`
+        : "Hi Raketna, I'm looking for specific padel gear that isn't listed yet.";
     case 'general':
     default:
       return cleanHandle
@@ -99,10 +109,11 @@ export function buildSupportWhatsAppUrl(input: {
   topic: SupportContactTopic;
   locale: 'en' | 'ar';
   username?: string | null;
+  query?: string | null;
 }): string | null {
   return buildWhatsAppDestination(
     input.phone,
-    buildSupportWhatsAppMessage(input.topic, input.locale, input.username),
+    buildSupportWhatsAppMessage(input.topic, input.locale, input.username, input.query),
   );
 }
 

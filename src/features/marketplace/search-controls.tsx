@@ -89,6 +89,8 @@ export interface SearchControlsProps {
     governorate: string;
     applyFilters: string;
     reset: string;
+    budgetUnder3k: string;
+    budget3kTo6k: string;
   };
 }
 
@@ -254,6 +256,23 @@ export function SearchControls({
       }),
     );
   };
+
+  const toggleBudgetQuickFilter = (minVal: string, maxVal: string) => {
+    const isActive = initialValues.min === minVal && initialValues.max === maxVal;
+    router.push(
+      buildSearchHref(base, {
+        ...initialValues,
+        q: searchText.trim(),
+        min: isActive ? '' : minVal,
+        max: isActive ? '' : maxVal,
+      }),
+    );
+  };
+
+  const budgetPills = [
+    { id: 'under-3k', min: '', max: '3000', label: labels.budgetUnder3k },
+    { id: '3k-6k', min: '3000', max: '6000', label: labels.budget3kTo6k },
+  ];
 
   const allowOfferQuickFilters =
     initialValues.category === '' ||
@@ -709,6 +728,20 @@ export function SearchControls({
                 type="button"
                 aria-pressed={active}
                 onClick={() => toggleQuickFilter(pill.key, pill.value)}
+                className={`quick-filter-pill${active ? ' is-active' : ''}`}
+              >
+                {pill.label}
+              </button>
+            );
+          })}
+          {budgetPills.map((pill) => {
+            const active = initialValues.min === pill.min && initialValues.max === pill.max;
+            return (
+              <button
+                key={pill.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => toggleBudgetQuickFilter(pill.min, pill.max)}
                 className={`quick-filter-pill${active ? ' is-active' : ''}`}
               >
                 {pill.label}

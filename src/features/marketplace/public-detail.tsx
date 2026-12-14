@@ -24,7 +24,8 @@ import { buildListingSeoData, serializeJsonLd } from '@/lib/seo';
 import { DetailBackLink } from './detail-back-link';
 import { MobileContactBar } from './mobile-contact-bar';
 import { ProductGallery } from './product-gallery';
-import { publicListing } from './public-data';
+import { PublicCard } from './public-card';
+import { publicListing, searchPublic, searchValues } from './public-data';
 import { getPublicRacketSpecRows } from './search';
 import { ShareListingButton } from './share-listing-button';
 import type { PublicListing } from './types';
@@ -99,7 +100,21 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
   if (lookup.status === 'not_found') notFound();
 
   const { listing } = lookup;
-  const seo = await resolveListingSeo(listing, locale);
+  const [seo, similarResult] = await Promise.all([
+    resolveListingSeo(listing, locale),
+    searchPublic(searchValues({ category: listing.category, sort: 'newest', page: '1' })),
+  ]);
+  const similarItems =
+    similarResult.status === 'ok'
+      ? similarResult.items
+          .filter((item) => item.id !== listing.id)
+          .sort((aItem, bItem) => {
+            const aSame = aItem.governorate_slug === listing.governorate_slug ? 0 : 1;
+            const bSame = bItem.governorate_slug === listing.governorate_slug ? 0 : 1;
+            return aSame - bSame;
+          })
+          .slice(0, 4)
+      : [];
   const racketSpecRows = getPublicRacketSpecRows(listing);
   const isActive = listing.status === 'active';
   const brandLabel = listing.brand_custom || formatBrandLabel(listing.brand_slug);
@@ -597,6 +612,26 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
           </div>
         </div>
       </div>
+
+      {similarItems.length > 0 && (
+        <section className="detail-similar-section" aria-labelledby="similar-heading">
+          <div className="detail-similar-head">
+            <h2 id="similar-heading">{t('similarHeading')}</h2>
+            <Link
+              href={{ pathname: '/', query: { category: listing.category }, hash: 'equipment-heading' }}
+              prefetch={false}
+              className="profile-inline-ads-manage"
+            >
+              {t('browseMoreCategory')}
+            </Link>
+          </div>
+          <div className="listing-grid">
+            {similarItems.map((item) => (
+              <PublicCard key={item.id} listing={item} />
+            ))}
+          </div>
+        </section>
+      )}
 
       {isActive && (
         <MobileContactBar

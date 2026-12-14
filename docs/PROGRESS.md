@@ -1,5 +1,20 @@
 # PadelHub progress
 
+## Growth Loops: Similar Gear, WhatsApp Group Post Copy, Request Gear CTA & Budget Chips — 2026-12-15
+
+- **More gear like this on `/equipment/[id]` (`src/features/marketplace/public-detail.tsx`, `src/app/globals.css`, `messages/{en,ar}.json`)**:
+  - Server-fetched up to 4 active listings in the same category (prioritizing the same governorate first, excluding the current listing) and rendered them in `.detail-similar-section` below the PDP grid with a localized `Browse all` link so shared links no longer dead-end.
+- **1-Tap WhatsApp Group Post copy on active ads (`src/features/listings/seller-listings-board.tsx`, `messages/{en,ar}.json`)**:
+  - Added a `WhatsApp post` (`بوست واتساب`) copy button alongside `Story card` on every active listing in `/account/listings`, copying a ready-to-paste EN/AR WhatsApp message (title, price/swap, and live `raketna.com` URL) with instant `Post copied` feedback.
+- **Request this gear on WhatsApp on empty searches (`src/features/marketplace/marketplace-results.tsx`, `src/features/legal/support-whatsapp.ts`, `src/app/api/support-contact/route.ts`, `messages/{en,ar}.json`)**:
+  - Added `'request'` topic + sanitized optional `q` search query support to `/api/support-contact` and surfaced a `Request this gear on WhatsApp` CTA on empty filtered search states to capture buyer demand for B2B seller outreach.
+- **Homepage Budget Quick-Chips (`src/features/marketplace/search-controls.tsx`, `src/features/marketplace/search-panel.tsx`, `messages/{en,ar}.json`)**:
+  - Added 1-tap `Under 3,000 EGP` (`max=3000`) and `3,000–6,000 EGP` (`min=3000&max=6000`) toggleable pill buttons in `.quick-filter-rail`.
+- **Exact checks**:
+  - `npm run check`: `eslint .`, `next typegen && tsc --noEmit`, and `next build --webpack` (`42 / 42` routes) **passed**.
+  - `npm run test:unit`: **`102 / 102` passed**.
+  - `CI=true npx playwright test tests/e2e/foundation.spec.ts tests/e2e/shoe-search.spec.ts tests/e2e/preferences.spec.ts tests/e2e/media-boundary.spec.ts`: **`26 / 26` active tests passed** (`2` skipped).
+
 ## Restore the Original Desktop Homepage — 2026-12-14
 
 - Used pre-storefront commit `3ea45a0` as the desktop homepage reference. Restored its full-width hero, search/sort/filter row, filter sheet and three-column desktop catalog in place of the redesign's sidebar and search hero. Used one server-rendered result stream and one set of responsive controls.
@@ -71,6 +86,77 @@
 - Kept Raketna's existing tokens and brand assets. The sole new UI color is `#146547` on listing WhatsApp buttons. Localized the additions in English and Egyptian Arabic.
 - Exact checks: `npm run check` passed (ESLint, generated route types/TypeScript, webpack production build, 42/42 routes); `npm run test:unit` passed 102/102. `PLAYWRIGHT_EXECUTABLE_PATH=/tmp/chromium npm run test:loading` passed against a production build with loopback fixtures: English/Arabic at 390/768/1440px, empty/error results, category and desktop rail filters, Back-state restoration, mobile filter dialog, contained images, and desktop/mobile WhatsApp visibility and color. No browser page errors. The signed-in seller editor was not exercised end to end.
 - Next: review the branch in a preview environment with a signed-in test seller before merging.
+
+## 2026-12-14 — Coach outreach workbook
+
+Saved Raketna-Outreach.xlsx in the session output directory. Preserved the input, removed the individual seller sheet, reconciled the dashboard to 62 entries and added 17 Egyptian Arabic drafts across 15 rows in column N. The three bulk sellers remain without drafts. Column M includes 13 research links. Academy applications are proposed only. No outreach sent.
+
+`npm run check`, workbook formula, worksheet order and error-cache checks passed. Reopened the file and verified filters, retained lead fields A–L, message count, links and totals. No app changes or applicable browser tests. Native Excel was not tested. Confirm Royal and Farag details and coordinate shared academy contacts before sending.
+
+## 2026-12-14 — Dinosaur reel revision
+
+Saved `dino/Raketna-Dinosaurs-v2.mp4` in the session visualization folder, preserving the original. Replaced two narration clips with Charon using explicit كِ pronunciation guidance for الراكِتات and راكِتنا. Updated the spoken and visible ending to «لو كان في راكِتنا مكانوش انقرضو». Kept the original effects.
+
+`npm run check` and FFmpeg full decode passed. FFprobe reported 16 seconds, 480 frames, 1080×1920 H.264 and AAC. Inspected frames 210, 246, 436 and 477 for both captions. No app UI changed, so browser tests were inapplicable. Next, listen to `dino/new-lines.wav` to confirm the consonants by ear before publication.
+
+## Approved SVG video base — 2026-12-14
+
+- Ziad approved Candy V2 for future SVG videos. Recorded the reference in DESIGN_SPEC.md and copied the artwork, animation source, dependencies for typography, preview and archive into `E:\Raketna mascot\SVG video base V2`. All 13 copies matched the source SHA-256 hashes.
+- This was an asset archival and documentation session. No app or animation changes. The checks from the preceding V2 session still apply. For the next reel, copy the master into a separate working folder and adapt the scene.
+
+## Mascot SVG and opening tests — 2026-12-14
+
+- Saved candy-v2 outside the repo with four mascot SVGs, two 10-second edits, source and preview in Raketna-v2.zip. Kept the originals. Enlarged eyes, improved outlines and spiral, reused a small felt pattern. Face-first edit shows the first bite at 2.4s. Spiral-first edit rotates the same footage and audio by 0.9s.
+- npm run check passed (lint, types, build, 42 pages). Chrome rendered the animation, inspected all four rasterized SVGs and eight final frames, FFmpeg decoded both 300-frame clips, checked ZIP entries. No listening test or publication. Compare watch time and shares on each platform before choosing a continuing format.
+
+## Candy racket mascot loop — 2026-12-14
+
+- Rebuilt the supplied mascot as a layered 2D SVG, animated the two-bite joke and rendered a 10s vertical loop with Egyptian captions and synthetic effects only. Local candy folder contains Raketna-Sweet.mp4, Mascot.svg and Raketna-Source.zip. No publishing. The stylized redraw simplifies the original 3D fuzz.
+- npm run check passed (lint, types, production build, 42 pages). Chrome rendered 300 frames. Verified SVG rasterization, reviewed eight final frames including the loop endpoints and fully decoded both streams with FFmpeg (1080×1920, 30 fps, 10s, −20.1 LUFS, −1.8 dBFS peak). No listening or separate social playback test. Review crunch timing and looping on mobile before posting.
+
+## Three-page player guide — 2026-12-14
+
+- Replaced the long story in a separate local sketch carousel covering player-to-player sales, WhatsApp without registration and listing review. Three 1080×1920 PNGs in Raketna-TikTok.zip plus editable HTML and PDF in the sketch visualization folder. Previous Canva design unchanged. Automatic review blocked uploading the earlier private sketch sheet. Canva generation reported quota exceeded. No Canva import tested or publication.
+- npm run check passed (lint, types, build, 42 pages). Rendered HTML in Chrome, verified all PNG dimensions and checked three Poppler-rendered PDF pages visually. No app UI changes. If needed, verify type and spacing after a future Canva import.
+
+## Raketna TikTok carousel — 2026-12-14
+
+- Saved Canva design DAHdqn6t9Tk, seven 1080×1920 pages in the selected 3D Egyptian cartoon style. User approved the spelling corrections and player-to-player ending «بتشتري من لاعب وبتبيع للاعب». Verified saved copy and page count, visually checked all pages and revised previews. No publishing. Local contact sheet only. Export originals from Canva for posting.
+- npm run check passed (lint, types, production build, 42 pages). No app change or browser test needed for this design session.
+
+## Cat chase motion revision — 2026-12-14
+
+- Canva Seedance asset VAHdqlMDABk generated at 720×1280. Assembled the first 13 seconds with Arabic captions, the existing two-second brand end card and previous effects-only audio in local cat/Raketna-Cat-Film.mp4. No publication or app changes.
+- Checked 20 source samples and six export frames. FFmpeg full decode passed, 360 frames, 24 fps, upscaled 1080×1920, 15 seconds. The ball leaves view around the crate. Review effects sync by ear on a phone. No new browser playback or app checks for this media-only revision.
+
+## Cat collar reel — 2026-12-14
+
+- Local cat/Raketna-Cat-POV.mp4 outside the repo. Chose the three-cat ending. Generated stills with camera movement, animated ball and paws, synthetic effects only and branding from 13s. No publishing or app changes.
+- npm run check passed (lint, typecheck, build, 42 pages). Chrome canvas render, 14 draft and 12 final frames reviewed. FFmpeg decoded all 450 frames, 1080×1920, 15s, −15.5 LUFS, −1.1 dBFS peak. No separate browser playback or listening check. Next, review motion and synthetic meows on a phone.
+
+## Groom line only — 2026-12-14
+
+- Raketna-Arees-v2.mp4 uses a new Fenrir take with Cairo pronunciation and slightly impatient mid-game delivery requested. Sped up 22% to fit. Original preserved. Replaced AAC frames 607–683 only, original video SHA-256 unchanged. FFmpeg decoded 540 frames and both streams are 18s. Encoded audio outside the edit is identical, with tiny decoded noise differences around 17s (−70 dBFS RMS or less in 100ms windows). No listening review. Next, confirm delivery at 13s by ear. Media-only edit, no app or browser tests repeated since the passing checks above.
+
+## العريس sketch reel — 2026-12-14
+
+- Exported Raketna-Arees.mp4 and dialogue.wav locally in the groom visualization folder. Eight original brown ink cartoon panels with teal and orange accents, animated speech bubbles and effects. Google AI Studio voices Puck, Charon and Fenrir. No music or beats. Characters use held poses. No publication or app changes.
+- npm run check passed (lint, typecheck, production build, 42 pages). Rendered in headless Chrome, checked 11 draft and 10 final frames. FFmpeg decoded all 540 frames (1080×1920, 18s, −15.6 LUFS, −1.4 dBFS peak). No separate playback or listening check. Next, review Egyptian pronunciation and voice timing by ear before release.
+
+## Dinosaur reel — 2026-12-14
+
+- Rendered Raketna-Dinosaurs.mp4 locally outside the repo from eight original stills with animated effects, freeze, rewind, orbital rock and brand reveal. Google AI Studio Charon narration, Arabic captions, synthetic effects, no music or beats. EGP 24,999 is a fictional price. Nothing published.
+- Chrome canvas render and npm run check passed (lint, typecheck, build, 42 pages). Reviewed 11 draft frames and 4 export frames. FFmpeg full decode passed, 480 frames, 1080×1920, 16s, −16 LUFS, −1.3 dBFS peak. No app changes or separate browser playback test. Dinosaur poses are still. Next, listen for Egyptian pronunciation, especially راكِتنا, and check comic timing before release.
+
+## Seller reel voice revision — 2026-12-14
+
+- Generated Fola speech in Google AI Studio using راكِتنا and راكِتك with kasra under ك. Keep a clear ك sound and omit shadda throughout the script and captions. Synced six lines to the original beat. Saved Raketna-Fola.mp4 and Raketna-voice.wav outside the repo. No publishing or app changes.
+- npm run check passed (lint, types, production build, 42 pages). Chrome rendered 480 frames. FFmpeg decoded the 16s 1080×1920 export without errors and five frames were visually reviewed. No separate playback or listening review. Next, check the spoken ك at 4s and 12s by ear.
+
+## Seller reel pilot — 2026-12-14
+
+- Created two local 16s portrait MP4s outside the repo using the Raketna logo and racket artwork. The incoming call joke uses Egyptian captions, an original beat and either Microsoft Hoda speech or a backing track for the founder. No publication or app changes.
+- Passed npm run check (lint, types, production build, 42 static pages). FFmpeg decoded both exports without errors. Checked sampled frames and muted Chrome playback through the end of the voiced cut (1080×1920, 480 frames). Next, listen for pronunciation and comic timing before choosing a voice. No listening review performed.
 
 ## First-Class Listing Quota UX & Dedicated `54000` Limit Error — 2026-12-14
 

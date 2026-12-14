@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { getLocale, getTranslations } from 'next-intl/server';
+import { MessageCircle } from 'lucide-react';
 import {
   Pagination,
   PaginationContent,
@@ -130,14 +131,25 @@ export async function MarketplaceResults({ values }: { values: MarketplaceSearch
         <div className="empty-state">
           <h3>{tMarket('empty')}</h3>
           <p>{tBuyer('emptyHint')}</p>
-          <Button asChild variant="primary">
-            <Link
-              prefetch={false}
-              href={{ pathname: base, hash: 'equipment-heading' }}
-            >
-              {tMarket('all')}
-            </Link>
-          </Button>
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <Button asChild variant="primary">
+              <Link
+                prefetch={false}
+                href={{ pathname: base, hash: 'equipment-heading' }}
+              >
+                {tMarket('all')}
+              </Link>
+            </Button>
+            <Button asChild variant="secondary">
+              <a
+                href={`/api/support-contact?plan=request&locale=${locale}${query ? `&q=${encodeURIComponent(query)}` : ''}`}
+                rel="nofollow"
+              >
+                <MessageCircle size={16} aria-hidden />
+                <span>{tBuyer('requestGearCta')}</span>
+              </a>
+            </Button>
+          </div>
         </div>
       )}
 

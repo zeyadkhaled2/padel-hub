@@ -198,6 +198,8 @@ export async function SearchPanel({
         governorate: b('governorate'),
         applyFilters: t('applyFilters'),
         reset: t('reset'),
+        budgetUnder3k: t('budgetUnder3k'),
+        budget3kTo6k: t('budget3kTo6k'),
       }}
     />
   );

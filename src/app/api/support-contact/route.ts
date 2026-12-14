@@ -29,11 +29,12 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const safeLocale = url.searchParams.get('locale') === 'ar' ? 'ar' : 'en';
   const topic = parseSupportTopic(url.searchParams.get('plan'));
+  const query = url.searchParams.get('q');
 
   const phone = getSupportWhatsAppPhone();
   const username = phone ? await resolveSignedInUsername() : null;
   const whatsappUrl = phone
-    ? buildSupportWhatsAppUrl({ phone, topic, locale: safeLocale, username })
+    ? buildSupportWhatsAppUrl({ phone, topic, locale: safeLocale, username, query })
     : null;
 
   const destination =
