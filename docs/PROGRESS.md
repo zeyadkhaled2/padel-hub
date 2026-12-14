@@ -1,5 +1,11 @@
 # PadelHub progress
 
+## Mobile Equipment Contact Safe Area — 2026-12-14
+
+- Lifted the sticky WhatsApp button with a 32px minimum bottom clearance, or the device's bottom safe-area inset plus 8px when larger, and kept a minimum 48px tap target. No change to the WhatsApp destination, color, or desktop listing layout.
+- The sticky action only yields to the inline button when that button is genuinely visible below the sticky header. The listing-to-footer gap is now 24px on mobile; the space needed for the sticky bar is reserved after the footer links on active listings only.
+- The production browser regression (`npm run test:loading` after build) checks touch hit targets, zero/reported inset cases, footer access, both languages and inactive listings against synthetic data, without opening WhatsApp. Chromium touch emulation is not a physical iPhone test.
+
 ## Mobile My Ads and Localized Listing Actions — 2026-12-14
 
 - Missing or blank titles now use the existing localized equipment category in the card, action sheet, and story export. Removed the use of category IDs as keys under the wrong translation namespace.

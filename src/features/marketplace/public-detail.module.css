@@ -90,7 +90,33 @@
 }
 
 @media (max-width: 768px) {
-  .layout:global(.detail-page.has-mobile-bar) {
-    padding-block-end: calc(96px + env(safe-area-inset-bottom));
+  .layout:global(.detail-page.detail-storefront-v2) {
+    padding-block-end: 24px;
+  }
+
+  .layout:global(.has-mobile-bar),
+  .layout:global(.has-mobile-bar) ~ :global(.site-footer) {
+    /* Embedded browsers can report zero even close to the swipe area. */
+    --detail-contact-clearance: max(32px, calc(var(--detail-safe-bottom, env(safe-area-inset-bottom, 0px)) + 8px));
+  }
+
+  .layout:global(.detail-storefront-v2) :global(.mobile-contact-bar) {
+    padding-block-end: var(--detail-contact-clearance);
+  }
+
+  .layout :global(.mobile-contact-cta) {
+    min-block-size: 48px;
+    min-inline-size: 0;
+  }
+
+  .layout :global(.mobile-contact-price strong) {
+    overflow: visible;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .layout:global(.has-mobile-bar) ~ :global(.site-footer) {
+    /* Clear the contact bar at the end of the scroll, not before the footer. */
+    padding-block-end: calc(5rem + var(--detail-contact-clearance));
   }
 }

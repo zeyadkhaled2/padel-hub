@@ -199,6 +199,58 @@ try {
     return await page.getByRole('heading',{name:listing.title}).isVisible();
   }).toBe(true);
   await expect.poll(async()=>Math.abs((await page.evaluate(()=>window.scrollY))-browseY)).toBeLessThanOrEqual(10);
+  // Use a touch viewport and intercept the click locally; never open the seller's WhatsApp.
+  const touch = await browser.newPage({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+  touch.on('pageerror', e => errors.push(e.message));
+  await touch.route('**/api/media/**', route => route.fulfill({
+    contentType:'image/svg+xml',
+    body:'<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480"/>',
+  }));
+  for (const locale of ['en', 'ar']) for (const width of [320, 390, 768]) {
+    await touch.setViewportSize({ width, height: width === 320 ? 568 : 844 });
+    await touch.goto(root + '/' + locale + '/equipment/' + listing.id);
+    const cta = touch.locator('.mobile-contact-cta');
+    const inline = touch.locator('.detail-whatsapp-cta');
+    await inline.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await expect(cta).toBeHidden();
+    await touch.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+    await expect(cta).toBeVisible();
+    for (const [inset, clearance] of [[0, 32], [34, 42]]) {
+      await touch.evaluate(inset => {
+        document.documentElement.style.setProperty('--detail-safe-bottom', `${inset}px`);
+        window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
+      }, inset);
+      const metrics = await cta.evaluate(el => {
+        const button = el.getBoundingClientRect();
+        const footer = document.querySelector('.site-footer');
+        const footerLinks = [...footer.querySelectorAll('a')].filter(link => link.getClientRects().length);
+        const bar = el.closest('aside').getBoundingClientRect();
+        const details = document.querySelector('.detail-pdp-grid').getBoundingClientRect();
+        const center = document.elementFromPoint(button.left + button.width / 2, button.top + button.height / 2);
+        return {
+          height: button.height,
+          clearance: window.innerHeight - button.bottom,
+          footerClear: footerLinks.every(link => link.getBoundingClientRect().bottom <= bar.top),
+          gap: Math.round(footer.getBoundingClientRect().top - details.bottom),
+          hit: el.contains(center),
+          noOverflow: document.documentElement.scrollWidth <= innerWidth,
+        };
+      });
+      expect(metrics.height).toBeGreaterThanOrEqual(48);
+      expect(metrics.clearance).toBeGreaterThanOrEqual(clearance);
+      expect(metrics.gap).toBe(24);
+      expect(metrics.hit && metrics.footerClear && metrics.noOverflow).toBe(true);
+    }
+    await cta.evaluate(el => el.addEventListener('click', (event) => {
+      event.preventDefault();
+      el.setAttribute('data-test-tapped', el.getAttribute('href'));
+    }, { once: true }));
+    await cta.tap();
+    await expect(cta).toHaveAttribute('data-test-tapped', '/api/contact/' + listing.id + '?locale=' + locale);
+    console.log('PASS safe-area clearance, footer reachability and touch hit:', locale, width);
+  }
+  await touch.close();
+
   listing.status = 'sold';
   listing.condition_disclosure = null;
   listing.description = null;

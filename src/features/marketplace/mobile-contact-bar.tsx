@@ -24,21 +24,38 @@ export function MobileContactBar({
   const [visible, setVisible] = useState(true);
 
   useEffect(() => {
-    const target = document.getElementById(targetId);
+    const target = document.getElementById(targetId)?.querySelector('a');
     if (!target || typeof IntersectionObserver === 'undefined') return;
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (!entry) return;
-        setVisible(!entry.isIntersecting);
-      },
-      { threshold: 0 },
-    );
+    const header = document.querySelector('.site-header');
+    const visibleThreshold = 0.95;
+    let observer: IntersectionObserver | undefined;
+    let lastHeaderHeight = -1;
 
-    observer.observe(target);
-    return () => observer.disconnect();
-  }, [targetId]);
+    const watch = () => {
+      const headerHeight = Math.ceil(header?.getBoundingClientRect().height ?? 0);
+      if (headerHeight === lastHeaderHeight) return;
+      lastHeaderHeight = headerHeight;
+      observer?.disconnect();
+      observer = new IntersectionObserver(([entry]) => {
+        if (entry) setVisible(entry.intersectionRatio < visibleThreshold);
+      }, {
+        rootMargin: `-${headerHeight}px 0px 0px`,
+        threshold: visibleThreshold,
+      });
+      observer.observe(target);
+    };
+
+    watch();
+    const resize = header && typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(watch)
+      : null;
+    if (header) resize?.observe(header);
+    return () => {
+      observer?.disconnect();
+      resize?.disconnect();
+    };
+  }, [listingId, targetId]);
 
   if (!visible) return null;
 
