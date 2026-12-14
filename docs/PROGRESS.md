@@ -1,5 +1,12 @@
 # PadelHub progress
 
+## Restore the Original Desktop Homepage — 2026-12-14
+
+- Used pre-storefront commit `3ea45a0` as the desktop homepage reference. Restored its full-width hero, search/sort/filter row, filter sheet and three-column desktop catalog in place of the redesign's sidebar and search hero. Used one server-rendered result stream and one set of responsive controls.
+- Kept the existing shared Button for Sell gear, Search, Filters and empty-state actions. Rechecked 44px desktop controls and aligned the results spacing. Desktop-only spacing/focus styles are scoped to the homepage.
+- The phone keeps its existing hero, search/sort/filter controls, card appearance, result anchor and Back restoration. No changes to listing details, mobile WhatsApp or footer clearance, My Profile, My Ads, seller account badges, or backend permissions.
+- The production Chromium regression uses loopback-only data in English and Arabic and covers desktop search, filtering, sorting, responsive layouts, URL/result anchors and unchanged equipment detail behavior.
+
 ## Remove Customer-Facing Account Type Pills — 2026-12-14
 
 - Removed Personal/Business pills and explanatory type-only notes from My Profile, My Ads, public storefronts, and listing seller cards. Names, handles, avatars, public visibility, and actual seller features remain. Public link preview descriptions no longer insert an account type label.

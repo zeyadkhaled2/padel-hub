@@ -62,25 +62,20 @@ try {
     await page.goto(`http://127.0.0.1:3192/${locale}?q=${locale}-${width}-dark`,{waitUntil:'commit'});
     await expect(page.locator('.product-grid-loading')).toBeVisible();
     await expect(page.locator('.product-skeleton')).toHaveCount(6);
-    const mobile=width<768;
-    for(const [selector,visible] of [
-      ['.browse-main-mobile .hero',mobile],
-      ['#marketplace-search-input',mobile],
-      ['#desktop-marketplace-search-input',!mobile],
-      ['.browse-toolbar',!mobile],
-    ]){
-      const view=expect(page.locator(selector));
-      if(visible)await view.toBeVisible();
-      else await view.toBeHidden();
-    }
-    if(mobile){
-      const sell=page.locator('.hero a.hero-cta');
-      await expect(sell).toHaveAttribute('data-slot','button');
-      await expect(sell).toHaveAttribute('href','/'+locale+'/account/listings');
-      expect(await sell.getAttribute('type')).toBeNull();
-    }
+    await expect(page.locator('.hero')).toBeVisible();
+    await expect(page.locator('#marketplace-search-input')).toBeVisible();
+    await expect(page.locator('#desktop-marketplace-search-input, .browse-toolbar, .browse-filter-rail')).toHaveCount(0);
+    const sell=page.locator('.hero a.hero-cta');
+    await expect(sell).toHaveAttribute('data-slot','button');
+    await expect(sell).toHaveAttribute('href','/'+locale+'/account/listings');
+    expect(await sell.getAttribute('type')).toBeNull();
     await expect(page.locator('#equipment-heading')).toHaveCount(1);
-    await expect(page.locator('#marketplace-search-input')).toHaveCount(1);
+    const search=page.locator('#marketplace-search');
+    await expect(search.locator('button[type=submit]')).toHaveAttribute('data-slot','button');
+    if(width>=768) {
+      expect(await search.locator('button[type=submit]').evaluate(el=>el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+      expect(await sell.evaluate(el=>el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+    }
     await expect(page.getByRole('status')).toHaveText(locale==='en'?'Loading equipment…':'جارٍ تحميل المعدات…');
     await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
     await expect(page.locator('.product-grid-loading a, .product-grid-loading button, .product-grid-loading input')).toHaveCount(0);
@@ -93,12 +88,25 @@ try {
     await expect(page.getByRole('heading',{name:listing.title})).toBeVisible();
     await expect(page.locator('.listing-card .card-seller-chip')).toContainText(listing.seller.display_name);
     await expect(page.locator('.listing-card .card-seller-badge')).toHaveCount(0);
-    const usedBadge=expect(page.locator('.listing-card .is-condition-used'));
-    if(mobile)await usedBadge.toBeHidden();
-    else await usedBadge.toBeVisible();
+    await expect(page.locator('.listing-card .is-condition-used')).toBeHidden();
+    if (width===1440) {
+      const layout=await page.locator('.listing-grid').evaluate(grid=>{
+        const css=getComputedStyle(grid);
+        const results=grid.closest('.market-section');
+        const heading=results.querySelector('.section-heading').getBoundingClientRect();
+        const search=document.querySelector('.search-panel').getBoundingClientRect();
+        return {
+          columns:css.gridTemplateColumns.trim().split(/\s+/).length,
+          cardGap:css.columnGap,
+          headingGap:Math.round(grid.getBoundingClientRect().top-heading.bottom),
+          resultsGap:Math.round(results.getBoundingClientRect().top-search.bottom),
+        };
+      });
+      expect(layout).toEqual({columns:3,cardGap:'20px',headingGap:20,resultsGap:24});
+    }
     if (locale==='en' && width!==768) {
-      await page.evaluate(()=>window.scrollTo(0,0));
-      await page.screenshot({path:`.cache/skeletons/storefront-v2-browse-${width}.png`});
+      await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+      await page.screenshot({path:`.cache/skeletons/restored-home-${width}.png`});
     }
     console.log('PASS skeleton -> products',locale,width,'dark');
   }
@@ -111,22 +119,33 @@ try {
     await expect(page.locator(mode==='empty'?'.empty-state:visible':'.market-section [role=alert]:visible')).toHaveCount(1);
     console.log('PASS skeleton ->',mode);
   }
-  // A new category selection on the same route must reset the Suspense boundary.
-  await page.locator('.browse-categories').getByRole('button',{name:'Shoes',exact:true}).click({noWaitAfter:true});
-  await expect(page).toHaveURL(/category=shoes/);
-  await expect(page.locator('.browse-categories').getByRole('button',{name:'Shoes',exact:true})).toHaveAttribute('aria-pressed','true');
+  // The original desktop search, filter sheet, and sort share one results stream.
+  await page.setViewportSize({width:1440,height:900});
+  const input=page.locator('#marketplace-search-input');
+  await input.fill('fixture gear');
+  await input.press('Enter');
+  await expect(page).toHaveURL(/q=fixture\+gear/);
   await expect(page.locator('.product-grid-loading')).toBeVisible();
   await expect.poll(()=>pending.length).toBeGreaterThan(0);release();
   await expect(page.getByRole('heading',{name:listing.title})).toBeVisible();
-  // Desktop rail writes to the same shareable URL as mobile filters.
-  await page.setViewportSize({width:1440,height:900});
-  const rail=page.getByRole('complementary',{name:'Filters',exact:true});
-  await expect(rail).toBeVisible();
-  await rail.locator('select').first().selectOption('giza');
-  await rail.getByRole('button',{name:'Apply filters'}).click({noWaitAfter:true});
-  await expect(page).toHaveURL(/category=shoes&governorate=giza/);
+
+  await page.locator('#marketplace-search').getByRole('button',{name:/^Filters/}).click();
+  const filters=page.getByRole('dialog',{name:'Refine your search'});
+  await expect(filters).toBeVisible();
+  await filters.getByRole('button',{name:'Padel shoes',exact:true}).click();
+  await filters.locator('select[name=governorate]').selectOption('giza');
+  await filters.getByRole('button',{name:'Apply filters'}).click({noWaitAfter:true});
+  await expect(page).toHaveURL(/q=fixture\+gear&category=shoes&governorate=giza/);
+  await expect(page.locator('.product-grid-loading')).toBeVisible();
   await expect.poll(()=>pending.length).toBeGreaterThan(0);release();
   await expect(page.getByRole('heading',{name:listing.title})).toBeVisible();
+  await page.locator('#marketplace-search').getByRole('button',{name:'Sort by',exact:true}).click();
+  await page.getByRole('option',{name:'Price: low to high',exact:true}).click();
+  await expect(page).toHaveURL(/category=shoes&governorate=giza&sort=low/);
+  await expect.poll(()=>pending.length).toBeGreaterThan(0);release();
+  await expect(page.getByRole('heading',{name:listing.title})).toBeVisible();
+  await expect(page.locator('.section-heading-meta .category-link')).toHaveAttribute('href','/en#equipment-heading');
+  console.log('PASS original desktop hero, three-column grid, shared buttons, search, filters, and sorting');
   await page.locator('.listing-card-link').click();
   await expect(page.getByRole('heading',{level:1,name:listing.title})).toBeVisible();
   const whatsapp=page.locator('a.detail-whatsapp-cta');
@@ -168,7 +187,7 @@ try {
   await expect(page).toHaveURL(/category=shoes&governorate=giza/);
   release();
   await expect(page.locator('.browse-filter-rail')).toBeHidden();
-  await page.locator('.browse-main-mobile .search-panel').getByRole('button',{name:/^Filters/}).click();
+  await page.locator('.search-panel').getByRole('button',{name:/^Filters/}).click();
   await expect(page.getByRole('dialog',{name:'Refine your search'})).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);

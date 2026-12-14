@@ -9,6 +9,7 @@ import { MarketplaceResults } from './marketplace-results';
 import { ProductGridSkeleton } from './product-grid-skeleton';
 import { searchValues, type Query } from './public-data';
 import { SearchPanel } from './search-panel';
+import styles from './marketplace-home.module.css';
 
 async function HeroShareTriggerServer() {
   const share = await fetchViewerActiveShareState();
@@ -34,17 +35,14 @@ export async function MarketplacePage({
   const { q: query, category, sort } = values;
 
   return (
-    <main id="main" className="container storefront-v2">
-      <div className="browse-main-mobile">
-        <HeroSection
-          shareTrigger={
-            <Suspense fallback={null}>
-              <HeroShareTriggerServer />
-            </Suspense>
-          }
-        />
-        <SearchPanel query={query} category={category} sort={sort} values={values} variant="main-mobile" />
-      </div>
+    <main id="main" className={`container ${styles.home}`}>
+      <HeroSection
+        shareTrigger={
+          <Suspense fallback={null}>
+            <HeroShareTriggerServer />
+          </Suspense>
+        }
+      />
 
       <SearchPanel
         query={query}
@@ -52,26 +50,22 @@ export async function MarketplacePage({
         sort={sort}
         values={values}
         base="/"
-      >
-        <Suspense
-          key={JSON.stringify(values)}
-          fallback={
-            <ProductGridSkeleton
-              heading={tMarket('latestListings')}
-              mobileHeading={tMarket('heading')}
-              loadingLabel={tMarket('loading')}
-            />
-          }
-        >
-          <MarketplaceResults values={values} />
-        </Suspense>
-      </SearchPanel>
+      />
 
-      <div className="browse-desktop-only">
-        <Suspense fallback={null}>
-          <HeroShareTriggerServer />
-        </Suspense>
-      </div>
+      {/* Reserved placeholder for future Founding Business partner logos */}
+      <section id="founders-strip" hidden aria-hidden="true" />
+
+      <Suspense
+        key={JSON.stringify(values)}
+        fallback={
+          <ProductGridSkeleton
+            heading={tMarket('heading')}
+            loadingLabel={tMarket('loading')}
+          />
+        }
+      >
+        <MarketplaceResults values={values} />
+      </Suspense>
 
       <HowItWorksSection />
 

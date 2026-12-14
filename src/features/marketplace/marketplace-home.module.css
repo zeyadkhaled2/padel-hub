@@ -1,0 +1,15 @@
+/* Bring back the original desktop layout without changing phone styling. */
+@media (min-width: 768px) {
+  .home :global(.market-section) {
+    margin-block: 24px 48px;
+  }
+
+  .home :global(.market-section .section-heading) {
+    column-gap: 16px;
+    margin-block-end: 20px;
+  }
+
+  .home :global(#marketplace-search:focus-within) {
+    outline: 1px solid var(--border-strong);
+  }
+}

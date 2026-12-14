@@ -76,10 +76,7 @@ export async function MarketplaceResults({ values }: { values: MarketplaceSearch
       <MarketplaceScrollRestore />
       <div className="section-heading">
         <div>
-          <h2 id="equipment-heading">
-            <span className="browse-mobile-heading">{tMarket('heading')}</span>
-            <span className="browse-desktop-heading">{tMarket('latestListings')}</span>
-          </h2>
+          <h2 id="equipment-heading">{tMarket('heading')}</h2>
         </div>
         {(hasActiveFilter || showResultCount || Boolean(newestRelative)) && (
           <div className="section-heading-meta">
@@ -95,7 +92,7 @@ export async function MarketplaceResults({ values }: { values: MarketplaceSearch
               <Link
                 prefetch={false}
                 href={{ pathname: base, hash: 'equipment-heading' }}
-                className="category-link browse-mobile-reset"
+                className="category-link"
               >
                 {tMarket('all')}
               </Link>
@@ -116,7 +113,7 @@ export async function MarketplaceResults({ values }: { values: MarketplaceSearch
       ) : result.items.length > 0 ? (
         <div className="listing-grid">
           {result.items.map((listing) => (
-            <PublicCard key={listing.id} listing={listing} showUsedCondition />
+            <PublicCard key={listing.id} listing={listing} />
           ))}
         </div>
       ) : !hasActiveFilter ? (
