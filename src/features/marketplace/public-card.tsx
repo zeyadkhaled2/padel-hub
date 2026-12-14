@@ -27,15 +27,6 @@ export async function PublicCard({
   const showSwapBadge = listing.offer_type === 'swap';
   const showConditionBadge = listing.condition === 'new' || showUsedCondition;
 
-  const isBusinessSeller = listing.seller.account_type === 'business';
-
-  const sellerBadgeText = isBusinessSeller
-    ? listing.seller.display_name.length > 16 &&
-      listing.seller.username.length < listing.seller.display_name.length
-      ? listing.seller.username
-      : listing.seller.display_name
-    : null;
-
   const locationLabel =
     listing.zone_slug && listing.zone_slug !== 'other'
       ? a(`zones.${listing.zone_slug}`)
@@ -103,17 +94,9 @@ export async function PublicCard({
               size={22}
               className="avatar small"
             />
-            {sellerBadgeText ? (
-              <span
-                className={`card-seller-badge is-${listing.seller.account_type}`}
-              >
-                <bdi>{sellerBadgeText}</bdi>
-              </span>
-            ) : (
-              <span className="card-seller-name">
-                <bdi>{listing.seller.display_name}</bdi>
-              </span>
-            )}
+            <span className="card-seller-name">
+              <bdi>{listing.seller.display_name}</bdi>
+            </span>
           </Link>
 
           <p className="location">

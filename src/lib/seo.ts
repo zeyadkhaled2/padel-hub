@@ -246,7 +246,6 @@ export function buildProfileSeoData(input: {
   locale: string;
   origin?: string;
   governorateLabel: string;
-  accountTypeLabel: string;
   brandName: string;
   adsSummary: string;
 }): {
@@ -258,7 +257,6 @@ export function buildProfileSeoData(input: {
     locale,
     origin = getSiteOrigin(),
     governorateLabel,
-    accountTypeLabel,
     brandName,
     adsSummary,
   } = input;
@@ -270,7 +268,7 @@ export function buildProfileSeoData(input: {
   );
   const url = `${origin}/${safeLocale}/@${profile.username}`;
   const title = `${profile.display_name} (@${profile.username}) — ${brandName}`;
-  const fallbackSummary = `${profile.display_name} · ${accountTypeLabel} · ${governorateLabel} · ${adsSummary}`;
+  const fallbackSummary = `${profile.display_name} · ${governorateLabel} · ${adsSummary}`;
   const description = truncateMetaText(
     profile.bio?.trim() ? profile.bio : fallbackSummary,
   );

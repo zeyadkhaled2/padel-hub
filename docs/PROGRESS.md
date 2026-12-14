@@ -1,5 +1,11 @@
 # PadelHub progress
 
+## Remove Customer-Facing Account Type Pills — 2026-12-14
+
+- Removed Personal/Business pills and explanatory type-only notes from My Profile, My Ads, public storefronts, and listing seller cards. Names, handles, avatars, public visibility, and actual seller features remain. Public link preview descriptions no longer insert an account type label.
+- Kept the stored account type, admin badges and controls, listing allowances, seller eligibility, and structured Person/Organization data unchanged. This is a presentation-only change, not a migration or a change to business perks.
+- Coverage: English/Arabic fixtures assert consistent seller identity in Browse, listing details, and public profiles, and verify My Profile and My Ads omit account labels while preserving the configured listing allowance.
+
 ## Mobile Equipment Contact Safe Area — 2026-12-14
 
 - Lifted the sticky WhatsApp button with a 32px minimum bottom clearance, or the device's bottom safe-area inset plus 8px when larger, and kept a minimum 48px tap target. No change to the WhatsApp destination, color, or desktop listing layout.

@@ -9,7 +9,6 @@ import {
   CheckCircle2,
   ExternalLink,
   EyeOff,
-  Info,
   Layers,
   Plus,
   Sparkles,
@@ -132,7 +131,6 @@ export default async function ListingIndex({
                 <span className="storefront-handle">
                   <bdi>@{profile.username}</bdi>
                 </span>
-                <span className="condition">{account(profile.account_type)}</span>
               </div>
               <div className="seller-readiness-pills">
                 <span className={`seller-pill ${profile.is_public ? 'is-ready' : 'is-muted'}`}>
@@ -174,12 +172,6 @@ export default async function ListingIndex({
                   </span>
                 )}
               </div>
-              {profile.account_type === 'business' && (
-                <p className="seller-inline-hint">
-                  <Info size={14} aria-hidden />
-                  <span>{account('businessHint')}</span>
-                </p>
-              )}
               {!profileReadyForPublic && !readOnly && (
                 <p className="seller-inline-hint">
                   <Link href="/account" className="text-link seller-inline-link">

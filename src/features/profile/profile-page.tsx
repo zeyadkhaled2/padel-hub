@@ -118,7 +118,6 @@ export async function ProfilePage({ locale }: { locale: string }) {
                   <span className="storefront-handle">
                     <bdi>@{profile.username}</bdi>
                   </span>
-                  <span className="condition">{t(profile.account_type)}</span>
                 </>
               ) : (
                 <span className="eyebrow">{t('profileEyebrow')}</span>

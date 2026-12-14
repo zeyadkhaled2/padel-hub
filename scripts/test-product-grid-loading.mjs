@@ -23,6 +23,16 @@ const mock=http.createServer((req,res)=>{
     res.end(JSON.stringify(listing));
     return;
   }
+  if(req.url==='/rest/v1/rpc/get_public_profile') {
+    req.resume();
+    res.writeHead(200,{'content-type':'application/json'});
+    res.end(JSON.stringify({
+      public_id:'55555555-5555-4555-8555-555555555555',
+      ...listing.seller, governorate_slug:'giza', district_text:null, bio:null,
+      favorite_racket:null, items:[listing], total:1,
+    }));
+    return;
+  }
   if(req.url==='/rest/v1/rpc/search_public_listings') { req.resume(); pending.push(res); }
   else {res.writeHead(404);res.end();}
 });
@@ -46,6 +56,7 @@ try {
   await page.route('**/api/media/**',route=>route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480"/>'}));
   await mkdir('.cache/skeletons',{recursive:true});
   for(const locale of ['en','ar'])for(const width of [390,768,1440]){
+    listing.seller.account_type = locale === 'en' ? 'business' : 'individual';
     await page.setViewportSize({width,height:900});
     await page.emulateMedia({reducedMotion:'reduce'});
     await page.goto(`http://127.0.0.1:3192/${locale}?q=${locale}-${width}-dark`,{waitUntil:'commit'});
@@ -80,6 +91,8 @@ try {
     release();
     await expect(page.locator('.product-grid-loading')).toHaveCount(0);
     await expect(page.getByRole('heading',{name:listing.title})).toBeVisible();
+    await expect(page.locator('.listing-card .card-seller-chip')).toContainText(listing.seller.display_name);
+    await expect(page.locator('.listing-card .card-seller-badge')).toHaveCount(0);
     const usedBadge=expect(page.locator('.listing-card .is-condition-used'));
     if(mobile)await usedBadge.toBeHidden();
     else await usedBadge.toBeVisible();
@@ -208,7 +221,10 @@ try {
   }));
   for (const locale of ['en', 'ar']) for (const width of [320, 390, 768]) {
     await touch.setViewportSize({ width, height: width === 320 ? 568 : 844 });
+    listing.seller.account_type = locale === 'en' ? 'business' : 'individual';
     await touch.goto(root + '/' + locale + '/equipment/' + listing.id);
+    await expect(touch.locator('.detail-seller-name')).toHaveText(listing.seller.display_name);
+    await expect(touch.locator('.detail-seller-type')).toHaveCount(0);
     const cta = touch.locator('.mobile-contact-cta');
     const inline = touch.locator('.detail-whatsapp-cta');
     await inline.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
@@ -249,6 +265,14 @@ try {
     await expect(cta).toHaveAttribute('data-test-tapped', '/api/contact/' + listing.id + '?locale=' + locale);
     console.log('PASS safe-area clearance, footer reachability and touch hit:', locale, width);
   }
+  for (const locale of ['en','ar']) {
+    listing.seller.account_type = locale === 'en' ? 'business' : 'individual';
+    await touch.goto(root + '/' + locale + '/@' + listing.seller.username);
+    await expect(touch.locator('.storefront-header h1')).toHaveText(listing.seller.display_name);
+    await expect(touch.locator('.storefront-header .condition, .storefront-business-note')).toHaveCount(0);
+    await expect(touch.locator('.storefront-listings .listing-card .card-seller-name')).toHaveText(listing.seller.display_name);
+  }
+  console.log('PASS seller identity preserved without Personal or Business pills');
   await touch.close();
 
   listing.status = 'sold';

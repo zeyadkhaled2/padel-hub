@@ -297,7 +297,6 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
                     <span className="detail-seller-handle">
                       <bdi>@{listing.seller.username}</bdi>
                     </span>
-                    <span className="detail-seller-type">{t(listing.seller.account_type)}</span>
                   </span>
                 </div>
                 <span className="detail-seller-cta">

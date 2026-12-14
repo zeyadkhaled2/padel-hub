@@ -160,7 +160,6 @@ test('buildProfileSeoData builds coach storefront OG metadata and ProfilePage JS
     locale: 'ar',
     origin: 'https://raketna.com',
     governorateLabel: 'القاهرة',
-    accountTypeLabel: 'تجاري',
     brandName: 'راكتنا',
     adsSummary: 'إعلان واحد',
   });
@@ -181,12 +180,12 @@ test('buildProfileSeoData builds coach storefront OG metadata and ProfilePage JS
     locale: 'en',
     origin: 'https://raketna.com',
     governorateLabel: 'Cairo',
-    accountTypeLabel: 'Individual',
     brandName: 'Raketna',
     adsSummary: 'No ads',
   });
   assert.deepEqual(emptyProfileSeo.metadata.twitter?.images, ['https://raketna.com/images/og/raketna-og-en.jpg']);
-  assert.equal(String(emptyProfileSeo.metadata.description).includes('Coach Karim'), true);
+  assert.equal(emptyProfileSeo.metadata.description, 'Coach Karim · Cairo · No ads');
+  assert.equal((emptyProfileSeo.jsonLd.mainEntity as Record<string, unknown>)['@type'], 'Person');
 });
 
 test('buildWebsiteJsonLd and buildFaqJsonLd emit valid schema.org graphs', () => {

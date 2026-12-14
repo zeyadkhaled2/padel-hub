@@ -111,10 +111,16 @@ try {
   await page.waitForURL(/\/en\/account/);
   await mkdir('.cache/mobile-my-ads', { recursive: true });
   for (const locale of ['en', 'ar']) {
-    const { listingEditor: t, photos, buyer } = JSON.parse(await readFile(`messages/${locale}.json`, 'utf8'));
+    profile.account_type = locale === 'en' ? 'business' : 'individual';
+    profile.listing_limit = profile.account_type === 'business' ? 20 : 5;
+    const { listingEditor: t, photos, buyer, account } = JSON.parse(await readFile(`messages/${locale}.json`, 'utf8'));
     for (const width of [320, 390, 768, 1440]) {
       await page.setViewportSize({ width, height: 780 });
       await page.goto(`${origin}/${locale}/account/listings`);
+      const sellerIdentity = page.locator('.seller-identity-row:visible');
+      await expect(sellerIdentity).toContainText(profile.display_name);
+      await expect(sellerIdentity.getByText(account[profile.account_type], { exact: true })).toHaveCount(0);
+      await expect(page.locator('.seller-readiness-pills:visible')).toContainText(String(profile.listing_limit));
       const ad = page.locator('.seller-listing-card[data-status="draft"]:visible');
       const live = page.locator('.seller-listing-card[data-status="active"]:visible');
       const trigger = ad.getByRole('button', { name: t.delete, exact: true });
@@ -162,6 +168,12 @@ try {
     }
   }
   await page.setViewportSize({ width: 390, height: 780 });
+  profile.account_type = 'business';
+  await page.goto(origin + '/en/account');
+  const identity = page.locator('.profile-hub-name-row:visible');
+  await expect(identity).toContainText(profile.display_name);
+  await expect(identity.getByText('Business', { exact: true })).toHaveCount(0);
+  console.log('PASS account and My Ads labels hidden; listing allowances retained');
   await page.goto(origin + '/en/account/listings');
   const draftCard = page.locator('.seller-listing-card[data-status="draft"]:visible');
   await draftCard.getByRole('button', { name: 'Delete ad', exact: true }).click();

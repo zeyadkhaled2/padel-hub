@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/button';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
-import { ArrowLeft, CircleDot, Info, Link2, MapPin, PackageOpen, Pencil } from 'lucide-react';
+import { ArrowLeft, CircleDot, Link2, MapPin, PackageOpen, Pencil } from 'lucide-react';
 import { SellerAvatar } from '@/components/ui/seller-avatar';
 import { MarketplaceScrollRestore } from '@/features/marketplace/marketplace-scroll-restore';
 import { PublicCard } from '@/features/marketplace/public-card';
@@ -27,7 +27,6 @@ async function resolveProfileSeo(profile: PublicProfile, locale: string) {
     profile,
     locale,
     governorateLabel: a(`governorates.${profile.governorate_slug}`),
-    accountTypeLabel: a(profile.account_type),
     brandName: shell('brandName'),
     adsSummary: market('count', { count: profile.total }),
   });
@@ -140,7 +139,6 @@ export async function PublicProfilePage({
               <span className="storefront-handle">
                 <bdi>@{profile.username}</bdi>
               </span>
-              <span className="condition">{a(profile.account_type)}</span>
             </div>
 
             <h1>
@@ -179,13 +177,6 @@ export async function PublicProfilePage({
             {profile.bio && (
               <p className="user-copy storefront-bio">
                 <bdi>{profile.bio}</bdi>
-              </p>
-            )}
-
-            {profile.account_type === 'business' && (
-              <p className="storefront-business-note">
-                <Info size={14} aria-hidden />
-                <span>{t('businessNotice')}</span>
               </p>
             )}
           </div>

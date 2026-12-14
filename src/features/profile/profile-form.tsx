@@ -478,9 +478,6 @@ export function ProfileForm({
               <h2 id="profile-identity" className="profile-hub-name">
                 <bdi>{p.display_name}</bdi>
               </h2>
-              {p.account_type === 'business' && (
-                <span className="condition">{t(p.account_type)}</span>
-              )}
               <span className="profile-hub-likes">
                 <Heart size={13} aria-hidden />
                 <span>{likesText}</span>
