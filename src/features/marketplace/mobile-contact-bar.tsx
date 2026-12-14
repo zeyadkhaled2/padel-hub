@@ -20,7 +20,7 @@ export function MobileContactBar({
   targetId,
 }: MobileContactBarProps) {
   const t = useTranslations('buyer');
-  const [visible, setVisible] = useState(false);
+  const [visible, setVisible] = useState(true);
 
   useEffect(() => {
     const target = document.getElementById(targetId);
@@ -30,7 +30,7 @@ export function MobileContactBar({
       (entries) => {
         const entry = entries[0];
         if (!entry) return;
-        setVisible(!entry.isIntersecting && entry.boundingClientRect.top < 0);
+        setVisible(!entry.isIntersecting);
       },
       { threshold: 0 },
     );

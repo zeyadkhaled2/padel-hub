@@ -17,6 +17,12 @@ const listing = {
 };
 let pending=[];
 const mock=http.createServer((req,res)=>{
+  if(req.url==='/rest/v1/rpc/get_public_listing') {
+    req.resume();
+    res.writeHead(200,{'content-type':'application/json'});
+    res.end(JSON.stringify(listing));
+    return;
+  }
   if(req.url==='/rest/v1/rpc/search_public_listings') { req.resume(); pending.push(res); }
   else {res.writeHead(404);res.end();}
 });
@@ -30,28 +36,36 @@ const release=(mode='results')=>{
   for(const res of responses){res.writeHead(mode==='error'?400:200,{'content-type':'application/json'});res.end(JSON.stringify(mode==='error'?{code:'XX000',message:'Synthetic error'}:{items:mode==='empty'?[]:[listing],total:mode==='empty'?0:1}));}
 };
 try {
-  await expect.poll(async()=>{try{return (await fetch('http://127.0.0.1:3192/en/demo')).status;}catch{return 0;}},{timeout:30000}).toBe(200);
-  browser=await chromium.launch({channel:process.env.PLAYWRIGHT_CHANNEL || undefined});
+  await expect.poll(async()=>{try{return (await fetch('http://127.0.0.1:3192/en/about',{signal:AbortSignal.timeout(1500)})).status;}catch{return 0;}},{timeout:30000}).toBe(200);
+  browser=await chromium.launch({
+    channel:process.env.PLAYWRIGHT_CHANNEL || undefined,
+    executablePath:process.env.PLAYWRIGHT_EXECUTABLE_PATH || undefined,
+  });
   const page=await browser.newPage(); const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  page.setDefaultTimeout(10000);
   await page.route('**/api/media/**',route=>route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480"/>'}));
   await mkdir('.cache/skeletons',{recursive:true});
-  for(const locale of ['en','ar'])for(const width of [390,768,1440])for(const theme of ['light','dark']){
+  for(const locale of ['en','ar'])for(const width of [390,768,1440]){
     await page.setViewportSize({width,height:900});
     await page.emulateMedia({reducedMotion:'reduce'});
-    await page.goto(`http://127.0.0.1:3192/${locale}?q=${locale}-${width}-${theme}`,{waitUntil:'commit'});
+    await page.goto(`http://127.0.0.1:3192/${locale}?q=${locale}-${width}-dark`,{waitUntil:'commit'});
     await expect(page.locator('.product-grid-loading')).toBeVisible();
     await expect(page.locator('.product-skeleton')).toHaveCount(6);
     await expect(page.getByRole('status')).toHaveText(locale==='en'?'Loading equipment…':'جارٍ تحميل المعدات…');
-    await page.locator(`.theme-switch input[value="${theme}"]`).check();
+    await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
     await expect(page.locator('.product-grid-loading a, .product-grid-loading button, .product-grid-loading input')).toHaveCount(0);
     await expect.poll(()=>pending.length).toBeGreaterThan(0);
     await page.locator('.market-section').scrollIntoViewIfNeeded();
-    await page.screenshot({path:`.cache/skeletons/${locale}-${width}-${theme}.png`});
+    await page.screenshot({path:`.cache/skeletons/${locale}-${width}-dark.png`});
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
     release();
     await expect(page.locator('.product-grid-loading')).toHaveCount(0);
     await expect(page.getByRole('heading',{name:listing.title})).toBeVisible();
-    console.log('PASS skeleton -> products',locale,width,theme);
+    if (locale==='en' && width!==768) {
+      await page.evaluate(()=>window.scrollTo(0,0));
+      await page.screenshot({path:`.cache/skeletons/storefront-v2-browse-${width}.png`});
+    }
+    console.log('PASS skeleton -> products',locale,width,'dark');
   }
   for(const mode of ['empty','error']){
     await page.goto(`http://127.0.0.1:3192/en?q=${mode}`,{waitUntil:'commit'});
@@ -63,10 +77,43 @@ try {
     console.log('PASS skeleton ->',mode);
   }
   // A new category selection on the same route must reset the Suspense boundary.
-  await page.locator('section[aria-labelledby="shop-by-category-heading"] a[href*="category=shoes"]').first().click({noWaitAfter:true});
+  await page.locator('.browse-categories').getByRole('button',{name:'Padel shoes',exact:true}).click({noWaitAfter:true});
+  await expect(page).toHaveURL(/category=shoes/);
+  await expect(page.locator('.browse-categories').getByRole('button',{name:'Padel shoes',exact:true})).toHaveAttribute('aria-pressed','true');
   await expect(page.locator('.product-grid-loading')).toBeVisible();
   await expect.poll(()=>pending.length).toBeGreaterThan(0);release();
   await expect(page.getByRole('heading',{name:listing.title})).toBeVisible();
+  // Desktop rail writes to the same shareable URL as mobile filters.
+  await page.setViewportSize({width:1440,height:900});
+  const rail=page.getByRole('complementary',{name:'Filters',exact:true});
+  await expect(rail).toBeVisible();
+  await rail.locator('select').first().selectOption('giza');
+  await rail.getByRole('button',{name:'Apply filters'}).click({noWaitAfter:true});
+  await expect(page).toHaveURL(/category=shoes&governorate=giza/);
+  await expect.poll(()=>pending.length).toBeGreaterThan(0);release();
+  await expect(page.getByRole('heading',{name:listing.title})).toBeVisible();
+  await page.locator('.listing-card-link').click();
+  await expect(page.getByRole('heading',{level:1,name:listing.title})).toBeVisible();
+  await expect(page.locator('.detail-whatsapp-cta')).toHaveCSS('background-color','rgb(20, 101, 71)');
+  await expect(page.locator('.detail-highlights-strip')).toContainText('seller reported');
+  await expect(page.locator('.mobile-contact-bar')).toBeHidden();
+  await page.screenshot({path:'.cache/skeletons/storefront-v2-detail-desktop.png'});
+
+  await page.setViewportSize({width:390,height:844});
+  await page.evaluate(()=>window.scrollTo(0,0));
+  await expect(page.locator('.mobile-contact-bar')).toBeVisible();
+  await expect(page.locator('.mobile-contact-cta')).toHaveCSS('background-color','rgb(20, 101, 71)');
+  await expect(page.locator('.gallery-main-image').first()).toHaveCSS('object-fit','contain');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await page.screenshot({path:'.cache/skeletons/storefront-v2-detail-mobile.png'});
+  await page.locator('.detail-back-link').click();
+  await expect(page).toHaveURL(/category=shoes&governorate=giza/);
+  release();
+  await expect(page.locator('.browse-filter-rail')).toBeHidden();
+  await page.locator('.browse-toolbar-controls').getByRole('button',{name:/^Filters/}).click();
+  await expect(page.getByRole('dialog',{name:'Refine your search'})).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   console.log('PASS category transition; page errors:',errors);expect(errors).toEqual([]);
 } finally {
   release('error'); await browser?.close();app.kill();mock.closeAllConnections();await new Promise(resolve=>mock.close(resolve));

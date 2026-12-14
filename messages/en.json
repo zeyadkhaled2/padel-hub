@@ -49,6 +49,13 @@
     "googlePlayTitle": "Google Play"
   },
   "market": {
+    "allEgypt": "All Egypt",
+    "anyCondition": "Any condition",
+    "minShort": "Min",
+    "maxShort": "Max",
+    "browseHeading": "Browse padel gear",
+    "latestListings": "Latest listings",
+    "priceRangeEgp": "Price (EGP)",
     "eyebrow": "For the love of the game",
     "title": "Raketna, Rock Your Game.",
     "intro": "Buy, sell, and swap padel rackets, balls, shoes, and accessories across Egypt.",
@@ -461,6 +468,10 @@
     "emailAlreadyRegistered": "This email is already registered. Sign in to your account, or reset your password if you forgot it."
   },
   "photos": {
+    "photoGuideTitle": "Photos buyers need",
+    "photoGuideAngles": "Show the front and back, plus close-ups of the edges or grip.",
+    "photoGuideWear": "Photograph any visible wear, cracks or repairs.",
+    "photoGuideReview": "Raketna reviews your ad before it appears in the marketplace.",
     "title": "Equipment photos",
     "embeddedHeading": "Photos",
     "embeddedHint": "Add {min}–{max} clear photos (3–4 recommended for faster replies) — first photo is the cover",
@@ -552,6 +563,8 @@
     "accessories": "Accessories"
   },
   "listingEditor": {
+    "editorSteps": "Listing steps",
+    "reviewStep": "Review",
     "heading": "Ad details",
     "intro": "Give buyers the details you would want to know. Add 1–4 photos (3–4 recommended) and send it for review.",
     "account": "Back to your account",
@@ -832,6 +845,8 @@
     }
   },
   "buyer": {
+    "sellerReportedCondition": "{condition} · seller reported",
+    "inspectBeforePayment": "Inspect in person before paying. Raketna does not handle the transaction.",
     "approvedOnly": "Approved ads only",
     "unavailable": "The marketplace is temporarily unavailable. Please try again shortly.",
     "invalidSearch": "Check your filters and price range, then search again.",

@@ -29,6 +29,7 @@ export async function MarketplaceResults({ values }: { values: MarketplaceSearch
     category ||
       query ||
       values.governorate ||
+      values.zone ||
       values.brand ||
       values.condition ||
       values.offer ||
@@ -74,7 +75,7 @@ export async function MarketplaceResults({ values }: { values: MarketplaceSearch
       <MarketplaceScrollRestore />
       <div className="section-heading">
         <div>
-          <h2 id="equipment-heading">{tMarket('heading')}</h2>
+          <h2 id="equipment-heading">{tMarket('latestListings')}</h2>
         </div>
         {(hasActiveFilter || showResultCount || Boolean(newestRelative)) && (
           <div className="section-heading-meta">

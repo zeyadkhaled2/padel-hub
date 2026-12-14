@@ -735,6 +735,17 @@ export function PhotoForm({
               : t('embeddedHint', { min: minPhotos, max: maxPhotos })}
           </p>
 
+          {!readOnly && (
+            <div className="editor-photo-guide">
+              <h3>{t('photoGuideTitle')}</h3>
+              <ul>
+                <li>{t('photoGuideAngles')}</li>
+                <li>{t('photoGuideWear')}</li>
+              </ul>
+              <p>{t('photoGuideReview')}</p>
+            </div>
+          )}
+
           {/* Unified 4-Slot Grid: saved photos + in-flight uploads with progress bars + empty '+' slots */}
           <div className="photo-grid">
             {mediaIds.map((id, index) => {

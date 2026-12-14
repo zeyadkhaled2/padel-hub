@@ -1,5 +1,15 @@
 # PadelHub progress
 
+## Storefront V2 Mockup Implementation — 2026-12-14
+
+- Implemented on `design/storefront-v2` from up-to-date `origin/main` (`3ea45a0`); no remote push or deployment.
+- Browse: compact search-first intro, scrollable category controls, desktop governorate/condition/price rail and mobile advanced-filter sheet. The search state stays in the URL; existing result streaming, card navigation, pagination and scroll restoration remain in place.
+- Listing: the full contained gallery remains available; the decision panel places price, seller, labeled condition and key specs before the contact action. Mobile contact is visible whenever its inline counterpart is outside the viewport. Existing contact policy, tracking endpoint and inactive-listing behavior are unchanged.
+- Seller editor: added Photos, Details and Review jump links and photograph/review guidance. Kept the current signed-in draft, upload and moderation workflows instead of adding guest drafts or automatic publication.
+- Kept Raketna's existing tokens and brand assets. The sole new UI color is `#146547` on listing WhatsApp buttons. Localized the additions in English and Egyptian Arabic.
+- Exact checks: `npm run check` passed (ESLint, generated route types/TypeScript, webpack production build, 42/42 routes); `npm run test:unit` passed 102/102. `PLAYWRIGHT_EXECUTABLE_PATH=/tmp/chromium npm run test:loading` passed against a production build with loopback fixtures: English/Arabic at 390/768/1440px, empty/error results, category and desktop rail filters, Back-state restoration, mobile filter dialog, contained images, and desktop/mobile WhatsApp visibility and color. No browser page errors. The signed-in seller editor was not exercised end to end.
+- Next: review the branch in a preview environment with a signed-in test seller before merging.
+
 ## First-Class Listing Quota UX & Dedicated `54000` Limit Error — 2026-12-14
 
 - **SQL migration (`supabase/migrations/20261214000000_listing_quota_and_limit_errcode.sql`)**:

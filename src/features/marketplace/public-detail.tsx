@@ -151,7 +151,7 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
   return (
     <main
       id="main"
-      className={`container detail-page${isActive ? ' has-mobile-bar' : ''}`}
+      className={`container detail-page detail-storefront-v2${isActive ? ' has-mobile-bar' : ''}`}
     >
       <script
         type="application/ld+json"
@@ -218,6 +218,23 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
               <bdi>{listing.title}</bdi>
             </h1>
 
+            <div className="detail-price-card">
+              <div className="detail-price-row">
+                <p className="price detail-price">{priceDisplay}</p>
+                {listing.is_negotiable && listing.price_egp !== null && (
+                  <span className="card-negotiable-tag">{market('negotiable')}</span>
+                )}
+              </div>
+
+              {listing.price_egp === null && (
+                <p className="detail-price-note">{t('swapOnlySublabel')}</p>
+              )}
+              {listing.category === 'balls' && (
+                <p className="detail-price-note">{t('wholeOfferHint')}</p>
+              )}
+
+            </div>
+
             <div className="detail-submeta">
               <span className="detail-brand-model">
                 <strong className={isCuratedBrand ? 'is-curated-brand' : undefined}>
@@ -258,41 +275,6 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
               </div>
             )}
 
-            <div className="detail-price-card">
-              <div className="detail-price-row">
-                <p className="price detail-price">{priceDisplay}</p>
-                {listing.is_negotiable && listing.price_egp !== null && (
-                  <span className="card-negotiable-tag">{market('negotiable')}</span>
-                )}
-              </div>
-
-              {listing.price_egp === null && (
-                <p className="detail-price-note">{t('swapOnlySublabel')}</p>
-              )}
-              {listing.category === 'balls' && (
-                <p className="detail-price-note">{t('wholeOfferHint')}</p>
-              )}
-
-              {isActive && (
-                <div id="detail-primary-cta" className="detail-cta-wrap">
-                  <a
-                    className="button primary detail-whatsapp-cta"
-                    href={`/api/contact/${id}?locale=${locale}`}
-                    rel="nofollow"
-                  >
-                    <MessageCircle size={18} aria-hidden />
-                    <span>{t('whatsapp')}</span>
-                  </a>
-                  {confirmedText && (
-                    <p className="detail-availability-note">
-                      <CalendarCheck size={15} aria-hidden />
-                      <span>{confirmedText}</span>
-                    </p>
-                  )}
-                </div>
-              )}
-            </div>
-
             <div className="detail-seller-card">
               <Link
                 href={`/@${listing.seller.username}`}
@@ -323,48 +305,67 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
                 </span>
               </Link>
             </div>
+            <div className="detail-highlights-strip">
+              <div className="detail-highlight-item">
+                <span className="detail-highlight-label">{e('condition')}</span>
+                <strong className="detail-highlight-value">{t('sellerReportedCondition', { condition: e(listing.condition) })}</strong>
+              </div>
+              <div className="detail-highlight-item">
+                <span className="detail-highlight-label">{e('brand_slug')}</span>
+                <strong className="detail-highlight-value">
+                  <bdi>{brandLabel}</bdi>
+                </strong>
+              </div>
+              {listing.category === 'shoes' ? (
+                <div className="detail-highlight-item">
+                  <span className="detail-highlight-label">{e('shoe_size_eu')}</span>
+                  <strong className="detail-highlight-value spec-tabular">
+                    {listing.shoe_size_eu}
+                  </strong>
+                </div>
+              ) : listing.category === 'rackets' && listing.racket_weight_grams ? (
+                <div className="detail-highlight-item">
+                  <span className="detail-highlight-label">{e('racket_weight_grams')}</span>
+                  <strong className="detail-highlight-value spec-tabular">
+                    {market('weightGramsShort', { weight: listing.racket_weight_grams })}
+                  </strong>
+                </div>
+              ) : (
+                <div className="detail-highlight-item">
+                  <span className="detail-highlight-label">{e('offer_type')}</span>
+                  <strong className="detail-highlight-value">{e(listing.offer_type)}</strong>
+                </div>
+              )}
+              <div className="detail-highlight-item">
+                <span className="detail-highlight-label">{t('location')}</span>
+                <strong className="detail-highlight-value">
+                  {zoneLabel ?? governorateLabel}
+                </strong>
+              </div>
+            </div>
+            {isActive && (
+              <div id="detail-primary-cta" className="detail-cta-wrap">
+                <a
+                  className="button primary detail-whatsapp-cta"
+                  href={`/api/contact/${id}?locale=${locale}`}
+                  rel="nofollow"
+                >
+                  <MessageCircle size={18} aria-hidden />
+                  <span>{t('whatsapp')}</span>
+                </a>
+                {confirmedText && (
+                  <p className="detail-availability-note">
+                    <CalendarCheck size={15} aria-hidden />
+                    <span>{confirmedText}</span>
+                  </p>
+                )}
+              </div>
+            )}
+            {isActive && <p className="detail-contact-safety">{t('inspectBeforePayment')}</p>}
           </section>
         </aside>
 
         <div className="detail-pdp-details">
-          <div className="detail-highlights-strip">
-            <div className="detail-highlight-item">
-              <span className="detail-highlight-label">{e('condition')}</span>
-              <strong className="detail-highlight-value">{e(listing.condition)}</strong>
-            </div>
-            <div className="detail-highlight-item">
-              <span className="detail-highlight-label">{e('brand_slug')}</span>
-              <strong className="detail-highlight-value">
-                <bdi>{brandLabel}</bdi>
-              </strong>
-            </div>
-            {listing.category === 'shoes' ? (
-              <div className="detail-highlight-item">
-                <span className="detail-highlight-label">{e('shoe_size_eu')}</span>
-                <strong className="detail-highlight-value spec-tabular">
-                  {listing.shoe_size_eu}
-                </strong>
-              </div>
-            ) : listing.category === 'rackets' && listing.racket_weight_grams ? (
-              <div className="detail-highlight-item">
-                <span className="detail-highlight-label">{e('racket_weight_grams')}</span>
-                <strong className="detail-highlight-value spec-tabular">
-                  {market('weightGramsShort', { weight: listing.racket_weight_grams })}
-                </strong>
-              </div>
-            ) : (
-              <div className="detail-highlight-item">
-                <span className="detail-highlight-label">{e('offer_type')}</span>
-                <strong className="detail-highlight-value">{e(listing.offer_type)}</strong>
-              </div>
-            )}
-            <div className="detail-highlight-item">
-              <span className="detail-highlight-label">{t('location')}</span>
-              <strong className="detail-highlight-value">
-                {zoneLabel ?? governorateLabel}
-              </strong>
-            </div>
-          </div>
           {(listing.condition_disclosure ||
             (listing.category === 'rackets' && listing.racket_damage_repair_disclosure) ||
             listing.has_original_receipt ||

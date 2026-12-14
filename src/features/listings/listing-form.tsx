@@ -905,6 +905,14 @@ export function ListingForm({
             </div>
           )}
 
+          {editable && (
+            <nav className="editor-section-jumps" aria-label={t('editorSteps')}>
+              <a href="#editor-section-photos"><bdi>1</bdi> {photos('embeddedHeading')}</a>
+              <a href="#editor-section-details"><bdi>2</bdi> {t('sectionDetails')}</a>
+              <a href="#editor-section-review"><bdi>3</bdi> {t('reviewStep')}</a>
+            </nav>
+          )}
+
           {/* Section 1: Photos (outside Server Action <form> so binary files never post with FormData) */}
           {editable && (
             <PhotoForm
@@ -1792,7 +1800,7 @@ export function ListingForm({
           )}
 
           {editable && (
-            <div className="editor-summary-panel">
+            <div id="editor-section-review" className="editor-summary-panel">
               <div className="editor-summary-head">
                 <h2>{t('checklistTitle')}</h2>
                 <span

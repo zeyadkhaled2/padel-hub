@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { getLocale, getTranslations } from 'next-intl/server';
 import {
   EGYPT_GOVERNORATES,
@@ -21,6 +22,7 @@ import {
 import type { MarketplaceSearchValues } from './types';
 
 interface SearchPanelProps {
+  children: ReactNode;
   query: string;
   category: string;
   sort: string;
@@ -29,6 +31,7 @@ interface SearchPanelProps {
 }
 
 export async function SearchPanel({
+  children,
   query,
   category,
   sort,
@@ -48,6 +51,7 @@ export async function SearchPanel({
     category,
     sort,
     governorate: values?.governorate ?? '',
+    zone: values?.zone ?? '',
     brand: values?.brand ?? '',
     condition: values?.condition ?? '',
     offer: values?.offer ?? '',
@@ -61,6 +65,7 @@ export async function SearchPanel({
     initialValues.sort,
     initialValues.size,
     initialValues.governorate,
+    initialValues.zone,
     initialValues.brand,
     initialValues.condition,
     initialValues.offer,
@@ -173,12 +178,13 @@ export async function SearchPanel({
       }}
       chips={chips}
       labels={{
+        heading: t('browseHeading'),
+        intro: t('intro'),
         search: t('search'),
         placeholder: t('placeholder'),
         searchButton: t('searchButton'),
         clearSearch: t('clearSearch'),
         filtersShort: t('filtersShort'),
-        quickFilters: t('quickFilters'),
         filtersTitle: t('filters'),
         closeFilters: t('closeFilters'),
         activeFiltersSr: t('activeFilters', { count: activeFilterCount }),
@@ -187,8 +193,12 @@ export async function SearchPanel({
         sort: t('sort'),
         condition: b('condition'),
         all: t('all'),
+        allEgypt: t('allEgypt'),
+        anyCondition: t('anyCondition'),
+        minShort: t('minShort'),
+        maxShort: t('maxShort'),
         offer: b('offer'),
-        priceRange: `${b('min')} / ${b('max')}`,
+        priceRange: t('priceRangeEgp'),
         min: b('min'),
         max: b('max'),
         priceHint: b('priceHint'),
@@ -199,6 +209,8 @@ export async function SearchPanel({
         applyFilters: t('applyFilters'),
         reset: t('reset'),
       }}
-    />
+    >
+      {children}
+    </SearchControls>
   );
 }
