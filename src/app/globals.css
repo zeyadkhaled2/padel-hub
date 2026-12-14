@@ -13025,8 +13025,6 @@ nav a:hover,
 }
 .browse-toolbar-controls > div > [role="listbox"] { inset-inline: auto 0; }
 .browse-filter-rail { display: none; }
-.storefront-v2 .market-section { margin-block-start: 16px; }
-.storefront-v2 .listing-card .card-overlay-pill.is-condition-new,
 .detail-storefront-v2 .detail-badges .condition.is-new {
   background: var(--accent-soft);
   color: var(--accent);
@@ -13177,14 +13175,6 @@ nav a:hover,
   border-color: var(--accent);
 }
 
-.storefront-v2 .listing-card .card-overlay-pill.is-condition-new {
-  border-color: var(--border);
-}
-
-.storefront-v2 :is(.live-freshness-dot, .live-freshness-ring) {
-  background: var(--accent);
-}
-
 /* The track must resolve against the frame, not the portrait photo's intrinsic height. */
 .detail-storefront-v2 .gallery-track {
   position: absolute;
@@ -13199,22 +13189,6 @@ nav a:hover,
   object-fit: contain;
 }
 
-.storefront-v2 .listing-card .card-overlay-pill.is-condition-used {
-  background: var(--surface);
-  color: var(--text);
-  border-color: var(--border);
-}
-
-.storefront-v2 .listing-card .card-photo-fresh-badge {
-  background: var(--canvas);
-  color: var(--accent);
-}
-
-.storefront-v2 .listing-card .card-photo-fresh-badge .card-new-today-dot {
-  background: var(--accent);
-  box-shadow: none;
-}
-
 @media (min-width: 1024px) and (min-height: 720px) {
   .storefront-v2 .browse-filter-rail {
     position: sticky;
@@ -13223,31 +13197,6 @@ nav a:hover,
 }
 
 @media (max-width: 700px) {
-  .storefront-v2 .browse-categories {
-    flex-wrap: wrap;
-    overflow: visible;
-    gap: 5px;
-    padding: 3px;
-    margin-inline: -3px;
-  }
-
-  .storefront-v2 .browse-categories button {
-    padding-inline: 7px;
-    font-size: .75rem;
-  }
-
-  .storefront-v2 .listing-card .card-footer {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 5px;
-    align-items: start;
-  }
-
-  .storefront-v2 .listing-card .card-seller-chip {
-    justify-self: start;
-    max-inline-size: 100%;
-  }
-
   .detail-storefront-v2 .detail-breadcrumb {
     flex-wrap: nowrap;
     gap: 4px 12px;
@@ -13275,5 +13224,54 @@ nav a:hover,
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+}
+
+/* One server-rendered results grid; use main's controls and card presentation on phones. */
+@media (width < 768px) {
+  .storefront-v2 .browse-main-mobile,
+  .storefront-v2 .marketplace-browse,
+  .storefront-v2 .browse-catalog,
+  .storefront-v2 .browse-results {
+    display: contents;
+  }
+
+  .storefront-v2 :is(.browse-search-hero, .browse-toolbar, .browse-active-chips,
+    .browse-desktop-only, .browse-desktop-heading, .card-overlay-pill.is-condition-used) {
+    display: none;
+  }
+}
+
+@media (min-width: 768px) {
+  .storefront-v2 :is(.browse-main-mobile, .browse-mobile-heading, .browse-mobile-reset) {
+    display: none;
+  }
+
+  .storefront-v2 .market-section { margin-block-start: 16px; }
+
+  .storefront-v2 .listing-card .card-overlay-pill.is-condition-new {
+    border-color: var(--border);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .storefront-v2 :is(.live-freshness-dot, .live-freshness-ring) {
+    background: var(--accent);
+  }
+
+  .storefront-v2 .listing-card .card-overlay-pill.is-condition-used {
+    background: var(--surface);
+    color: var(--text);
+    border-color: var(--border);
+  }
+
+  .storefront-v2 .listing-card .card-photo-fresh-badge {
+    background: var(--canvas);
+    color: var(--accent);
+  }
+
+  .storefront-v2 .listing-card .card-photo-fresh-badge .card-new-today-dot {
+    background: var(--accent);
+    box-shadow: none;
   }
 }

@@ -75,7 +75,10 @@ export async function MarketplaceResults({ values }: { values: MarketplaceSearch
       <MarketplaceScrollRestore />
       <div className="section-heading">
         <div>
-          <h2 id="equipment-heading">{tMarket('latestListings')}</h2>
+          <h2 id="equipment-heading">
+            <span className="browse-mobile-heading">{tMarket('heading')}</span>
+            <span className="browse-desktop-heading">{tMarket('latestListings')}</span>
+          </h2>
         </div>
         {(hasActiveFilter || showResultCount || Boolean(newestRelative)) && (
           <div className="section-heading-meta">
@@ -86,6 +89,15 @@ export async function MarketplaceResults({ values }: { values: MarketplaceSearch
                 </span>
                 <span>{tMarket('updatedAgo', { time: newestRelative })}</span>
               </span>
+            )}
+            {hasActiveFilter && (
+              <Link
+                prefetch={false}
+                href={{ pathname: base, hash: 'equipment-heading' }}
+                className="category-link browse-mobile-reset"
+              >
+                {tMarket('all')}
+              </Link>
             )}
             {showResultCount && (
               <span className="result-count">

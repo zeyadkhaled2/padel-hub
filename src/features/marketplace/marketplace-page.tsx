@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import { getTranslations } from 'next-intl/server';
+import { HeroSection } from '@/components/sections/hero-section';
 import { HowItWorksSection } from '@/components/sections/how-it-works-section';
 import { CommunityCtaSection } from '@/components/sections/community-cta-section';
 import { fetchViewerActiveShareState } from '@/features/profile/server';
@@ -34,6 +35,17 @@ export async function MarketplacePage({
 
   return (
     <main id="main" className="container storefront-v2">
+      <div className="browse-main-mobile">
+        <HeroSection
+          shareTrigger={
+            <Suspense fallback={null}>
+              <HeroShareTriggerServer />
+            </Suspense>
+          }
+        />
+        <SearchPanel query={query} category={category} sort={sort} values={values} variant="main-mobile" />
+      </div>
+
       <SearchPanel
         query={query}
         category={category}
@@ -46,6 +58,7 @@ export async function MarketplacePage({
           fallback={
             <ProductGridSkeleton
               heading={tMarket('latestListings')}
+              mobileHeading={tMarket('heading')}
               loadingLabel={tMarket('loading')}
             />
           }
@@ -54,9 +67,11 @@ export async function MarketplacePage({
         </Suspense>
       </SearchPanel>
 
-      <Suspense fallback={null}>
-        <HeroShareTriggerServer />
-      </Suspense>
+      <div className="browse-desktop-only">
+        <Suspense fallback={null}>
+          <HeroShareTriggerServer />
+        </Suspense>
+      </div>
 
       <HowItWorksSection />
 

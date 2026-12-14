@@ -1,5 +1,12 @@
 # PadelHub progress
 
+## Storefront V2 — Approved Desktop/Mobile Split — 2026-12-14
+
+- On `design/storefront-v2`, restore the `origin/main` mobile browse experience below 768px: original hero and Sell CTA, search/sort/filter controls, quick filters, result heading, and card styling. The original hero and mobile search control sources match upstream `3ea45a0` byte for byte.
+- Keep the approved redesigned desktop browse and listing detail on desktop/mobile. Both browse variants share one streamed results grid, pagination, and scroll restoration; the original mobile Search anchor remains unique.
+- `npm run check` passed (lint, TypeScript, and production build, 42/42 routes); 102/102 unit tests passed. Chromium regression passed English/Arabic at 390/768/1440px, responsive browse visibility, filter behavior, Back-state restoration, and inline/sticky listing contact. Additional demo-data browser renders passed browse and listing at 320/390/1440px and RTL detail at 390/1440px.
+- No changes to main, deployment, or listing-detail implementation in this adjustment.
+
 ## Storefront V2 Visual Polish and Branch Preview — 2026-12-14
 
 - Polished `design/storefront-v2` in place. The phone category row uses shorter labels and wraps safely on narrow screens; desktop filters stay in view while browsing. Condition badges now distinguish new and used gear in the marketplace, seller/location are easier to scan on mobile, and duplicate result-reset UI was removed (active chips and empty-state reset are unchanged).

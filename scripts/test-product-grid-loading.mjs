@@ -51,6 +51,19 @@ try {
     await page.goto(`http://127.0.0.1:3192/${locale}?q=${locale}-${width}-dark`,{waitUntil:'commit'});
     await expect(page.locator('.product-grid-loading')).toBeVisible();
     await expect(page.locator('.product-skeleton')).toHaveCount(6);
+    const mobile=width<768;
+    for(const [selector,visible] of [
+      ['.browse-main-mobile .hero',mobile],
+      ['#marketplace-search-input',mobile],
+      ['#desktop-marketplace-search-input',!mobile],
+      ['.browse-toolbar',!mobile],
+    ]){
+      const view=expect(page.locator(selector));
+      if(visible)await view.toBeVisible();
+      else await view.toBeHidden();
+    }
+    await expect(page.locator('#equipment-heading')).toHaveCount(1);
+    await expect(page.locator('#marketplace-search-input')).toHaveCount(1);
     await expect(page.getByRole('status')).toHaveText(locale==='en'?'Loading equipment…':'جارٍ تحميل المعدات…');
     await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
     await expect(page.locator('.product-grid-loading a, .product-grid-loading button, .product-grid-loading input')).toHaveCount(0);
@@ -61,6 +74,9 @@ try {
     release();
     await expect(page.locator('.product-grid-loading')).toHaveCount(0);
     await expect(page.getByRole('heading',{name:listing.title})).toBeVisible();
+    const usedBadge=expect(page.locator('.listing-card .is-condition-used'));
+    if(mobile)await usedBadge.toBeHidden();
+    else await usedBadge.toBeVisible();
     if (locale==='en' && width!==768) {
       await page.evaluate(()=>window.scrollTo(0,0));
       await page.screenshot({path:`.cache/skeletons/storefront-v2-browse-${width}.png`});
@@ -116,7 +132,7 @@ try {
   await expect(page).toHaveURL(/category=shoes&governorate=giza/);
   release();
   await expect(page.locator('.browse-filter-rail')).toBeHidden();
-  await page.locator('.browse-toolbar-controls').getByRole('button',{name:/^Filters/}).click();
+  await page.locator('.browse-main-mobile .search-panel').getByRole('button',{name:/^Filters/}).click();
   await expect(page.getByRole('dialog',{name:'Refine your search'})).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);

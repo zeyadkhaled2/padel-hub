@@ -13,16 +13,18 @@ import {
   type BrandSlug,
 } from '@/lib/domain/equipment';
 import { formatAmount } from '@/lib/format';
+import { SearchControls } from './search-controls';
 import {
-  SearchControls,
+  DesktopSearchControls,
   type ActiveChip,
   type FilterOption,
   type FilterState,
-} from './search-controls';
+} from './desktop-search-controls';
 import type { MarketplaceSearchValues } from './types';
 
 interface SearchPanelProps {
-  children: ReactNode;
+  children?: ReactNode;
+  variant?: 'desktop' | 'main-mobile';
   query: string;
   category: string;
   sort: string;
@@ -32,6 +34,7 @@ interface SearchPanelProps {
 
 export async function SearchPanel({
   children,
+  variant = 'desktop',
   query,
   category,
   sort,
@@ -51,7 +54,7 @@ export async function SearchPanel({
     category,
     sort,
     governorate: values?.governorate ?? '',
-    zone: values?.zone ?? '',
+    zone: variant === 'desktop' ? values?.zone ?? '' : '',
     brand: values?.brand ?? '',
     condition: values?.condition ?? '',
     offer: values?.offer ?? '',
@@ -141,17 +144,15 @@ export async function SearchPanel({
     pushChip('sort', t(initialValues.sort));
   }
 
-  return (
-    <SearchControls
-      key={JSON.stringify(initialValues)}
-      base={base}
-      hasLiveFilters={Boolean(values)}
-      initialValues={initialValues}
-      activeFilterCount={activeFilterCount}
-      maxQueryLength={MAX_SEARCH_QUERY_LENGTH}
-      priceMin={LISTING_PRICE_BOUNDS.searchMin}
-      priceMax={LISTING_PRICE_BOUNDS.max}
-      options={{
+  const props = {
+    base,
+    hasLiveFilters: Boolean(values),
+    initialValues,
+    activeFilterCount,
+    maxQueryLength: MAX_SEARCH_QUERY_LENGTH,
+    priceMin: LISTING_PRICE_BOUNDS.searchMin,
+    priceMax: LISTING_PRICE_BOUNDS.max,
+    options: {
         categories: EQUIPMENT_CATEGORIES.map((item) => ({
           value: item,
           label: t(item),
@@ -175,9 +176,9 @@ export async function SearchPanel({
         })),
         brandsByCategory,
         shoeSizes: SHOE_SIZES_EU.map((size) => String(size)),
-      }}
-      chips={chips}
-      labels={{
+    },
+    chips,
+    labels: {
         heading: t('browseHeading'),
         intro: t('intro'),
         search: t('search'),
@@ -185,6 +186,7 @@ export async function SearchPanel({
         searchButton: t('searchButton'),
         clearSearch: t('clearSearch'),
         filtersShort: t('filtersShort'),
+        quickFilters: t('quickFilters'),
         filtersTitle: t('filters'),
         closeFilters: t('closeFilters'),
         activeFiltersSr: t('activeFilters', { count: activeFilterCount }),
@@ -200,7 +202,7 @@ export async function SearchPanel({
         minShort: t('minShort'),
         maxShort: t('maxShort'),
         offer: b('offer'),
-        priceRange: t('priceRangeEgp'),
+        priceRange: variant === 'desktop' ? t('priceRangeEgp') : `${b('min')} / ${b('max')}`,
         min: b('min'),
         max: b('max'),
         priceHint: b('priceHint'),
@@ -210,9 +212,14 @@ export async function SearchPanel({
         governorate: b('governorate'),
         applyFilters: t('applyFilters'),
         reset: t('reset'),
-      }}
-    >
-      {children}
-    </SearchControls>
-  );
+    },
+  };
+  const key = JSON.stringify(initialValues);
+
+  if (variant === 'main-mobile') {
+    const mobileChips = chips.flatMap(({ key, ...chip }) => key === 'zone' ? [] : [{ key, ...chip }]);
+    return <SearchControls key={key} {...props} chips={mobileChips} />;
+  }
+
+  return <DesktopSearchControls key={key} {...props}>{children}</DesktopSearchControls>;
 }
