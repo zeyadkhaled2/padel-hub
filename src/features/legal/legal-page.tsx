@@ -2,7 +2,6 @@ import { Button } from '@/components/ui/button';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
-import { ScrollToTop } from '@/components/navigation/scroll-to-top';
 import { CopyEmailButton } from '@/components/ui/copy-email-button';
 import { buildLocaleAlternates, getSiteOrigin, resolveSeoLocale } from '@/lib/seo';
 
@@ -95,7 +94,6 @@ export async function LegalPage({ kind }: { kind: LegalDocumentKind }) {
 
   return (
     <main id="main" className="container legal-page">
-      <ScrollToTop />
       <article className="legal-doc">
         <header className="legal-header">
           <p className="eyebrow">{legal('eyebrow')}</p>

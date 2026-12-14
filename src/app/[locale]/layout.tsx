@@ -16,6 +16,7 @@ import { ThemeProvider } from '@/components/providers/theme-provider';
 import { SiteHeader } from '@/components/layout/site-header';
 import { SiteFooter } from '@/components/layout/site-footer';
 import { SiteChrome } from '@/components/layout/site-chrome';
+import { RouteScroll } from '@/components/navigation/route-scroll';
 import {
   MobileBottomAccountTab,
   MobileBottomNav,
@@ -124,6 +125,7 @@ export default async function LocaleLayout({
       <body>
         <NextIntlClientProvider>
           <ThemeProvider>
+            <RouteScroll />
             <a className="skip-link" href="#main">
               {t('skip')}
             </a>

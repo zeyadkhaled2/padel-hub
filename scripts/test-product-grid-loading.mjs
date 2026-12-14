@@ -148,10 +148,46 @@ try {
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.goto('http://127.0.0.1:3192/en/auth/signin',{waitUntil:'domcontentloaded'});
-  const signIn=page.locator('button.auth-submit-button');
+  const signIn=page.locator('button.auth-submit-button:visible');
   await expect(signIn).toHaveAttribute('type','submit');
   await expect(signIn).toHaveAttribute('data-slot','button');
-  console.log('PASS browse, filtered Back, contact, and button/link semantics; page errors:',errors);
+  // Fresh navigation starts at the top; history and anchors get their own position.
+  const root='http://127.0.0.1:3192';
+  await page.goto(root+'/en/about',{waitUntil:'domcontentloaded'});
+  const terms=page.locator('footer a[href="/en/terms"]');
+  await terms.scrollIntoViewIfNeeded();
+  const aboutY=await page.evaluate(()=>window.scrollY);
+  expect(aboutY).toBeGreaterThan(200);
+  await terms.click();
+  await expect(page).toHaveURL(root+'/en/terms');
+  await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBe(0);
+  await page.goBack();
+  await expect(page).toHaveURL(root+'/en/about');
+  await expect.poll(async()=>Math.abs((await page.evaluate(()=>window.scrollY))-aboutY)).toBeLessThanOrEqual(20);
+  await page.goForward();
+  await expect(page).toHaveURL(root+'/en/terms');
+  await page.locator('footer a[href="/en/about#support"]').click();
+  await expect(page).toHaveURL(root+'/en/about#support');
+  await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeGreaterThan(200);
+  await expect(page.locator('#support')).toBeInViewport();
+
+  await page.goto(root+'/en',{waitUntil:'commit'});
+  await expect.poll(()=>pending.length).toBeGreaterThan(0);release();
+  await expect(page.getByRole('heading',{name:listing.title})).toBeVisible();
+  await page.evaluate(()=>window.scrollTo({top:250,behavior:'instant'}));
+  const browseY=await page.evaluate(()=>window.scrollY);
+  expect(browseY).toBeGreaterThan(150);
+  await page.locator('a.card-photo-link').first().click();
+  await expect(page.getByRole('heading',{level:1,name:listing.title})).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBe(0);
+  await page.locator('.detail-back-link').click();
+  await expect(page).toHaveURL(root+'/en');
+  await expect.poll(async()=>{
+    release();
+    return await page.getByRole('heading',{name:listing.title}).isVisible();
+  }).toBe(true);
+  await expect.poll(async()=>Math.abs((await page.evaluate(()=>window.scrollY))-browseY)).toBeLessThanOrEqual(10);
+  console.log('PASS browse, buttons, page top, cross-page anchor, and Back restoration; page errors:',errors);
   expect(errors).toEqual([]);
 } finally {
   release('error'); await browser?.close();app.kill();mock.closeAllConnections();await new Promise(resolve=>mock.close(resolve));

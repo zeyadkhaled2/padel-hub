@@ -262,6 +262,9 @@
   #inspection-heading,
   #features-heading,
   #how-it-works-heading,
+  #support,
+  #safety-tips,
+  #open-source-notices,
   #faq-heading {
     scroll-margin-top: var(--sticky-header-offset);
   }

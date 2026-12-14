@@ -1,5 +1,12 @@
 # PadelHub progress
 
+## Button Audit and Page-Top Navigation — 2026-12-14
+
+- Audited the shared-button migration against its parent: all 143 migrated actions were included in a 273-element comparison across 35 files. Native types, destinations, event handlers, form intent, disabled state, and other non-style props matched. Signed-in seller/admin mutations were not exercised.
+- The localized shell now scrolls fresh page visits to the top. Browser Back/Forward and same-page filters retain their context; cross-page fragment links wait for their streamed target and align it below the sticky header. Replaced the four isolated page-level top effects.
+- Opening a listing via its image now saves browse position as well as opening it via the title. The marketplace restores the saved position only on history navigation, and modified clicks leave the current tab's state alone.
+- Exact checks: `npm run check` and 105/105 unit tests passed. Production Chromium passed English/Arabic on 390/768/1440px, public link/submit/WhatsApp semantics, filtered Back, fresh page top, cross-page Support anchor, and Back restoration from the listing photo. No public browser page errors. No push, merge, or deploy.
+
 ## Shared shadcn Button Actions — 2026-12-14
 
 - On `design/storefront-v2`, routed 143 existing standard actions through one shadcn-based `Button`, preserving the approved layouts, underlying links, form submitters, disabled states, and specialized control styling.

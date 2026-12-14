@@ -15,7 +15,6 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
-import { ScrollToTop } from '@/components/navigation/scroll-to-top';
 import { SellerAvatar } from '@/components/ui/seller-avatar';
 import { ViewTracker } from '@/features/analytics/view-tracker';
 import { ReportForm } from '@/features/reports/forms';
@@ -160,11 +159,10 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(seo.jsonLd) }}
       />
-      <ScrollToTop />
       <ViewTracker id={id} />
 
       <div className="detail-breadcrumb">
-        <DetailBackLink fallbackHref="/" label={market('back')} />
+        <DetailBackLink fallbackHref="/" label={market('back')} listingId={id} />
         <ShareListingButton
           title={listing.title}
           storyCard={
