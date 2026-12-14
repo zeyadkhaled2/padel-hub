@@ -1,0 +1,197 @@
+.sheet {
+  overflow: hidden;
+}
+
+.sheetHeader {
+  flex: 0 0 auto;
+  overflow-wrap: anywhere;
+}
+
+.sheetBody:global(.seller-sheet-actions) {
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  gap: 10px;
+  padding-block: 12px max(16px, env(safe-area-inset-bottom));
+}
+
+.sheetBody :global(.seller-sheet-action-row) {
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.sheetBody :global(.seller-sheet-action-row) svg {
+  flex-shrink: 0;
+}
+
+.sheetBody :global(.seller-sheet-action-row:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.deleteItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface-soft);
+  overflow-wrap: anywhere;
+}
+
+.deleteIcon {
+  display: grid;
+  place-items: center;
+  inline-size: 36px;
+  block-size: 36px;
+  flex-shrink: 0;
+  border-radius: var(--radius-control);
+  color: var(--status-danger-text);
+  background: var(--status-danger-bg);
+}
+
+.deleteItem strong,
+.deleteItem div > span {
+  display: block;
+}
+
+.deleteItem div > span,
+.editHint {
+  color: var(--muted);
+  font-size: .8125rem;
+}
+
+.editHint {
+  flex-basis: 100%;
+}
+
+.confirmActions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-block-start: 2px;
+}
+
+.confirmActions button {
+  min-block-size: 48px;
+  white-space: normal;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.sheetBody .mobileStory:global(.seller-sheet-action-row) {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .board {
+    gap: 14px;
+  }
+
+  .board :global(.seller-filter-bar) {
+    gap: 6px;
+    padding: 3px;
+    margin-inline: -3px;
+    scroll-padding-inline: 3px;
+  }
+
+  .board :global(.seller-filter-pill) {
+    min-block-size: 44px;
+  }
+
+  .board :global(.seller-listing-card) {
+    grid-template-columns: clamp(64px, 18vw, 82px) minmax(0, 1fr);
+    gap: 8px 12px;
+  }
+
+  .board :global(.seller-listing-top) {
+    display: contents;
+  }
+
+  .board :global(.seller-listing-title) {
+    order: -2;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+
+  .board :global(.seller-listing-price) {
+    order: -1;
+  }
+
+  .board :global(.seller-listing-body .card-tags) {
+    gap: 4px;
+  }
+
+  .board :global(.seller-thumb-count) {
+    inset-inline-end: 4px;
+    inset-block-end: 4px;
+    padding: 2px 5px;
+  }
+
+  .board :global(.seller-thumb-placeholder) {
+    gap: 0;
+    padding: 0;
+    transform: translateY(-7px);
+  }
+
+  .board :global(.seller-thumb-placeholder span) {
+    display: none;
+  }
+
+  .board :global(.seller-listing-actions) {
+    flex-wrap: wrap;
+    gap: 8px;
+    border-block-start: 1px solid var(--border);
+    padding-block-start: 8px;
+  }
+
+  .board :global(.seller-listing-actions .seller-card-btn) {
+    min-block-size: 44px;
+    min-inline-size: 0;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .board :global(.seller-listing-actions .seller-card-btn span) {
+    overflow: visible;
+    overflow-wrap: anywhere;
+  }
+
+  .board :global(.seller-listing-actions .seller-card-icon-btn) {
+    flex-basis: 44px;
+    min-block-size: 44px;
+  }
+
+  .board .desktopStory:global(.seller-card-btn) {
+    display: none;
+  }
+
+  .board .publicAd:global(.seller-card-btn) {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-text);
+  }
+
+  .sheetBody .mobileStory:global(.seller-sheet-action-row) {
+    display: flex;
+  }
+}
+
+@media (max-width: 639px) {
+  .sheet :global(.sheet-grabber-wrap) {
+    display: none;
+  }
+
+  .sheetHeader {
+    padding-block: 16px 14px;
+  }
+
+  .sheet > :global(button[aria-label]) {
+    inset-block-start: 8px;
+  }
+
+  .sheetBody:global(.seller-sheet-actions) {
+    padding-inline: 16px;
+  }
+}

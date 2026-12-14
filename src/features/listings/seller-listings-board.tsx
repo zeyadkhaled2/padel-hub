@@ -2,7 +2,7 @@
 import { Button } from '@/components/ui/button';
 /* eslint-disable @next/next/no-img-element -- Owner listing thumbnails bypass the shared image optimizer. */
 
-import { useMemo, useState, useTransition } from 'react';
+import { useMemo, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import {
@@ -53,6 +53,7 @@ import {
 } from '@/features/marketplace/story-card';
 import { runDashboardListingAction } from './actions';
 import type { ListingEditorMessage, OwnerListingSummary } from './types';
+import styles from './seller-listings-board.module.css';
 
 type StatusFilter =
   | 'all'
@@ -104,6 +105,27 @@ export function SellerListingsBoard({
     message: ListingEditorMessage;
   } | null>(null);
   const [isPending, startTransition] = useTransition();
+  const boardRef = useRef<HTMLDivElement>(null);
+  const actionTrigger = useRef<HTMLButtonElement>(null);
+  const cancelDelete = useRef<HTMLButtonElement>(null);
+
+  function listingTitle(item: OwnerListingSummary) {
+    return item.title?.trim() || photos(item.category);
+  }
+
+  function openActionMenu(item: OwnerListingSummary, trigger: HTMLButtonElement, confirmDelete = false) {
+    actionTrigger.current = trigger;
+    setFeedback(null);
+    setConfirmingEditId(null);
+    setConfirmingDeleteId(confirmDelete ? item.id : null);
+    setActionMenuListingId(item.id);
+  }
+
+  function closeActionMenu() {
+    setActionMenuListingId(null);
+    setConfirmingDeleteId(null);
+    setConfirmingEditId(null);
+  }
 
   const counts = useMemo(() => {
     const map = {
@@ -159,10 +181,8 @@ export function SellerListingsBoard({
     intent: 'delete' | 'sold' | 'traded' | 'archive' | 'relist' | 'reopen' | 'withdraw',
     navigateToEditor = false,
   ) {
-    if (readOnly) return;
+    if (readOnly || busyListingId) return;
     setBusyListingId(item.id);
-    setConfirmingDeleteId(null);
-    setConfirmingEditId(null);
     setFeedback(null);
     const form = new FormData();
     form.set('id', item.id);
@@ -173,7 +193,7 @@ export function SellerListingsBoard({
       try {
         const result = await runDashboardListingAction(locale, form);
         if (result.ok) {
-          setActionMenuListingId(null);
+          closeActionMenu();
           if ('deletedId' in result) {
             setItems((previous) => previous.filter((entry) => entry.id !== result.deletedId));
             setFeedback({ kind: 'success', message: 'deleted' });
@@ -229,10 +249,11 @@ export function SellerListingsBoard({
   async function handleExportStoryCard(item: OwnerListingSummary) {
     if (storyBusyId || typeof window === 'undefined') return;
     setStoryBusyId(item.id);
+    setFeedback(null);
     try {
       const origin = window.location.origin;
       const listingUrl = `${origin}/${locale}/equipment/${item.id}`;
-      const title = item.title?.trim() || t(item.category);
+      const title = listingTitle(item);
       const priceLabel =
         item.price_egp === null
           ? buyer('swapOnlyLabel')
@@ -266,13 +287,15 @@ export function SellerListingsBoard({
           setStoryDoneId((prev) => (prev === item.id ? null : prev));
         }, 2800);
       }
+    } catch {
+      setFeedback({ kind: 'error', message: 'unavailable' });
     } finally {
       setStoryBusyId(null);
     }
   }
 
   function renderListingCard(item: OwnerListingSummary, index: number) {
-    const displayTitle = item.title || `${photos(item.category)} · ${index + 1}`;
+    const displayTitle = listingTitle(item);
     const editable = isListingEditable(item.status);
     const canPreview =
       profileReadyForPublic && PUBLIC_PREVIEW_STATUSES.includes(item.status);
@@ -284,7 +307,7 @@ export function SellerListingsBoard({
     const photoBadgeWarn = needsMorePhotos || hasExcessPhotos || (relistable && !relistPhotoValid);
 
     return (
-      <li key={item.id} className="seller-listing-card">
+      <li key={item.id} className="seller-listing-card" data-status={item.status}>
                     <Link
                       href={`/account/listings/${item.id}`}
                       className="seller-listing-thumb"
@@ -416,7 +439,7 @@ export function SellerListingsBoard({
                     <div className="seller-listing-actions">
                         {item.status === 'active' ? (
                           <>
-                            <Button variant="primary" className="seller-card-btn"
+                            <Button variant="primary" className={`seller-card-btn ${styles.desktopStory}`}
                               type="button"
                               disabled={busy || storyBusyId === item.id}
                               onClick={() => handleExportStoryCard(item)}
@@ -431,7 +454,7 @@ export function SellerListingsBoard({
                               </span>
                             </Button>
 
-                            <Button asChild variant="secondary" className="seller-card-btn">
+                            <Button asChild variant="secondary" className={`seller-card-btn ${styles.publicAd}`}>
                               <Link
                                 href={`/equipment/${item.id}`}
                                 prefetch={false}
@@ -445,11 +468,8 @@ export function SellerListingsBoard({
                               type="button"
                               aria-label={t('moreActions')}
                               title={t('moreActions')}
-                              onClick={() => {
-                                setConfirmingDeleteId(null);
-                                setConfirmingEditId(null);
-                                setActionMenuListingId(item.id);
-                              }}
+                              aria-haspopup="dialog"
+                              onClick={(event) => openActionMenu(item, event.currentTarget)}
                             >
                               <MoreHorizontal size={18} aria-hidden />
                             </Button>
@@ -477,11 +497,8 @@ export function SellerListingsBoard({
                                 aria-label={t('delete')}
                                 title={t('delete')}
                                 disabled={busy}
-                                onClick={() => {
-                                  setConfirmingEditId(null);
-                                  setConfirmingDeleteId(item.id);
-                                  setActionMenuListingId(item.id);
-                                }}
+                                aria-haspopup="dialog"
+                                onClick={(event) => openActionMenu(item, event.currentTarget, true)}
                               >
                                 <Trash2 size={17} aria-hidden />
                               </Button>
@@ -503,11 +520,8 @@ export function SellerListingsBoard({
                                 type="button"
                                 aria-label={t('moreActions')}
                                 title={t('moreActions')}
-                                onClick={() => {
-                                  setConfirmingDeleteId(null);
-                                  setConfirmingEditId(null);
-                                  setActionMenuListingId(item.id);
-                                }}
+                                aria-haspopup="dialog"
+                                onClick={(event) => openActionMenu(item, event.currentTarget)}
                               >
                                 <MoreHorizontal size={18} aria-hidden />
                               </Button>
@@ -549,11 +563,8 @@ export function SellerListingsBoard({
                                 type="button"
                                 aria-label={t('moreActions')}
                                 title={t('moreActions')}
-                                onClick={() => {
-                                  setConfirmingDeleteId(null);
-                                  setConfirmingEditId(null);
-                                  setActionMenuListingId(item.id);
-                                }}
+                                aria-haspopup="dialog"
+                                onClick={(event) => openActionMenu(item, event.currentTarget)}
                               >
                                 <MoreHorizontal size={18} aria-hidden />
                               </Button>
@@ -566,8 +577,8 @@ export function SellerListingsBoard({
   }
 
   return (
-    <div className="seller-board">
-      {feedback && (
+    <div className={`seller-board ${styles.board}`} ref={boardRef} tabIndex={-1}>
+      {feedback && !actionMenuListingId && (
         <div
           role="status"
           aria-live="polite"
@@ -726,7 +737,8 @@ export function SellerListingsBoard({
           ? items.find((entry) => entry.id === actionMenuListingId) ?? null
           : null;
         if (!menuItem) return null;
-        const menuTitle = menuItem.title?.trim() || t(menuItem.category);
+        const menuTitle = listingTitle(menuItem);
+        const deleting = confirmingDeleteId === menuItem.id;
         const menuBusy = busyListingId === menuItem.id && isPending;
         const menuCanPreview = PUBLIC_PREVIEW_STATUSES.includes(menuItem.status);
         const menuRelistable = isListingRelistable(menuItem.status);
@@ -736,173 +748,220 @@ export function SellerListingsBoard({
           <Sheet
             open={Boolean(menuItem)}
             onOpenChange={(open) => {
-              if (!open) {
-                setActionMenuListingId(null);
-                setConfirmingDeleteId(null);
-                setConfirmingEditId(null);
-              }
+              if (!open && !menuBusy) closeActionMenu();
             }}
           >
-            <SheetContent closeLabel={t('deleteCancel')}>
-              <SheetHeader>
+            <SheetContent
+              className={styles.sheet}
+              closeLabel={t('actionSheetClose')}
+              onOpenAutoFocus={(event) => {
+                if (deleting && cancelDelete.current) {
+                  event.preventDefault();
+                  cancelDelete.current.focus();
+                }
+              }}
+              onCloseAutoFocus={(event) => {
+                event.preventDefault();
+                const trigger = actionTrigger.current;
+                (trigger?.isConnected ? trigger : boardRef.current)?.focus();
+              }}
+            >
+              <SheetHeader className={styles.sheetHeader}>
                 <SheetTitle>
-                  <bdi>{menuTitle}</bdi>
+                  {deleting ? t('deleteAdTitle') : <bdi>{menuTitle}</bdi>}
                 </SheetTitle>
-                <SheetDescription>{t('moreActionsHint')}</SheetDescription>
+                <SheetDescription>
+                  {deleting ? t('deleteAdDescription') : t('moreActionsHint')}
+                </SheetDescription>
               </SheetHeader>
 
-              <div className="seller-sheet-actions">
-                {menuCanPreview && (
-                  <Link
-                    href={`/equipment/${menuItem.id}`}
-                    prefetch={false}
-                    className="seller-sheet-action-row"
-                    onClick={() => setActionMenuListingId(null)}
-                  >
-                    <ExternalLink size={18} aria-hidden />
-                    <span>{t('dashboardViewPublic')}</span>
-                  </Link>
+              <div className={`seller-sheet-actions ${styles.sheetBody}`} aria-busy={menuBusy}>
+                {feedback?.kind === 'error' && (
+                  <p className="seller-feedback-banner is-error" role="alert">{t(feedback.message)}</p>
                 )}
-
-                {canMarkListingSold(menuItem.status, menuItem.offer_type) && (
-                  <button
-                    type="button"
-                    className="seller-sheet-action-row"
-                    disabled={menuBusy || readOnly}
-                    onClick={() => triggerLifecycleAction(menuItem, 'sold')}
-                  >
-                    <CheckCircle2 size={18} aria-hidden />
-                    <span>{t('markSold')}</span>
-                  </button>
-                )}
-
-                {canMarkListingTraded(menuItem.category, menuItem.status, menuItem.offer_type) && (
-                  <button
-                    type="button"
-                    className="seller-sheet-action-row"
-                    disabled={menuBusy || readOnly}
-                    onClick={() => triggerLifecycleAction(menuItem, 'traded')}
-                  >
-                    <ArrowLeftRight size={18} aria-hidden />
-                    <span>{t('markTraded')}</span>
-                  </button>
-                )}
-
-                {isListingWithdrawable(menuItem.status) && !readOnly && (
-                  menuItem.status === 'pending' ? (
-                    <button
-                      type="button"
-                      className="seller-sheet-action-row"
-                      disabled={menuBusy}
-                      onClick={() => triggerLifecycleAction(menuItem, 'withdraw')}
-                    >
-                      <Undo2 size={18} aria-hidden />
-                      <span>{t('withdraw')}</span>
-                    </button>
-                  ) : confirmingEditId === menuItem.id ? (
-                    <div className="seller-sheet-confirm-box">
-                      <Button variant="primary" className="seller-card-btn"
-                        type="button"
-                        disabled={menuBusy}
-                        onClick={() => triggerLifecycleAction(menuItem, 'withdraw', true)}
-                      >
-                        <Pencil size={15} aria-hidden />
-                        <span>{t('editLiveConfirm')}</span>
-                      </Button>
-                      <Button variant="secondary" className="seller-card-btn"
-                        type="button"
-                        disabled={menuBusy}
-                        onClick={() => setConfirmingEditId(null)}
-                      >
-                        <span>{t('deleteCancel')}</span>
-                      </Button>
+                {deleting ? (
+                  <>
+                    <div className={styles.deleteItem}>
+                      <span className={styles.deleteIcon}><Trash2 size={19} aria-hidden /></span>
+                      <div>
+                        <strong><bdi>{menuTitle}</bdi></strong>
+                        <span>{t(menuItem.status)}</span>
+                      </div>
                     </div>
-                  ) : (
-                    <button
-                      type="button"
-                      className="seller-sheet-action-row"
-                      disabled={menuBusy}
-                      onClick={() => {
-                        setConfirmingDeleteId(null);
-                        setConfirmingEditId(menuItem.id);
-                      }}
-                    >
-                      <Pencil size={18} aria-hidden />
-                      <span>{t('editLiveCta')}</span>
-                    </button>
-                  )
-                )}
-
-                {menuRelistable && menuRelistPhotoValid && !readOnly && (
-                  <button
-                    type="button"
-                    className="seller-sheet-action-row"
-                    disabled={menuBusy}
-                    onClick={() => triggerLifecycleAction(menuItem, 'reopen')}
-                  >
-                    <Pencil size={18} aria-hidden />
-                    <span>{t('reopen')}</span>
-                  </button>
-                )}
-
-                {menuItem.status !== 'active' &&
-                  menuItem.status !== 'draft' &&
-                  menuItem.status !== 'rejected' && (
-                    <Link
-                      href={`/account/listings/${menuItem.id}`}
-                      className="seller-sheet-action-row"
-                      onClick={() => setActionMenuListingId(null)}
-                    >
-                      <Eye size={18} aria-hidden />
-                      <span>{t('dashboardManage')}</span>
-                    </Link>
-                  )}
-
-                {isListingArchivable(menuItem.status) && (
-                  <button
-                    type="button"
-                    className="seller-sheet-action-row"
-                    disabled={menuBusy || readOnly}
-                    onClick={() => triggerLifecycleAction(menuItem, 'archive')}
-                  >
-                    <Archive size={18} aria-hidden />
-                    <span>{t('archive')}</span>
-                  </button>
-                )}
-
-                {isListingDeletable(menuItem.status) && !readOnly && (
-                  confirmingDeleteId === menuItem.id ? (
-                    <div className="seller-sheet-confirm-box is-danger">
-                      <Button variant="danger" className="seller-card-btn"
+                    <div className={styles.confirmActions}>
+                      <Button
+                        variant="secondary"
+                        type="button"
+                        ref={cancelDelete}
+                        disabled={menuBusy}
+                        onClick={closeActionMenu}
+                      >
+                        {t('deleteCancel')}
+                      </Button>
+                      <Button
+                        variant="danger"
                         type="button"
                         disabled={menuBusy}
                         onClick={() => triggerLifecycleAction(menuItem, 'delete')}
                       >
-                        <Trash2 size={15} aria-hidden />
-                        <span>{t('deleteConfirm')}</span>
-                      </Button>
-                      <Button variant="secondary" className="seller-card-btn"
-                        type="button"
-                        disabled={menuBusy}
-                        onClick={() => setConfirmingDeleteId(null)}
-                      >
-                        <span>{t('deleteCancel')}</span>
+                        {menuBusy ? t('deletingAd') : t('delete')}
                       </Button>
                     </div>
-                  ) : (
-                    <button
-                      type="button"
-                      className="seller-sheet-action-row is-danger"
-                      disabled={menuBusy}
-                      onClick={() => {
-                        setConfirmingEditId(null);
-                        setConfirmingDeleteId(menuItem.id);
-                      }}
-                    >
-                      <Trash2 size={18} aria-hidden />
-                      <span>{t('delete')}</span>
-                    </button>
-                  )
+                  </>
+                ) : (
+                  <>
+                    {menuItem.status === 'active' && (
+                      <button
+                        type="button"
+                        className={`seller-sheet-action-row ${styles.mobileStory}`}
+                        disabled={menuBusy || storyBusyId === menuItem.id}
+                        onClick={() => void handleExportStoryCard(menuItem)}
+                      >
+                        <Share2 size={18} aria-hidden />
+                        <span aria-live="polite">
+                          {storyBusyId === menuItem.id
+                            ? buyer('storyCardBuilding')
+                            : storyDoneId === menuItem.id
+                              ? buyer('storyCardDownloaded')
+                              : buyer('storyCard')}
+                        </span>
+                      </button>
+                    )}
+                    {menuCanPreview && (
+                      <Link
+                        href={`/equipment/${menuItem.id}`}
+                        prefetch={false}
+                        className="seller-sheet-action-row"
+                        onClick={closeActionMenu}
+                      >
+                        <ExternalLink size={18} aria-hidden />
+                        <span>{t('dashboardViewPublic')}</span>
+                      </Link>
+                    )}
+
+                    {canMarkListingSold(menuItem.status, menuItem.offer_type) && (
+                      <button
+                        type="button"
+                        className="seller-sheet-action-row"
+                        disabled={menuBusy || readOnly}
+                        onClick={() => triggerLifecycleAction(menuItem, 'sold')}
+                      >
+                        <CheckCircle2 size={18} aria-hidden />
+                        <span>{t('markSold')}</span>
+                      </button>
+                    )}
+
+                    {canMarkListingTraded(menuItem.category, menuItem.status, menuItem.offer_type) && (
+                      <button
+                        type="button"
+                        className="seller-sheet-action-row"
+                        disabled={menuBusy || readOnly}
+                        onClick={() => triggerLifecycleAction(menuItem, 'traded')}
+                      >
+                        <ArrowLeftRight size={18} aria-hidden />
+                        <span>{t('markTraded')}</span>
+                      </button>
+                    )}
+
+                    {isListingWithdrawable(menuItem.status) && !readOnly && (
+                      menuItem.status === 'pending' ? (
+                        <button
+                          type="button"
+                          className="seller-sheet-action-row"
+                          disabled={menuBusy}
+                          onClick={() => triggerLifecycleAction(menuItem, 'withdraw')}
+                        >
+                          <Undo2 size={18} aria-hidden />
+                          <span>{t('withdraw')}</span>
+                        </button>
+                      ) : confirmingEditId === menuItem.id ? (
+                        <div className="seller-sheet-confirm-box">
+                          <p className={styles.editHint}>{t('editLiveHint')}</p>
+                          <Button variant="primary" className="seller-card-btn"
+                            type="button"
+                            disabled={menuBusy}
+                            onClick={() => triggerLifecycleAction(menuItem, 'withdraw', true)}
+                          >
+                            <Pencil size={15} aria-hidden />
+                            <span>{t('editLiveConfirm')}</span>
+                          </Button>
+                          <Button variant="secondary" className="seller-card-btn"
+                            type="button"
+                            disabled={menuBusy}
+                            onClick={() => setConfirmingEditId(null)}
+                          >
+                            <span>{t('deleteCancel')}</span>
+                          </Button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          className="seller-sheet-action-row"
+                          disabled={menuBusy}
+                          onClick={() => {
+                            setConfirmingDeleteId(null);
+                            setConfirmingEditId(menuItem.id);
+                          }}
+                        >
+                          <Pencil size={18} aria-hidden />
+                          <span>{t('editLiveCta')}</span>
+                        </button>
+                      )
+                    )}
+
+                    {menuRelistable && menuRelistPhotoValid && !readOnly && (
+                      <button
+                        type="button"
+                        className="seller-sheet-action-row"
+                        disabled={menuBusy}
+                        onClick={() => triggerLifecycleAction(menuItem, 'reopen')}
+                      >
+                        <Pencil size={18} aria-hidden />
+                        <span>{t('reopen')}</span>
+                      </button>
+                    )}
+
+                    {menuItem.status !== 'active' &&
+                      menuItem.status !== 'draft' &&
+                      menuItem.status !== 'rejected' && (
+                        <Link
+                          href={`/account/listings/${menuItem.id}`}
+                          className="seller-sheet-action-row"
+                          onClick={closeActionMenu}
+                        >
+                          <Eye size={18} aria-hidden />
+                          <span>{t('dashboardManage')}</span>
+                        </Link>
+                      )}
+
+                    {isListingArchivable(menuItem.status) && (
+                      <button
+                        type="button"
+                        className="seller-sheet-action-row"
+                        disabled={menuBusy || readOnly}
+                        onClick={() => triggerLifecycleAction(menuItem, 'archive')}
+                      >
+                        <Archive size={18} aria-hidden />
+                        <span>{t('archive')}</span>
+                      </button>
+                    )}
+
+                    {isListingDeletable(menuItem.status) && !readOnly && (
+                      <button
+                        type="button"
+                        className="seller-sheet-action-row is-danger"
+                        disabled={menuBusy}
+                        onClick={() => {
+                          setConfirmingEditId(null);
+                          setConfirmingDeleteId(menuItem.id);
+                          requestAnimationFrame(() => cancelDelete.current?.focus());
+                        }}
+                      >
+                        <Trash2 size={18} aria-hidden />
+                        <span>{t('delete')}</span>
+                      </button>
+                    )}
+                  </>
                 )}
               </div>
             </SheetContent>

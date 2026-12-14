@@ -1,5 +1,12 @@
 # PadelHub progress
 
+## Mobile My Ads and Localized Listing Actions — 2026-12-14
+
+- Missing or blank titles now use the existing localized equipment category in the card, action sheet, and story export. Removed the use of category IDs as keys under the wrong translation namespace.
+- On narrow screens, cards place the ad title and price first, use 44px actions, and keep View public ad prominent. Story sharing moves to More actions on narrow screens; desktop retains its existing shortcut. The page and action sheet keep the existing Raketna palette and RTL behavior.
+- Delete uses a dedicated confirmation with the ad name/status, consequence, and separate Cancel/Delete actions. Cancel receives focus by default and dismissal returns to the trigger. An unsuccessful delete stays in the sheet for retry; the server authorization, version check, and deletion policy are unchanged.
+- Regression command after production build: `PLAYWRIGHT_EXECUTABLE_PATH=/path/to/chromium node scripts/test-mobile-my-ads.mjs`. It uses a loopback-only signed-in fixture for English/Arabic at 320/390/768/1440px, verifies focus, localized titles, no horizontal overflow, safe cancellation and mocked delete failure/retry. No production ads are changed by this test.
+
 ## Equipment Details and My Profile Polish — 2026-12-14
 
 - Standardized equipment detail section spacing to 16px on narrow layouts and 24px on desktop. Specs, descriptions, safety and reporting share one continuous flow, even when disclosures or descriptions are missing. Kept the gallery, seller profile link, WhatsApp color and mobile contact behavior.
