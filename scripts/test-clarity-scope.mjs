@@ -60,6 +60,19 @@ try {
   };
   const choice = 'raketna:clarity-consent:v1';
   const permission = () => page.evaluate(() => Array.from(window.clarity.q[0]));
+  for (const [locale, width] of [['en', 320], ['ar', 320], ['en', 1440], ['ar', 390]]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(origin + '/' + locale + '/equipment/' + id);
+    await expect(consent.getByRole('button')).toHaveCount(2);
+    assert(await consent.evaluate(el => {
+      const [allow, deny] = [...el.querySelectorAll('button')].map(b => b.getBoundingClientRect());
+      return allow.height >= 44 && deny.height >= 44 &&
+        Math.abs(allow.width - deny.width) <= 1 && Math.abs(allow.y - deny.y) <= 1 &&
+        allow.left >= 0 && deny.left >= 0 && allow.right <= innerWidth && deny.right <= innerWidth;
+    }), locale + ' ' + width + 'px: equally sized consent controls stay in their row');
+    await expect(tag).toHaveCount(0);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(origin + '/en?q=fixture');
   await page.locator('a[href^="/en/equipment/"]').first().click();
   await expect(page).toHaveURL(origin + path);
