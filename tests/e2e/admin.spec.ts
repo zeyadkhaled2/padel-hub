@@ -189,7 +189,10 @@ test('real TOTP session, review photos, rejection, stale decision, approval and 
     expect(await rpc('get_listing_metrics')).not.toHaveProperty('contacts');
     await page.goto('/en/admin');
     await expect(page.getByRole('main').getByText('WhatsApp redirects',{exact:true}).first()).toBeVisible();
-    await expect(page.getByRole('list',{name:'Daily engagement (last 7 UTC days)'}).getByRole('listitem')).toHaveCount(7);
+    const trends = page.locator('[aria-labelledby="admin-trends-heading"]');
+    await expect(trends.locator('[data-engagement-series]')).toHaveCount(3);
+    await trends.getByText('Show exact daily values', {exact:true}).click();
+    await expect(trends.locator('details tbody tr')).toHaveCount(7);
     await expect(activityList).toContainText('Approved ad');
     expect(await page.content()).not.toContain('+201000000001');
     expect((await rpc('get_listing_metrics')).views).toBe(1);

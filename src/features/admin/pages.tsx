@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { Calendar, Clock, ShieldCheck } from 'lucide-react';
+import { Clock, ShieldCheck } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { BrandLogo } from '@/components/layout/brand-logo';
@@ -85,25 +85,11 @@ async function AdminOverviewContent({
 
   return (
     <>
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="mb-1.5 text-[clamp(1.75rem,3vw,2.2rem)] font-bold tracking-tight text-foreground">
-            {t('overview.title')}
-          </h1>
-          <p className="text-sm text-muted-foreground">{t('overview.subtitle')}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="outline" className="min-h-9 px-3 text-[13px] font-semibold tabular-nums">
-            <Clock size={14} aria-hidden />
-            <span>{t('overview.cairoTimeBadge')}</span>
-          </Badge>
-          {overview && (
-            <Badge variant="outline" className="min-h-9 px-3 text-[13px] font-semibold tabular-nums">
-              <Calendar size={14} aria-hidden />
-              <span>{t('overview.windowPill', { endDate: overview.window_end_utc })}</span>
-            </Badge>
-          )}
-        </div>
+      <header>
+        <h1 className="mb-1.5 text-[clamp(1.75rem,3vw,2.2rem)] font-bold tracking-tight text-foreground">
+          {t('overview.title')}
+        </h1>
+        <p className="text-sm text-muted-foreground">{t('overview.subtitle')}</p>
       </header>
 
       {['approve', 'reject'].includes(done ?? '') && (

@@ -21,7 +21,6 @@ import { Badge } from '@/components/ui/badge';
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
@@ -129,7 +128,7 @@ export async function NeedsAttentionPanel({
       <CardHeader className="p-4 pb-2 sm:p-5 sm:pb-3">
         <div>
           <CardTitle id="admin-attention-heading">{t('attentionHeading')}</CardTitle>
-          <CardDescription>{t('attentionHint')}</CardDescription>
+
         </div>
       </CardHeader>
       <CardContent className="px-4 pb-4 sm:px-5 sm:pb-5">
@@ -269,7 +268,7 @@ export async function KpiSummaryGrid({ kpis }: { kpis: AdminOverviewKpis }) {
           <strong className="text-[clamp(1.75rem,2.7vw,2.15rem)] font-bold leading-tight tracking-tight tabular-nums text-chart-2">
             {kpis.views_30d.toLocaleString(locale)}
           </strong>
-          <span className="text-xs leading-snug text-muted-foreground">{t('kpiWindow30d')}</span>
+          <span className="text-xs leading-snug text-muted-foreground">{t('trend30dCol')}</span>
         </Card>
       </div>
     </section>
@@ -280,13 +279,11 @@ function DailyTrendChart({
   points,
   metric,
   label,
-  rangeLabel,
   locale,
 }: {
   points: readonly AdminDailyEngagementPoint[];
   metric: 'views' | 'contacts' | 'whatsapp_clicks';
   label: string;
-  rangeLabel: string;
   locale: string;
 }) {
   const values = points.map((point) => point[metric] ?? 0);
@@ -332,7 +329,6 @@ function DailyTrendChart({
           {dates.map((point) => point && <span key={point.day}>{formatUtcDay(point.day, locale)}</span>)}
         </div>
       </div>
-      <p className="mt-2 text-xs text-muted-foreground">{rangeLabel}</p>
     </figure>
   );
 }
@@ -397,22 +393,14 @@ export async function MarketplaceTrendsSection({
 
   return (
     <Card as="section" className="flex flex-col" aria-labelledby="admin-trends-heading">
-      <CardHeader>
-        <div>
-          <CardTitle id="admin-trends-heading">{t('trendsHeading')}</CardTitle>
-          <CardDescription>{t('trendsHint', { endDate: windowEndUtc })}</CardDescription>
-        </div>
+      <CardHeader className="flex flex-row flex-wrap items-baseline justify-between gap-2">
+        <CardTitle id="admin-trends-heading">{t('trendsHeading')}</CardTitle>
+        <span className="text-xs font-medium text-muted-foreground">UTC</span>
       </CardHeader>
 
       <CardContent className="flex flex-col gap-5">
         <div className="min-w-0">
-          <h3 className="mb-1 text-base font-bold text-foreground">{t('dailyEngagementTitle')}</h3>
-          <p className="mb-3 text-xs leading-relaxed text-muted-foreground">{t('trendSeparateScales')}</p>
-          {hasButtonMetric && (
-            <p className="mb-3 max-w-prose text-xs leading-relaxed text-muted-foreground">
-              {t('whatsappMetricHint')}
-            </p>
-          )}
+          <h3 className="mb-3 text-base font-bold text-foreground">{t('dailyEngagementTitle')}</h3>
           {!daily7d.hasActivity ? (
             <p className="rounded-xl bg-background p-4 text-sm text-muted-foreground">
               {t('dailyEngagementEmpty')}
@@ -420,15 +408,15 @@ export async function MarketplaceTrendsSection({
           ) : (
             <>
               <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                <DailyTrendChart points={daily7d.points} metric="views" label={t('dailyLegendViews')}
-                  rangeLabel={t('dailySeriesWindow')} locale={locale} />
-                <DailyTrendChart points={daily7d.points} metric="contacts" label={t('dailyLegendContacts')}
-                  rangeLabel={t('dailySeriesWindow')} locale={locale} />
+                <DailyTrendChart points={daily7d.points} metric="views" label={t('dailyLegendViews')} locale={locale} />
+                <DailyTrendChart points={daily7d.points} metric="contacts" label={t('dailyLegendContacts')} locale={locale} />
                 {hasButtonMetric && (
-                  <DailyTrendChart points={daily7d.points} metric="whatsapp_clicks" label={t('dailyLegendWhatsAppClicks')}
-                    rangeLabel={t('dailySeriesWindow')} locale={locale} />
+                  <DailyTrendChart points={daily7d.points} metric="whatsapp_clicks" label={t('dailyLegendWhatsAppClicks')} locale={locale} />
                 )}
               </div>
+              {hasButtonMetric && (
+                <p className="mt-2 text-xs text-muted-foreground">{t('whatsappMetricHint')}</p>
+              )}
               <details className="mt-3 min-w-0 rounded-xl border border-border/55 px-3">
                 <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-primary">
                   {t('showDailyValues')}
@@ -480,7 +468,6 @@ export async function MarketplaceTrendsSection({
               ))}
             </TableBody>
           </Table>
-          <p className="mt-2.5 text-xs text-muted-foreground">{t('trendsLimitationNote')}</p>
         </div>
       </CardContent>
     </Card>
@@ -557,7 +544,7 @@ export async function InventoryMixCard({ kpis }: { kpis: AdminOverviewKpis }) {
       <CardHeader>
         <div>
           <CardTitle id="admin-mix-heading">{t('inventoryMixTitle')}</CardTitle>
-          <CardDescription>{t('inventoryMixHint')}</CardDescription>
+
         </div>
       </CardHeader>
 
@@ -714,11 +701,10 @@ export async function InventoryMixCard({ kpis }: { kpis: AdminOverviewKpis }) {
                 <strong className="text-xl font-bold leading-tight tabular-nums text-status-success">
                   {kpis.contacts_30d.toLocaleString(locale)}
                 </strong>
-                <span className="text-xs text-muted-foreground">{t('kpiContactsCaveat')}</span>
+                <span className="text-xs text-muted-foreground">{t('trend30dCol')}</span>
               </div>
             </div>
           </details>
-          <p className="text-xs leading-relaxed text-muted-foreground">{analyticsT('notice')}</p>
         </div>
       </CardContent>
     </Card>
@@ -739,7 +725,7 @@ export async function RecentActivitySection({
       <CardHeader>
         <div>
           <CardTitle id="admin-activity-heading">{t('activityHeading')}</CardTitle>
-          <CardDescription>{t('activityHint')}</CardDescription>
+
         </div>
       </CardHeader>
 

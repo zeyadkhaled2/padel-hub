@@ -98,6 +98,9 @@ try {
         await page.evaluate((mode) => { document.documentElement.dataset.theme = mode; }, theme);
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
         await expect(series).toHaveCount(3);
+        const trends = page.locator('[aria-labelledby="admin-trends-heading"]:visible');
+        await expect(trends.getByText('UTC', { exact: true })).toHaveCount(1);
+        await expect(trends.getByText(/Each chart has its own scale|Total across the seven days/)).toHaveCount(0);
         if (theme === 'dark') {
           const visibleTrends = page.locator('[aria-labelledby="admin-trends-heading"]:visible');
           const contrast = await visibleTrends.evaluate(el => {
@@ -143,7 +146,7 @@ try {
   }
   metricMode='empty';
   await page.goto(origin+'/en/admin');
-  await expect(page.getByText('No ad views or WhatsApp redirects have been recorded', {exact:false}).filter({visible:true})).toBeVisible();
+  await expect(page.getByText('No engagement in the last 7 days.', {exact:false}).filter({visible:true})).toBeVisible();
   await expect(series).toHaveCount(0);
   await expect(bars).toHaveCount(0);
   assert.deepEqual(errors,[]);
