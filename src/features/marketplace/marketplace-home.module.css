@@ -14,37 +14,50 @@
   }
 }
 
-/* Indigo Fade: only the dark marketplace Feed gets the blue search atmosphere. */
-:global(html[data-theme="dark"] body):has(.home :global([data-marketplace-view="feed"])) {
-  --marketplace-feed-canvas: #10182b;
-  background-color: var(--marketplace-feed-canvas);
+/* Shared marketplace design tokens. Feed and Grid use the same source of color. */
+.home {
+  --marketplace-post-divider: color-mix(in srgb, var(--border-strong) 43%, transparent);
+}
+
+/* Indigo Fade applies to dark browsing, not the listing-detail route. */
+:global(html[data-theme="dark"] body):has(.home :global([data-marketplace-view])) {
+  --marketplace-indigo-canvas: #10182b;
+  --marketplace-indigo-stage-bright: #2947ae;
+  --marketplace-indigo-stage-mid: #253f92;
+  --marketplace-indigo-stage-low: #1c2e68;
+  --marketplace-indigo-header-start: #233b91f7;
+  --marketplace-indigo-header-end: #304dbaf7;
+  --marketplace-indigo-search-surface: #233775;
+  --marketplace-indigo-filter-surface: #294385;
+  --marketplace-indigo-filter-border: #5872b0;
+  background-color: var(--marketplace-indigo-canvas);
   background-image: linear-gradient(
     180deg,
-    #2947ae 0,
-    #2947ae 64px,
-    #253f92 154px,
-    #1c2e68 240px,
-    var(--marketplace-feed-canvas) 354px
+    var(--marketplace-indigo-stage-bright) 0,
+    var(--marketplace-indigo-stage-bright) 64px,
+    var(--marketplace-indigo-stage-mid) 154px,
+    var(--marketplace-indigo-stage-low) 240px,
+    var(--marketplace-indigo-canvas) 354px
   );
   background-repeat: no-repeat;
 }
 
-:global(html[data-theme="dark"] body):has(.home :global([data-marketplace-view="feed"]))
+:global(html[data-theme="dark"] body):has(.home :global([data-marketplace-view]))
   > :global(.site-header) {
-  background: linear-gradient(108deg, #233b91f7, #304dbaf7);
+  background: linear-gradient(108deg, var(--marketplace-indigo-header-start), var(--marketplace-indigo-header-end));
 }
 
 :global(html[data-theme="dark"])
-  .home:has(:global([data-marketplace-view="feed"]))
+  .home:has(:global([data-marketplace-view]))
   :global(#marketplace-search) {
-  background-color: #233775;
+  background-color: var(--marketplace-indigo-search-surface);
 }
 
 :global(html[data-theme="dark"])
-  .home:has(:global([data-marketplace-view="feed"]))
+  .home:has(:global([data-marketplace-view]))
   :global(.quick-filter-pill:not(.is-active):not(:hover)) {
-  background-color: #294385;
-  border-color: #5872b0;
+  background-color: var(--marketplace-indigo-filter-surface);
+  border-color: var(--marketplace-indigo-filter-border);
   color: var(--text);
 }
 
@@ -65,7 +78,7 @@
   position: absolute;
   inset-inline: var(--feed-card-padding);
   block-size: 1px;
-  background: color-mix(in srgb, var(--border-strong) 43%, transparent);
+  background: var(--marketplace-post-divider);
   pointer-events: none;
   content: "";
 }
@@ -88,4 +101,23 @@
   .home :global(.feed-post-gallery) {
     aspect-ratio: 10 / 7;
   }
+}
+
+/* The Grid keeps its columns, but shares the Feed gallery and separator treatment. */
+.home :global(.grid-workspace .listing-card) {
+  border: 0;
+  border-radius: 0;
+  border-block-end: 1px solid var(--marketplace-post-divider);
+  background: transparent;
+  box-shadow: none;
+}
+
+.home :global(.grid-workspace .listing-card .public-photo) {
+  border: 0;
+  border-radius: var(--radius-card);
+}
+
+.home :global(.grid-workspace .listing-card .public-photo img) {
+  object-fit: contain;
+  transform: none;
 }

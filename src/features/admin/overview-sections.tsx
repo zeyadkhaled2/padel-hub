@@ -11,7 +11,6 @@ import {
   SlidersHorizontal,
   Sparkles,
   Tag,
-  TrendingUp,
   UserCog,
   Users,
   XCircle,
@@ -21,7 +20,6 @@ import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import {
   Card,
-  CardAction,
   CardContent,
   CardDescription,
   CardHeader,
@@ -49,6 +47,7 @@ import {
 } from './format';
 import type {
   AdminActivityItem,
+  AdminDailyEngagementPoint,
   AdminNeedsAttention,
   AdminOverviewKpis,
   AdminOverviewTrends,
@@ -106,116 +105,51 @@ export async function NeedsAttentionPanel({
   const oldestReport = formatCairoTimestamp(attention.oldest_open_report_at, locale);
   const allClear = attention.pending_listings === 0 && attention.open_reports === 0;
 
+  const work = [
+    {
+      label: t('attentionPending'), count: attention.pending_listings, link: t('goPendingQueue'),
+      description: oldestPending ? t('oldestWaiting', { date: oldestPending }) : t('noPendingWaiting'),
+      href: '/admin/listings?status=pending&sort=pending', Icon: Clock,
+      tone: 'bg-status-warn-bg text-status-warn',
+    },
+    {
+      label: t('attentionReports'), count: attention.open_reports, link: t('goReportsQueue'),
+      description: oldestReport ? t('oldestReport', { date: oldestReport }) : t('noOpenReports'),
+      href: '/admin/reports', Icon: Flag, tone: 'bg-status-danger-bg text-status-danger',
+    },
+    {
+      label: t('attentionSuspended'), count: attention.suspended_sellers, link: t('goSuspendedSellers'),
+      description: t('suspendedHint'), href: '/admin/sellers?status=suspended',
+      Icon: ShieldAlert, tone: 'bg-status-violet-bg text-status-violet',
+    },
+  ];
+
   return (
-    <Card as="section" aria-labelledby="admin-attention-heading">
-      <CardHeader>
+    <Card as="section" aria-labelledby="admin-attention-heading" data-admin-triage>
+      <CardHeader className="p-4 pb-2 sm:p-5 sm:pb-3">
         <div>
           <CardTitle id="admin-attention-heading">{t('attentionHeading')}</CardTitle>
           <CardDescription>{t('attentionHint')}</CardDescription>
         </div>
       </CardHeader>
-
-      <CardContent className="flex flex-col gap-3">
-        {allClear && <Alert variant="success">{t('allClear')}</Alert>}
-
-        <div className="flex flex-col divide-y divide-border/45">
-          <article className="flex min-w-0 flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
-            <div className="flex min-w-0 items-start gap-3">
-              <span
-                className="mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-status-warn-bg text-status-warn"
-                aria-hidden
-              >
-                <Clock size={16} />
-              </span>
-              <div className="min-w-0">
-                <p className="text-[13.5px] font-semibold text-foreground">{t('attentionPending')}</p>
-                <p className="text-xs leading-relaxed text-muted-foreground">
-                  {oldestPending ? t('oldestWaiting', { date: oldestPending }) : t('noPendingWaiting')}
-                </p>
-              </div>
-            </div>
-            <div className="flex shrink-0 items-center gap-3.5">
-              <strong
-                className={cn(
-                  'text-xl font-bold tabular-nums text-foreground',
-                  attention.pending_listings > 0 && 'text-status-warn',
-                )}
-              >
-                {attention.pending_listings.toLocaleString(locale)}
-              </strong>
-              <Link
-                href="/admin/listings?status=pending&sort=pending"
-                className="inline-flex min-h-9 items-center text-[13px] font-semibold text-primary underline-offset-4 hover:underline"
-              >
-                {t('goPendingQueue')}
+      <CardContent className="px-4 pb-4 sm:px-5 sm:pb-5">
+        {allClear && <Alert variant="success" className="mb-3">{t('allClear')}</Alert>}
+        <ul className="m-0 grid list-none grid-cols-1 gap-2 p-0 min-[800px]:grid-cols-3">
+          {work.map(({ label, description, count, href, link, Icon, tone }) => (
+            <li key={href} className="min-w-0">
+              <Link href={href} aria-label={`${link}: ${count.toLocaleString(locale)}`} className="group grid min-h-14 grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2.5 rounded-xl border border-border/60 bg-background p-2.5 transition-colors hover:border-primary/45 hover:bg-secondary/35 focus-visible:outline-2 focus-visible:outline-ring">
+                <span aria-hidden="true" className={cn('grid size-8 place-items-center rounded-lg', count ? tone : 'bg-secondary text-muted-foreground')}>
+                  <Icon size={16} />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold text-foreground group-hover:text-primary">{label}</span>
+                  <span className="block text-xs leading-relaxed text-muted-foreground">{description}</span>
+                </span>
+                <strong aria-hidden="true" className="pt-0.5 text-lg leading-tight tabular-nums">{count.toLocaleString(locale)}</strong>
               </Link>
-            </div>
-          </article>
-
-          <article className="flex min-w-0 flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
-            <div className="flex min-w-0 items-start gap-3">
-              <span
-                className="mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-status-danger-bg text-status-danger"
-                aria-hidden
-              >
-                <Flag size={16} />
-              </span>
-              <div className="min-w-0">
-                <p className="text-[13.5px] font-semibold text-foreground">{t('attentionReports')}</p>
-                <p className="text-xs leading-relaxed text-muted-foreground">
-                  {oldestReport ? t('oldestReport', { date: oldestReport }) : t('noOpenReports')}
-                </p>
-              </div>
-            </div>
-            <div className="flex shrink-0 items-center gap-3.5">
-              <strong
-                className={cn(
-                  'text-xl font-bold tabular-nums text-foreground',
-                  attention.open_reports > 0 && 'text-status-danger',
-                )}
-              >
-                {attention.open_reports.toLocaleString(locale)}
-              </strong>
-              <Link
-                href="/admin/reports"
-                className="inline-flex min-h-9 items-center text-[13px] font-semibold text-primary underline-offset-4 hover:underline"
-              >
-                {t('goReportsQueue')}
-              </Link>
-            </div>
-          </article>
-
-          <article className="flex min-w-0 flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
-            <div className="flex min-w-0 items-start gap-3">
-              <span
-                className="mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-status-violet-bg text-status-violet"
-                aria-hidden
-              >
-                <ShieldAlert size={16} />
-              </span>
-              <div className="min-w-0">
-                <p className="text-[13.5px] font-semibold text-foreground">{t('attentionSuspended')}</p>
-                <p className="text-xs leading-relaxed text-muted-foreground">{t('suspendedHint')}</p>
-              </div>
-            </div>
-            <div className="flex shrink-0 items-center gap-3.5">
-              <strong
-                className={cn(
-                  'text-xl font-bold tabular-nums text-foreground',
-                  attention.suspended_sellers > 0 && 'text-status-violet',
-                )}
-              >
-                {attention.suspended_sellers.toLocaleString(locale)}
-              </strong>
-              <Link
-                href="/admin/sellers?status=suspended"
-                className="inline-flex min-h-9 items-center text-[13px] font-semibold text-primary underline-offset-4 hover:underline"
-              >
-                {t('goSuspendedSellers')}
-              </Link>
-            </div>
-          </article>
-        </div>
+            </li>
+          ))}
+        </ul>
       </CardContent>
     </Card>
   );
@@ -235,18 +169,17 @@ export async function KpiSummaryGrid({ kpis }: { kpis: AdminOverviewKpis }) {
         <p className="text-sm text-muted-foreground">{t('kpiHint')}</p>
       </div>
 
-      {/* Primary 4-card Bento KPI strip matching reference dashboard */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-4">
         <Card
           as="article"
-          className="admin-kpi-card flex flex-col gap-1.5 border-t-[3px] border-t-amber-500 p-5 dark:border-t-amber-400"
+          className="admin-kpi-card flex flex-col gap-1.5 border-t-[3px] border-t-status-warn p-3.5 sm:p-5"
         >
           <div className="flex items-center justify-between gap-2.5">
             <span className="admin-kpi-label text-[13px] font-semibold text-muted-foreground">
               {t('kpiListingsPending')}
             </span>
             <span
-              className="inline-flex size-8.5 shrink-0 items-center justify-center rounded-xl bg-status-warn-bg text-status-warn"
+              className="hidden size-8.5 shrink-0 sm:inline-flex items-center justify-center rounded-xl bg-status-warn-bg text-status-warn"
               aria-hidden
             >
               <Clock size={16} />
@@ -262,7 +195,7 @@ export async function KpiSummaryGrid({ kpis }: { kpis: AdminOverviewKpis }) {
           </strong>
           <Link
             href="/admin/listings?status=pending&sort=pending"
-            className="mt-auto inline-flex min-h-8 items-center text-[13px] font-semibold text-primary underline-offset-4 hover:underline"
+            className="mt-auto inline-flex min-h-11 items-center text-[13px] font-semibold text-primary underline-offset-4 hover:underline"
           >
             {t('reviewQueueLink')}
           </Link>
@@ -270,14 +203,14 @@ export async function KpiSummaryGrid({ kpis }: { kpis: AdminOverviewKpis }) {
 
         <Card
           as="article"
-          className="admin-kpi-card flex flex-col gap-1.5 border-t-[3px] border-t-emerald-600 p-5 dark:border-t-emerald-400"
+          className="admin-kpi-card flex flex-col gap-1.5 border-t-[3px] border-t-status-success p-3.5 sm:p-5"
         >
           <div className="flex items-center justify-between gap-2.5">
             <span className="admin-kpi-label text-[13px] font-semibold text-muted-foreground">
               {t('kpiListingsActive')}
             </span>
             <span
-              className="inline-flex size-8.5 shrink-0 items-center justify-center rounded-xl bg-status-success-bg text-status-success"
+              className="hidden size-8.5 shrink-0 sm:inline-flex items-center justify-center rounded-xl bg-status-success-bg text-status-success"
               aria-hidden
             >
               <CheckCircle2 size={16} />
@@ -293,14 +226,14 @@ export async function KpiSummaryGrid({ kpis }: { kpis: AdminOverviewKpis }) {
 
         <Card
           as="article"
-          className="admin-kpi-card flex flex-col gap-1.5 border-t-[3px] border-t-violet-600 p-5 dark:border-t-violet-400"
+          className="admin-kpi-card flex flex-col gap-1.5 border-t-[3px] border-t-status-violet p-3.5 sm:p-5"
         >
           <div className="flex items-center justify-between gap-2.5">
             <span className="admin-kpi-label text-[13px] font-semibold text-muted-foreground">
               {t('kpiSellersTotal')}
             </span>
             <span
-              className="inline-flex size-8.5 shrink-0 items-center justify-center rounded-xl bg-status-violet-bg text-status-violet"
+              className="hidden size-8.5 shrink-0 sm:inline-flex items-center justify-center rounded-xl bg-status-violet-bg text-status-violet"
               aria-hidden
             >
               <Users size={16} />
@@ -320,26 +253,87 @@ export async function KpiSummaryGrid({ kpis }: { kpis: AdminOverviewKpis }) {
 
         <Card
           as="article"
-          className="admin-kpi-card flex flex-col gap-1.5 border-t-[3px] border-t-sky-600 p-5 dark:border-t-sky-400"
+          className="admin-kpi-card flex flex-col gap-1.5 border-t-[3px] border-t-chart-2 p-3.5 sm:p-5"
         >
           <div className="flex items-center justify-between gap-2.5">
             <span className="admin-kpi-label text-[13px] font-semibold text-muted-foreground">
               {analyticsT('views')}
             </span>
             <span
-              className="inline-flex size-8.5 shrink-0 items-center justify-center rounded-xl bg-sky-500/12 text-sky-700 dark:bg-sky-400/15 dark:text-sky-300"
+              className="hidden size-8.5 shrink-0 sm:inline-flex items-center justify-center rounded-xl bg-chart-2/12 text-chart-2"
               aria-hidden
             >
               <Eye size={16} />
             </span>
           </div>
-          <strong className="text-[clamp(1.75rem,2.7vw,2.15rem)] font-bold leading-tight tracking-tight tabular-nums text-sky-700 dark:text-sky-300">
+          <strong className="text-[clamp(1.75rem,2.7vw,2.15rem)] font-bold leading-tight tracking-tight tabular-nums text-chart-2">
             {kpis.views_30d.toLocaleString(locale)}
           </strong>
           <span className="text-xs leading-snug text-muted-foreground">{t('kpiWindow30d')}</span>
         </Card>
       </div>
     </section>
+  );
+}
+
+function DailyTrendChart({
+  points,
+  metric,
+  label,
+  rangeLabel,
+  locale,
+}: {
+  points: readonly AdminDailyEngagementPoint[];
+  metric: 'views' | 'contacts';
+  label: string;
+  rangeLabel: string;
+  locale: string;
+}) {
+  const values = points.map((point) => point[metric]);
+  const { scaleTop } = buildNiceScaleTicks(Math.max(0, ...values));
+  const rtl = locale.startsWith('ar');
+  const coordinates = values.map((value, index) => {
+    const fraction = index / Math.max(values.length - 1, 1);
+    return {
+      x: 6 + 228 * (rtl ? 1 - fraction : fraction),
+      y: 72 - (64 * value) / scaleTop,
+    };
+  });
+  const graph = coordinates.map(({ x, y }) => `${x},${y}`).join(' ');
+  const total = values.reduce((sum, value) => sum + value, 0);
+  const tone = metric === 'views' ? 'text-chart-1' : 'text-chart-2';
+  const dates = [points.at(0), points.at(3), points.at(-1)];
+
+  return (
+    <figure className="m-0 min-w-0 rounded-2xl border border-border/60 bg-background px-3.5 py-3.5">
+      <figcaption className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <span className="inline-flex items-center gap-2 text-sm font-semibold">
+          <span className={cn('size-2 rounded-full bg-current', tone)} aria-hidden="true" />
+          {label}
+        </span>
+        <strong className="text-xl font-bold tabular-nums">{total.toLocaleString(locale)}</strong>
+      </figcaption>
+      <div data-engagement-series={metric} className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2" aria-hidden="true">
+        <div className="flex h-24 flex-col justify-between py-1.5 text-[11px] tabular-nums text-muted-foreground">
+          <span>{formatAxisTick(scaleTop, locale)}</span>
+          <span>{formatAxisTick(0, locale)}</span>
+        </div>
+        <svg viewBox="0 0 240 80" preserveAspectRatio="none" className={cn('block h-24 w-full overflow-visible', tone)}>
+          {[8, 40, 72].map((y) => (
+            <line key={y} x1="6" x2="234" y1={y} y2={y} className="stroke-border" vectorEffect="non-scaling-stroke" />
+          ))}
+          <polyline points={graph} fill="none" stroke="currentColor" strokeWidth="2.25"
+            strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+          {coordinates.map(({ x, y }, index) => (
+            <circle key={points[index].day} cx={x} cy={y} r="2.4" fill="currentColor" />
+          ))}
+        </svg>
+        <div className="col-start-2 mt-1 flex justify-between gap-1 text-[11px] tabular-nums text-muted-foreground">
+          {dates.map((point) => point && <span key={point.day}>{formatUtcDay(point.day, locale)}</span>)}
+        </div>
+      </div>
+      <p className="mt-2 text-xs text-muted-foreground">{rangeLabel}</p>
+    </figure>
   );
 }
 
@@ -354,7 +348,6 @@ export async function MarketplaceTrendsSection({
   const locale = await getLocale();
 
   const daily7d = buildRecentEngagementSeries(trends.daily_engagement, windowEndUtc, 7);
-  const { scaleTop, ticks } = buildNiceScaleTicks(Math.max(daily7d.maxViews, daily7d.maxContacts));
 
   const trendRows = [
     {
@@ -402,157 +395,73 @@ export async function MarketplaceTrendsSection({
           <CardTitle id="admin-trends-heading">{t('trendsHeading')}</CardTitle>
           <CardDescription>{t('trendsHint', { endDate: windowEndUtc })}</CardDescription>
         </div>
-        {daily7d.hasActivity && (
-          <CardAction>
-            <div className="inline-flex items-center gap-3.5 text-xs font-semibold text-muted-foreground" aria-hidden="true">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="inline-block size-2.5 rounded-full bg-chart-1" />
-                {t('dailyLegendViews')}
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="inline-block size-2.5 rounded-full bg-chart-2" />
-                {t('dailyLegendContacts')}
-              </span>
-            </div>
-          </CardAction>
-        )}
       </CardHeader>
 
       <CardContent className="flex flex-col gap-5">
-        {/* Reference-style grouped capsule Performance bar chart directly on borderless card */}
         <div className="min-w-0">
-          <h3 className="mb-4 inline-flex items-center gap-2 text-[14.5px] font-bold">
-            <TrendingUp size={15} className="text-primary" aria-hidden />
-            <span>{t('dailyEngagementTitle')}</span>
-          </h3>
-
+          <h3 className="mb-1 text-base font-bold text-foreground">{t('dailyEngagementTitle')}</h3>
+          <p className="mb-3 text-xs leading-relaxed text-muted-foreground">{t('trendSeparateScales')}</p>
           {!daily7d.hasActivity ? (
             <p className="rounded-xl bg-background p-4 text-sm text-muted-foreground">
               {t('dailyEngagementEmpty')}
             </p>
           ) : (
-            <div className="flex items-stretch gap-3">
-              {/* Y-axis scale ticks aligned to the 176px bar stage */}
-              <div
-                className="flex h-[176px] w-9 shrink-0 flex-col justify-between text-end text-[11px] font-semibold tabular-nums text-muted-foreground"
-                aria-hidden="true"
-              >
-                {ticks.map((tick) => (
-                  <span key={tick} className="leading-none">
-                    {formatAxisTick(tick, locale)}
-                  </span>
-                ))}
+            <>
+              <div className="grid min-w-0 grid-cols-1 gap-3 min-[640px]:grid-cols-2">
+                <DailyTrendChart points={daily7d.points} metric="views" label={t('dailyLegendViews')}
+                  rangeLabel={t('dailySeriesWindow')} locale={locale} />
+                <DailyTrendChart points={daily7d.points} metric="contacts" label={t('dailyLegendContacts')}
+                  rangeLabel={t('dailySeriesWindow')} locale={locale} />
               </div>
-
-              <div className="relative min-w-0 flex-1">
-                {/* Subtle horizontal gridlines across the 176px bar stage */}
-                <div
-                  className="pointer-events-none absolute inset-x-0 top-0 flex h-[176px] flex-col justify-between"
-                  aria-hidden="true"
-                >
-                  {ticks.map((tick) => (
-                    <span
-                      key={tick}
-                      className="block w-full border-t border-border/40"
-                    />
-                  ))}
-                </div>
-
-                <ul
-                  className="relative z-10 m-0 grid list-none grid-cols-7 items-end gap-1.5 p-0 sm:gap-2.5"
-                  aria-label={t('dailyEngagementTitle')}
-                >
-                  {daily7d.points.map((point) => {
-                    const viewPct = Math.round((point.views / scaleTop) * 100);
-                    const contactPct = Math.round((point.contacts / scaleTop) * 100);
-                    return (
-                      <li key={point.day} className="flex min-w-0 flex-col items-center gap-1.5">
-                        <div className="flex h-[176px] w-full items-end justify-center gap-1 sm:gap-1.5" aria-hidden="true">
-                          <div className="flex h-full w-[12px] items-end overflow-hidden rounded-full bg-chart-track sm:w-[15px]">
-                            <span
-                              className="block w-full rounded-full bg-chart-1 transition-[height] duration-300"
-                              style={{
-                                height: point.views > 0 ? `${Math.max(viewPct, 5)}%` : '0%',
-                                minHeight: point.views > 0 ? '6px' : undefined,
-                              }}
-                            />
-                          </div>
-                          <div className="flex h-full w-[12px] items-end overflow-hidden rounded-full bg-chart-track sm:w-[15px]">
-                            <span
-                              className="block w-full rounded-full bg-chart-2 transition-[height] duration-300"
-                              style={{
-                                height: point.contacts > 0 ? `${Math.max(contactPct, 5)}%` : '0%',
-                                minHeight: point.contacts > 0 ? '6px' : undefined,
-                              }}
-                            />
-                          </div>
-                        </div>
-                        <span className="whitespace-nowrap text-[10.5px] font-semibold tabular-nums text-muted-foreground sm:text-[11.5px]">
-                          {formatUtcDay(point.day, locale)}
-                        </span>
-                        <span
-                          className="whitespace-nowrap text-[10px] font-semibold tabular-nums text-foreground sm:text-[11px]"
-                          aria-hidden="true"
-                        >
-                          {point.views.toLocaleString(locale)}/{point.contacts.toLocaleString(locale)}
-                        </span>
-                        <span className="sr-only">
-                          {formatUtcDay(point.day, locale)}:{' '}
-                          {t('dailyBarSummary', {
-                            views: point.views.toLocaleString(locale),
-                            contacts: point.contacts.toLocaleString(locale),
-                          })}
-                        </span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            </div>
+              <details className="mt-3 min-w-0 rounded-xl border border-border/55 px-3">
+                <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-primary">
+                  {t('showDailyValues')}
+                </summary>
+                <Table className="mb-2 text-sm">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>{t('trendDateCol')}</TableHead>
+                      <TableHead className="text-end">{t('dailyLegendViews')}</TableHead>
+                      <TableHead className="text-end">{t('dailyLegendContacts')}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {daily7d.points.map((point) => (
+                      <TableRow key={point.day}>
+                        <th scope="row" className="px-2 py-2 text-start font-medium">{formatUtcDay(point.day, locale)}</th>
+                        <TableCell className="text-end tabular-nums">{point.views.toLocaleString(locale)}</TableCell>
+                        <TableCell className="text-end tabular-nums">{point.contacts.toLocaleString(locale)}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </details>
+            </>
           )}
         </div>
 
-        {/* Clean borderless 7-day vs 30-day comparison table with inline share meter */}
-        <div className="min-w-0 border-t border-border/45 pt-4.5">
-          <h3 className="mb-2.5 text-[14.5px] font-bold">{t('trendsComparisonTitle')}</h3>
-          <div className="w-full overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  <TableHead>{t('trendMetricCol')}</TableHead>
-                  <TableHead className="hidden w-24 sm:table-cell" aria-hidden="true" />
-                  <TableHead className="text-end">{t('trend7dCol')}</TableHead>
-                  <TableHead className="text-end">{t('trend30dCol')}</TableHead>
+        <div className="min-w-0 border-t border-border/45 pt-4">
+          <h3 className="mb-2.5 text-base font-bold text-foreground">{t('trendsComparisonTitle')}</h3>
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="whitespace-normal">{t('trendMetricCol')}</TableHead>
+                <TableHead className="whitespace-normal text-end">{t('trend7dCol')}</TableHead>
+                <TableHead className="whitespace-normal text-end">{t('trend30dCol')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {trendRows.map((row) => (
+                <TableRow key={row.key} className="hover:bg-transparent">
+                  <th scope="row" className="px-2 py-2.5 text-start text-sm font-medium break-words text-foreground">
+                    {row.label}
+                  </th>
+                  <TableCell className="text-end font-bold tabular-nums">{row.d7.toLocaleString(locale)}</TableCell>
+                  <TableCell className="text-end tabular-nums">{row.d30.toLocaleString(locale)}</TableCell>
                 </TableRow>
-              </TableHeader>
-              <TableBody>
-                {trendRows.map((row) => {
-                  const sharePct = row.d30 > 0 ? Math.min(100, Math.round((row.d7 / row.d30) * 100)) : 0;
-                  return (
-                    <TableRow key={row.key} className="hover:bg-transparent">
-                      <th scope="row" className="px-2 py-2.5 text-start font-medium text-foreground">
-                        {row.label}
-                      </th>
-                      <TableCell className="hidden w-24 py-2.5 align-middle sm:table-cell" aria-hidden="true">
-                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-chart-track">
-                          <div
-                            className="h-full rounded-full bg-chart-2"
-                            style={{ width: `${row.d7 > 0 ? Math.max(sharePct, 6) : 0}%` }}
-                          />
-                        </div>
-                      </TableCell>
-                      <TableCell className="py-2.5 text-end font-bold tabular-nums whitespace-nowrap">
-                        {row.d7.toLocaleString(locale)}
-                      </TableCell>
-                      <TableCell className="py-2.5 text-end font-bold tabular-nums whitespace-nowrap">
-                        {row.d30.toLocaleString(locale)}
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </div>
+              ))}
+            </TableBody>
+          </Table>
           <p className="mt-2.5 text-xs text-muted-foreground">{t('trendsLimitationNote')}</p>
         </div>
       </CardContent>
@@ -575,28 +484,24 @@ export async function InventoryMixCard({ kpis }: { kpis: AdminOverviewKpis }) {
       key: 'active',
       label: t('kpiListingsActive'),
       value: kpis.listings_active,
-      arcClass: 'stroke-[var(--primary)]',
       dotClass: 'bg-primary',
     },
     {
       key: 'pending',
       label: t('kpiListingsPending'),
       value: kpis.listings_pending,
-      arcClass: 'stroke-[var(--chart-2)]',
       dotClass: 'bg-chart-2',
     },
     {
       key: 'sold',
       label: t('kpiListingsSoldTraded'),
       value: soldOrTraded,
-      arcClass: 'stroke-[var(--chart-1)]',
       dotClass: 'bg-chart-1',
     },
     {
       key: 'rejected',
       label: t('kpiListingsRejected'),
       value: kpis.listings_rejected,
-      arcClass: 'stroke-[var(--status-danger-text)]',
       dotClass: 'bg-status-danger',
     },
     {
@@ -606,30 +511,9 @@ export async function InventoryMixCard({ kpis }: { kpis: AdminOverviewKpis }) {
         0,
         total - kpis.listings_active - kpis.listings_pending - soldOrTraded - kpis.listings_rejected,
       ),
-      arcClass: 'stroke-[var(--ui-input)]',
-      dotClass: 'bg-input',
+      dotClass: 'bg-muted-foreground/45',
     },
   ];
-
-  const radius = 58;
-  const circumference = 2 * Math.PI * radius;
-  const arcs = segments.reduce<{
-    offset: number;
-    items: Array<(typeof segments)[number] & { dashArray: string; dashOffset: number }>;
-  }>(
-    (acc, seg) => {
-      if (seg.value <= 0 || total <= 0) return acc;
-      const length = (seg.value / total) * circumference;
-      acc.items.push({
-        ...seg,
-        dashArray: `${length} ${circumference - length}`,
-        dashOffset: -acc.offset,
-      });
-      acc.offset += length;
-      return acc;
-    },
-    { offset: 0, items: [] },
-  );
 
   const sellersTotal = Math.max(0, kpis.sellers_total);
   const sellerBars = [
@@ -660,65 +544,36 @@ export async function InventoryMixCard({ kpis }: { kpis: AdminOverviewKpis }) {
       </CardHeader>
 
       <CardContent className="flex flex-col gap-5">
-        {/* Cycle Progress-style enlarged SVG donut + share legend */}
-        <div className="flex flex-wrap items-center gap-6">
-          <div className="relative mx-auto size-[172px] shrink-0">
-            <svg
-              viewBox="0 0 160 160"
-              className="block size-full"
-              role="img"
-              aria-label={`${t('inventoryMixTitle')}: ${total.toLocaleString(locale)}`}
-            >
-              <circle
-                cx="80"
-                cy="80"
-                r={radius}
-                fill="none"
-                className="stroke-[var(--chart-track)]"
-                strokeWidth="18"
-              />
-              {arcs.items.map((seg) => (
-                <circle
-                  key={seg.key}
-                  cx="80"
-                  cy="80"
-                  r={radius}
-                  fill="none"
-                  className={seg.arcClass}
-                  strokeWidth="18"
-                  strokeDasharray={seg.dashArray}
-                  strokeDashoffset={seg.dashOffset}
-                  transform="rotate(-90 80 80)"
-                />
-              ))}
-            </svg>
-            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-              <strong className="text-[28px] font-bold leading-tight tabular-nums">
-                {total.toLocaleString(locale)}
-              </strong>
-              <span className="text-xs font-semibold text-muted-foreground">
-                {total === 0 ? t('emptyMix') : t('groupListings')}
-              </span>
-            </div>
+        <div className="min-w-0">
+          <div className="mb-4 flex items-baseline justify-between gap-2 rounded-xl bg-background px-3.5 py-2.5">
+            <span className="text-sm font-semibold">{t('kpiListingsTotal')}</span>
+            <strong className="text-2xl font-bold tabular-nums">{total.toLocaleString(locale)}</strong>
           </div>
-
-          <ul className="m-0 flex min-w-0 flex-[1_1_200px] list-none flex-col gap-2.5 p-0">
-            {segments.map((seg) => {
-              const pct = total > 0 ? Math.round((seg.value / total) * 100) : 0;
-              return (
-                <li key={seg.key} className="flex items-center justify-between gap-3 text-[13.5px]">
-                  <span className="inline-flex min-w-0 items-center gap-2 font-medium text-foreground">
-                    <span className={cn('size-2.5 shrink-0 rounded-full', seg.dotClass)} aria-hidden />
-                    <span>{seg.label}</span>
-                  </span>
-                  <span className="inline-flex items-baseline gap-2 tabular-nums">
-                    <strong>{seg.value.toLocaleString(locale)}</strong>
-                    <small className="text-xs text-muted-foreground">{pct.toLocaleString(locale)}%</small>
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
+          {total === 0 ? (
+            <p className="text-sm text-muted-foreground">{t('emptyMix')}</p>
+          ) : (
+            <ul data-inventory-status-bars className="m-0 flex list-none flex-col gap-3 p-0">
+              {segments.map((seg) => {
+                const share = Math.min(1, seg.value / total);
+                return (
+                  <li key={seg.key} className="min-w-0">
+                    <div className="mb-1.5 flex items-baseline justify-between gap-2 text-sm">
+                      <span className="min-w-0 font-medium">{seg.label}</span>
+                      <span className="flex shrink-0 items-baseline gap-2 tabular-nums">
+                        <strong>{seg.value.toLocaleString(locale)}</strong>
+                        <small className="text-xs text-muted-foreground">
+                          {share.toLocaleString(locale, { style: 'percent' })}
+                        </small>
+                      </span>
+                    </div>
+                    <div className="h-2 overflow-hidden rounded-full bg-chart-track" aria-hidden="true">
+                      <div className={cn('h-full rounded-full', seg.dotClass)} style={{ width: `${share * 100}%` }} />
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </div>
 
         {/* Seller breakdown visual bar + remaining 7 preserved KPIs on borderless calm tiles */}
@@ -745,107 +600,106 @@ export async function InventoryMixCard({ kpis }: { kpis: AdminOverviewKpis }) {
             </div>
           )}
 
-          <div
-            className="grid grid-cols-1 gap-2.5 sm:grid-cols-2"
-            aria-label={t('moreMetricsTitle')}
-          >
-            <div className="admin-kpi-card flex flex-col gap-1 rounded-2xl bg-background px-4 py-3.5">
-              <span className="admin-kpi-label text-xs font-semibold text-muted-foreground">
-                {t('kpiListingsTotal')}
-              </span>
-              <strong className="text-xl font-bold leading-tight tabular-nums text-foreground">
-                {kpis.listings_total.toLocaleString(locale)}
-              </strong>
-              <span className="text-xs text-muted-foreground">
-                {t('kpiListingsOtherMeta', { count: nonPublicListings.toLocaleString(locale) })}
-              </span>
-            </div>
+          <details data-admin-extra-metrics className="rounded-xl border border-border/55 px-3">
+            <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-primary">{t('moreMetricsTitle')}</summary>
+            <div className="grid grid-cols-1 gap-2.5 pb-3 sm:grid-cols-2">
+              <div className="admin-kpi-card flex flex-col gap-1 rounded-2xl bg-background px-4 py-3.5">
+                <span className="admin-kpi-label text-xs font-semibold text-muted-foreground">
+                  {t('kpiListingsTotal')}
+                </span>
+                <strong className="text-xl font-bold leading-tight tabular-nums text-foreground">
+                  {kpis.listings_total.toLocaleString(locale)}
+                </strong>
+                <span className="text-xs text-muted-foreground">
+                  {t('kpiListingsOtherMeta', { count: nonPublicListings.toLocaleString(locale) })}
+                </span>
+              </div>
 
-            <div className="admin-kpi-card flex flex-col gap-1 rounded-2xl bg-background px-4 py-3.5">
-              <span className="admin-kpi-label text-xs font-semibold text-muted-foreground">
-                {t('kpiListingsSoldTraded')}
-              </span>
-              <strong className="text-xl font-bold leading-tight tabular-nums text-status-violet">
-                {soldOrTraded.toLocaleString(locale)}
-              </strong>
-              <span className="text-xs text-muted-foreground">
-                {t('kpiSoldTradedSplit', {
-                  sold: kpis.listings_sold.toLocaleString(locale),
-                  traded: kpis.listings_traded.toLocaleString(locale),
-                })}
-              </span>
-            </div>
+              <div className="admin-kpi-card flex flex-col gap-1 rounded-2xl bg-background px-4 py-3.5">
+                <span className="admin-kpi-label text-xs font-semibold text-muted-foreground">
+                  {t('kpiListingsSoldTraded')}
+                </span>
+                <strong className="text-xl font-bold leading-tight tabular-nums text-status-violet">
+                  {soldOrTraded.toLocaleString(locale)}
+                </strong>
+                <span className="text-xs text-muted-foreground">
+                  {t('kpiSoldTradedSplit', {
+                    sold: kpis.listings_sold.toLocaleString(locale),
+                    traded: kpis.listings_traded.toLocaleString(locale),
+                  })}
+                </span>
+              </div>
 
-            <div className="admin-kpi-card flex flex-col gap-1 rounded-2xl bg-background px-4 py-3.5">
-              <span className="admin-kpi-label text-xs font-semibold text-muted-foreground">
-                {t('kpiListingsRejected')}
-              </span>
-              <strong
-                className={cn(
-                  'text-xl font-bold leading-tight tabular-nums text-foreground',
-                  kpis.listings_rejected > 0 && 'text-status-danger',
-                )}
-              >
-                {kpis.listings_rejected.toLocaleString(locale)}
-              </strong>
-            </div>
-
-            <div className="admin-kpi-card flex flex-col gap-1 rounded-2xl bg-background px-4 py-3.5">
-              <span className="admin-kpi-label text-xs font-semibold text-muted-foreground">
-                {t('kpiSellersActive')}
-              </span>
-              <strong className="text-xl font-bold leading-tight tabular-nums text-status-success">
-                {kpis.sellers_active.toLocaleString(locale)}
-              </strong>
-            </div>
-
-            <div className="admin-kpi-card flex flex-col gap-1 rounded-2xl bg-background px-4 py-3.5">
-              <span className="admin-kpi-label text-xs font-semibold text-muted-foreground">
-                {t('kpiSellersSuspended')}
-              </span>
-              <strong
-                className={cn(
-                  'text-xl font-bold leading-tight tabular-nums text-foreground',
-                  kpis.sellers_suspended > 0 && 'text-status-danger',
-                )}
-              >
-                {kpis.sellers_suspended.toLocaleString(locale)}
-              </strong>
-            </div>
-
-            <div className="admin-kpi-card flex flex-col gap-1 rounded-2xl bg-background px-4 py-3.5">
-              <span className="admin-kpi-label text-xs font-semibold text-muted-foreground">
-                {t('kpiOpenReports')}
-              </span>
-              <div className="flex items-baseline justify-between gap-2">
+              <div className="admin-kpi-card flex flex-col gap-1 rounded-2xl bg-background px-4 py-3.5">
+                <span className="admin-kpi-label text-xs font-semibold text-muted-foreground">
+                  {t('kpiListingsRejected')}
+                </span>
                 <strong
                   className={cn(
                     'text-xl font-bold leading-tight tabular-nums text-foreground',
-                    kpis.open_reports > 0 && 'text-status-danger',
+                    kpis.listings_rejected > 0 && 'text-status-danger',
                   )}
                 >
-                  {kpis.open_reports.toLocaleString(locale)}
+                  {kpis.listings_rejected.toLocaleString(locale)}
                 </strong>
-                <Link
-                  href="/admin/reports"
-                  className="text-xs font-semibold text-primary underline-offset-4 hover:underline"
+              </div>
+
+              <div className="admin-kpi-card flex flex-col gap-1 rounded-2xl bg-background px-4 py-3.5">
+                <span className="admin-kpi-label text-xs font-semibold text-muted-foreground">
+                  {t('kpiSellersActive')}
+                </span>
+                <strong className="text-xl font-bold leading-tight tabular-nums text-status-success">
+                  {kpis.sellers_active.toLocaleString(locale)}
+                </strong>
+              </div>
+
+              <div className="admin-kpi-card flex flex-col gap-1 rounded-2xl bg-background px-4 py-3.5">
+                <span className="admin-kpi-label text-xs font-semibold text-muted-foreground">
+                  {t('kpiSellersSuspended')}
+                </span>
+                <strong
+                  className={cn(
+                    'text-xl font-bold leading-tight tabular-nums text-foreground',
+                    kpis.sellers_suspended > 0 && 'text-status-danger',
+                  )}
                 >
-                  {t('openReportsLink')}
-                </Link>
+                  {kpis.sellers_suspended.toLocaleString(locale)}
+                </strong>
+              </div>
+
+              <div className="admin-kpi-card flex flex-col gap-1 rounded-2xl bg-background px-4 py-3.5">
+                <span className="admin-kpi-label text-xs font-semibold text-muted-foreground">
+                  {t('kpiOpenReports')}
+                </span>
+                <div className="flex items-baseline justify-between gap-2">
+                  <strong
+                    className={cn(
+                      'text-xl font-bold leading-tight tabular-nums text-foreground',
+                      kpis.open_reports > 0 && 'text-status-danger',
+                    )}
+                  >
+                    {kpis.open_reports.toLocaleString(locale)}
+                  </strong>
+                  <Link
+                    href="/admin/reports"
+                    className="text-xs font-semibold text-primary underline-offset-4 hover:underline"
+                  >
+                    {t('openReportsLink')}
+                  </Link>
+                </div>
+              </div>
+
+              <div className="admin-kpi-card flex flex-col gap-1 rounded-2xl bg-background px-4 py-3.5 sm:col-span-2">
+                <span className="admin-kpi-label text-xs font-semibold text-muted-foreground">
+                  {analyticsT('contacts')}
+                </span>
+                <strong className="text-xl font-bold leading-tight tabular-nums text-status-success">
+                  {kpis.contacts_30d.toLocaleString(locale)}
+                </strong>
+                <span className="text-xs text-muted-foreground">{t('kpiContactsCaveat')}</span>
               </div>
             </div>
-
-            <div className="admin-kpi-card flex flex-col gap-1 rounded-2xl bg-background px-4 py-3.5 sm:col-span-2">
-              <span className="admin-kpi-label text-xs font-semibold text-muted-foreground">
-                {analyticsT('contacts')}
-              </span>
-              <strong className="text-xl font-bold leading-tight tabular-nums text-status-success">
-                {kpis.contacts_30d.toLocaleString(locale)}
-              </strong>
-              <span className="text-xs text-muted-foreground">{t('kpiContactsCaveat')}</span>
-            </div>
-          </div>
-
+          </details>
           <p className="text-xs leading-relaxed text-muted-foreground">{analyticsT('notice')}</p>
         </div>
       </CardContent>

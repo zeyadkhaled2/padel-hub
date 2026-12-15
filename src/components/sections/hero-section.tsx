@@ -16,7 +16,7 @@ export async function HeroSection({ shareTrigger }: { shareTrigger?: ReactNode }
             <span>{t('badge')}</span>
           </div>
 
-          <h1>{t('title')}</h1>
+          <div aria-hidden="true" className="h-9 sm:h-12" />
 
           <p className="hero-subtitle">{t('intro')}</p>
         </div>

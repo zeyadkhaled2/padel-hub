@@ -105,6 +105,7 @@ test('real TOTP session, review photos, rejection, stale decision, approval and 
     await expect(adminNav.getByRole('link',{name:/Reports/})).toBeVisible();
     await expect(adminNav.locator('.admin-nav-planned')).toHaveCount(4);
     await expect(adminNav.locator('.admin-nav-planned a')).toHaveCount(0);
+    await page.locator('[data-admin-extra-metrics] summary').click();
     for(const kpiLabel of ['Total seller profiles','Active sellers','Suspended sellers','Total ads','Active ads','Pending ads','Rejected ads','Sold or traded (seller-reported)','Open reports','Approximate views','WhatsApp clicks']) {
       await expect(page.locator('.admin-kpi-card .admin-kpi-label',{hasText:kpiLabel}).first()).toBeVisible();
     }
@@ -122,7 +123,8 @@ test('real TOTP session, review photos, rejection, stale decision, approval and 
         for(const view of ['queue','review','inventory']) {
           await page.goto(view==='queue'?`/${locale}/admin`:view==='inventory'?`/${locale}/admin/listings?q=${suffix}`:`/${locale}/admin/listings/${id}`);
           await expect(page.locator(view==='inventory'?'.inventory-table:visible':view==='review'?'.listing-detail-fields':'.admin-kpi-card').first()).toBeVisible();
-          await page.locator('.theme-switch input[value="' + theme + '"]').check();
+          // The current launch forces Dark; exercise the light tokens without assuming a public theme control.
+          await page.evaluate((mode) => { document.documentElement.dataset.theme = mode; }, theme);
           expect(await page.evaluate(()=>document.documentElement.dir)).toBe(locale==='ar'?'rtl':'ltr');
           expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
           if(view==='queue' && ((width===390&&locale==='ar'&&theme==='dark')||(width===1440&&locale==='en'&&theme==='light')))await page.screenshot({path:`.cache/admin-overview-${locale}-${theme}.png`,fullPage:true});

@@ -45,7 +45,7 @@ function AdminOverviewFallback({ label }: { label: string }) {
   return (
     <div className="flex w-full flex-col gap-5" aria-busy="true">
       <p role="status" className="text-sm text-muted-foreground">{label}</p>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-hidden="true">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-4" aria-hidden="true">
         {Array.from({ length: 4 }, (_, index) => (
           <div
             key={index}
@@ -118,118 +118,114 @@ async function AdminOverviewContent({
         </Alert>
       ) : (
         <>
+          <NeedsAttentionPanel attention={overview.needs_attention} />
           <KpiSummaryGrid kpis={overview.kpis} />
 
-          <div className="grid grid-cols-1 items-stretch gap-5 xl:grid-cols-[minmax(0,1.42fr)_minmax(0,1fr)]">
+          <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
             <MarketplaceTrendsSection
               trends={overview.trends}
               windowEndUtc={overview.window_end_utc}
             />
-            <RecentActivitySection items={overview.recent_activity} />
+            <InventoryMixCard kpis={overview.kpis} />
           </div>
 
-          <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1.02fr)_minmax(0,1.18fr)]">
-            <InventoryMixCard kpis={overview.kpis} />
-
-            <div className="flex min-w-0 flex-col gap-5">
-              <NeedsAttentionPanel attention={overview.needs_attention} />
-
-              <Card
-                as="section"
-                id="pending-queue"
-                aria-labelledby="admin-pending-heading"
-              >
-                <CardHeader>
-                  <div>
-                    <CardTitle id="admin-pending-heading">{t('queue')}</CardTitle>
-                    {pending.page && (
-                      <CardDescription>{t('count', { count: pending.page.total })}</CardDescription>
-                    )}
-                  </div>
-                  <CardAction>
-                    <Link
-                      href="/admin/listings?status=pending&sort=pending"
-                      className="inline-flex min-h-9 items-center text-[13.5px] font-semibold text-primary underline-offset-4 hover:underline"
-                    >
-                      {t('overview.goPendingQueue')}
-                    </Link>
-                  </CardAction>
-                </CardHeader>
-
-                <CardContent>
-                  {pending.error || !pending.page ? (
-                    <Alert role="alert" variant="destructive">
-                      {t('unavailable')}
-                    </Alert>
-                  ) : pending.page.total === 0 ? (
-                    <p className="rounded-xl bg-background p-4 text-sm text-muted-foreground">
-                      {t('overview.pendingEmpty')}
-                    </p>
-                  ) : (
-                    <>
-                      <ul className="m-0 flex list-none flex-col divide-y divide-border/45 p-0">
-                        {pending.page.items.map((item) => {
-                          const submittedLabel = formatCairoTimestamp(item.submitted_at, locale);
-                          return (
-                            <li
-                              key={item.id}
-                              className="py-3 first:pt-0 last:pb-0"
-                            >
-                              <div className="flex min-w-0 flex-col gap-1">
-                                <Link
-                                  href={`/admin/listings/${item.id}`}
-                                  prefetch={false}
-                                  className="inline-flex min-h-9 items-center gap-2 font-semibold text-primary underline-offset-4 hover:underline"
-                                >
-                                  <span
-                                    className="size-2 shrink-0 rounded-full bg-amber-500 dark:bg-amber-400"
-                                    aria-hidden
-                                  />
-                                  <bdi>{item.title || t('overview.untitledListing')}</bdi>
-                                </Link>
-                                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[12.5px] text-muted-foreground">
-                                  <span className="font-semibold text-foreground">
-                                    <bdi>{item.display_name}</bdi>
-                                  </span>
-                                  <Badge variant="info" className="font-semibold">
-                                    {photos(item.category)}
-                                  </Badge>
-                                  {submittedLabel && (
-                                    <time dateTime={item.submitted_at ?? undefined} className="tabular-nums">
-                                      {submittedLabel}
-                                    </time>
-                                  )}
-                                </div>
-                              </div>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                      {(current > 1 || current * PAGE_SIZE < pending.page.total) && (
-                        <nav className="mt-4 flex flex-wrap gap-2.5" aria-label={t('pages')}>
-                          {current > 1 && (
-                            <Link
-                              href={`/admin?page=${current - 1}#pending-queue`}
-                              className={buttonVariants({ variant: 'outline', size: 'sm' })}
-                            >
-                              {t('previous')}
-                            </Link>
-                          )}
-                          {current * PAGE_SIZE < pending.page.total && (
-                            <Link
-                              href={`/admin?page=${current + 1}#pending-queue`}
-                              className={buttonVariants({ variant: 'outline', size: 'sm' })}
-                            >
-                              {t('next')}
-                            </Link>
-                          )}
-                        </nav>
-                      )}
-                    </>
+          <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+            <Card
+              as="section"
+              id="pending-queue"
+              aria-labelledby="admin-pending-heading"
+            >
+              <CardHeader>
+                <div>
+                  <CardTitle id="admin-pending-heading">{t('queue')}</CardTitle>
+                  {pending.page && (
+                    <CardDescription>{t('count', { count: pending.page.total })}</CardDescription>
                   )}
-                </CardContent>
-              </Card>
-            </div>
+                </div>
+                <CardAction>
+                  <Link
+                    href="/admin/listings?status=pending&sort=pending"
+                    className="inline-flex min-h-9 items-center text-[13.5px] font-semibold text-primary underline-offset-4 hover:underline"
+                  >
+                    {t('overview.goPendingQueue')}
+                  </Link>
+                </CardAction>
+              </CardHeader>
+
+              <CardContent>
+                {pending.error || !pending.page ? (
+                  <Alert role="alert" variant="destructive">
+                    {t('unavailable')}
+                  </Alert>
+                ) : pending.page.total === 0 ? (
+                  <p className="rounded-xl bg-background p-4 text-sm text-muted-foreground">
+                    {t('overview.pendingEmpty')}
+                  </p>
+                ) : (
+                  <>
+                    <ul className="m-0 flex list-none flex-col divide-y divide-border/45 p-0">
+                      {pending.page.items.map((item) => {
+                        const submittedLabel = formatCairoTimestamp(item.submitted_at, locale);
+                        return (
+                          <li
+                            key={item.id}
+                            className="py-3 first:pt-0 last:pb-0"
+                          >
+                            <div className="flex min-w-0 flex-col gap-1">
+                              <Link
+                                href={`/admin/listings/${item.id}`}
+                                prefetch={false}
+                                className="inline-flex min-h-9 items-center gap-2 font-semibold text-primary underline-offset-4 hover:underline"
+                              >
+                                <span
+                                  className="size-2 shrink-0 rounded-full bg-status-warn"
+                                  aria-hidden
+                                />
+                                <bdi>{item.title || t('overview.untitledListing')}</bdi>
+                              </Link>
+                              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[12.5px] text-muted-foreground">
+                                <span className="font-semibold text-foreground">
+                                  <bdi>{item.display_name}</bdi>
+                                </span>
+                                <Badge variant="info" className="font-semibold">
+                                  {photos(item.category)}
+                                </Badge>
+                                {submittedLabel && (
+                                  <time dateTime={item.submitted_at ?? undefined} className="tabular-nums">
+                                    {submittedLabel}
+                                  </time>
+                                )}
+                              </div>
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    {(current > 1 || current * PAGE_SIZE < pending.page.total) && (
+                      <nav className="mt-4 flex flex-wrap gap-2.5" aria-label={t('pages')}>
+                        {current > 1 && (
+                          <Link
+                            href={`/admin?page=${current - 1}#pending-queue`}
+                            className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                          >
+                            {t('previous')}
+                          </Link>
+                        )}
+                        {current * PAGE_SIZE < pending.page.total && (
+                          <Link
+                            href={`/admin?page=${current + 1}#pending-queue`}
+                            className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                          >
+                            {t('next')}
+                          </Link>
+                        )}
+                      </nav>
+                    )}
+                  </>
+                )}
+              </CardContent>
+            </Card>
+            <RecentActivitySection items={overview.recent_activity} />
           </div>
         </>
       )}

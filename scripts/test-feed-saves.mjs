@@ -230,11 +230,24 @@ try {
       await expect(page).toHaveURL(/zone=sheikh_zayed&offer=swap/);
     }
   }
+  await page.setViewportSize({width:390,height:844});
   await page.goto(origin + '/en');
   await page.locator('[data-view-option="grid"]').click();
   await expect(page.locator('[data-marketplace-view="grid"]')).toBeVisible();
-  await expect(page.locator('body')).toHaveCSS('background-image', 'none');
-  await expect(page.locator('.site-header')).toHaveCSS('background-image', 'none');
+  await expect(page.locator('body')).toHaveCSS('background-image', /linear-gradient/);
+  await expect(page.locator('.site-header')).toHaveCSS('background-image', /linear-gradient/);
+  assert.equal(await page.locator('body').evaluate(el => getComputedStyle(el).getPropertyValue('--marketplace-indigo-search-surface').trim()), '#233775');
+  await expect(page.locator('#marketplace-search')).toHaveCSS('background-color', 'rgb(35, 55, 117)');
+  const gridCard = page.locator('.grid-workspace .listing-card').first();
+  await expect(gridCard).toHaveCSS('border-inline-start-width', '0px');
+  const gridPhoto = gridCard.locator('.public-photo');
+  await expect(gridPhoto).toHaveCSS('border-radius', '18px');
+  await expect(gridPhoto.locator('.card-photo-img')).toHaveCSS('object-fit', 'contain');
+  if (process.env.GRID_CAPTURE_PATH) {
+    await expect(gridPhoto.locator('.card-photo-img')).toHaveClass(/is-loaded/);
+    await page.screenshot({path:process.env.GRID_CAPTURE_PATH,animations:'disabled'});
+  }
+  await expect(page.getByText(/Rock Your Game/i)).toHaveCount(0);
   await page.locator('[data-view-option="feed"]').click();
   await expect(page.locator('body')).toHaveCSS('background-image', /linear-gradient/);
   await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });

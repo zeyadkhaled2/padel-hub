@@ -2,6 +2,7 @@ import { Suspense, type ReactNode } from 'react';
 import {
   BarChart3,
   Flag,
+  Ellipsis,
   LayoutDashboard,
   Package,
   ScrollText,
@@ -80,13 +81,34 @@ export async function AdminShell({
     { id: 'reports', href: '/admin/reports', Icon: Flag, count: openReportsCount, tone: 'destructive' },
   ];
 
+  const compactMobile = active === 'overview';
+  const utilityLinks = (
+    <div className="flex flex-row flex-wrap gap-1.5 lg:flex-col lg:gap-1">
+      <Link
+        href="/"
+        className="inline-flex min-h-10 items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] font-semibold text-muted-foreground transition-colors hover:bg-secondary hover:text-primary"
+      >
+        <Store size={15} aria-hidden />
+        <span>{t('backToMarketplace')}</span>
+      </Link>
+      <Link
+        href="/account"
+        className="inline-flex min-h-10 items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] font-semibold text-muted-foreground transition-colors hover:bg-secondary hover:text-primary"
+      >
+        <User size={15} aria-hidden />
+        <span>{t('account')}</span>
+      </Link>
+    </div>
+  );
+
   return (
     <div className="grid min-h-dvh grid-cols-1 lg:grid-cols-[256px_minmax(0,1fr)]">
       <aside
         className="min-w-0 self-stretch bg-card lg:shadow-[1px_0_24px_rgba(20,35,75,0.03)] dark:lg:shadow-none"
         aria-label={t('navLabel')}
       >
-        <div className="flex flex-col gap-3.5 p-4 lg:sticky lg:top-0 lg:h-dvh lg:gap-5 lg:overflow-y-auto lg:px-4 lg:py-6">
+        <div className={cn('flex flex-col gap-3.5 p-4 lg:sticky lg:top-0 lg:h-dvh lg:gap-5 lg:overflow-y-auto lg:px-4 lg:py-6',
+          compactMobile && 'max-lg:gap-2 max-lg:p-3')}>
           <div className="flex items-center justify-between pb-1 lg:px-2">
             <Link
               href="/admin"
@@ -98,13 +120,28 @@ export async function AdminShell({
                 {t('adminBadge')}
               </Badge>
             </Link>
+            {compactMobile && (
+              <div className="flex items-center gap-1.5 lg:hidden">
+                <Suspense fallback={null}><Preferences /></Suspense>
+                <details className="relative">
+                  <summary aria-label={t('nav.utilities')} title={t('nav.utilities')}
+                    className="grid size-11 cursor-pointer list-none place-items-center rounded-xl bg-background text-muted-foreground [&::-webkit-details-marker]:hidden">
+                    <Ellipsis size={19} aria-hidden="true" />
+                  </summary>
+                  <div className="absolute end-0 top-full z-30 mt-2 w-max max-w-60 rounded-xl border border-border bg-card p-2 shadow-lg">
+                    {utilityLinks}
+                  </div>
+                </details>
+              </div>
+            )}
           </div>
 
           <nav
             className="flex w-full flex-col items-stretch gap-3 lg:gap-5"
             aria-label={t('navLabel')}
           >
-            <ul className="m-0 flex list-none flex-row flex-wrap gap-1.5 p-0 lg:flex-col lg:gap-1">
+            <ul className={cn('m-0 flex list-none flex-row flex-wrap gap-1.5 p-0 lg:flex-col lg:gap-1',
+              compactMobile && 'max-lg:grid max-lg:grid-cols-2 min-[520px]:max-lg:grid-cols-4')}>
               {liveItems.map((item) => {
                 const isCurrent = active === item.id;
                 const Icon = item.Icon;
@@ -114,6 +151,7 @@ export async function AdminShell({
                       href={item.href ?? '/admin'}
                       className={cn(
                         'flex min-h-11 w-auto items-center justify-between gap-2.5 rounded-xl bg-background px-3 py-2 text-sm font-semibold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground lg:w-full lg:bg-transparent',
+                        compactMobile && 'max-lg:w-full max-lg:gap-1 max-lg:px-2',
                         isCurrent &&
                           'bg-accent font-bold text-accent-foreground hover:bg-accent hover:text-accent-foreground',
                       )}
@@ -138,9 +176,9 @@ export async function AdminShell({
               })}
             </ul>
 
-            <Separator className="opacity-45" />
+            <Separator className={cn('opacity-45', compactMobile && 'max-lg:hidden')} />
 
-            <div>
+            <div className={compactMobile ? 'max-lg:hidden' : undefined}>
               <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80 lg:px-3 rtl:text-xs rtl:normal-case rtl:tracking-normal">
                 {t('nav.upcomingHeading')}
               </p>
@@ -165,28 +203,14 @@ export async function AdminShell({
             </div>
           </nav>
 
-          <div className="mt-0 flex flex-row flex-wrap items-center justify-between gap-3 pt-2 lg:mt-auto lg:flex-col lg:items-stretch lg:pt-4">
+          <div className={cn('mt-0 flex flex-row flex-wrap items-center justify-between gap-3 pt-2 lg:mt-auto lg:flex-col lg:items-stretch lg:pt-4',
+            compactMobile && 'max-lg:hidden')}>
             <div className="flex items-center">
               <Suspense fallback={null}>
                 <Preferences />
               </Suspense>
             </div>
-            <div className="flex flex-row flex-wrap gap-1.5 lg:flex-col lg:gap-1">
-              <Link
-                href="/"
-                className="inline-flex min-h-10 items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] font-semibold text-muted-foreground transition-colors hover:bg-secondary hover:text-primary"
-              >
-                <Store size={15} aria-hidden />
-                <span>{t('backToMarketplace')}</span>
-              </Link>
-              <Link
-                href="/account"
-                className="inline-flex min-h-10 items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] font-semibold text-muted-foreground transition-colors hover:bg-secondary hover:text-primary"
-              >
-                <User size={15} aria-hidden />
-                <span>{t('account')}</span>
-              </Link>
-            </div>
+            {utilityLinks}
           </div>
         </div>
       </aside>
