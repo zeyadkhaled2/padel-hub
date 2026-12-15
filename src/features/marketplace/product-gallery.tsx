@@ -40,6 +40,7 @@ export function ProductGallery({ listingId, title, mediaIds }: ProductGalleryPro
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [zoomed, setZoomed] = useState(false);
   const trackRef = useRef<HTMLDivElement | null>(null);
+  const expandButtonRef = useRef<HTMLButtonElement>(null);
   const slideRefs = useRef<(HTMLDivElement | null)[]>([]);
   const slideImgRefs = useRef<(HTMLImageElement | null)[]>([]);
   const thumbImgRefs = useRef<(HTMLImageElement | null)[]>([]);
@@ -329,6 +330,7 @@ export function ProductGallery({ listingId, title, mediaIds }: ProductGalleryPro
           <button
             type="button"
             className="gallery-expand-btn"
+            ref={expandButtonRef}
             onClick={openLightbox}
             aria-label={t('openFullscreen')}
           >
@@ -413,6 +415,12 @@ export function ProductGallery({ listingId, title, mediaIds }: ProductGalleryPro
           <DialogPrimitive.Content
             className="gallery-lightbox-content"
             onKeyDown={handleKeyDown}
+            onCloseAutoFocus={(event) => {
+              if (expandButtonRef.current) {
+                event.preventDefault();
+                expandButtonRef.current.focus();
+              }
+            }}
           >
             <DialogPrimitive.Title className="sr-only">
               {t('photo', { title, number: safeIndex + 1 })}

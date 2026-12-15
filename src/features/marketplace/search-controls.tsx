@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import {
   ArrowUpDown,
   Check,
@@ -78,12 +78,16 @@ export interface SearchControlsProps {
     allCategories: string;
     sort: string;
     condition: string;
-    all: string;
+    anyCondition: string;
+    anyOffer: string;
+    allBrands: string;
+    allEgypt: string;
     offer: string;
     priceRange: string;
     min: string;
     max: string;
     priceHint: string;
+    priceRangeError: string;
     shoeSize: string;
     anySize: string;
     brand: string;
@@ -138,6 +142,19 @@ export function SearchControls({
   const sortRef = useRef<HTMLDivElement>(null);
   const [searchText, setSearchText] = useState(initialValues.q);
   const [draft, setDraft] = useState<FilterState>(initialValues);
+  const [triedApply, setTriedApply] = useState(false);
+  const maxPriceRef = useRef<HTMLInputElement>(null);
+  const priceErrorRef = useRef<HTMLParagraphElement>(null);
+  const priceErrorId = useId();
+  const priceRangeInvalid =
+    draft.min !== '' && draft.max !== '' && Number(draft.min) > Number(draft.max);
+  const showPriceError = triedApply && priceRangeInvalid;
+
+  useEffect(() => {
+    if (!showPriceError) return;
+    maxPriceRef.current?.focus();
+    priceErrorRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [showPriceError]);
 
   useEffect(() => {
     if (!sortOpen) return;
@@ -165,6 +182,7 @@ export function SearchControls({
   const handleOpenChange = (nextOpen: boolean) => {
     if (nextOpen) {
       setDraft({ ...initialValues, q: searchText });
+      setTriedApply(false);
     }
     setOpen(nextOpen);
   };
@@ -213,6 +231,11 @@ export function SearchControls({
   };
 
   const handleApplySheet = () => {
+    if (priceRangeInvalid) {
+      setTriedApply(true);
+      maxPriceRef.current?.focus();
+      return;
+    }
     setOpen(false);
     router.push(
       buildSearchHref(base, {
@@ -475,7 +498,7 @@ export function SearchControls({
                     {labels.condition}
                   </legend>
                   <div className="flex flex-wrap gap-2">
-                    {[{ value: '', label: labels.all }, ...options.conditions].map(
+                    {[{ value: '', label: labels.anyCondition }, ...options.conditions].map(
                       (opt) => {
                         const active = draft.condition === opt.value;
                         return (
@@ -507,7 +530,7 @@ export function SearchControls({
                       {labels.offer}
                     </legend>
                     <div className="flex flex-wrap gap-2">
-                      {[{ value: '', label: labels.all }, ...options.offers].map(
+                      {[{ value: '', label: labels.anyOffer }, ...options.offers].map(
                         (opt) => {
                           const active = draft.offer === opt.value;
                           return (
@@ -559,6 +582,9 @@ export function SearchControls({
                       <input
                         type="number"
                         name="max"
+                        ref={maxPriceRef}
+                        aria-invalid={showPriceError || undefined}
+                        aria-describedby={showPriceError ? priceErrorId : undefined}
                         min={priceMin}
                         max={priceMax}
                         step="1"
@@ -570,6 +596,11 @@ export function SearchControls({
                       />
                     </label>
                   </div>
+                  {showPriceError && (
+                    <p ref={priceErrorRef} id={priceErrorId} role="alert" className="text-xs font-semibold text-status-danger">
+                      {labels.priceRangeError}
+                    </p>
+                  )}
                   <p className="text-xs leading-relaxed text-muted-foreground">
                     {labels.priceHint}
                   </p>
@@ -619,7 +650,7 @@ export function SearchControls({
                         style={{ WebkitAppearance: 'none', appearance: 'none' }}
                         className="min-h-11 w-full cursor-pointer appearance-none rounded-xl border-0 bg-secondary/65 ps-3.5 pe-9 text-sm font-medium text-foreground transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring"
                       >
-                        <option value="">{labels.all}</option>
+                        <option value="">{labels.allBrands}</option>
                         {draftBrands.map((opt) => (
                           <option key={opt.value} value={opt.value}>
                             {opt.label}
@@ -650,7 +681,7 @@ export function SearchControls({
                         style={{ WebkitAppearance: 'none', appearance: 'none' }}
                         className="min-h-11 w-full cursor-pointer appearance-none rounded-xl border-0 bg-secondary/65 ps-3.5 pe-9 text-sm font-medium text-foreground transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring"
                       >
-                        <option value="">{labels.all}</option>
+                        <option value="">{labels.allEgypt}</option>
                         {options.governorates.map((opt) => (
                           <option key={opt.value} value={opt.value}>
                             {opt.label}
