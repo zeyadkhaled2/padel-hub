@@ -141,8 +141,25 @@ try {
     const card = await firstCard.boundingBox();
     assert(header.y + header.height <= media.y && media.y + media.height <= title.y,
       'Seller and actions come before media, product title comes after it');
-    assert(card.width - media.width <= 3, 'Photo aligns with the inside edges of the card');
     assert(title.x - card.x >= 14, 'Text keeps padded alignment on desktop and mobile');
+    assert(Math.abs(media.x - title.x) <= 1, 'Inset photo aligns with the text and dividers');
+    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(16, 24, 43)');
+    await expect(page.locator('body')).toHaveCSS('background-image', /linear-gradient/);
+    await expect(page.locator('.site-header')).toHaveCSS('background-image', /linear-gradient/);
+    await expect(firstCard).toHaveCSS('border-left-width', '0px');
+    await expect(firstCard).toHaveCSS('border-right-width', '0px');
+    await expect(firstCard).toHaveCSS('border-radius', '0px');
+    await expect(firstCard).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    assert(await firstCard.evaluate(el => {
+      const before = getComputedStyle(el, '::before');
+      const after = getComputedStyle(el, '::after');
+      const photo = el.querySelector('.feed-post-gallery').getBoundingClientRect();
+      const box = el.getBoundingClientRect();
+      return before.height === '1px' && before.top === '0px'
+        && after.height === '1px' && after.bottom === '0px'
+        && Math.abs(parseFloat(before.left) - (photo.left - box.left)) <= 1
+        && Math.abs(parseFloat(after.right) - (box.right - photo.right)) <= 1;
+    }), 'Top and bottom divider widths align with the inset gallery');
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
 
     await gallery.locator('.feed-post-dot').nth(1).click();
@@ -190,6 +207,8 @@ try {
     const before=await page.evaluate(()=>scrollY);
     await post.locator('.feed-post-gallery').click();
     await page.waitForURL('**/equipment/*');
+    await expect(page.locator('body')).toHaveCSS('background-image', 'none');
+    await expect(page.locator('.site-header')).toHaveCSS('background-image', 'none');
     await page.waitForTimeout(400);
     await page.goBack();
     await cards.first().waitFor();
@@ -203,6 +222,15 @@ try {
       await expect(page).toHaveURL(/zone=sheikh_zayed&offer=swap/);
     }
   }
+  await page.goto(origin + '/en');
+  await page.locator('[data-view-option="grid"]').click();
+  await expect(page.locator('[data-marketplace-view="grid"]')).toBeVisible();
+  await expect(page.locator('body')).toHaveCSS('background-image', 'none');
+  await expect(page.locator('.site-header')).toHaveCSS('background-image', 'none');
+  await page.locator('[data-view-option="feed"]').click();
+  await expect(page.locator('body')).toHaveCSS('background-image', /linear-gradient/);
+  await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
+  await expect(page.locator('body')).toHaveCSS('background-image', 'none');
   assert.deepEqual(errors,[]);
   console.log('PASS responsive card layout, one portrait request, landscape/gallery controls, safe contact, save flow and swap filters');
 } finally {
