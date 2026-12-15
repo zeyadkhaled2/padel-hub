@@ -97,7 +97,18 @@ try {
   page.on('console', (message) => {
     if (message.type() === 'error' && /missing_message|hydration/i.test(message.text())) errors.push(message.text());
   });
-  await page.route('**/api/media/**', r => r.fulfill({path:'public/images/category-preview/shoes.webp',contentType:'image/webp'}));
+  const mediaRequests = new Map();
+  await page.route('**/api/media/**', (route) => {
+    const url = new URL(route.request().url());
+    mediaRequests.set(url.href, (mediaRequests.get(url.href) ?? 0) + 1);
+    const portrait = url.pathname.endsWith(listing.media_ids[0]);
+    const [width, height] = portrait ? [90, 160] : [160, 90];
+    return route.fulfill({
+      contentType: 'image/svg+xml',
+      headers: { 'Cache-Control': 'private, no-cache' },
+      body: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="100%" height="100%" fill="#456759"/><circle cx="45" cy="45" r="20" fill="#ab5852"/></svg>`,
+    });
+  });
   const cards = page.locator('.feed-post-card');
   const heart = cards.first().locator('.feed-post-heart-btn');
   await page.goto(origin + '/en');
@@ -110,14 +121,47 @@ try {
   await mkdir('.cache/feed-review', {recursive:true});
   for(const [width, height, locale] of [[1440,900,'en'],[390,844,'en'],[360,800,'ar'],[768,1024,'ar']]){
     await page.setViewportSize({width,height});
+    mediaRequests.clear();
     await page.goto(origin+'/'+locale+'?governorate=giza&zone=sheikh_zayed');
     await expect(cards).toHaveCount(8);
-    await page.waitForTimeout(450);
+    const firstCard = cards.first();
+    const gallery = firstCard.locator('.feed-post-gallery');
+    const photo = gallery.locator('img');
+    const backdrop = gallery.locator('.feed-post-backdrop');
+    await expect(backdrop).toBeVisible();
+    await expect(backdrop).toHaveAttribute('aria-hidden', 'true');
+    await expect(gallery.locator('img')).toHaveCount(1);
+    await expect(photo).toHaveCSS('object-fit', 'contain');
+    assert.equal(await backdrop.evaluate(el => el.height), 48);
+    const portraitUrl = await photo.evaluate(el => el.currentSrc);
+    assert.equal(mediaRequests.get(portraitUrl), 1, 'A portrait and its backdrop use one media request');
+    const header = await firstCard.locator('.feed-post-header').boundingBox();
+    const media = await gallery.boundingBox();
+    const title = await firstCard.locator('.feed-post-title').boundingBox();
+    const card = await firstCard.boundingBox();
+    assert(header.y + header.height <= media.y && media.y + media.height <= title.y,
+      'Seller and actions come before media, product title comes after it');
+    assert(card.width - media.width <= 3, 'Photo aligns with the inside edges of the card');
+    assert(title.x - card.x >= 14, 'Text keeps padded alignment on desktop and mobile');
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+
+    await gallery.locator('.feed-post-dot').nth(1).click();
+    await expect(photo).toHaveClass(/is-loaded/);
+    await expect(gallery.locator('.feed-post-dot').nth(1)).toHaveAttribute('aria-pressed', 'true');
+    await expect(backdrop).toBeHidden();
+    await gallery.locator('.feed-post-dot').first().click();
+    await expect(backdrop).toBeVisible();
     await page.screenshot({path:'.cache/feed-review/'+width+'.png'});
     if (width <= 390) {
+      const contact = firstCard.locator('.feed-post-whatsapp');
+      await contact.evaluate(el => el.scrollIntoView({block:'center',behavior:'instant'}));
       const nav = await page.locator('.mobile-bottom-nav').boundingBox();
-      const contact = await cards.first().locator('.feed-post-whatsapp').boundingBox();
-      assert(contact.y + contact.height < nav.y, 'WhatsApp must clear the floating nav');
+      const action = await contact.boundingBox();
+      assert(action.y + action.height < nav.y, 'When scrolled into view, WhatsApp clears the floating nav');
+      assert(await contact.evaluate(el => {
+        const box = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+      }), 'WhatsApp hit target is not covered');
     }
     await heart.click();
     await expect(heart).toHaveAttribute('aria-pressed','true');
@@ -160,7 +204,7 @@ try {
     }
   }
   assert.deepEqual(errors,[]);
-  console.log('PASS guest sign-in, authenticated save, reload, unsave, external removal, category icons, swap with zone');
+  console.log('PASS responsive card layout, one portrait request, landscape/gallery controls, safe contact, save flow and swap filters');
 } finally {
   await browser?.close();
   app.kill();

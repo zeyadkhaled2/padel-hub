@@ -2,6 +2,7 @@
 'use client';
 
 import {
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -34,7 +35,7 @@ interface FeedPostCardProps {
   priority?: boolean;
 }
 
-const DESCRIPTION_EXPAND_THRESHOLD = 140;
+const BACKDROP_HEIGHT = 48;
 
 export function FeedPostCard({ item, isSaved, busy, onSave, priority = false }: FeedPostCardProps) {
   const router = useRouter();
@@ -42,11 +43,11 @@ export function FeedPostCard({ item, isSaved, busy, onSave, priority = false }: 
   const tBuyer = useTranslations('buyer');
 
   const [activeIndex, setActiveIndex] = useState(0);
-  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
-  const [expanded, setExpanded] = useState(false);
+  const [photo, setPhoto] = useState<{ src: string; backdrop: boolean; failed: boolean } | null>(null);
   const [copied, setCopied] = useState(false);
 
   const imgRef = useRef<HTMLImageElement | null>(null);
+  const backdropRef = useRef<HTMLCanvasElement | null>(null);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const suppressCardClickRef = useRef(false);
 
@@ -56,18 +57,40 @@ export function FeedPostCard({ item, isSaved, busy, onSave, priority = false }: 
   const src = activeMediaId
     ? `/api/media/${activeMediaId}?listing=${item.id}&variant=card`
     : '';
-  const isLoaded = Boolean(src && loadedSrc === src);
+  const isLoaded = photo?.src === src && !photo.failed;
+  const isBroken = photo?.src === src && photo.failed;
+  const showBackdrop = isLoaded && photo.backdrop;
   const detailHref = `/equipment/${item.id}`;
-  const isLongDescription = Boolean(
-    item.description && item.description.trim().length > DESCRIPTION_EXPAND_THRESHOLD,
-  );
+
+  const revealPhoto = useCallback((img: HTMLImageElement) => {
+    if (!src || img !== imgRef.current || !img.naturalWidth) return;
+    const canvas = backdropRef.current;
+    let backdrop = false;
+
+    // Photo URLs intentionally revalidate for authorization. Reuse the decoded
+    // image, not a second img/CSS URL that could hit the media endpoint again.
+    if (canvas && img.naturalWidth < img.naturalHeight) {
+      const context = canvas.getContext('2d');
+      if (context) {
+        canvas.width = Math.max(1, Math.round(BACKDROP_HEIGHT * img.naturalWidth / img.naturalHeight));
+        canvas.height = BACKDROP_HEIGHT;
+        context.drawImage(img, 0, 0, canvas.width, canvas.height);
+        backdrop = true;
+      }
+    }
+    setPhoto({ src, backdrop, failed: false });
+  }, [src]);
 
   useEffect(() => {
     const img = imgRef.current;
-    if (src && img && img.complete && img.naturalWidth > 0) {
-      setLoadedSrc(src);
-    }
-  }, [src]);
+    // The eager image can finish before hydration attaches the load listener.
+    if (!img?.complete) return;
+    const frame = requestAnimationFrame(() => {
+      if (img.naturalWidth) revealPhoto(img);
+      else if (img === imgRef.current) setPhoto({ src, backdrop: false, failed: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [revealPhoto, src]);
 
   function stepPhoto(delta: number) {
     if (count <= 1) return;
@@ -217,37 +240,7 @@ export function FeedPostCard({ item, isSaved, busy, onSave, priority = false }: 
         </div>
       </header>
 
-      {/* B. Post Content */}
-      <div className="feed-post-copy">
-        <h2 className="feed-post-title">
-          <Link href={detailHref} prefetch={false} className="feed-post-title-link">
-            <bdi>{item.title}</bdi>
-          </Link>
-        </h2>
-
-        {item.description && (
-          <div className="feed-post-desc-wrap">
-            <p className={`feed-post-desc${expanded ? ' is-expanded' : ''}`}>
-              <bdi>{item.description}</bdi>
-            </p>
-            {isLongDescription && (
-              <button
-                type="button"
-                className="feed-post-more-btn"
-                onClick={(event) => {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  setExpanded((prev) => !prev);
-                }}
-              >
-                {expanded ? tFeed('showLess') : tFeed('showMore')}
-              </button>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* C. Equipment Gallery */}
+      {/* B. Equipment Gallery */}
       {src && (
         <div
           className="feed-post-gallery"
@@ -255,12 +248,21 @@ export function FeedPostCard({ item, isSaved, busy, onSave, priority = false }: 
           onTouchEnd={count > 1 ? handleTouchEnd : undefined}
           onTouchCancel={count > 1 ? () => { touchStartRef.current = null; } : undefined}
         >
+          <canvas
+            ref={backdropRef}
+            aria-hidden="true"
+            className="feed-post-backdrop"
+            hidden={!showBackdrop}
+            width={1}
+            height={1}
+          />
           {!isLoaded && (
-            <span className="card-photo-skeleton" aria-hidden="true">
+            <span className={isBroken ? 'feed-post-photo-unavailable' : 'card-photo-skeleton'} aria-hidden="true">
               <SkeletonPhotoIcon size={40} />
             </span>
           )}
           <img
+            key={src}
             ref={imgRef}
             src={src}
             alt={item.title}
@@ -269,9 +271,9 @@ export function FeedPostCard({ item, isSaved, busy, onSave, priority = false }: 
             loading={priority ? 'eager' : 'lazy'}
             decoding="async"
             draggable={false}
-            className={`feed-post-img${isLoaded ? ' is-loaded' : ' is-loading'}`}
-            onLoad={() => setLoadedSrc(src)}
-            onError={() => setLoadedSrc(src)}
+            className={`feed-post-img${isBroken ? ' is-broken' : isLoaded ? ' is-loaded' : ' is-loading'}`}
+            onLoad={(event) => revealPhoto(event.currentTarget)}
+            onError={() => setPhoto({ src, backdrop: false, failed: true })}
           />
 
           {count > 1 && (
@@ -334,7 +336,13 @@ export function FeedPostCard({ item, isSaved, busy, onSave, priority = false }: 
         </div>
       )}
 
-      {/* D. Pricing & Condition */}
+      {/* C. Listing and pricing */}
+      <h2 className="feed-post-title">
+        <Link href={detailHref} prefetch={false} className="feed-post-title-link">
+          <bdi>{item.title}</bdi>
+        </Link>
+      </h2>
+
       <div className="feed-post-pricing">
         <div className="feed-post-price-group">
           <strong className="feed-post-price">{item.priceLabel}</strong>
@@ -356,7 +364,7 @@ export function FeedPostCard({ item, isSaved, busy, onSave, priority = false }: 
         </div>
       </div>
 
-      {/* E. Primary Action */}
+      {/* D. Primary Action */}
       <a
         href={item.whatsappHref}
         rel="nofollow"
