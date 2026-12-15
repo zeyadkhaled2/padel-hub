@@ -142,10 +142,18 @@ try {
     assert(header.y + header.height <= media.y && media.y + media.height <= title.y,
       'Seller and actions come before media, product title comes after it');
     assert(title.x - card.x >= 14, 'Text keeps padded alignment on desktop and mobile');
-    assert(Math.abs(media.x - title.x) <= 1, 'Inset photo aligns with the text and dividers');
+    assert(Math.abs(media.x - card.x) <= 1 && Math.abs(media.width - card.width) <= 1,
+      'Photo uses the full width of the Feed post');
+    await expect(gallery).toHaveCSS('border-radius', '18px');
+    await expect(gallery).toHaveCSS('overflow', 'hidden');
+    if (width <= 390) {
+      assert(Math.abs(media.width / media.height - 10 / 7) < 0.015,
+        'Phone gallery width does not add unnecessary scroll height');
+    }
     await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(16, 24, 43)');
-    await expect(page.locator('body')).toHaveCSS('background-image', /linear-gradient/);
+    await expect(page.locator('body')).toHaveCSS('background-image', /linear-gradient.*rgb\(41, 71, 174\)/);
     await expect(page.locator('.site-header')).toHaveCSS('background-image', /linear-gradient/);
+    await expect(page.locator('#marketplace-search')).toHaveCSS('background-color', 'rgb(35, 55, 117)');
     await expect(firstCard).toHaveCSS('border-left-width', '0px');
     await expect(firstCard).toHaveCSS('border-right-width', '0px');
     await expect(firstCard).toHaveCSS('border-radius', '0px');
@@ -153,13 +161,13 @@ try {
     assert(await firstCard.evaluate(el => {
       const before = getComputedStyle(el, '::before');
       const after = getComputedStyle(el, '::after');
-      const photo = el.querySelector('.feed-post-gallery').getBoundingClientRect();
+      const copy = el.querySelector('.feed-post-title').getBoundingClientRect();
       const box = el.getBoundingClientRect();
       return before.height === '1px' && before.top === '0px'
         && after.height === '1px' && after.bottom === '0px'
-        && Math.abs(parseFloat(before.left) - (photo.left - box.left)) <= 1
-        && Math.abs(parseFloat(after.right) - (box.right - photo.right)) <= 1;
-    }), 'Top and bottom divider widths align with the inset gallery');
+        && Math.abs(parseFloat(before.left) - (copy.left - box.left)) <= 1
+        && Math.abs(parseFloat(after.right) - (box.right - copy.right)) <= 1;
+    }), 'Top and bottom divider widths align with the inset text');
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
 
     await gallery.locator('.feed-post-dot').nth(1).click();

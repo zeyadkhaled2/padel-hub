@@ -20,10 +20,10 @@
   background-color: var(--marketplace-feed-canvas);
   background-image: linear-gradient(
     180deg,
-    #233779 0,
-    #233779 64px,
-    #1d2c61 168px,
-    #172247 248px,
+    #2947ae 0,
+    #2947ae 64px,
+    #253f92 154px,
+    #1c2e68 240px,
     var(--marketplace-feed-canvas) 354px
   );
   background-repeat: no-repeat;
@@ -31,24 +31,24 @@
 
 :global(html[data-theme="dark"] body):has(.home :global([data-marketplace-view="feed"]))
   > :global(.site-header) {
-  background: linear-gradient(108deg, #202f68f7, #253c90f7);
+  background: linear-gradient(108deg, #233b91f7, #304dbaf7);
 }
 
 :global(html[data-theme="dark"])
   .home:has(:global([data-marketplace-view="feed"]))
   :global(#marketplace-search) {
-  background-color: #202f60;
+  background-color: #233775;
 }
 
 :global(html[data-theme="dark"])
   .home:has(:global([data-marketplace-view="feed"]))
   :global(.quick-filter-pill:not(.is-active):not(:hover)) {
-  background-color: #26366a;
-  border-color: #465b94;
+  background-color: #294385;
+  border-color: #5872b0;
   color: var(--text);
 }
 
-/* Feed posts share the page surface. Lines align with the seller row and photo. */
+/* Feed posts share the page surface. Lines and copy stay inset; only the rounded photo uses the full feed width. */
 .home :global(.feed-stream) {
   gap: 0;
 }
@@ -79,5 +79,13 @@
 }
 
 .home :global(.feed-post-gallery) {
-  margin-inline: 0;
+  margin-inline: calc(-1 * var(--feed-card-padding));
+  border-radius: var(--radius-card);
+}
+
+/* Widen the phone photo without pushing the contact action farther down. */
+@media (max-width: 700px) {
+  .home :global(.feed-post-gallery) {
+    aspect-ratio: 10 / 7;
+  }
 }
