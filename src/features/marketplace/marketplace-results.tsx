@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { MessageCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -17,6 +18,7 @@ import { formatAmount, formatRelativeTime } from '@/lib/format';
 import type { FeedPostItem } from './feed-store';
 import { MarketplaceFeedShell } from './marketplace-feed-shell';
 import { MarketplaceScrollRestore } from './marketplace-scroll-restore';
+import { SellerShareAction } from './seller-share-action';
 import { PublicCard } from './public-card';
 import { readSavedPosts } from './saved-posts';
 import { searchPublic } from './public-data';
@@ -238,6 +240,7 @@ export async function MarketplaceResults({ values }: { values: MarketplaceSearch
         gridSlot={gridSlot}
         emptyOrErrorSlot={emptyOrErrorSlot}
         paginationSlot={paginationSlot}
+        storefrontShareSlot={<Suspense fallback={null}><SellerShareAction /></Suspense>}
       />
     </section>
   );

@@ -12,7 +12,20 @@ export const BULK_IMPORT_COLUMNS = [
   'sku', 'category', 'title', 'brand', 'model', 'condition', 'price_egp', 'description',
   'shoe_size_eu', 'balls_quantity_packaging', 'condition_disclosure', 'racket_damage_repair_disclosure',
 ] as const;
-const requiredColumns = ['sku', 'category', 'title', 'brand', 'condition', 'price_egp'] as const;
+// Keep the on-page example and downloadable file byte-for-byte aligned (apart from the Excel BOM).
+const exampleRows = [
+  ['EXAMPLE-001', 'balls', 'Head Padel Pro S – 3 balls', 'Head', 'Padel Pro S', 'new', '380',
+    'New, sealed tube of three padel balls.', '', '3 balls per tube', '', ''],
+  ['EXAMPLE-002', 'shoes', 'ASICS Gel-Resolution', 'ASICS', 'Gel-Resolution', 'used', '1700',
+    'Padel shoes with their original box.', '42.5', '', 'Light scuffs on the toes.', ''],
+] satisfies ReadonlyArray<readonly string[]>;
+
+const formatCsvCell = (value: string) => /[",\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
+export const BULK_IMPORT_CSV_EXAMPLE = [BULK_IMPORT_COLUMNS, ...exampleRows]
+  .map(row => row.map(formatCsvCell).join(','))
+  .join('\n');
+
+export const BULK_IMPORT_REQUIRED_COLUMNS = ['sku', 'category', 'title', 'brand', 'condition', 'price_egp'] as const;
 export type BulkImportColumn = (typeof BULK_IMPORT_COLUMNS)[number];
 export type BulkImportCells = Record<BulkImportColumn, string>;
 export type BulkImportRow = {
@@ -107,7 +120,7 @@ export function parseBulkImportCsv(text: string): BulkCsvResult {
   if (
     new Set(headers).size !== headers.length ||
     headers.some(header => !BULK_IMPORT_COLUMNS.includes(header as BulkImportColumn)) ||
-    !requiredColumns.every(column => headers.includes(column))
+    !BULK_IMPORT_REQUIRED_COLUMNS.every(column => headers.includes(column))
   ) return { ok: false, error: 'badHeaders' };
   if (!rows.length) return { ok: false, error: 'noRows' };
   if (rows.length > BULK_IMPORT_MAX_ROWS) return { ok: false, error: 'tooManyRows' };
@@ -139,7 +152,7 @@ export function validateBulkImportRow(
   const shoeSize = Number(shoeSizeText);
   const isCategory = isEquipmentCategory(category);
 
-  for (const field of requiredColumns) {
+  for (const field of BULK_IMPORT_REQUIRED_COLUMNS) {
     if (!trimmed(cells, field)) issues.push({ kind: 'required', field });
   }
   const title = trimmed(cells, 'title');

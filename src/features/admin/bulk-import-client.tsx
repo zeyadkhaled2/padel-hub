@@ -14,6 +14,8 @@ import { Link } from '@/i18n/navigation';
 import { MAX_LISTING_PHOTOS } from '@/lib/domain/equipment';
 import {
   BULK_IMPORT_COLUMNS,
+  BULK_IMPORT_CSV_EXAMPLE,
+  BULK_IMPORT_REQUIRED_COLUMNS,
   BULK_IMPORT_MAX_CSV_BYTES,
   BULK_IMPORT_MAX_ROWS,
   normalizeBulkSku,
@@ -63,12 +65,7 @@ async function photoUploadKey(batch: string, line: number, file: File): Promise<
 }
 
 function downloadTemplate() {
-  const demo = [
-    'SHOP-001', 'balls', 'Head Padel Pro S — 3 balls', 'Head', 'Padel Pro S', 'new',
-    '380', 'One new sealed tube of three padel balls.', '', '3 balls per tube', '', '',
-  ];
-  const data = '\uFEFF' + BULK_IMPORT_COLUMNS.join(',') + '\r\n' + demo.join(',') + '\r\n';
-  const url = URL.createObjectURL(new Blob([data], { type: 'text/csv;charset=utf-8' }));
+  const url = URL.createObjectURL(new Blob(['\uFEFF' + BULK_IMPORT_CSV_EXAMPLE], { type: 'text/csv;charset=utf-8' }));
   const anchor = document.createElement('a');
   anchor.href = url;
   anchor.download = 'raketna-business-ads-template.csv';
@@ -318,6 +315,32 @@ export function BulkImportClient({
           {rows.some(row => row.attemptId) && (
             <Button variant="outline" onClick={clearCompletedBatch} disabled={busy !== null}>{t('newBatch')}</Button>
           )}
+          <details className="w-full min-w-0 rounded-xl border border-border p-3">
+            <summary className="min-h-11 cursor-pointer rounded-md py-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-primary">
+              {t('example.heading')}
+            </summary>
+            <div className="grid gap-3 pb-2 text-sm text-muted-foreground">
+              <p>{t('example.instructions')}</p>
+              <div className="grid gap-1">
+                <p className="font-semibold text-foreground">{t('example.required')}</p>
+                <p dir="ltr" className="flex flex-wrap gap-x-2 gap-y-1">
+                  {BULK_IMPORT_REQUIRED_COLUMNS.map(column => <code key={column}>{column}</code>)}
+                </p>
+              </div>
+              <div className="grid gap-1">
+                <p className="font-semibold text-foreground">{t('example.whenNeeded')}</p>
+                <ul className="grid list-disc gap-1 ps-5">
+                  <li>{t('example.model', { column: 'model' })}</li>
+                  <li>{t('example.shoes', { column: 'shoe_size_eu' })}</li>
+                  <li>{t('example.balls', { column: 'balls_quantity_packaging' })}</li>
+                  <li>{t('example.used', { column: 'condition_disclosure' })}</li>
+                </ul>
+              </div>
+              <pre dir="ltr" aria-label={t('example.codeLabel')} className="min-w-0 select-text whitespace-pre-wrap break-all rounded-lg bg-muted p-3 text-left text-xs text-foreground">
+                <code>{BULK_IMPORT_CSV_EXAMPLE}</code>
+              </pre>
+            </div>
+          </details>
           {fileName && <span className="w-full min-w-0 break-all text-xs text-muted-foreground" aria-live="polite">{fileName}</span>}
           {csvError && <Alert role="alert" variant="destructive" className="w-full">{t(`csvErrors.${csvError}`)}</Alert>}
         </CardContent>

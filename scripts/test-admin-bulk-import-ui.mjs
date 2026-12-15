@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import http from 'node:http';
+import { readFile } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { chromium, expect } from '@playwright/test';
@@ -158,6 +159,28 @@ try {
       await expect(page.locator('[data-admin-page-header]:visible h1')).toBeVisible();
       await expect(page.locator('html')).toHaveAttribute('dir', locale === 'ar' ? 'rtl' : 'ltr');
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'No page overflow');
+      const example = page.locator('details').filter({
+        has: page.locator('summary', { hasText: locale === 'ar' ? 'شوف مثال لملف CSV' : 'See a CSV example' }),
+      });
+      await expect(example.locator('pre')).not.toBeVisible();
+      const trigger = example.locator('summary');
+      await trigger.focus();
+      await trigger.press('Enter');
+      await expect(example.locator('pre')).toBeVisible();
+      await expect(example.locator('pre')).toHaveAttribute('dir', 'ltr');
+      await expect(example.locator('pre')).toContainText('EXAMPLE-001');
+      await expect(example.locator('pre')).toContainText('42.5');
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'No page overflow with CSV example open');
+      assert.equal(writes, 0, 'Opening an example does not create any drafts');
+      if (width === 320 && locale === 'ar') {
+        const downloading = page.waitForEvent('download');
+        await page.getByRole('button', { name: 'نزّل قالب CSV' }).click();
+        const download = await downloading;
+        const file = await readFile(await download.path(), 'utf8');
+        const visible = await example.locator('pre').textContent();
+        assert(file.startsWith('\uFEFF'));
+        assert.equal(file.slice(1), visible);
+      }
     }
   }
   sellerType = 'individual';

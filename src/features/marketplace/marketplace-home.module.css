@@ -122,117 +122,96 @@
   transform: none;
 }
 
-/* A quiet, owner-only storefront action between discovery and results. */
-.sellerShareRow {
-  display: flex;
-  flex-wrap: wrap;
+/* Share is a secondary Feed toolbar action, not a separate card. */
+.feedToolbar {
+  position: relative;
+}
+
+.feedHeadingGroup {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
   min-inline-size: 0;
-  margin-block: 14px 0;
-  padding: 7px 10px;
-  gap: 8px 12px;
-  border-block: 1px solid var(--marketplace-post-divider, var(--border));
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--surface) 58%, transparent);
-}
-
-.sellerShareIdentity {
-  display: flex;
-  flex: 1 1 auto;
-  align-items: center;
-  gap: 10px;
-  min-inline-size: 0;
-}
-
-.sellerShareIdentity strong,
-.sellerShareIdentity bdi {
-  display: block;
-  overflow-wrap: anywhere;
-}
-
-.sellerShareIdentity strong {
-  font-size: 13px;
-  line-height: 1.2;
-}
-
-.sellerShareIdentity bdi {
-  margin-block-start: 2px;
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.2;
-}
-
-.sellerShareIcon {
-  display: grid;
-  flex: none;
-  place-items: center;
-  inline-size: 33px;
-  block-size: 33px;
-  border-radius: 10px;
-  color: var(--accent);
-  background: var(--accent-soft);
+  gap: 0.25rem;
 }
 
 .sellerShareButton {
   flex: none;
+  min-inline-size: 44px;
   min-block-size: 44px;
-  border-radius: 11px;
-  border-color: var(--border-strong);
-  padding-inline: 12px;
-  background: var(--surface);
+  padding-inline: 0.625rem;
+  border-radius: var(--radius-control);
   color: var(--text);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 0.8125rem;
 }
 
 .sellerShareButton:hover {
-  border-color: var(--accent);
-  background: var(--surface-elevated);
+  background: var(--surface-soft);
 }
 
-.sellerShareButton svg {
-  color: var(--accent);
+.sellerShareButton:active {
+  background: var(--accent-soft);
+}
+
+.sellerShareButton[data-copied="true"] {
+  color: var(--status-success);
 }
 
 .sellerShareManual {
-  display: grid;
-  flex: 1 0 100%;
-  gap: 4px;
+  position: absolute;
+  z-index: 12;
+  inset-block-start: calc(100% + 0.375rem);
+  inset-inline-start: 0;
+  inline-size: min(100%, 22rem);
   min-inline-size: 0;
-  color: var(--muted);
-  font-size: 12px;
+  display: grid;
+  gap: 0.375rem;
+  padding: 0.625rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-card);
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
+  font-size: 0.8125rem;
 }
 
 .sellerShareManual input {
+  inline-size: 100%;
   min-inline-size: 0;
   min-block-size: 44px;
-  padding: 6px 10px;
+  padding: 0.375rem 0.625rem;
   border: 1px solid var(--border-strong);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   color: var(--text);
   background: var(--canvas);
 }
 
-@media (min-width: 820px) {
-  .sellerShareRow {
-    margin-block: 12px 2px;
-    padding-inline: 12px;
+@media (max-width: 700px) {
+  .sellerShareButton {
+    padding-inline: 0;
+  }
+
+  .sellerShareLabel {
+    display: none;
+  }
+
+  .feedHeadingGroup:has(.sellerShareButton) {
+    column-gap: 0.125rem;
   }
 }
 
 @media (max-width: 360px) {
-  .sellerShareRow {
-    column-gap: 7px;
-    padding-inline: 8px;
+  .feedToolbar:has(.sellerShareButton) {
+    column-gap: 0.5rem;
   }
 
-  .sellerShareIcon {
+  .feedToolbar:has(.sellerShareButton) :global(.feed-top-controls) {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    column-gap: 0.375rem;
+  }
+
+  /* Keep both actions on one line; the view button retains its accessible name. */
+  .feedToolbar:has(.sellerShareButton) :global(.feed-view-mobile-switch span) {
     display: none;
-  }
-
-  .sellerShareButton {
-    padding-inline: 9px;
-    font-size: 12px;
   }
 }

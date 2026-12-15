@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   BULK_IMPORT_COLUMNS,
+  BULK_IMPORT_CSV_EXAMPLE,
   BULK_IMPORT_MAX_CSV_BYTES,
   normalizeBulkSku,
   parseBulkImportCsv,
@@ -84,4 +85,19 @@ test('uses current moderation fields for optional descriptions, accessories, and
   assert.ok(validateBulkImportRow({ ...cells, condition: 'used', condition_disclosure: '' }).issues.some(issue => issue.kind === 'conditionNotesShort'));
   assert.ok(validateBulkImportRow({ ...cells, condition: 'used', condition_disclosure: 'Frame clean' }).row);
   assert.equal(validateBulkImportRow({ ...cells, balls_quantity_packaging: '1' }).row, null);
+});
+
+test('the visible/downloadable CSV example round-trips through the import validator', () => {
+  const result = parseBulkImportCsv('\uFEFF' + BULK_IMPORT_CSV_EXAMPLE);
+  assert.ok(result.ok);
+  assert.equal(result.rows.length, 2);
+  const rows = result.rows.map(record => {
+    const parsed = validateBulkImportRow(record.cells, record.malformed);
+    assert.deepEqual(parsed.issues, []);
+    return parsed.row;
+  });
+  assert.match(rows[0]?.description ?? '', /^New, sealed/);
+  assert.equal(rows[0]?.balls_quantity_packaging, '3 balls per tube');
+  assert.equal(rows[1]?.shoe_size_eu, 42.5);
+  assert.equal(rows[1]?.condition_disclosure, 'Light scuffs on the toes.');
 });

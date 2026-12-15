@@ -23,6 +23,7 @@ import {
   type MarketplaceView,
 } from './feed-store';
 import type { MarketplaceSearchValues } from './types';
+import styles from './marketplace-home.module.css';
 
 interface MarketplaceFeedShellProps {
   initialSaved: SavedState;
@@ -35,6 +36,7 @@ interface MarketplaceFeedShellProps {
   gridSlot: ReactNode;
   emptyOrErrorSlot: ReactNode;
   paginationSlot: ReactNode;
+  storefrontShareSlot?: ReactNode;
 }
 
 export function MarketplaceFeedShell({
@@ -48,6 +50,7 @@ export function MarketplaceFeedShell({
   gridSlot,
   emptyOrErrorSlot,
   paginationSlot,
+  storefrontShareSlot,
 }: MarketplaceFeedShellProps) {
   const tFeed = useTranslations('feed');
   const tMarket = useTranslations('market');
@@ -140,11 +143,12 @@ export function MarketplaceFeedShell({
 
   const topToolbar = (
     <>
-      <div className="section-heading feed-top-bar">
-        <div className="feed-top-heading">
+      <div className={`section-heading feed-top-bar ${styles.feedToolbar}`}>
+        <div className={`feed-top-heading ${styles.feedHeadingGroup}`}>
           <h1 id="equipment-heading" className="feed-page-title">
             {tFeed('heading')}
           </h1>
+          {storefrontShareSlot}
         </div>
 
         <div className="section-heading-meta feed-top-controls">

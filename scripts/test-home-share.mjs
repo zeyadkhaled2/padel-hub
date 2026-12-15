@@ -86,8 +86,8 @@ try {
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin });
 
   const row = page.locator('[data-seller-share-row]');
-  async function home(locale = 'en', expected = true) {
-    await page.goto(origin + '/' + locale, { waitUntil: 'load' });
+  async function home(locale = 'en', expected = true, query = '') {
+    await page.goto(origin + '/' + locale + query, { waitUntil: 'load' });
     await expect(page.locator('.feed-post-card')).toHaveCount(1);
     await expect(row).toHaveCount(expected ? 1 : 0);
   }
@@ -130,7 +130,7 @@ try {
     nativeShare();
   });
 
-  for (const [locale, width, label] of [['en', 1440, 'Share my link'], ['en', 390, 'Share my link'], ['ar', 320, 'شارك رابطي']]) {
+  for (const [locale, width, label] of [['en', 1440, 'Share my storefront link'], ['en', 390, 'Share my storefront link'], ['ar', 320, 'شارك رابط واجهة البيع بتاعتك']]) {
     await page.setViewportSize({ width, height: 830 });
     await home(locale);
     const button = row.getByRole('button', { name: label });
@@ -139,10 +139,15 @@ try {
     assert(await row.evaluate((el) => {
       const search = document.getElementById('marketplace-search').getBoundingClientRect();
       const share = el.getBoundingClientRect();
-      const heading = document.getElementById('equipment-heading').getBoundingClientRect();
-      return search.bottom <= share.top && share.bottom <= heading.top
+      const toolbar = document.getElementById('equipment-heading').closest('.feed-top-bar');
+      const title = toolbar.querySelector('h1').getBoundingClientRect();
+      const control = el.querySelector('button').getBoundingClientRect();
+      const label = el.querySelector('button span');
+      return search.bottom <= control.top && toolbar.contains(el)
+        && Math.abs((title.top + title.bottom) / 2 - (share.top + share.bottom) / 2) < 2
         && document.documentElement.scrollWidth <= innerWidth + 1
-        && el.querySelector('button').getBoundingClientRect().height >= 44;
+        && control.height >= 44 && control.width >= 44
+        && (innerWidth <= 700 ? getComputedStyle(label).display === 'none' : getComputedStyle(label).display !== 'none');
     }));
     await button.focus();
     await button.press('Enter');
@@ -150,14 +155,35 @@ try {
     assert.equal(await page.evaluate(() => navigator.clipboard.readText()), origin + '/@sample_seller');
   }
 
+  await page.setViewportSize({ width: 320, height: 830 });
+  await home('ar', true, '?category=shoes');
+  const arShare = row.getByRole('button', { name: 'شارك رابط واجهة البيع بتاعتك' });
+  await expect(arShare).toBeVisible();
+  const switcher = page.locator('[data-view-target]:visible');
+  await expect(switcher).toHaveAttribute('data-view-target', 'grid');
+  await switcher.click();
+  await expect(page.locator('[data-marketplace-view="grid"]:visible')).toBeVisible();
+  await expect(arShare).toBeVisible();
+  assert(await page.evaluate(() => {
+    const toolbar = document.querySelector('.feed-top-bar');
+    const action = toolbar.querySelector('[data-seller-share-row] button').getBoundingClientRect();
+    const control = toolbar.querySelector('[data-view-target]').getBoundingClientRect();
+    return document.documentElement.scrollWidth <= innerWidth + 1
+      && Math.abs(action.y - control.y) <= 1 && toolbar.getBoundingClientRect().height < 68;
+  }), 'Share and view switch stay on one line on filtered Arabic Grid at 320px');
+  assert.equal(new URL(page.url()).searchParams.get('category'), 'shoes');
+  await switcher.click();
+  await expect(page.locator('[data-marketplace-view="feed"]:visible')).toBeVisible();
+  await expect(switcher).toBeFocused();
+
   await home();
   await page.evaluate(async () => { await navigator.clipboard.writeText('untouched'); window.testNativeShare('cancel'); });
-  await row.getByRole('button', { name: 'Share my link' }).click();
+  await row.getByRole('button', { name: 'Share my storefront link' }).click();
   await expect.poll(() => page.evaluate(() => window.testShare)).toEqual({ url: origin + '/@sample_seller' });
   assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'untouched', 'Cancelled native share must not copy');
 
   await page.evaluate(() => { window.testShare = undefined; window.testNativeShare('success'); });
-  await row.getByRole('button', { name: 'Share my link' }).click();
+  await row.getByRole('button', { name: 'Share my storefront link' }).click();
   await expect.poll(() => page.evaluate(() => window.testShare)).toEqual({ url: origin + '/@sample_seller' });
   assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'untouched');
 
@@ -165,11 +191,14 @@ try {
     window.testNativeShare();
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => { throw new Error('Denied'); } } });
   });
-  await row.getByRole('button', { name: 'Share my link' }).click();
+  await row.getByRole('button', { name: 'Share my storefront link' }).click();
   const manual = row.getByLabel('Copy the link below.');
   await expect(manual).toHaveValue(origin + '/@sample_seller');
-  await manual.focus();
+  await expect(manual).toBeFocused();
   assert(await manual.evaluate((el) => el.selectionStart === 0 && el.selectionEnd === el.value.length));
+  await manual.press('Escape');
+  await expect(manual).toHaveCount(0);
+  await expect(row.getByRole('button', { name: 'Share my storefront link' })).toBeFocused();
   console.log('PASS home share owner/public/live gating, no guest lookup, EN/AR widths, keyboard & copy, native share/cancel, manual copy');
 } finally {
   await browser?.close();
