@@ -1,17 +1,6 @@
 import type { ReactNode } from 'react';
-import { BarChart3, Flag, LayoutDashboard, Package, ScrollText, Settings, Users, Wrench } from 'lucide-react';
+import type { AdminNavSectionId } from './types';
 import styles from './workspace.module.css';
-
-const icons = {
-  overview: LayoutDashboard,
-  listings: Package,
-  sellers: Users,
-  reports: Flag,
-  analytics: BarChart3,
-  audit: ScrollText,
-  settings: Settings,
-  operations: Wrench,
-};
 
 export function AdminPageHeader({
   section,
@@ -22,7 +11,7 @@ export function AdminPageHeader({
   back,
   leading,
 }: {
-  section: keyof typeof icons;
+  section: AdminNavSectionId;
   title: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
@@ -30,14 +19,12 @@ export function AdminPageHeader({
   back?: ReactNode;
   leading?: ReactNode;
 }) {
-  const Icon = icons[section];
-
   return (
     <div className={back ? 'flex flex-col gap-2.5' : undefined}>
       {back}
       <header className={styles.header} data-admin-page-header={section}>
         <div className={styles.headerBody}>
-          {leading ?? <span className={styles.headerIcon}><Icon size={20} aria-hidden /></span>}
+          {leading}
           <div className="min-w-0">
             <h1 className={styles.title}>{title}</h1>
             {description && <p className={styles.description}>{description}</p>}

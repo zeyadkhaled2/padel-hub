@@ -940,10 +940,29 @@
   },
   "admin": {
     "bulkEntry": {
+      "sellerTool": {
+        "open": "افتح استيراد CSV",
+        "ready": "ارفع لحد ١٠ إعلانات في الدفعة. الإعلانات بتتحفظ كمسودات خاصة.",
+        "notEligible": "استيراد CSV متاح لحسابات المحلات النشطة بس.",
+        "noAccess": "حساب الأدمن بتاعك مش عنده صلاحية استيراد CSV.",
+        "unavailable": "ما قدرناش نتحقق من صلاحية الاستيراد. حدّث الصفحة وجرب تاني.",
+        "unavailableLabel": "مش متاح",
+        "settings": "إعدادات الحساب والإشراف"
+      },
       "back": "الرجوع للبائع",
       "draftsOnly": "حفظ كمسودات"
     },
     "bulkImport": {
+      "workflow": {
+        "upload": "١. ارفع ملف CSV",
+        "preview": "٢. راجع السطور وضيف الصور",
+        "finish": "٣. احفظ المسودات الخاصة",
+        "guide": "قالب CSV ومثال",
+        "chooseCsv": "اختار ملف CSV",
+        "noFile": "مفيش ملف متحدد",
+        "choosePhotos": "اختار صور",
+        "fileHelp": "استخدم ملف CSV بترميز UTF‑8، بحد أقصى {max} سطور."
+      },
       "title": "رفع إعلانات المحل بالدفعة",
       "templateHeading": "ارفع ملف CSV",
       "templateDescription": "استورد لحد {max} إعلانات لـ{seller}. الإعلانات الجديدة بتفضل مسودات خاصة لحد ما تبعتها للمراجعة.",
@@ -1094,6 +1113,9 @@
     "racket_purchase_date": "تاريخ الشراء",
     "workspaceLabel": "لوحة الإدارة",
     "navLabel": "تنقل الإدارة",
+    "workbench": {
+      "listingHistory": "سجل الإعلان · بتوقيت القاهرة"
+    },
     "tools": {
       "notAvailable": "غير متاح",
       "analytics": {
@@ -1144,7 +1166,7 @@
     },
     "overview": {
       "title": "نظرة عامة على الإدارة",
-      "subtitle": "إحصاءات السوق الحية، قوائم المراجعة، الاتجاهات الأخيرة وسجل النشاط.",
+      "subtitle": "راجع الإعلانات والبلاغات المفتوحة، وتابع أداء السوق.",
       "loading": "جارٍ تحميل لوحة الإدارة…",
       "overviewUnavailable": "تعذّر تحميل مؤشرات النظرة العامة. حاول مجددًا.",
       "attentionHeading": "يحتاج إلى متابعة",
@@ -1183,6 +1205,7 @@
       "reviewQueueLink": "مراجعة القائمة",
       "openReportsLink": "مراجعة البلاغات",
       "trendsHeading": "اتجاهات السوق",
+      "metricDefinitions": "طريقة حساب الأرقام",
       "trendsComparisonTitle": "نشاط 7 أيام مقابل 30 يومًا",
       "trendMetricCol": "المؤشر",
       "trend7dCol": "آخر 7 أيام",
@@ -1539,6 +1562,7 @@
   },
   "reports": {
     "openDetails": "افتح البلاغ",
+    "hideDetails": "إخفاء التفاصيل",
     "oldestFirst": "الأقدم أولًا",
     "report": "الإبلاغ عن محتوى",
     "dialogTitleListing": "الإبلاغ عن هذا الإعلان",

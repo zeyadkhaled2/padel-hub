@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, type ChangeEvent } from 'react';
+import { useRef, useState, type ChangeEvent, type ComponentProps } from 'react';
 import { Download, ImagePlus, Upload } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Alert } from '@/components/ui/alert';
@@ -73,6 +73,23 @@ function downloadTemplate() {
   anchor.click();
   anchor.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
+}
+
+function FilePicker({ label, caption, filename, ...props }: ComponentProps<'input'> & {
+  label: string;
+  caption?: string;
+  filename?: string;
+}) {
+  return (
+    <label className="relative flex min-h-11 min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 rounded-[var(--radius-control)] border border-border bg-background px-3 py-2 text-sm font-semibold text-primary hover:border-primary/50 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring has-disabled:opacity-60">
+      <span className="flex items-center gap-2"><Upload size={16} aria-hidden />{label}</span>
+      {caption && <span className="min-w-0 break-all text-xs font-medium text-muted-foreground" aria-live="polite">
+        {filename ? <bdi>{filename}</bdi> : caption}
+      </span>}
+      <input {...props} type="file" aria-label={props['aria-label'] ?? label}
+        className="absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed" />
+    </label>
+  );
 }
 
 export function BulkImportClient({
@@ -300,48 +317,51 @@ export function BulkImportClient({
       <Card as="section" aria-labelledby="bulk-template-heading" className="rounded-[18px] border border-border">
         <CardHeader>
           <div className="min-w-0">
-            <CardTitle id="bulk-template-heading">{t('templateHeading')}</CardTitle>
-            <CardDescription className="mt-1 break-words">{t('templateDescription', { seller: sellerName, max: BULK_IMPORT_MAX_ROWS })}</CardDescription>
+            <CardTitle id="bulk-template-heading">{t('workflow.upload')}</CardTitle>
+            <CardDescription className="mt-1 break-words">{t('workflow.fileHelp', { max: number.format(BULK_IMPORT_MAX_ROWS) })}</CardDescription>
           </div>
           <Badge variant="outline">{t('remaining', { count: number.format(slots) })}</Badge>
         </CardHeader>
-        <CardContent className="flex flex-wrap items-end gap-3">
-          <Button variant="outline" className="w-full sm:w-auto" onClick={downloadTemplate}><Download aria-hidden />{t('download')}</Button>
-          <label className="grid w-full min-w-0 gap-1.5 text-sm font-semibold sm:w-auto">
-            <span>{t('csvLabel')}</span>
-            <Input type="file" accept=".csv,text/csv" disabled={busy !== null || rows.some(row => row.attemptId)} onChange={loadCsv}
-              className="min-w-0 max-w-full" />
-          </label>
-          {rows.some(row => row.attemptId) && (
-            <Button variant="outline" onClick={clearCompletedBatch} disabled={busy !== null}>{t('newBatch')}</Button>
-          )}
-          <details className="w-full min-w-0 rounded-xl border border-border p-3">
-            <summary className="min-h-11 cursor-pointer rounded-md py-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-primary">
-              {t('example.heading')}
-            </summary>
-            <div className="grid gap-3 pb-2 text-sm text-muted-foreground">
-              <p>{t('example.instructions')}</p>
-              <div className="grid gap-1">
-                <p className="font-semibold text-foreground">{t('example.required')}</p>
-                <p dir="ltr" className="flex flex-wrap gap-x-2 gap-y-1">
-                  {BULK_IMPORT_REQUIRED_COLUMNS.map(column => <code key={column}>{column}</code>)}
-                </p>
-              </div>
-              <div className="grid gap-1">
-                <p className="font-semibold text-foreground">{t('example.whenNeeded')}</p>
-                <ul className="grid list-disc gap-1 ps-5">
-                  <li>{t('example.model', { column: 'model' })}</li>
-                  <li>{t('example.shoes', { column: 'shoe_size_eu' })}</li>
-                  <li>{t('example.balls', { column: 'balls_quantity_packaging' })}</li>
-                  <li>{t('example.used', { column: 'condition_disclosure' })}</li>
-                </ul>
-              </div>
-              <pre dir="ltr" aria-label={t('example.codeLabel')} className="min-w-0 select-text whitespace-pre-wrap break-all rounded-lg bg-muted p-3 text-left text-xs text-foreground">
-                <code>{BULK_IMPORT_CSV_EXAMPLE}</code>
-              </pre>
+        <CardContent className="grid min-w-0 gap-3">
+          <div className="grid min-w-0 gap-2">
+            <FilePicker label={t('workflow.chooseCsv')} caption={t('workflow.noFile')} filename={fileName}
+              accept=".csv,text/csv" disabled={busy !== null || rows.some(row => row.attemptId)} onChange={loadCsv} />
+            {rows.some(row => row.attemptId) && (
+              <Button variant="outline" className="justify-self-start" onClick={clearCompletedBatch} disabled={busy !== null}>{t('newBatch')}</Button>
+            )}
+          </div>
+          <div className="grid min-w-0 gap-2">
+            <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold">{t('workflow.guide')}</h3>
+              <Button variant="outline" size="sm" className="min-h-10" onClick={downloadTemplate}><Download aria-hidden />{t('download')}</Button>
             </div>
-          </details>
-          {fileName && <span className="w-full min-w-0 break-all text-xs text-muted-foreground" aria-live="polite">{fileName}</span>}
+            <details className="w-full min-w-0 rounded-xl border border-border px-3">
+              <summary className="min-h-11 cursor-pointer rounded-md py-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-primary">
+                {t('example.heading')}
+              </summary>
+              <div className="grid gap-3 pb-2 text-sm text-muted-foreground">
+                <p>{t('example.instructions')}</p>
+                <div className="grid gap-1">
+                  <p className="font-semibold text-foreground">{t('example.required')}</p>
+                  <p dir="ltr" className="flex flex-wrap gap-x-2 gap-y-1">
+                    {BULK_IMPORT_REQUIRED_COLUMNS.map(column => <code key={column}>{column}</code>)}
+                  </p>
+                </div>
+                <div className="grid gap-1">
+                  <p className="font-semibold text-foreground">{t('example.whenNeeded')}</p>
+                  <ul className="grid list-disc gap-1 ps-5">
+                    <li>{t('example.model', { column: 'model' })}</li>
+                    <li>{t('example.shoes', { column: 'shoe_size_eu' })}</li>
+                    <li>{t('example.balls', { column: 'balls_quantity_packaging' })}</li>
+                    <li>{t('example.used', { column: 'condition_disclosure' })}</li>
+                  </ul>
+                </div>
+                <pre dir="ltr" aria-label={t('example.codeLabel')} className="min-w-0 select-text whitespace-pre-wrap break-all rounded-lg bg-muted p-3 text-left text-xs text-foreground">
+                  <code>{BULK_IMPORT_CSV_EXAMPLE}</code>
+                </pre>
+              </div>
+            </details>
+          </div>
           {csvError && <Alert role="alert" variant="destructive" className="w-full">{t(`csvErrors.${csvError}`)}</Alert>}
         </CardContent>
       </Card>
@@ -349,7 +369,7 @@ export function BulkImportClient({
       {!!rows.length && <Card as="section" aria-labelledby="bulk-preview-heading" className="rounded-[18px] border border-border">
         <CardHeader>
           <div className="min-w-0">
-            <CardTitle id="bulk-preview-heading">{t('previewHeading')}</CardTitle>
+            <CardTitle id="bulk-preview-heading">{t('workflow.preview')}</CardTitle>
             <CardDescription className="mt-1">{t('previewHint')}</CardDescription>
           </div>
           <Button variant="outline" size="sm" disabled={!eligible.length || busy !== null} onClick={selectReady}>{t('selectReady')}</Button>
@@ -410,12 +430,12 @@ export function BulkImportClient({
                   </div>
                 </details>
                 <div className="mt-2 flex min-w-0 flex-col gap-1.5">
-                  {row.stage !== 'submitted' && row.stage !== 'duplicate' && <label className="grid min-w-0 gap-1.5 text-xs font-semibold text-muted-foreground">
+                  {row.stage !== 'submitted' && row.stage !== 'duplicate' && <div className="grid min-w-0 gap-1.5 text-xs font-semibold text-muted-foreground">
                     <span className="flex items-center gap-1.5"><ImagePlus size={15} aria-hidden />{t('photosLabel', { max: MAX_LISTING_PHOTOS })}</span>
-                    <Input type="file" accept={CLIENT_IMAGE_LIMITS.acceptAttribute} multiple disabled={busy !== null}
+                    <FilePicker label={t('workflow.choosePhotos')} accept={CLIENT_IMAGE_LIMITS.acceptAttribute} multiple disabled={busy !== null}
                       aria-label={t('photosForLine', { line: number.format(row.line) })}
-                      onChange={event => attach(row, event)} className="min-w-0 max-w-full" />
-                  </label>}
+                      onChange={event => attach(row, event)} />
+                  </div>}
                   {row.photoIssue && <p className="text-xs text-status-danger" role="alert">{t(row.photoIssue)}</p>}
                   {!!row.photos.length && <ul className="m-0 min-w-0 list-none space-y-1 p-0">
                     {row.photos.map(photo => <li key={photo.key} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-border/50 px-2 py-1 text-xs">
@@ -432,6 +452,17 @@ export function BulkImportClient({
               </li>
             ))}
           </ul>
+        </CardContent>
+      </Card>}
+
+      {!!rows.length && <Card as="section" aria-labelledby="bulk-finish-heading" className="rounded-[18px] border border-border">
+        <CardHeader>
+          <div className="min-w-0">
+            <CardTitle id="bulk-finish-heading">{t('workflow.finish')}</CardTitle>
+            <CardDescription className="mt-1 break-words">{t('templateDescription', { seller: sellerName, max: BULK_IMPORT_MAX_ROWS })}</CardDescription>
+          </div>
+        </CardHeader>
+        <CardContent className="grid min-w-0 gap-3">
           {hasResults && <Alert variant={failed || partial ? 'warning' : 'info'} role="status">
             {t('summary', { saved: number.format(saved), partial: number.format(partial), duplicates: number.format(duplicates), failed: number.format(failed) })}
           </Alert>}
@@ -441,7 +472,7 @@ export function BulkImportClient({
             <span>{t('confirm')}</span>
           </label>
           {slots === 0 && <Alert variant="warning" role="status">{t('overLimit')}</Alert>}
-          <Button className="self-start" disabled={!confirmed || !selected.length || busy !== null}
+          <Button className="min-h-11 w-full sm:w-fit" disabled={!confirmed || !selected.length || busy !== null}
             onClick={() => void runImport()}>
             <Upload aria-hidden />{t('importSelected', { count: number.format(selected.length) })}
           </Button>

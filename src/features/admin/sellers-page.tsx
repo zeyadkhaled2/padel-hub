@@ -1,13 +1,11 @@
 import { Suspense } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { Search, SlidersHorizontal } from 'lucide-react';
 import styles from './queue.module.css';
 import { getTranslations } from 'next-intl/server';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/select';
 import {
   Table,
@@ -20,7 +18,6 @@ import {
 } from '@/components/ui/table';
 import { Link } from '@/i18n/navigation';
 import {
-  ACCOUNT_STATUSES,
   ACCOUNT_TYPES,
   EGYPT_GOVERNORATES,
   MAX_PAGE,
@@ -31,6 +28,7 @@ import { formatCairoDate } from './format';
 import { AdminShell } from './shell';
 import { AdminContentSkeleton, AdminPageHeader } from './workspace-ui';
 import { requireAdminAccess } from './server';
+import { QueueFilterToolbar } from './queue-filter-toolbar';
 import {
   parseSellersQuery,
   SELLER_SORTS,
@@ -125,7 +123,7 @@ async function AdminSellersContent({
 
   const returnToHref = sellersHref(query);
   const currentTotal = data?.counts.total ?? 0;
-  const filterCount = [query.account, query.governorate, query.visibility, query.status].filter(Boolean).length;
+  const filterCount = [query.account, query.governorate, query.visibility, query.sort !== 'newest'].filter(Boolean).length;
 
   return (
     <>
@@ -133,84 +131,65 @@ async function AdminSellersContent({
         section="sellers"
         title={t('title')}
         description={t('description')}
-        actions={data && <Badge variant="outline" className="tabular-nums" title={t('profileCountCaveat')}>{t('counts.total')} · {data.counts.total.toLocaleString(locale)}</Badge>}
       />
 
-      <Card className={styles.toolbar}>
-        <form action={`/${locale}/admin/sellers`} method="get" className={styles.filters}>
-          <div className={styles.searchRow}>
-            <Input name="q" type="search" defaultValue={query.q} maxLength={120} aria-label={t('searchLabel')} placeholder={t('searchLabel')} title={t('searchPlaceholder')} />
-            <Button type="submit" aria-label={t('searchLabel')} title={t('searchLabel')} size="icon"><Search aria-hidden /></Button>
-          </div>
-          <details className={styles.disclosure} open={Boolean(query.account || query.governorate || query.visibility || query.sort !== 'newest') || undefined}>
-            <summary className={buttonVariants({ variant: 'outline', className: styles.filterToggle })}>
-              <SlidersHorizontal aria-hidden />
-              {a('queueControls.filters')}
-              {filterCount > 0 && <span className="tabular-nums">{filterCount}</span>}
-            </summary>
-            <div className={styles.fields}>
-              <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-semibold text-muted-foreground">
-                {t('accountTypeFilter')}
-                <NativeSelect name="account" defaultValue={query.account}>
-                  <option value="">{inv('all')}</option>
-                  {ACCOUNT_TYPES.map((type) => (
-                    <option key={type} value={type}>
-                      {p(type)}
-                    </option>
-                  ))}
-                </NativeSelect>
-              </label>
-              <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-semibold text-muted-foreground">
-                {t('statusFilter')}
-                <NativeSelect name="status" defaultValue={query.status}>
-                  <option value="">{inv('all')}</option>
-                  {ACCOUNT_STATUSES.map((status) => (
-                    <option key={status} value={status}>
-                      {inv(`accounts.${status}`)}
-                    </option>
-                  ))}
-                </NativeSelect>
-              </label>
-              <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-semibold text-muted-foreground">
-                {t('governorateFilter')}
-                <NativeSelect name="governorate" defaultValue={query.governorate}>
-                  <option value="">{inv('all')}</option>
-                  {EGYPT_GOVERNORATES.map((gov) => (
-                    <option key={gov} value={gov}>
-                      {p(`governorates.${gov}`)}
-                    </option>
-                  ))}
-                </NativeSelect>
-              </label>
-              <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-semibold text-muted-foreground">
-                {t('visibilityFilter')}
-                <NativeSelect name="visibility" defaultValue={query.visibility}>
-                  <option value="">{inv('all')}</option>
-                  {SELLER_VISIBILITIES.map((vis) => (
-                    <option key={vis} value={vis}>
-                      {t(`visibilityOptions.${vis}`)}
-                    </option>
-                  ))}
-                </NativeSelect>
-              </label>
-              <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-semibold text-muted-foreground">
-                {t('sortLabel')}
-                <NativeSelect name="sort" defaultValue={query.sort}>
-                  {SELLER_SORTS.map((sort) => (
-                    <option key={sort} value={sort}>
-                      {t(`sorts.${sort}`)}
-                    </option>
-                  ))}
-                </NativeSelect>
-              </label>
-              <div className="flex flex-wrap items-end gap-2.5">
-                <Button type="submit">{inv('apply')}</Button>
-                <Link href="/admin/sellers" className={buttonVariants({ variant: 'outline' })}>{t('clearFilters')}</Link>
-              </div>
-            </div>
-          </details>
-        </form>
-      </Card>
+      <QueueFilterToolbar
+        action={`/${locale}/admin/sellers`}
+        query={query.q}
+        searchLabel={t('searchLabel')}
+        searchHint={t('searchPlaceholder')}
+        filtersLabel={a('queueControls.filters')}
+        activeFilters={filterCount > 0 ? filterCount.toLocaleString(locale) : null}
+        hiddenFields={query.status ? <input type="hidden" name="status" value={query.status} /> : undefined}
+      >
+        <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-semibold text-muted-foreground">
+          {t('accountTypeFilter')}
+          <NativeSelect name="account" defaultValue={query.account}>
+            <option value="">{inv('all')}</option>
+            {ACCOUNT_TYPES.map((type) => (
+              <option key={type} value={type}>
+                {p(type)}
+              </option>
+            ))}
+          </NativeSelect>
+        </label>
+        <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-semibold text-muted-foreground">
+          {t('governorateFilter')}
+          <NativeSelect name="governorate" defaultValue={query.governorate}>
+            <option value="">{inv('all')}</option>
+            {EGYPT_GOVERNORATES.map((gov) => (
+              <option key={gov} value={gov}>
+                {p(`governorates.${gov}`)}
+              </option>
+            ))}
+          </NativeSelect>
+        </label>
+        <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-semibold text-muted-foreground">
+          {t('visibilityFilter')}
+          <NativeSelect name="visibility" defaultValue={query.visibility}>
+            <option value="">{inv('all')}</option>
+            {SELLER_VISIBILITIES.map((vis) => (
+              <option key={vis} value={vis}>
+                {t(`visibilityOptions.${vis}`)}
+              </option>
+            ))}
+          </NativeSelect>
+        </label>
+        <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-semibold text-muted-foreground">
+          {t('sortLabel')}
+          <NativeSelect name="sort" defaultValue={query.sort}>
+            {SELLER_SORTS.map((sort) => (
+              <option key={sort} value={sort}>
+                {t(`sorts.${sort}`)}
+              </option>
+            ))}
+          </NativeSelect>
+        </label>
+        <div className="flex flex-wrap items-end gap-2.5">
+          <Button type="submit">{inv('apply')}</Button>
+          <Link href="/admin/sellers" className={buttonVariants({ variant: 'outline' })}>{t('clearFilters')}</Link>
+        </div>
+      </QueueFilterToolbar>
 
       {data && (
         <nav className={styles.chips} aria-label={t('summaryHeading')}>
@@ -242,7 +221,7 @@ async function AdminSellersContent({
           </p>
 
           {data.items.length === 0 ? (
-            <div className="rounded-xl bg-background p-4 text-sm text-muted-foreground">
+            <div className={styles.emptyState}>
               <p>{currentTotal > 0 ? t('noResults') : t('empty')}</p>
               {currentTotal > 0 && (
                 <Link href="/admin/sellers" className="mt-2 inline-flex min-h-9 items-center font-semibold text-primary underline-offset-4 hover:underline">
@@ -295,19 +274,12 @@ async function AdminSellersContent({
                         <Badge variant={sellerStatusVariant(seller.account_status)}>
                           {inv(`accounts.${seller.account_status}`)}
                         </Badge>
-                        <small className="mt-1.5 hidden min-[1001px]:block">
-                          <Badge
-                            variant={seller.account_type === 'business' ? 'violet' : 'info'}
-                            className="rounded-md px-2 py-0.5 text-[11px]"
-                          >
-                            {p(seller.account_type)}
-                          </Badge>
-                        </small>
+                        <small className={styles.rowMeta}>{p(seller.account_type)}</small>
                       </TableCell>
                       <TableCell>
-                        <Badge variant={seller.public_profile_visible ? 'success' : 'secondary'}>
+                        <span className="text-sm">
                           {seller.is_public ? t('visibilityOptions.public') : t('visibilityOptions.private')}
-                        </Badge>
+                        </span>
                         {seller.is_public && !seller.public_profile_visible && (
                           <small className="mt-1 block text-xs font-semibold text-status-warn">{t('visibilityBlockedByStatus')}</small>
                         )}
@@ -357,14 +329,14 @@ async function AdminSellersContent({
           )}
 
           {(query.page > 1 || (query.page < MAX_PAGE && query.page * PAGE_SIZE < data.total)) && (
-            <nav className="mt-2 flex flex-wrap gap-2.5" aria-label={t('pages')}>
+            <nav className={styles.pagination} aria-label={t('pages')}>
               {query.page > 1 && (
-                <Link className={buttonVariants({ variant: 'outline', size: 'sm' })} href={sellersHref(query, query.page - 1)}>
+                <Link className={buttonVariants({ variant: 'outline', size: 'sm', className: styles.rowAction })} href={sellersHref(query, query.page - 1)}>
                   {a('previous')}
                 </Link>
               )}
               {query.page < MAX_PAGE && query.page * PAGE_SIZE < data.total && (
-                <Link className={buttonVariants({ variant: 'outline', size: 'sm' })} href={sellersHref(query, query.page + 1)}>
+                <Link className={buttonVariants({ variant: 'outline', size: 'sm', className: styles.rowAction })} href={sellersHref(query, query.page + 1)}>
                   {a('next')}
                 </Link>
               )}

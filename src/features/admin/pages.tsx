@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { ArrowLeft, Clock, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, ArrowDown, ChevronDown, ShieldCheck } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { BrandLogo } from '@/components/layout/brand-logo';
@@ -24,9 +24,7 @@ import { inventoryReturnHref, type InventoryParams } from './inventory';
 import { decideListing, removeListing } from './actions';
 import { MfaForm, ReviewForm } from './forms';
 import {
-  InventoryMixCard,
   KpiSummaryGrid,
-  MarketplaceTrendsSection,
   NeedsAttentionPanel,
   RecentActivitySection,
 } from './overview-sections';
@@ -87,16 +85,6 @@ async function AdminOverviewContent({
       ) : (
         <>
           <NeedsAttentionPanel attention={overview.needs_attention} />
-          <KpiSummaryGrid kpis={overview.kpis} />
-
-          <div className="grid grid-cols-1 items-start gap-[var(--admin-gap)] xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-            <MarketplaceTrendsSection
-              trends={overview.trends}
-              windowEndUtc={overview.window_end_utc}
-            />
-            <InventoryMixCard kpis={overview.kpis} />
-          </div>
-
           <div className="grid grid-cols-1 items-start gap-[var(--admin-gap)] xl:grid-cols-2">
             <Card
               as="section"
@@ -193,8 +181,9 @@ async function AdminOverviewContent({
                 )}
               </CardContent>
             </Card>
-            <RecentActivitySection items={overview.recent_activity} />
+            <RecentActivitySection items={overview.recent_activity.slice(0, 4)} headerAction={<Link href="/admin/audit" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline">{t('nav.audit')}</Link>} />
           </div>
+          <KpiSummaryGrid kpis={overview.kpis} />
         </>
       )}
     </>
@@ -398,23 +387,16 @@ export async function AdminReviewPage({
             <ArrowLeft aria-hidden className="rtl:rotate-180" />
             {inventory('title')}
           </Link>
-          <Badge variant="outline" className="min-h-9 px-3 text-[13px] font-semibold tabular-nums">
-            <Clock size={14} aria-hidden />
-            <span>{t('overview.cairoTimeBadge')}</span>
-          </Badge>
         </div>
 
         <AdminPageHeader
           section="listings"
-          title={snapshot.listing.status === 'pending' ? t('review') : inventory('inspect')}
-          description={(
-            <>
-              {snapshot.listing.title && (
-                <bdi className="mb-0.5 block font-semibold text-foreground">{snapshot.listing.title}</bdi>
-              )}
-              {snapshot.listing.status === 'pending' ? t('reviewHint') : inventory('inspectionHint')}
-            </>
-          )}
+          title={<bdi>{snapshot.listing.title || t('overview.untitledListing')}</bdi>}
+          actions={snapshot.listing.status === 'pending' ? (
+            <a href="#listing-decision" className={buttonVariants({ variant: 'outline', size: 'sm', className: 'min-h-11' })}>
+              {t('review')} <ArrowDown size={14} aria-hidden />
+            </a>
+          ) : undefined}
           meta={(
             <>
               <Badge variant={statusBadgeVariant}>
@@ -469,28 +451,13 @@ export async function AdminReviewPage({
                 {detailRows.map(({ key, value }) => {
                   const isDisclosure =
                     key === 'condition_disclosure' || key === 'racket_damage_repair_disclosure';
-                  const tileClass =
-                    isDisclosure
-                      ? cn(detailStyles.wideFact, 'border-s-2 border-s-status-warn bg-status-warn-bg')
-                      : key === 'description'
-                        ? cn(detailStyles.wideFact, 'bg-background')
-                        : 'bg-background';
-                  const dtClass = isDisclosure
-                    ? 'mb-0.5 text-[12.5px] font-bold text-status-warn'
-                    : 'mb-0.5 text-[12.5px] font-bold text-muted-foreground';
-                  const ddClass =
-                    key === 'price_egp'
-                      ? 'm-0 text-base font-bold tabular-nums text-foreground whitespace-pre-wrap [overflow-wrap:anywhere]'
-                      : key === 'condition'
-                        ? cn(
-                            'm-0 text-sm font-bold whitespace-pre-wrap [overflow-wrap:anywhere]',
-                            value === 'new' ? 'text-status-success' : 'text-status-warn',
-                          )
-                        : key === 'offer_type'
-                          ? 'm-0 text-sm font-bold text-status-violet whitespace-pre-wrap [overflow-wrap:anywhere]'
-                          : 'm-0 text-sm whitespace-pre-wrap [overflow-wrap:anywhere]';
+                  const tileClass = isDisclosure
+                    ? cn(detailStyles.wideFact, 'border-s-2 border-s-status-warn bg-status-warn-bg rounded-lg ps-3')
+                    : key === 'description' ? detailStyles.wideFact : undefined;
+                  const dtClass = cn('mb-1 text-xs font-semibold', isDisclosure ? 'text-status-warn' : 'text-muted-foreground');
+                  const ddClass = cn('m-0 whitespace-pre-wrap text-sm [overflow-wrap:anywhere]', key === 'price_egp' && 'text-base font-bold tabular-nums');
                   return (
-                    <div key={key} className={cn('min-w-0 rounded-xl border border-border px-2.5 py-2', tileClass)}>
+                    <div key={key} className={cn('min-w-0 border-b border-border/45 py-2.5', tileClass)}>
                       <dt className={dtClass}>{e.has(key) ? e(key) : t(key)}</dt>
                       <dd className={ddClass}>
                         <bdi>
@@ -564,6 +531,11 @@ export async function AdminReviewPage({
                 </p>
               </div>
 
+              <details className="group">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+                  {t('workbench.listingHistory')}
+                  <ChevronDown size={16} className="shrink-0 group-open:rotate-180" aria-hidden />
+                </summary>
               <dl className="m-0 divide-y divide-border/45">
                 {(['created_at', 'updated_at', 'approved_at', 'published_at'] as const).map((key) => {
                   const rawTs = inspection[key];
@@ -591,7 +563,27 @@ export async function AdminReviewPage({
                   </div>
                 )}
               </dl>
+              </details>
             </Card>
+
+            {snapshot.listing.status === 'pending' ? (
+              <Card as="section" id="listing-decision" aria-labelledby="listing-decision-heading" className={cn(detailStyles.panel, detailStyles.panelBody, 'scroll-mt-4')}>
+                <h2 id="listing-decision-heading" className={cn(detailStyles.heading, 'mb-3')}>{t('review')}</h2>
+                <ReviewForm action={submitReview} />
+              </Card>
+            ) : inspection.public_visible ? (
+              <Card as="section" className={cn(detailStyles.panel, detailStyles.panelBody)}>
+                <details className="group">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 font-semibold text-status-danger [&::-webkit-details-marker]:hidden">
+                    {t('inventory.remove')}
+                    <ChevronDown size={16} className="shrink-0 group-open:rotate-180" aria-hidden />
+                  </summary>
+                  <div className="pt-2"><ReviewForm action={submitRemoval} removal /></div>
+                </details>
+              </Card>
+            ) : (
+              <p role="status" className="px-1 text-sm text-muted-foreground">{inventory('noActions')}</p>
+            )}
 
             {inspection.decision && (
               <Card as="section" className={cn(detailStyles.panel, detailStyles.panelBody)}>
@@ -608,20 +600,6 @@ export async function AdminReviewPage({
               </Card>
             )}
 
-            <Card as="section" className={cn(detailStyles.panel, detailStyles.panelBody)}>
-              {snapshot.listing.status === 'pending' ? (
-                <ReviewForm action={submitReview} />
-              ) : inspection.public_visible ? (
-                <ReviewForm action={submitRemoval} removal />
-              ) : (
-                <p
-                  role="status"
-                  className="rounded-xl bg-background p-4 text-sm text-muted-foreground"
-                >
-                  {inventory('noActions')}
-                </p>
-              )}
-            </Card>
           </aside>
         </div>
       </div>

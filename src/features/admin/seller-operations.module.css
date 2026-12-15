@@ -1,0 +1,109 @@
+.importTool,
+.disclosure {
+  min-inline-size: 0;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.importTool {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0.7rem 0.85rem;
+  padding: 0.85rem;
+}
+
+.importIcon {
+  display: grid;
+  inline-size: 44px;
+  block-size: 44px;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--ui-accent);
+  color: var(--ui-accent-foreground);
+}
+
+.importCopy h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 720;
+}
+
+.importCopy p,
+.disclosure small {
+  display: block;
+  margin-block: 0.15rem 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.importTool > :last-child:not(.importCopy) {
+  grid-column: 2;
+  justify-self: start;
+}
+
+.importAction {
+  min-block-size: 44px;
+  white-space: normal;
+}
+
+.reportNotice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.operationalGrid {
+  display: grid;
+  min-inline-size: 0;
+  gap: var(--admin-gap, 1rem);
+  align-items: start;
+}
+
+.disclosure > summary {
+  display: flex;
+  min-block-size: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.7rem 0.9rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.disclosure > summary::-webkit-details-marker { display: none; }
+.disclosure > summary svg { flex: none; }
+.disclosure[open] > summary svg { transform: rotate(180deg); }
+.disclosure > summary:focus-visible,
+.statusDisclosure > summary:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: -3px;
+  border-radius: 10px;
+}
+
+.disclosureBody {
+  display: grid;
+  gap: 0.8rem;
+  padding: 0.25rem 0.9rem 0.9rem;
+}
+
+.statusDisclosure > summary {
+  padding-block: 0.65rem;
+  color: var(--text);
+  font-size: 0.8125rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+@media (min-width: 620px) {
+  .importTool { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; }
+  .importTool > :last-child:not(.importCopy) { grid-column: auto; justify-self: end; }
+}
+
+@media (min-width: 1050px) {
+  .operationalGrid { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+}

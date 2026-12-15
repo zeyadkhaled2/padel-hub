@@ -2,7 +2,6 @@ import { ChevronDown, ExternalLink, Flag } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { Alert } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { formatCairoTimestamp } from '@/features/admin/format';
@@ -54,12 +53,6 @@ export default async function ReportsPage({
         section="reports"
         title={t('queue')}
         description={a('reportsSubtitle')}
-        actions={reportsPage && (
-          <Badge variant="outline" className="min-h-9 px-3 text-[13px] font-semibold tabular-nums">
-            <Flag size={14} aria-hidden />
-            <span>{t('count', { count: reportsPage.total })}</span>
-          </Badge>
-        )}
       />
 
       {query.done === '1' && (
@@ -73,78 +66,78 @@ export default async function ReportsPage({
           {t('unavailable')}
         </Alert>
       ) : reportsPage.items.length === 0 ? (
-        <Card className="p-6">
-          <p className="rounded-xl bg-background p-4 text-sm text-muted-foreground">
-            {t('empty')}
-          </p>
+        <Card className={styles.results}>
+          <p className={styles.emptyState}>{t('empty')}</p>
         </Card>
       ) : (
         <Card className={styles.results}>
-          <p className={styles.resultSummary}>{t('oldestFirst')}</p>
+          <header className={`${styles.resultSummary} ${styles.reportQueueHeader}`}>
+            <span>{t('count', { count: reportsPage.total })}</span>
+            <span className={styles.reportSort}>{t('oldestFirst')}</span>
+          </header>
           {reportsPage.items.map((item) => (
-            <section key={item.id} className={styles.reportItem} data-report-row>
-              <details className={styles.reportItem}>
-                <summary className={styles.reportSummary}>
-                  <span className={`${styles.reportTarget} flex min-w-0 items-center gap-2.5`}>
-                    <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-status-warn-bg text-status-warn"><Flag size={15} aria-hidden /></span>
-                    <span className="min-w-0">
-                      <span className="block break-words font-bold text-foreground"><bdi>{item.title || `@${item.username}`}</bdi></span>
-                      <span className="block text-xs text-muted-foreground">
-                        {item.target_type === 'listing' ? invT('listing') : sellersT('seller')}
-                      </span>
+            <details key={item.id} className={styles.reportItem} data-report-row>
+              <summary className={styles.reportSummary}>
+                <span className={`${styles.reportTarget} flex min-w-0 items-center gap-2.5`}>
+                  <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-status-warn-bg text-status-warn"><Flag size={15} aria-hidden /></span>
+                  <span className="min-w-0">
+                    <span className="block break-words font-bold text-foreground"><bdi>{item.title || `@${item.username}`}</bdi></span>
+                    <span className="block text-xs text-muted-foreground">
+                      {item.target_type === 'listing' ? invT('listing') : sellersT('seller')}
                     </span>
                   </span>
-                  <span className={`${styles.reportReason} min-w-0 break-words text-sm font-semibold`}>
-                    {t(item.reason_code)}
-                    {item.created_at && (
-                      <time className="block text-xs font-normal text-muted-foreground" dateTime={item.created_at}>
-                        {formatCairoTimestamp(item.created_at, locale) ?? item.created_at}
-                      </time>
-                    )}
-                  </span>
-                  <span className={buttonVariants({ variant: 'tonal', size: 'sm', className: styles.reportOpen })}>
-                    {t('openDetails')}
-                    <ChevronDown className={styles.reportChevron} size={15} aria-hidden />
-                  </span>
-                </summary>
-
-                <div className={`${styles.reportContent} flex flex-col gap-3`}>
-                  {item.details && (
-                    <p className="user-copy rounded-xl border border-border bg-card px-3.5 py-3 text-sm">
-                      {item.details}
-                    </p>
+                </span>
+                <span className={`${styles.reportReason} min-w-0 break-words text-sm font-semibold`}>
+                  {t(item.reason_code)}
+                  {item.created_at && (
+                    <time className="block text-xs font-normal text-muted-foreground" dateTime={item.created_at}>
+                      {formatCairoTimestamp(item.created_at, locale) ?? item.created_at}
+                    </time>
                   )}
-                  <Link
-                    href={item.target_type === 'listing' ? `/equipment/${item.listing_id}` : `/@${item.username}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className={buttonVariants({ variant: 'outline', size: 'sm', className: 'self-start' })}
-                  >
-                    <span>{t('view')}</span>
-                    <ExternalLink size={14} aria-hidden />
-                  </Link>
-                  <ResolveForm
-                    id={item.id}
-                    version={item.version}
-                    targetVersion={item.target_version}
-                    type={item.target_type}
-                  />
-                </div>
-              </details>
-            </section>
+                </span>
+                <span className={styles.reportOpen}>
+                  <span className={styles.reportOpenLabel}>{t('openDetails')}</span>
+                  <span className={styles.reportCloseLabel}>{t('hideDetails')}</span>
+                  <ChevronDown className={styles.reportChevron} size={16} aria-hidden />
+                </span>
+              </summary>
+
+              <div className={`${styles.reportContent} flex flex-col gap-3`}>
+                {item.details && (
+                  <p className="user-copy rounded-xl border border-border bg-card px-3.5 py-3 text-sm">
+                    {item.details}
+                  </p>
+                )}
+                <Link
+                  href={item.target_type === 'listing' ? `/equipment/${item.listing_id}` : `/@${item.username}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={buttonVariants({ variant: 'outline', size: 'sm', className: 'self-start' })}
+                >
+                  <span>{t('view')}</span>
+                  <ExternalLink size={14} aria-hidden />
+                </Link>
+                <ResolveForm
+                  id={item.id}
+                  version={item.version}
+                  targetVersion={item.target_version}
+                  type={item.target_type}
+                />
+              </div>
+            </details>
           ))}
         </Card>
       )}
 
       {reportsPage && (page > 1 || page * PAGE_SIZE < reportsPage.total) && (
-        <nav className="flex flex-wrap gap-2.5" aria-label={t('pages')}>
+        <nav className={styles.pagination} aria-label={t('pages')}>
           {page > 1 && (
-            <Link href={`/admin/reports?page=${page - 1}`} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+            <Link href={`/admin/reports?page=${page - 1}`} className={buttonVariants({ variant: 'outline', size: 'sm', className: styles.rowAction })}>
               {t('previous')}
             </Link>
           )}
           {page * PAGE_SIZE < reportsPage.total && (
-            <Link href={`/admin/reports?page=${page + 1}`} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+            <Link href={`/admin/reports?page=${page + 1}`} className={buttonVariants({ variant: 'outline', size: 'sm', className: styles.rowAction })}>
               {t('next')}
             </Link>
           )}

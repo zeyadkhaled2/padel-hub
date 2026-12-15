@@ -940,10 +940,29 @@
   },
   "admin": {
     "bulkEntry": {
+      "sellerTool": {
+        "open": "Open CSV import",
+        "ready": "Upload up to 10 ads at a time. Imports are saved as private drafts.",
+        "notEligible": "CSV import is available only for active business accounts.",
+        "noAccess": "Your admin account does not have CSV import access.",
+        "unavailable": "Couldn’t check CSV import access. Refresh this page to try again.",
+        "unavailableLabel": "Unavailable",
+        "settings": "Account settings & moderation"
+      },
       "back": "Back to seller",
       "draftsOnly": "Saves as drafts"
     },
     "bulkImport": {
+      "workflow": {
+        "upload": "1. Upload CSV",
+        "preview": "2. Review rows & add photos",
+        "finish": "3. Save private drafts",
+        "guide": "CSV template & example",
+        "chooseCsv": "Choose CSV file",
+        "noFile": "No file selected",
+        "choosePhotos": "Choose photos",
+        "fileHelp": "Use a UTF‑8 CSV with up to {max} rows."
+      },
       "title": "Import business ads",
       "templateHeading": "Load a CSV",
       "templateDescription": "Import up to {max} ads for {seller}. New ads stay private as drafts until you send them for review.",
@@ -1094,6 +1113,9 @@
     "racket_purchase_date": "Purchase date",
     "workspaceLabel": "Admin workspace",
     "navLabel": "Admin navigation",
+    "workbench": {
+      "listingHistory": "Listing timeline · Cairo time"
+    },
     "tools": {
       "notAvailable": "Not available",
       "analytics": {
@@ -1144,7 +1166,7 @@
     },
     "overview": {
       "title": "Admin overview",
-      "subtitle": "Live marketplace counts, moderation queues, recent trends and audit activity.",
+      "subtitle": "Review pending ads and reports, then check how the marketplace is doing.",
       "loading": "Loading admin workspace…",
       "overviewUnavailable": "Overview metrics could not be loaded. Try again.",
       "attentionHeading": "Needs attention",
@@ -1183,6 +1205,7 @@
       "reviewQueueLink": "Review pending queue",
       "openReportsLink": "Review open reports",
       "trendsHeading": "Marketplace trends",
+      "metricDefinitions": "How these metrics are counted",
       "trendsComparisonTitle": "7-day vs 30-day activity",
       "trendMetricCol": "Metric",
       "trend7dCol": "Last 7 days",
@@ -1539,6 +1562,7 @@
   },
   "reports": {
     "openDetails": "Open report",
+    "hideDetails": "Hide details",
     "oldestFirst": "Oldest first",
     "report": "Report content",
     "dialogTitleListing": "Report this ad",

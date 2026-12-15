@@ -61,7 +61,7 @@ const mock = http.createServer(async (req, res) => {
     overviewReads++;
     if (metricMode === 'unavailable') { res.statusCode=503; return send(null); }
     if (metricMode === 'legacy') {
-      const withoutClicks = ({ whatsapp_clicks: _, ...rest }) => rest;
+      const withoutClicks = (metrics) => Object.fromEntries(Object.entries(metrics).filter(([key]) => key !== 'whatsapp_clicks'));
       return send({ ...sample, trends: { period_7d: withoutClicks(period7),
         period_30d: withoutClicks(period30), daily_engagement: points.map(withoutClicks) } });
     }
@@ -111,8 +111,8 @@ try {
   for(const [width,height] of [[320,860],[390,880],[768,1024],[1440,1100]]){
     for(const locale of ['en','ar']){
       await page.setViewportSize({width,height});
-      await page.goto(origin+'/'+locale+'/admin');
       for(const theme of ['dark','light']) {
+        await page.goto(origin+'/'+locale+'/admin');
         await expect(triage).toBeVisible();
         const workspace=page.locator('[data-admin-workspace]:visible');
         const heading=workspace.locator('[data-admin-page-header="overview"]');
@@ -129,6 +129,20 @@ try {
         await expect(page.locator('html')).toHaveAttribute('dir',locale==='ar'?'rtl':'ltr');
         await page.evaluate((mode) => { document.documentElement.dataset.theme = mode; }, theme);
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+        await expect(series).toHaveCount(0);
+        await expect(page.locator('#admin-kpi-heading:visible')).toBeVisible();
+        const main = await triage.boundingBox();
+        if (width <= 390) {
+          assert(main.y < 290, 'The phone overview opens directly on operational work');
+          await expect(workspace.locator('[data-admin-tools]:visible')).toHaveCount(0);
+        }
+        if (process.env.ADMIN_CAPTURE_DIR && theme==='dark' && (width===390 || width===1440)) {
+          await mkdir(process.env.ADMIN_CAPTURE_DIR,{recursive:true});
+          await page.screenshot({path:join(process.env.ADMIN_CAPTURE_DIR,`overview-${locale}-${width}.png`),animations:'disabled'});
+        }
+
+        await page.goto(origin+'/'+locale+'/admin/analytics');
+        await page.evaluate(mode=>{document.documentElement.dataset.theme=mode;},theme);
         await expect(series).toHaveCount(3);
         const trends = page.locator('[aria-labelledby="admin-trends-heading"]:visible');
         await expect(trends.getByText('UTC', { exact: true })).toHaveCount(1);
@@ -148,12 +162,6 @@ try {
         }
         await expect(bars.locator('li')).toHaveCount(5);
         assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
-        const main = await triage.boundingBox(), trend = await series.first().boundingBox();
-        if(width<=390) {
-          assert(main.y < 440, 'The phone overview opens on operational work, not a tall navigation block');
-          await expect(workspace.locator('[data-admin-tools]:visible')).toHaveCount(0);
-        }
-        assert(main.y < trend.y, 'Operational requests are above analytical charts');
         const a=await series.first().locator('..').boundingBox(), b=await series.last().locator('..').boundingBox();
         assert(width<1280 ? b.y>a.y+a.height : Math.abs(a.y-b.y)<1, `Charts wrap below desktop: ${width}px ${locale} ${theme} (${a.y}, ${b.y})`);
         const axis=await series.first().locator('polyline').getAttribute('points');
@@ -167,17 +175,17 @@ try {
         if (process.env.ADMIN_CAPTURE_DIR && theme==='dark' && (width===390 || width===1440) && locale==='en') {
           await mkdir(process.env.ADMIN_CAPTURE_DIR,{recursive:true});
           await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
-          await page.screenshot({path:join(process.env.ADMIN_CAPTURE_DIR,width===390?'Raketna Admin - Mobile.png':'Raketna Admin - Desktop.png'),animations:'disabled'});
+          await page.screenshot({path:join(process.env.ADMIN_CAPTURE_DIR,width===390?'Raketna Analytics - Mobile.png':'Raketna Analytics - Desktop.png'),animations:'disabled'});
           if(width===390) {
             await page.locator('#admin-trends-heading:visible').evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
-            await page.screenshot({path:join(process.env.ADMIN_CAPTURE_DIR,'Raketna Admin - Mobile Charts.png'),animations:'disabled'});
+            await page.screenshot({path:join(process.env.ADMIN_CAPTURE_DIR,'Raketna Analytics - Mobile Charts.png'),animations:'disabled'});
           }
         }
       }
     }
   }
   metricMode='empty';
-  await page.goto(origin+'/en/admin');
+  await page.goto(origin+'/en/admin/analytics');
   await expect(page.getByText('No engagement in the last 7 days.', {exact:false}).filter({visible:true})).toBeVisible();
   await expect(series).toHaveCount(0);
   await expect(bars).toHaveCount(0);
@@ -191,10 +199,17 @@ try {
         await page.goto(`${origin}/${locale}/admin/${tool}`);
         const workspace=page.locator('[data-admin-workspace]:visible');
         await expect(workspace.locator(`[data-admin-page-header="${tool}"] h1`)).toBeVisible();
+        const menu = workspace.locator('aside details').filter({has:page.locator('[data-admin-tools]')});
+        if (width < 1024) await menu.locator('summary').click();
         const links=workspace.locator('[data-admin-tools]:visible').getByRole('link');
         await expect(links).toHaveCount(4);
         await expect(workspace.locator(`[data-admin-tools]:visible a[href="/${locale}/admin/${tool}"]`)).toHaveAttribute('aria-current','page');
         for(const link of await links.all()) assert((await link.boundingBox()).height>=44);
+        if (width < 1024) {
+          await page.keyboard.press('Escape');
+          await expect(menu).not.toHaveAttribute('open');
+          await expect(menu.locator('summary')).toBeFocused();
+        }
         if(tool==='analytics'){
           for(const [key,value] of [['views',2470],['clicks',31],['redirects',138]]){
             await expect(workspace.locator(`[data-admin-analytics-metric="${key}"]`)).toHaveText(value.toLocaleString(locale));
@@ -227,6 +242,10 @@ try {
   await expect(toolDisclosure).not.toHaveAttribute('open');
   await toolDisclosure.locator('summary').focus();
   await page.keyboard.press('Enter');
+  await expect(toolDisclosure).toHaveAttribute('open', '');
+  await page.mouse.click(4, 170);
+  await expect(toolDisclosure).not.toHaveAttribute('open');
+  await toolDisclosure.locator('summary').click();
   await toolDisclosure.getByRole('link',{name:'Audit log'}).click();
   await page.waitForURL('**/admin/audit');
   await page.locator('main').getByRole('link',{name:'Sellers',exact:true}).click();
@@ -259,7 +278,7 @@ try {
   assert.deepEqual(unexpectedRpcs,[]);
   console.log('PASS 64 tool width/language/theme combinations, navigation, filters, live data shape, error states, non-admin and MFA gates.');
   assert.deepEqual(errors,[]);
-  console.log('PASS 16 width/language/theme combinations, native daily values, chart scales and direction, actionable queue, no overflow, empty state and guest gate.');
+  console.log('PASS 16 width/language/theme pairs across Overview and Analytics, native daily values, chart scales and direction, actionable queue, no overflow, empty state and guest gate.');
 } finally {
   await browser?.close();
   app.kill();

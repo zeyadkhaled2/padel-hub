@@ -1,9 +1,7 @@
 import { Suspense, type ReactNode } from 'react';
 import {
   BarChart3,
-  ChevronDown,
   Flag,
-  Ellipsis,
   LayoutDashboard,
   Package,
   ScrollText,
@@ -23,6 +21,7 @@ import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 import type { AdminNavSectionId } from './types';
 import styles from './workspace.module.css';
+import { AdminMobileMenu } from './mobile-menu';
 
 type AdminShellProps = {
   active: AdminNavSectionId;
@@ -49,10 +48,10 @@ async function NavCountBadge({
   tone?: 'warning' | 'destructive';
 }) {
   const resolved = await count;
-  if (typeof resolved !== 'number') return null;
+  if (typeof resolved !== 'number' || resolved <= 0) return null;
   return (
     <Badge
-      variant={resolved > 0 ? tone : 'outline'}
+      variant={tone}
       className="min-w-6 justify-center tabular-nums"
     >
       {resolved.toLocaleString(locale)}
@@ -123,7 +122,7 @@ export async function AdminShell({
         className={styles.sidebar}
         aria-label={t('navLabel')}
       >
-        <div className="flex flex-col gap-2 p-3 lg:sticky lg:top-0 lg:h-dvh lg:gap-5 lg:overflow-y-auto lg:px-4 lg:py-6">
+        <div className="flex flex-col gap-1.5 px-3 pt-2 lg:sticky lg:top-0 lg:h-dvh lg:gap-5 lg:overflow-y-auto lg:px-4 lg:py-6">
           <div className="flex items-center justify-between pb-1 lg:px-2">
             <Link
               href="/admin"
@@ -137,15 +136,12 @@ export async function AdminShell({
             </Link>
             <div className="flex items-center gap-1.5 lg:hidden">
               <Suspense fallback={null}><Preferences /></Suspense>
-              <details className="relative">
-                <summary aria-label={t('nav.utilities')} title={t('nav.utilities')}
-                  className="grid size-11 cursor-pointer list-none place-items-center rounded-xl bg-background text-muted-foreground [&::-webkit-details-marker]:hidden">
-                  <Ellipsis size={19} aria-hidden="true" />
-                </summary>
-                <div className="absolute end-0 top-full z-30 mt-2 w-max max-w-60 rounded-xl border border-border bg-card p-2 shadow-lg">
-                  {utilityLinks}
-                </div>
-              </details>
+              <AdminMobileMenu label={t('nav.tools')}>
+                <p className="px-2.5 pb-1 text-xs font-semibold text-muted-foreground">{t('nav.tools')}</p>
+                <nav aria-label={t('nav.tools')}>{toolLinks}</nav>
+                <Separator className="my-1.5 opacity-50" />
+                {utilityLinks}
+              </AdminMobileMenu>
             </div>
           </div>
 
@@ -186,14 +182,6 @@ export async function AdminShell({
             </ul>
 
             <Separator className="hidden opacity-45 lg:block" />
-
-            <details className="group rounded-xl border border-border/55 lg:hidden" open={TOOL_ITEMS.some(({ id }) => id === active) || undefined}>
-              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 text-sm font-semibold [&::-webkit-details-marker]:hidden">
-                {t('nav.tools')}
-                <ChevronDown aria-hidden size={16} className="group-open:rotate-180" />
-              </summary>
-              <div className="px-1.5 pb-1.5">{toolLinks}</div>
-            </details>
 
             <div className="hidden lg:block">
               <p className="mb-2 px-3 text-xs font-bold text-muted-foreground">{t('nav.tools')}</p>

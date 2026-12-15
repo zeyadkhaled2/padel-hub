@@ -1,4 +1,6 @@
-import { ArrowLeft, Clock, Upload } from 'lucide-react';
+import { ArrowLeft, ChevronDown, Clock, Upload } from 'lucide-react';
+import type { ReactNode } from 'react';
+import styles from './seller-operations.module.css';
 import detailStyles from './detail.module.css';
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
@@ -8,7 +10,6 @@ import { buttonVariants } from '@/components/ui/button';
 import { SellerAvatar } from '@/components/ui/seller-avatar';
 import {
   Card,
-  CardAction,
   CardContent,
   CardDescription,
   CardHeader,
@@ -54,6 +55,18 @@ function sellerStatusVariant(status: string) {
   if (status === 'active') return 'success';
   if (status === 'hidden') return 'warning';
   return 'destructive';
+}
+
+function SellerDisclosure({ title, hint, children }: { title: ReactNode; hint?: ReactNode; children: ReactNode }) {
+  return (
+    <details className={styles.disclosure}>
+      <summary>
+        <span><strong>{title}</strong>{hint && <small>{hint}</small>}</span>
+        <ChevronDown aria-hidden size={18} />
+      </summary>
+      <div className={styles.disclosureBody}>{children}</div>
+    </details>
+  );
 }
 
 export async function AdminSellerDetailPage({
@@ -133,6 +146,11 @@ export async function AdminSellerDetailPage({
     ? await gate.client.rpc('admin_bulk_import_access')
     : null;
   const canImport = importAccess?.data === true && !importAccess.error;
+  const importHint = canImport
+    ? 'ready'
+    : profile.account_type !== 'business' || profile.account_status !== 'active'
+      ? 'notEligible'
+      : importAccess?.error ? 'unavailable' : 'noAccess';
 
   async function submitAccountType(state: SellerActionState, form: FormData) {
     'use server';
@@ -214,14 +232,6 @@ export async function AdminSellerDetailPage({
           )}
           actions={(
             <>
-              {canImport && <Link
-                href={`/admin/sellers/${profile.public_id}/bulk-import?returnTo=${encodeURIComponent(returnTo)}`}
-                prefetch={false}
-                className={buttonVariants({ variant: 'default', size: 'sm', className: detailStyles.action })}
-              >
-                <Upload aria-hidden />
-                {a('bulkImport.title')}
-              </Link>}
               <Link
                 href={`/admin/listings?seller=${profile.public_id}`}
                 className={buttonVariants({ variant: 'tonal', size: 'sm', className: detailStyles.action })}
@@ -248,143 +258,41 @@ export async function AdminSellerDetailPage({
           </Alert>
         )}
 
-        <div className={detailStyles.summaryGrid}>
-          <Card as="section" className={detailStyles.panel} aria-labelledby="seller-profile-info-heading">
-            <CardHeader>
-              <div>
-                <CardTitle id="seller-profile-info-heading">{t('profileInfoHeading')}</CardTitle>
-                <CardDescription>{t('profilePrivacyNote')}</CardDescription>
-              </div>
-            </CardHeader>
+        <section className={styles.importTool} aria-labelledby="seller-bulk-import-heading" data-seller-bulk-import>
+          <div className={styles.importIcon}><Upload aria-hidden size={20} /></div>
+          <div className={styles.importCopy}>
+            <h2 id="seller-bulk-import-heading">{a('bulkImport.title')}</h2>
+            <p>{a(`bulkEntry.sellerTool.${importHint}`)}</p>
+          </div>
+          {canImport ? (
+            <Link
+              href={`/admin/sellers/${profile.public_id}/bulk-import?returnTo=${encodeURIComponent(returnTo)}`}
+              prefetch={false}
+              className={buttonVariants({ variant: 'primary', size: 'sm', className: styles.importAction })}
+            >
+              {a('bulkEntry.sellerTool.open')}
+            </Link>
+          ) : (
+            <Badge variant="secondary">{a('bulkEntry.sellerTool.unavailableLabel')}</Badge>
+          )}
+        </section>
 
-            <CardContent>
-              <dl className={cn('seller-profile-dl', detailStyles.facts)}>
-                <div className="min-w-0 border-b border-border/45 pb-2.5">
-                  <dt className="mb-0.5 text-[12.5px] font-bold text-muted-foreground">{t('accountTypeFilter')}</dt>
-                  <dd className="m-0 text-sm">
-                    <Badge variant={profile.account_type === 'business' ? 'violet' : 'info'}>
-                      {p(profile.account_type)}
-                    </Badge>
-                  </dd>
-                </div>
-                <div className="min-w-0 border-b border-border/45 pb-2.5">
-                  <dt className="mb-0.5 text-[12.5px] font-bold text-muted-foreground">{t('statusFilter')}</dt>
-                  <dd className="m-0 text-sm">
-                    <Badge variant={sellerStatusVariant(profile.account_status)}>
-                      {inv(`accounts.${profile.account_status}`)}
-                    </Badge>
-                  </dd>
-                </div>
-                <div
-                  className={cn(
-                    'min-w-0 border-b border-border/45 pb-2.5',
-                    profile.public_profile_visible && 'border-s-[3px] border-s-emerald-600 ps-2.5 dark:border-s-emerald-400',
-                  )}
-                >
-                  <dt className="mb-0.5 text-[12.5px] font-bold text-muted-foreground">{t('publicVisibilityLabel')}</dt>
-                  <dd className="m-0 text-sm">
-                    {profile.is_public ? a('yes') : a('no')} ·{' '}
-                    {profile.public_profile_visible ? t('storefrontLive') : t('storefrontNotPublic')}
-                  </dd>
-                </div>
-                <div
-                  className={cn(
-                    'min-w-0 border-b border-border/45 pb-2.5 border-s-[3px] ps-2.5',
-                    profile.public_contact_consent && profile.has_contact
-                      ? 'border-s-status-success'
-                      : 'border-s-status-warn',
-                  )}
-                >
-                  <dt className="mb-0.5 text-[12.5px] font-bold text-muted-foreground">{t('contactConsentLabel')}</dt>
-                  <dd className="m-0 text-sm">
-                    {profile.public_contact_consent ? a('yes') : a('no')} ·{' '}
-                    {profile.has_contact ? t('contactConfigured') : t('contactMissing')}
-                  </dd>
-                </div>
-                {profile.public_contact_consented_at && (
-                  <div className="min-w-0 border-b border-border/45 pb-2.5">
-                    <dt className="mb-0.5 text-[12.5px] font-bold text-muted-foreground">{t('contactConsentedAtLabel')}</dt>
-                    <dd className="m-0 text-sm tabular-nums">
-                      <time dateTime={profile.public_contact_consented_at}>
-                        {ov('utcTimestamp', { date: formatTimestamp(profile.public_contact_consented_at, locale) })}
-                      </time>
-                    </dd>
-                  </div>
-                )}
-                <div className="min-w-0 border-b border-border/45 pb-2.5">
-                  <dt className="mb-0.5 text-[12.5px] font-bold text-muted-foreground">{t('createdAtLabel')}</dt>
-                  <dd className="m-0 text-sm tabular-nums">
-                    <time dateTime={profile.created_at}>
-                      {ov('utcTimestamp', { date: formatTimestamp(profile.created_at, locale) })}
-                    </time>
-                  </dd>
-                </div>
-                <div className="min-w-0 border-b border-border/45 pb-2.5">
-                  <dt className="mb-0.5 text-[12.5px] font-bold text-muted-foreground">{t('updatedAtLabel')}</dt>
-                  <dd className="m-0 text-sm tabular-nums">
-                    <time dateTime={profile.updated_at}>
-                      {ov('utcTimestamp', { date: formatTimestamp(profile.updated_at, locale) })}
-                    </time>
-                  </dd>
-                </div>
-                <div
-                  className={cn(
-                    'min-w-0 border-b border-border/45 pb-2.5',
-                    open_reports_count > 0 && 'border-s-[3px] border-s-status-danger ps-2.5',
-                  )}
-                >
-                  <dt className="mb-0.5 text-[12.5px] font-bold text-muted-foreground">{t('openReportsLabel')}</dt>
-                  <dd className={cn('m-0 text-sm tabular-nums', open_reports_count > 0 && 'font-bold text-status-danger')}>
-                    {open_reports_count.toLocaleString(locale)}
-                    {open_reports_count > 0 && (
-                      <>
-                        {' '}
-                        ·{' '}
-                        <Link href="/admin/reports" className="text-link">
-                          {ov('openReportsLink')}
-                        </Link>
-                      </>
-                    )}
-                  </dd>
-                </div>
-                <div className={cn(detailStyles.wideFact, 'min-w-0 border-b border-border/45 pb-2.5')}>
-                  <dt className="mb-0.5 text-[12.5px] font-bold text-muted-foreground">{t('sellerProfileIdLabel')}</dt>
-                  <dd className="m-0 text-sm"><code className="break-all text-xs">{profile.public_id}</code></dd>
-                </div>
-                {profile.favorite_racket && (
-                  <div className="min-w-0 border-b border-border/45 pb-2.5">
-                    <dt className="mb-0.5 text-[12.5px] font-bold text-muted-foreground">{t('favoriteRacketLabel')}</dt>
-                    <dd className="m-0 text-sm">
-                      <bdi>{profile.favorite_racket}</bdi>
-                    </dd>
-                  </div>
-                )}
-                {profile.bio && (
-                  <div className={cn(detailStyles.wideFact, 'min-w-0')}>
-                    <dt className="mb-0.5 text-[12.5px] font-bold text-muted-foreground">{t('bioLabel')}</dt>
-                    <dd className="m-0 text-sm whitespace-pre-wrap [overflow-wrap:anywhere]">
-                      <bdi>{profile.bio}</bdi>
-                    </dd>
-                  </div>
-                )}
-              </dl>
-            </CardContent>
-          </Card>
+        {open_reports_count > 0 && (
+          <Alert variant="warning" className={styles.reportNotice}>
+            <strong>{t('openReportsLabel')}: {open_reports_count.toLocaleString(locale)}</strong>
+            <Link href="/admin/reports" className="font-semibold text-link underline underline-offset-4">
+              {ov('openReportsLink')}
+            </Link>
+          </Alert>
+        )}
 
+        <div className={styles.operationalGrid}>
           <Card as="section" className={detailStyles.panel} aria-labelledby="seller-capacity-heading">
             <CardHeader>
               <div>
                 <CardTitle id="seller-capacity-heading">{t('capacityHeading')}</CardTitle>
                 <CardDescription>{t('capacityHint')}</CardDescription>
               </div>
-              <CardAction>
-                <Link
-                  href={`/admin/listings?seller=${profile.public_id}`}
-                  className="inline-flex min-h-9 items-center text-[13.5px] font-semibold text-primary underline-offset-4 hover:underline"
-                >
-                  {t('viewSellerListings')}
-                </Link>
-              </CardAction>
             </CardHeader>
 
             <CardContent className="flex flex-col gap-4">
@@ -451,8 +359,8 @@ export async function AdminSellerDetailPage({
                 />
               </div>
 
-              <div>
-                <h3 className="mb-2.5 text-[13px] font-bold text-muted-foreground">{t('lifecycleCountsHeading')}</h3>
+              <details className={styles.statusDisclosure}>
+                <summary>{t('lifecycleCountsHeading')}</summary>
                 <div className={detailStyles.chips}>
                   {LISTING_STATUSES.map((status) => (
                     <Link
@@ -465,167 +373,239 @@ export async function AdminSellerDetailPage({
                     </Link>
                   ))}
                 </div>
+              </details>
+            </CardContent>
+          </Card>
+
+          <Card as="section" className={detailStyles.panel} aria-labelledby="seller-engagement-heading">
+            <CardHeader>
+              <div>
+                <CardTitle id="seller-engagement-heading">{t('engagementHeading')}</CardTitle>
+                <CardDescription>
+                  {t('engagementHint', { endDate: engagement_30d.window_end_utc })}
+                </CardDescription>
               </div>
+            </CardHeader>
+
+            <CardContent className="flex flex-col gap-3">
+              <div className={detailStyles.metrics}>
+                <div className={cn('admin-kpi-card', detailStyles.metric)}>
+                  <span className="admin-kpi-label text-[13px] font-semibold text-muted-foreground">{analyticsT('views')}</span>
+                  <strong className="text-xl font-bold tabular-nums text-foreground">{engagement_30d.views.toLocaleString(locale)}</strong>
+                  <span className="text-xs text-muted-foreground">{ov('kpiWindow30d')}</span>
+                </div>
+                <div className={cn('admin-kpi-card', detailStyles.metric)}>
+                  <span className="admin-kpi-label text-[13px] font-semibold text-muted-foreground">{analyticsT('contacts')}</span>
+                  <strong className="text-xl font-bold tabular-nums text-status-success">{engagement_30d.contacts.toLocaleString(locale)}</strong>
+                  <span className="text-xs text-muted-foreground">{ov('kpiContactsCaveat')}</span>
+                </div>
+              </div>
+              <p className="text-[12.5px] text-muted-foreground">{t('engagementDisclaimer')}</p>
             </CardContent>
           </Card>
 
         </div>
 
-        <Card as="section" className={detailStyles.panel} aria-labelledby="seller-engagement-heading">
-          <CardHeader>
-            <div>
-              <CardTitle id="seller-engagement-heading">{t('engagementHeading')}</CardTitle>
-              <CardDescription>
-                {t('engagementHint', { endDate: engagement_30d.window_end_utc })}
-              </CardDescription>
+        <SellerDisclosure title={t('profileInfoHeading')} hint={t('profilePrivacyNote')}>
+          {open_reports_count === 0 && <p className="text-sm text-muted-foreground">{t('openReportsLabel')}: {open_reports_count.toLocaleString(locale)}</p>}
+          <dl className={cn('seller-profile-dl', detailStyles.facts)}>
+            <div
+              className={cn(
+                'min-w-0 border-b border-border/45 pb-2.5',
+                profile.public_profile_visible && 'border-s-[3px] border-s-emerald-600 ps-2.5 dark:border-s-emerald-400',
+              )}
+            >
+              <dt className="mb-0.5 text-[12.5px] font-bold text-muted-foreground">{t('publicVisibilityLabel')}</dt>
+              <dd className="m-0 text-sm">
+                {profile.is_public ? a('yes') : a('no')} ·{' '}
+                {profile.public_profile_visible ? t('storefrontLive') : t('storefrontNotPublic')}
+              </dd>
             </div>
-          </CardHeader>
-
-          <CardContent className="flex flex-col gap-3">
-            <div className={detailStyles.metrics}>
-              <div className={cn('admin-kpi-card', detailStyles.metric)}>
-                <span className="admin-kpi-label text-[13px] font-semibold text-muted-foreground">{analyticsT('views')}</span>
-                <strong className="text-xl font-bold tabular-nums text-foreground">{engagement_30d.views.toLocaleString(locale)}</strong>
-                <span className="text-xs text-muted-foreground">{ov('kpiWindow30d')}</span>
-              </div>
-              <div className={cn('admin-kpi-card', detailStyles.metric)}>
-                <span className="admin-kpi-label text-[13px] font-semibold text-muted-foreground">{analyticsT('contacts')}</span>
-                <strong className="text-xl font-bold tabular-nums text-status-success">{engagement_30d.contacts.toLocaleString(locale)}</strong>
-                <span className="text-xs text-muted-foreground">{ov('kpiContactsCaveat')}</span>
-              </div>
+            <div
+              className={cn(
+                'min-w-0 border-b border-border/45 pb-2.5 border-s-[3px] ps-2.5',
+                profile.public_contact_consent && profile.has_contact
+                  ? 'border-s-status-success'
+                  : 'border-s-status-warn',
+              )}
+            >
+              <dt className="mb-0.5 text-[12.5px] font-bold text-muted-foreground">{t('contactConsentLabel')}</dt>
+              <dd className="m-0 text-sm">
+                {profile.public_contact_consent ? a('yes') : a('no')} ·{' '}
+                {profile.has_contact ? t('contactConfigured') : t('contactMissing')}
+              </dd>
             </div>
-            <p className="text-[12.5px] text-muted-foreground">{t('engagementDisclaimer')}</p>
-          </CardContent>
-        </Card>
+            {profile.public_contact_consented_at && (
+              <div className="min-w-0 border-b border-border/45 pb-2.5">
+                <dt className="mb-0.5 text-[12.5px] font-bold text-muted-foreground">{t('contactConsentedAtLabel')}</dt>
+                <dd className="m-0 text-sm tabular-nums">
+                  <time dateTime={profile.public_contact_consented_at}>
+                    {ov('utcTimestamp', { date: formatTimestamp(profile.public_contact_consented_at, locale) })}
+                  </time>
+                </dd>
+              </div>
+            )}
+            <div className="min-w-0 border-b border-border/45 pb-2.5">
+              <dt className="mb-0.5 text-[12.5px] font-bold text-muted-foreground">{t('createdAtLabel')}</dt>
+              <dd className="m-0 text-sm tabular-nums">
+                <time dateTime={profile.created_at}>
+                  {ov('utcTimestamp', { date: formatTimestamp(profile.created_at, locale) })}
+                </time>
+              </dd>
+            </div>
+            <div className="min-w-0 border-b border-border/45 pb-2.5">
+              <dt className="mb-0.5 text-[12.5px] font-bold text-muted-foreground">{t('updatedAtLabel')}</dt>
+              <dd className="m-0 text-sm tabular-nums">
+                <time dateTime={profile.updated_at}>
+                  {ov('utcTimestamp', { date: formatTimestamp(profile.updated_at, locale) })}
+                </time>
+              </dd>
+            </div>
+            <div className={cn(detailStyles.wideFact, 'min-w-0 border-b border-border/45 pb-2.5')}>
+              <dt className="mb-0.5 text-[12.5px] font-bold text-muted-foreground">{t('sellerProfileIdLabel')}</dt>
+              <dd className="m-0 text-sm"><code className="break-all text-xs">{profile.public_id}</code></dd>
+            </div>
+            {profile.favorite_racket && (
+              <div className="min-w-0 border-b border-border/45 pb-2.5">
+                <dt className="mb-0.5 text-[12.5px] font-bold text-muted-foreground">{t('favoriteRacketLabel')}</dt>
+                <dd className="m-0 text-sm">
+                  <bdi>{profile.favorite_racket}</bdi>
+                </dd>
+              </div>
+            )}
+            {profile.bio && (
+              <div className={cn(detailStyles.wideFact, 'min-w-0')}>
+                <dt className="mb-0.5 text-[12.5px] font-bold text-muted-foreground">{t('bioLabel')}</dt>
+                <dd className="m-0 text-sm whitespace-pre-wrap [overflow-wrap:anywhere]">
+                  <bdi>{profile.bio}</bdi>
+                </dd>
+              </div>
+            )}
+          </dl>
+        </SellerDisclosure>
 
-        <div className={detailStyles.summaryGrid}>
-          <Card as="section" className={detailStyles.panel} aria-labelledby="seller-account-type-heading">
+        <SellerDisclosure title={a('bulkEntry.sellerTool.settings')}>
+          <div className={detailStyles.summaryGrid}>
+            <Card as="section" className={detailStyles.panel} aria-labelledby="seller-account-type-heading">
+              <CardHeader>
+                <CardTitle id="seller-account-type-heading">{t('accountTypeSectionHeading')}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <SellerAccountTypeForm
+                  currentType={profile.account_type}
+                  individualDefault={allowance.individual_default}
+                  businessDefault={allowance.business_default}
+                  overrideLimit={allowance.override_limit}
+                  usedCount={allowance.used_count}
+                  action={submitAccountType}
+                />
+              </CardContent>
+            </Card>
+
+            <Card as="section" className={detailStyles.panel} aria-labelledby="seller-allowance-heading">
+              <CardHeader>
+                <CardTitle id="seller-allowance-heading">{t('allowanceSectionHeading')}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <SellerAllowanceForm
+                  defaultLimit={allowance.default_limit}
+                  overrideLimit={allowance.override_limit}
+                  effectiveLimit={allowance.effective_limit}
+                  usedCount={allowance.used_count}
+                  remainingCount={allowance.remaining_count}
+                  action={submitAllowance}
+                />
+              </CardContent>
+            </Card>
+          </div>
+
+          <Card as="section" className={detailStyles.panel} aria-labelledby="seller-moderation-heading">
             <CardHeader>
-              <CardTitle id="seller-account-type-heading">{t('accountTypeSectionHeading')}</CardTitle>
+              <div>
+                <CardTitle id="seller-moderation-heading">{t('moderationSectionHeading')}</CardTitle>
+                <CardDescription>{t('moderationSectionHint')}</CardDescription>
+              </div>
             </CardHeader>
             <CardContent>
-              <SellerAccountTypeForm
-                currentType={profile.account_type}
-                individualDefault={allowance.individual_default}
-                businessDefault={allowance.business_default}
-                overrideLimit={allowance.override_limit}
-                usedCount={allowance.used_count}
-                action={submitAccountType}
-              />
+              <SellerModerationForm currentStatus={profile.account_status} action={submitModeration} />
             </CardContent>
           </Card>
+        </SellerDisclosure>
 
-          <Card as="section" className={detailStyles.panel} aria-labelledby="seller-allowance-heading">
-            <CardHeader>
-              <CardTitle id="seller-allowance-heading">{t('allowanceSectionHeading')}</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <SellerAllowanceForm
-                defaultLimit={allowance.default_limit}
-                overrideLimit={allowance.override_limit}
-                effectiveLimit={allowance.effective_limit}
-                usedCount={allowance.used_count}
-                remainingCount={allowance.remaining_count}
-                action={submitAllowance}
-              />
-            </CardContent>
-          </Card>
-        </div>
-
-        <Card as="section" className={detailStyles.panel} aria-labelledby="seller-moderation-heading">
-          <CardHeader>
-            <div>
-              <CardTitle id="seller-moderation-heading">{t('moderationSectionHeading')}</CardTitle>
-              <CardDescription>{t('moderationSectionHint')}</CardDescription>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <SellerModerationForm currentStatus={profile.account_status} action={submitModeration} />
-          </CardContent>
-        </Card>
-
-        <Card as="section" className={detailStyles.panel} aria-labelledby="seller-activity-heading">
-          <CardHeader>
-            <div>
-              <CardTitle id="seller-activity-heading">{t('recentActivityHeading')}</CardTitle>
-              <CardDescription>{t('recentActivityHint')}</CardDescription>
-            </div>
-          </CardHeader>
-          <CardContent>
-            {recent_activity.length === 0 ? (
-              <p className="rounded-xl bg-background p-4 text-sm text-muted-foreground">
-                {t('recentActivityEmpty')}
-              </p>
-            ) : (
-              <ul className="m-0 flex list-none flex-col p-0">
-                {recent_activity.map((item, index) => {
-                  const actionKey = getActivityActionTranslationKey(item.action);
-                  const dayKey = getCairoDayKey(item.created_at);
-                  const previousDayKey = index > 0 ? getCairoDayKey(recent_activity[index - 1].created_at) : null;
-                  const showDayHeader = Boolean(dayKey && dayKey !== previousDayKey);
-                  const timeLabel = formatCairoTime(item.created_at, locale) ?? formatTimestamp(item.created_at, locale);
-                  const fullTs = formatTimestamp(item.created_at, locale);
-                  const groupLabel = dayKey
-                    ? formatCairoGroupDay(dayKey, locale, todayKey, yesterdayKey, {
-                        today: ov('today'),
-                        yesterday: ov('yesterday'),
-                      })
-                    : null;
-                  const roleVariant =
-                    item.actor_role === 'admin'
-                      ? 'info'
-                      : item.actor_role === 'moderator'
-                        ? 'violet'
-                        : 'outline';
-                  return (
-                    <li key={item.id} className="group flex flex-col">
-                      {showDayHeader && groupLabel && (
-                        <p
-                          className={cn(
-                            'pb-1.5 text-[11.5px] font-bold text-muted-foreground',
-                            index === 0 ? 'pt-0' : 'mt-1.5 pt-2.5',
-                          )}
+        <SellerDisclosure title={t('recentActivityHeading')} hint={t('recentActivityHint')}>
+          {recent_activity.length === 0 ? (
+            <p className="rounded-xl bg-background p-4 text-sm text-muted-foreground">
+              {t('recentActivityEmpty')}
+            </p>
+          ) : (
+            <ul className="m-0 flex list-none flex-col p-0">
+              {recent_activity.map((item, index) => {
+                const actionKey = getActivityActionTranslationKey(item.action);
+                const dayKey = getCairoDayKey(item.created_at);
+                const previousDayKey = index > 0 ? getCairoDayKey(recent_activity[index - 1].created_at) : null;
+                const showDayHeader = Boolean(dayKey && dayKey !== previousDayKey);
+                const timeLabel = formatCairoTime(item.created_at, locale) ?? formatTimestamp(item.created_at, locale);
+                const fullTs = formatTimestamp(item.created_at, locale);
+                const groupLabel = dayKey
+                  ? formatCairoGroupDay(dayKey, locale, todayKey, yesterdayKey, {
+                      today: ov('today'),
+                      yesterday: ov('yesterday'),
+                    })
+                  : null;
+                const roleVariant =
+                  item.actor_role === 'admin'
+                    ? 'info'
+                    : item.actor_role === 'moderator'
+                      ? 'violet'
+                      : 'outline';
+                return (
+                  <li key={item.id} className="group flex flex-col">
+                    {showDayHeader && groupLabel && (
+                      <p
+                        className={cn(
+                          'pb-1.5 text-[11.5px] font-bold text-muted-foreground',
+                          index === 0 ? 'pt-0' : 'mt-1.5 pt-2.5',
+                        )}
+                      >
+                        {groupLabel}
+                      </p>
+                    )}
+                    <div className="flex min-w-0 flex-col gap-1 border-b border-border/40 py-2.5 group-last:border-b-0 group-last:pb-0">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">
+                        <Badge variant={roleVariant} className="text-[11.5px]">
+                          {ov(`roles.${item.actor_role}`)}
+                        </Badge>
+                        <span className="font-semibold text-foreground">
+                          {ov(`actions.${actionKey}`)}
+                        </span>
+                        <time
+                          dateTime={item.created_at}
+                          title={fullTs}
+                          className="ms-auto w-full text-xs tabular-nums text-muted-foreground sm:w-auto"
                         >
-                          {groupLabel}
+                          {ov('utcTimestamp', { date: timeLabel })}
+                        </time>
+                      </div>
+                      <div className="text-[13.5px] font-semibold text-muted-foreground [overflow-wrap:anywhere]">
+                        <bdi>
+                          {item.target_label ||
+                            (item.target_type === 'listing'
+                              ? ov('untitledListing')
+                              : ov('sellerProfileTarget'))}
+                        </bdi>
+                      </div>
+                      {item.reason && (
+                        <p className="text-[12.5px] text-muted-foreground [overflow-wrap:anywhere]">
+                          <bdi>{item.reason}</bdi>
                         </p>
                       )}
-                      <div className="flex min-w-0 flex-col gap-1 border-b border-border/40 py-2.5 group-last:border-b-0 group-last:pb-0">
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">
-                          <Badge variant={roleVariant} className="text-[11.5px]">
-                            {ov(`roles.${item.actor_role}`)}
-                          </Badge>
-                          <span className="font-semibold text-foreground">
-                            {ov(`actions.${actionKey}`)}
-                          </span>
-                          <time
-                            dateTime={item.created_at}
-                            title={fullTs}
-                            className="ms-auto w-full text-xs tabular-nums text-muted-foreground sm:w-auto"
-                          >
-                            {ov('utcTimestamp', { date: timeLabel })}
-                          </time>
-                        </div>
-                        <div className="text-[13.5px] font-semibold text-muted-foreground [overflow-wrap:anywhere]">
-                          <bdi>
-                            {item.target_label ||
-                              (item.target_type === 'listing'
-                                ? ov('untitledListing')
-                                : ov('sellerProfileTarget'))}
-                          </bdi>
-                        </div>
-                        {item.reason && (
-                          <p className="text-[12.5px] text-muted-foreground [overflow-wrap:anywhere]">
-                            <bdi>{item.reason}</bdi>
-                          </p>
-                        )}
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </SellerDisclosure>
       </div>
     </AdminShell>
   );

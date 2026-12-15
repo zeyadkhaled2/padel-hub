@@ -111,7 +111,7 @@ try {
         await expect(detail.locator(`[data-admin-page-header="${activeSection}"] h1`)).toBeVisible();
         const tabs = workspace.locator('[data-admin-primary-nav]').getByRole('link');
         await expect(tabs).toHaveCount(4);
-        await expect(workspace.locator('nav').first().locator('[aria-current="page"]'))
+        await expect(workspace.locator('[data-admin-primary-nav] [aria-current="page"]'))
           .toHaveAttribute('href', `/${locale}/admin/${activeSection}`);
         await expect(detail.locator('a').first()).toHaveAttribute('href', `/${locale}${returnPath}`);
         if (item === 'seller') {
@@ -125,12 +125,20 @@ try {
           await expect(detail.locator('form [value="reject"]')).toBeVisible();
           await expect(detail.getByText('Fixture packaging evidence', { exact: true })).toBeVisible();
           await expect(detail.getByText(/account\.(?:private|public)/)).toHaveCount(0);
+          const timeline = detail.locator('details').filter({ has: page.locator('time') });
+          await expect(timeline).not.toHaveAttribute('open');
+          await timeline.locator('summary').click();
+          await expect(timeline.locator('time').first()).toBeVisible();
+          await timeline.locator('summary').click();
+          await detail.locator('a[href="#listing-decision"]').click();
+          await expect(page).toHaveURL(/#listing-decision$/);
         }
         for (const theme of ['dark', 'light']) {
           await page.evaluate((mode) => { document.documentElement.dataset.theme = mode; }, theme);
           assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `No overflow at ${width}px ${locale} ${item} ${theme}`);
           if (process.env.ADMIN_CAPTURE_DIR && theme === 'dark' && [390, 1440].includes(width)) {
             await mkdir(process.env.ADMIN_CAPTURE_DIR, { recursive: true });
+            await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
             await page.screenshot({ path: join(process.env.ADMIN_CAPTURE_DIR, `${item}-${locale}-${width}.png`) });
           }
         }

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { chromium, expect } from '@playwright/test';
@@ -11,7 +12,6 @@ const origin = 'http://127.0.0.1:3248';
 const userId = '11111111-1111-4111-8111-111111111111';
 const listingId = '22222222-2222-4222-8222-222222222222';
 const profileId = '33333333-3333-4333-8333-333333333333';
-const assetId = '44444444-4444-4444-8444-444444444444';
 const attemptId = '55555555-5555-4555-8555-555555555555';
 const iso = '2026-12-14T16:00:00Z';
 const user = { id: userId, aud: 'authenticated', role: 'authenticated', email: 'admin@example.test',
@@ -45,7 +45,7 @@ const testRow = {
   racket_damage_repair_disclosure: null,
 };
 const serviceKey = 'sb_secret_bulk_fixture_only';
-let allowed = true, approvedProfile = true, sellerType = 'business', remaining = 3;
+let allowed = true, approvedProfile = true, sellerType = 'business', sellerStatus = 'active', remaining = 3;
 let writes = 0, uploads = 0, record = null, savedPhoto = null, unauthorizedCall = false;
 const mock = http.createServer(async (req, res) => {
   const chunks = [];
@@ -63,7 +63,7 @@ const mock = http.createServer(async (req, res) => {
   if (endpoint === '/rest/v1/rpc/get_my_admin_access') return send({ is_admin: true, mfa_verified: true });
   if (endpoint === '/rest/v1/rpc/admin_bulk_import_access') return send(allowed);
   if (endpoint === '/rest/v1/rpc/admin_seller_detail') return send({ ...sellerDetail,
-    profile: { ...sellerDetail.profile, account_type: sellerType },
+    profile: { ...sellerDetail.profile, account_type: sellerType, account_status: sellerStatus },
     allowance: { ...sellerDetail.allowance, remaining_count: remaining },
   });
   if (endpoint.startsWith('/storage/v1/object/media-private/')) {
@@ -154,12 +154,35 @@ try {
     for (const locale of ['en', 'ar']) {
       await page.setViewportSize({ width, height: 920 });
       await page.goto(`${origin}/${locale}/admin/sellers/${profileId}`);
-      await page.locator(`[data-admin-page-header]:visible a[href*="/bulk-import"]`).click();
+      const importTool = page.locator('[data-seller-bulk-import]:visible');
+      await expect(importTool).toBeVisible();
+      await expect(importTool).toContainText(locale === 'ar' ? 'الإعلانات بتتحفظ كمسودات خاصة' : 'Imports are saved as private drafts');
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'No seller detail page overflow');
+      const settings = page.locator('summary:visible', { hasText: locale === 'ar' ? 'إعدادات الحساب والإشراف' : 'Account settings & moderation' });
+      await expect(settings).toBeVisible();
+      if (width === 320) {
+        await settings.focus();
+        await settings.press('Enter');
+        await expect(settings.locator('..')).toHaveAttribute('open', '');
+        assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'No overflow with seller settings open');
+        await settings.press('Enter');
+      }
+      if (process.env.ADMIN_CAPTURE_DIR && width !== 320) {
+        await mkdir(process.env.ADMIN_CAPTURE_DIR, { recursive: true });
+        await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+        await page.screenshot({ path: join(process.env.ADMIN_CAPTURE_DIR, `shop-${locale}-${width}.png`), animations: 'disabled' });
+      }
+      await importTool.getByRole('link').click();
       await page.waitForURL('**/bulk-import?*');
       await expect(page.locator('[data-admin-page-header]:visible h1')).toBeVisible();
       await expect(page.locator('html')).toHaveAttribute('dir', locale === 'ar' ? 'rtl' : 'ltr');
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'No page overflow');
-      const example = page.locator('details').filter({
+      if (process.env.ADMIN_CAPTURE_DIR && width !== 320) {
+        await mkdir(process.env.ADMIN_CAPTURE_DIR, { recursive: true });
+        await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+        await page.screenshot({ path: join(process.env.ADMIN_CAPTURE_DIR, `bulk-${locale}-${width}.png`), animations: 'disabled' });
+      }
+      const example = page.locator('details:visible').filter({
         has: page.locator('summary', { hasText: locale === 'ar' ? 'شوف مثال لملف CSV' : 'See a CSV example' }),
       });
       await expect(example.locator('pre')).not.toBeVisible();
@@ -183,11 +206,25 @@ try {
       }
     }
   }
+  const sellerPage = `${origin}/en/admin/sellers/${profileId}`;
+  const importTool = page.locator('[data-seller-bulk-import]:visible');
   sellerType = 'individual';
-  await page.goto(`${origin}/en/admin/sellers/${profileId}`);
-  await expect(page.locator('[data-admin-detail="seller"]:visible')).toBeVisible();
-  await expect(page.locator('[data-admin-page-header]:visible a[href*="/bulk-import"]')).toHaveCount(0);
+  await page.goto(sellerPage);
+  await expect(importTool).toContainText('only for active business accounts');
+  await expect(importTool.getByRole('link')).toHaveCount(0);
   sellerType = 'business';
+  sellerStatus = 'hidden';
+  await page.goto(sellerPage);
+  await expect(importTool).toContainText('only for active business accounts');
+  await expect(importTool.getByRole('link')).toHaveCount(0);
+  sellerStatus = 'active';
+  allowed = false;
+  await page.goto(sellerPage);
+  await expect(importTool).toContainText('does not have CSV import access');
+  await expect(importTool.getByRole('link')).toHaveCount(0);
+  await page.goto(bulkPage('en'));
+  await expect(page.locator('#bulk-template-heading:visible')).toHaveCount(0);
+  allowed = true;
 
   const created = await post(row);
   assert.equal(created.status, 'created');

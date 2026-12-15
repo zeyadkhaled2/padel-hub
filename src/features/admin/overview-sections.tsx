@@ -3,7 +3,6 @@ import {
   Archive,
   CheckCircle2,
   Clock,
-  Eye,
   FileEdit,
   Flag,
   Package,
@@ -12,7 +11,6 @@ import {
   Sparkles,
   Tag,
   UserCog,
-  Users,
   XCircle,
 } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
@@ -139,7 +137,7 @@ export async function NeedsAttentionPanel({
         <ul className="m-0 grid list-none grid-cols-1 gap-2 p-0 min-[800px]:grid-cols-3">
           {work.map(({ label, description, count, href, link, Icon, tone }) => (
             <li key={href} className="min-w-0">
-              <Link href={href} aria-label={`${link}: ${count.toLocaleString(locale)}`} className="group grid min-h-14 grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2.5 rounded-xl border border-border/60 bg-background p-2.5 transition-colors hover:border-primary/45 hover:bg-secondary/35 focus-visible:outline-2 focus-visible:outline-ring">
+              <Link href={href} aria-label={`${link}: ${count.toLocaleString(locale)}`} className="group grid h-full min-h-14 grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2.5 rounded-xl border border-border/60 bg-background p-2.5 transition-colors hover:border-primary/45 hover:bg-secondary/35 focus-visible:outline-2 focus-visible:outline-ring">
                 <span aria-hidden="true" className={cn('grid size-8 place-items-center rounded-lg', count ? tone : 'bg-secondary text-muted-foreground')}>
                   <Icon size={16} />
                 </span>
@@ -159,122 +157,34 @@ export async function NeedsAttentionPanel({
 
 export async function KpiSummaryGrid({ kpis }: { kpis: AdminOverviewKpis }) {
   const t = await getTranslations('admin.overview');
+  const a = await getTranslations('admin');
   const analyticsT = await getTranslations('analytics');
   const locale = await getLocale();
 
+  const stats = [
+    { label: t('kpiListingsActive'), value: kpis.listings_active, supplementary: `${t('kpiListingsTotal')}: ${kpis.listings_total.toLocaleString(locale)}` },
+    { label: t('kpiSellersTotal'), value: kpis.sellers_total, supplementary: `${t('kpiSellersActive')}: ${kpis.sellers_active.toLocaleString(locale)}` },
+    { label: analyticsT('views'), value: kpis.views_30d, supplementary: t('trend30dCol') },
+  ];
+
   return (
-    <section className="flex flex-col gap-3" aria-labelledby="admin-kpi-heading">
-      <div>
-        <h2 id="admin-kpi-heading" className="text-lg font-bold tracking-tight sm:text-xl">
-          {t('kpiHeading')}
-        </h2>
-        <p className="text-sm text-muted-foreground">{t('kpiHint')}</p>
-      </div>
-
-      <div className="grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-4">
-        <Card
-          as="article"
-          className="admin-kpi-card flex flex-col gap-1.5 border-t-[3px] border-t-status-warn p-3.5 sm:p-5"
-        >
-          <div className="flex items-center justify-between gap-2.5">
-            <span className="admin-kpi-label text-[13px] font-semibold text-muted-foreground">
-              {t('kpiListingsPending')}
-            </span>
-            <span
-              className="hidden size-8.5 shrink-0 sm:inline-flex items-center justify-center rounded-xl bg-status-warn-bg text-status-warn"
-              aria-hidden
-            >
-              <Clock size={16} />
-            </span>
-          </div>
-          <strong
-            className={cn(
-              'text-[clamp(1.75rem,2.7vw,2.15rem)] font-bold leading-tight tracking-tight tabular-nums text-foreground',
-              kpis.listings_pending > 0 && 'text-status-warn',
-            )}
-          >
-            {kpis.listings_pending.toLocaleString(locale)}
-          </strong>
-          <Link
-            href="/admin/listings?status=pending&sort=pending"
-            className="mt-auto inline-flex min-h-11 items-center text-[13px] font-semibold text-primary underline-offset-4 hover:underline"
-          >
-            {t('reviewQueueLink')}
-          </Link>
-        </Card>
-
-        <Card
-          as="article"
-          className="admin-kpi-card flex flex-col gap-1.5 border-t-[3px] border-t-status-success p-3.5 sm:p-5"
-        >
-          <div className="flex items-center justify-between gap-2.5">
-            <span className="admin-kpi-label text-[13px] font-semibold text-muted-foreground">
-              {t('kpiListingsActive')}
-            </span>
-            <span
-              className="hidden size-8.5 shrink-0 sm:inline-flex items-center justify-center rounded-xl bg-status-success-bg text-status-success"
-              aria-hidden
-            >
-              <CheckCircle2 size={16} />
-            </span>
-          </div>
-          <strong className="text-[clamp(1.75rem,2.7vw,2.15rem)] font-bold leading-tight tracking-tight tabular-nums text-status-success">
-            {kpis.listings_active.toLocaleString(locale)}
-          </strong>
-          <span className="text-xs leading-snug text-muted-foreground">
-            {t('kpiListingsTotal')}: {kpis.listings_total.toLocaleString(locale)}
-          </span>
-        </Card>
-
-        <Card
-          as="article"
-          className="admin-kpi-card flex flex-col gap-1.5 border-t-[3px] border-t-status-violet p-3.5 sm:p-5"
-        >
-          <div className="flex items-center justify-between gap-2.5">
-            <span className="admin-kpi-label text-[13px] font-semibold text-muted-foreground">
-              {t('kpiSellersTotal')}
-            </span>
-            <span
-              className="hidden size-8.5 shrink-0 sm:inline-flex items-center justify-center rounded-xl bg-status-violet-bg text-status-violet"
-              aria-hidden
-            >
-              <Users size={16} />
-            </span>
-          </div>
-          <strong className="text-[clamp(1.75rem,2.7vw,2.15rem)] font-bold leading-tight tracking-tight tabular-nums text-status-violet">
-            {kpis.sellers_total.toLocaleString(locale)}
-          </strong>
-          <span className="text-xs leading-snug text-muted-foreground">
-            {kpis.sellers_hidden > 0
-              ? t('kpiSellersHiddenMeta', {
-                  count: kpis.sellers_hidden.toLocaleString(locale),
-                })
-              : `${t('kpiSellersActive')}: ${kpis.sellers_active.toLocaleString(locale)}`}
-          </span>
-        </Card>
-
-        <Card
-          as="article"
-          className="admin-kpi-card flex flex-col gap-1.5 border-t-[3px] border-t-chart-2 p-3.5 sm:p-5"
-        >
-          <div className="flex items-center justify-between gap-2.5">
-            <span className="admin-kpi-label text-[13px] font-semibold text-muted-foreground">
-              {analyticsT('views')}
-            </span>
-            <span
-              className="hidden size-8.5 shrink-0 sm:inline-flex items-center justify-center rounded-xl bg-chart-2/12 text-chart-2"
-              aria-hidden
-            >
-              <Eye size={16} />
-            </span>
-          </div>
-          <strong className="text-[clamp(1.75rem,2.7vw,2.15rem)] font-bold leading-tight tracking-tight tabular-nums text-chart-2">
-            {kpis.views_30d.toLocaleString(locale)}
-          </strong>
-          <span className="text-xs leading-snug text-muted-foreground">{t('trend30dCol')}</span>
-        </Card>
-      </div>
-    </section>
+    <Card as="section" aria-labelledby="admin-kpi-heading">
+      <CardHeader className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0">
+        <CardTitle id="admin-kpi-heading">{t('kpiHeading')}</CardTitle>
+        <Link href="/admin/analytics" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline">{a('nav.analytics')}</Link>
+      </CardHeader>
+      <CardContent>
+        <dl className="m-0 grid grid-cols-1 divide-y divide-border/50 min-[490px]:grid-cols-3 min-[490px]:divide-x min-[490px]:divide-y-0">
+          {stats.map(({ label, value, supplementary }) => (
+            <div key={label} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-2 px-0 py-2.5 first:pt-0 last:pb-0 min-[490px]:grid-cols-1 min-[490px]:gap-1 min-[490px]:px-4 min-[490px]:py-0 min-[490px]:first:ps-0">
+              <dt className="text-sm font-semibold">{label}</dt>
+              <dd className="row-span-2 m-0 text-[clamp(1.45rem,2.4vw,1.95rem)] font-bold leading-none tabular-nums min-[490px]:row-span-1">{value.toLocaleString(locale)}</dd>
+              <dd className="m-0 text-xs text-muted-foreground">{supplementary}</dd>
+            </div>
+          ))}
+        </dl>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -345,6 +255,8 @@ export async function MarketplaceTrendsSection({
 }) {
   const t = await getTranslations('admin.overview');
   const locale = await getLocale();
+
+  const definitions = await getTranslations('admin.tools.analytics');
 
   const daily7d = buildRecentEngagementSeries(trends.daily_engagement, windowEndUtc, 7);
 
@@ -417,9 +329,6 @@ export async function MarketplaceTrendsSection({
                   <DailyTrendChart points={daily7d.points} metric="whatsapp_clicks" label={t('dailyLegendWhatsAppClicks')} locale={locale} />
                 )}
               </div>
-              {hasButtonMetric && (
-                <p className="mt-2 text-xs text-muted-foreground">{t('whatsappMetricHint')}</p>
-              )}
               <details className="mt-3 min-w-0 rounded-xl border border-border/55 px-3">
                 <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-primary">
                   {t('showDailyValues')}
@@ -449,8 +358,17 @@ export async function MarketplaceTrendsSection({
           )}
         </div>
 
-        <div className="min-w-0 border-t border-border/45 pt-4">
-          <h3 className="mb-2.5 text-base font-bold text-foreground">{t('trendsComparisonTitle')}</h3>
+        <details className="min-w-0 rounded-xl border border-border/55 px-3">
+          <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">{t('metricDefinitions')}</summary>
+          <dl className="m-0 grid gap-3 pb-4 text-sm">
+            {(['views', 'clicks', 'redirects'] as const).map((key) => <div key={key}>
+              <dt className="font-semibold">{t(key === 'views' ? 'dailyLegendViews' : key === 'clicks' ? 'dailyLegendWhatsAppClicks' : 'dailyLegendContacts')}</dt>
+              <dd className="m-0 text-muted-foreground">{definitions(`${key}Hint`)}</dd>
+            </div>)}
+          </dl>
+        </details>
+        <details className="min-w-0 rounded-xl border border-border/55 px-3">
+          <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">{t('trendsComparisonTitle')}</summary>
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
@@ -471,7 +389,7 @@ export async function MarketplaceTrendsSection({
               ))}
             </TableBody>
           </Table>
-        </div>
+        </details>
       </CardContent>
     </Card>
   );
@@ -718,10 +636,14 @@ export async function RecentActivitySection({
   items,
   emptyText,
   linkTargets = false,
+  controls,
+  headerAction,
 }: {
   items: readonly AdminActivityItem[];
   emptyText?: string;
   linkTargets?: boolean;
+  controls?: React.ReactNode;
+  headerAction?: React.ReactNode;
 }) {
   const t = await getTranslations('admin.overview');
   const locale = await getLocale();
@@ -729,14 +651,13 @@ export async function RecentActivitySection({
 
   return (
     <Card as="section" className="flex flex-col" aria-labelledby="admin-activity-heading">
-      <CardHeader>
-        <div>
-          <CardTitle id="admin-activity-heading">{t('activityHeading')}</CardTitle>
-
-        </div>
+      <CardHeader className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0">
+        <CardTitle id="admin-activity-heading">{t('activityHeading')}</CardTitle>
+        {headerAction}
       </CardHeader>
 
       <CardContent>
+        {controls}
         {items.length === 0 ? (
           <p className="rounded-xl bg-background p-4 text-sm text-muted-foreground">
             {emptyText ?? t('activityEmpty')}
