@@ -109,7 +109,7 @@ try {
         const activeSection = item === 'seller' ? 'sellers' : 'listings';
         const workspace = page.locator('[data-admin-workspace]:visible');
         await expect(detail.locator(`[data-admin-page-header="${activeSection}"] h1`)).toBeVisible();
-        const tabs = workspace.locator('nav').first().getByRole('link');
+        const tabs = workspace.locator('[data-admin-primary-nav]').getByRole('link');
         await expect(tabs).toHaveCount(4);
         await expect(workspace.locator('nav').first().locator('[aria-current="page"]'))
           .toHaveAttribute('href', `/${locale}/admin/${activeSection}`);

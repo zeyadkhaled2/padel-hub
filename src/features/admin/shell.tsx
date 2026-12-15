@@ -1,6 +1,7 @@
 import { Suspense, type ReactNode } from 'react';
 import {
   BarChart3,
+  ChevronDown,
   Flag,
   Ellipsis,
   LayoutDashboard,
@@ -59,12 +60,12 @@ async function NavCountBadge({
   );
 }
 
-const PLANNED_SECTIONS: readonly { id: AdminNavSectionId; Icon: LucideIcon }[] = [
-  { id: 'analytics', Icon: BarChart3 },
-  { id: 'audit', Icon: ScrollText },
-  { id: 'settings', Icon: Settings },
-  { id: 'operations', Icon: Wrench },
-];
+const TOOL_ITEMS = [
+  { id: 'analytics', Icon: BarChart3, href: '/admin/analytics' },
+  { id: 'audit', Icon: ScrollText, href: '/admin/audit' },
+  { id: 'settings', Icon: Settings, href: '/admin/settings' },
+  { id: 'operations', Icon: Wrench, href: '/admin/operations' },
+] as const;
 
 export async function AdminShell({
   active,
@@ -81,6 +82,21 @@ export async function AdminShell({
     { id: 'sellers', href: '/admin/sellers', Icon: Users },
     { id: 'reports', href: '/admin/reports', Icon: Flag, count: openReportsCount, tone: 'destructive' },
   ];
+
+  const toolLinks = (
+    <ul className={styles.navList} data-admin-tools>
+      {TOOL_ITEMS.map(({ id, Icon, href }) => (
+        <li key={id}>
+          <Link href={href} prefetch={false} className={styles.navLink} aria-current={active === id ? 'page' : undefined}>
+            <span className="inline-flex min-w-0 items-center gap-1.5 lg:gap-2.5">
+              <Icon size={17} className={cn(styles.navIcon, 'shrink-0')} aria-hidden />
+              <span>{t(`nav.${id}`)}</span>
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
 
   const utilityLinks = (
     <div className="flex flex-row flex-wrap gap-1.5 lg:flex-col lg:gap-1">
@@ -137,7 +153,7 @@ export async function AdminShell({
             className="flex w-full flex-col items-stretch gap-3 lg:gap-5"
             aria-label={t('navLabel')}
           >
-            <ul className={styles.navList}>
+            <ul className={styles.navList} data-admin-primary-nav>
               {liveItems.map((item) => {
                 const isCurrent = active === item.id;
                 const Icon = item.Icon;
@@ -171,28 +187,17 @@ export async function AdminShell({
 
             <Separator className="hidden opacity-45 lg:block" />
 
+            <details className="group rounded-xl border border-border/55 lg:hidden" open={TOOL_ITEMS.some(({ id }) => id === active) || undefined}>
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+                {t('nav.tools')}
+                <ChevronDown aria-hidden size={16} className="group-open:rotate-180" />
+              </summary>
+              <div className="px-1.5 pb-1.5">{toolLinks}</div>
+            </details>
+
             <div className="hidden lg:block">
-              <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80 lg:px-3 rtl:text-xs rtl:normal-case rtl:tracking-normal">
-                {t('nav.upcomingHeading')}
-              </p>
-              <ul className="m-0 flex list-none flex-row flex-wrap gap-1.5 p-0 lg:flex-col lg:gap-0.5">
-                {PLANNED_SECTIONS.map(({ id, Icon }) => (
-                  <li key={id}>
-                    <span
-                      className="admin-nav-planned flex min-h-9.5 cursor-default items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-[13px] font-medium text-muted-foreground opacity-70 lg:px-3"
-                      aria-disabled="true"
-                    >
-                      <span className="inline-flex min-w-0 items-center gap-2.5">
-                        <Icon size={16} className="shrink-0 opacity-80" aria-hidden />
-                        <span>{t(`nav.${id}`)}</span>
-                      </span>
-                      <Badge variant="outline" className="text-[11px] font-semibold">
-                        {t('nav.planned')}
-                      </Badge>
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              <p className="mb-2 px-3 text-xs font-bold text-muted-foreground">{t('nav.tools')}</p>
+              {toolLinks}
             </div>
           </nav>
 

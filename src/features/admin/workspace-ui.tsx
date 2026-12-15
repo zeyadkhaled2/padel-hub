@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Flag, LayoutDashboard, Package, Users } from 'lucide-react';
+import { BarChart3, Flag, LayoutDashboard, Package, ScrollText, Settings, Users, Wrench } from 'lucide-react';
 import styles from './workspace.module.css';
 
 const icons = {
@@ -7,6 +7,10 @@ const icons = {
   listings: Package,
   sellers: Users,
   reports: Flag,
+  analytics: BarChart3,
+  audit: ScrollText,
+  settings: Settings,
+  operations: Wrench,
 };
 
 export function AdminPageHeader({

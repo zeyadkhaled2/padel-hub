@@ -41,13 +41,13 @@ Updated 2026-11-21. Earlier day estimates were not measured and are withdrawn. T
 
 ## Feature freeze — Production readiness before pilot (November 30 – December 2, 2026 target)
 
-Feature development is **officially frozen after Admin C**. Admin D–F are deferred until after the controlled pilot. See [LAUNCH_READINESS.md](LAUNCH_READINESS.md) for the exact P0/P1/P2 remaining owner-gated launch items:
+The admin workspace adds read-only pages on the existing database contracts: Analytics, recent Audit log, listing-limit Settings, and moderation Operations. Backend extensions for Admin D–F remain deferred. See [LAUNCH_READINESS.md](LAUNCH_READINESS.md) for the exact P0/P1/P2 remaining owner-gated launch items:
 1. **P0 — Hosted staging rollout & smoke verification:** Migrations 027–031 applied on 2026-11-27 after backup and dry run; complete actual hosted frontend, SMTP and device verification. See PROGRESS.md for exact results.
 2. **P0 — Commercial-compliant production hosting, production Supabase, custom domain & Resend SMTP:** Provision dedicated production Supabase (`eu-central-1`), retain the selected Vercel Hobby for eligible non-commercial validation and resolve commercial-use eligibility before the seller pilot (no paid changes authorized), configure Resend SMTP + DNS (SPF/DKIM/MX/DMARC, link tracking off), verify real inbox signup/recovery, enable 2FA on provider accounts, enroll production admin TOTP MFA, and verify first production backup/restore.
 3. **P0 — Physical-device QA sign-off:** Run the short iPhone Safari + Android Chrome checklist (`docs/LAUNCH_READINESS.md` & `docs/MEDIA_PHYSICAL_DEVICE_CHECKLIST.md`) including real HEIC camera photo uploads and WhatsApp tap-to-chat.
 4. **P1 — Optional during pilot:** Google OAuth (appears automatically once enabled), Vercel `fra1` colocation (if using Vercel), Supabase HIBP leaked-password check (plan-dependent), and post-pilot policy decisions (seller restoration UI, owner account-type switching).
 
-**Deferred past pilot (P2):** Admin D–F (reports enhancements, analytics/audit log explorer, settings/operations UI), automated self-service account deletion job, seller restoration/appeal UI, reservations, payments/checkout, ratings/reviews, internal messaging, and subscriptions.
+**Deferred past pilot (P2):** Admin D–F backend extensions (reports enhancements, longer audit history and expanded analytics, platform-wide settings writes and operational controls), automated self-service account deletion job, seller restoration/appeal UI, reservations, payments/checkout, ratings/reviews, internal messaging, and subscriptions.
 
 **Frontend on hold:** Ziad's independent `v2` direction remains retired (`archive/v2-final`); do not reintroduce it.
 
