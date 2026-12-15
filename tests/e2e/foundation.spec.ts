@@ -83,7 +83,7 @@ test('search panel, category showcase filtering, and category-aware filters work
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
     await page
       .getByRole('navigation', { name: 'Mobile navigation' })
-      .getByRole('link', { name: 'Home', exact: true })
+      .getByRole('link', { name: 'Feed', exact: true })
       .click();
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThanOrEqual(4);
   }
@@ -122,9 +122,7 @@ test('header, bottom navigation, and filter reset work cleanly', async ({ page }
       page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'My profile', exact: true }),
     ).toHaveCount(0);
   }
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    'Raketna, Rock Your Game.',
-  );
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Feed');
   await page.goto('/en?category=shoes');
   await expect(page.locator('.section-heading-meta').getByRole('link', { name: 'All equipment' })).toBeVisible();
   await page.locator('.section-heading-meta').getByRole('link', { name: 'All equipment' }).click();

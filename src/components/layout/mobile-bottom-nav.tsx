@@ -7,7 +7,7 @@ import {
   type MouseEvent,
   type ReactNode,
 } from 'react';
-import { Home, Plus, Search, User } from 'lucide-react';
+import { Plus, Rows3, Search, User } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { SellerAvatar } from '@/components/ui/seller-avatar';
 import { Link, usePathname } from '@/i18n/navigation';
@@ -148,7 +148,7 @@ export function MobileBottomNav({ accountTab }: MobileBottomNavProps) {
         aria-current={isHomeActive ? 'page' : undefined}
         onClick={handleHomeClick}
       >
-        <Home size={19} aria-hidden />
+        <Rows3 size={19} aria-hidden />
         <span>{t('navHome')}</span>
       </Link>
 

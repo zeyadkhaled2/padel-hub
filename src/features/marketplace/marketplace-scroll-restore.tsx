@@ -83,7 +83,7 @@ export function MarketplaceScrollRestore() {
     const handleClickCapture = (event: MouseEvent) => {
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const target = event.target instanceof Element ? event.target : null;
-      const link = target?.closest('a.listing-card-link, a.card-photo-link');
+      const link = target?.closest('a.listing-card-link, a.card-photo-link, a.feed-post-title-link, a.feed-saved-item-link');
       if (!link) return;
       const card = link.closest('article[data-listing-id]');
       const listingId = card?.getAttribute('data-listing-id') ?? undefined;

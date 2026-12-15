@@ -12,6 +12,7 @@ import {
   type BrandSlug,
 } from '@/lib/domain/equipment';
 import { formatAmount } from '@/lib/format';
+import { zoneSlugSchema } from '@/lib/validation/shared';
 import {
   SearchControls,
   type ActiveChip,
@@ -48,6 +49,7 @@ export async function SearchPanel({
     category,
     sort,
     governorate: values?.governorate ?? '',
+    zone: values?.zone ?? '',
     brand: values?.brand ?? '',
     condition: values?.condition ?? '',
     offer: values?.offer ?? '',
@@ -61,6 +63,7 @@ export async function SearchPanel({
     initialValues.sort,
     initialValues.size,
     initialValues.governorate,
+    initialValues.zone,
     initialValues.brand,
     initialValues.condition,
     initialValues.offer,
@@ -107,6 +110,8 @@ export async function SearchPanel({
   if (initialValues.governorate) {
     pushChip('governorate', a(`governorates.${initialValues.governorate}`));
   }
+  const zone = zoneSlugSchema.safeParse(initialValues.zone);
+  if (zone.success) pushChip('zone', a(`zones.${zone.data}`));
   if (initialValues.size) {
     pushChip('size', t('euSizeShort', { size: initialValues.size }));
   }

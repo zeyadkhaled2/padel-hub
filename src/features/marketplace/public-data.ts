@@ -38,13 +38,15 @@ export async function searchPublic(
   }
 
   const { params } = parsed;
-  const { data, error } = await client.rpc('search_public_listings', {
+  const openToSwap = params.offer === 'swap';
+  const rpc = openToSwap ? 'search_swappable_listings' : 'search_public_listings';
+  const { data, error } = await client.rpc(rpc, {
     p_query: params.q,
     p_category: params.category,
     p_governorate: params.governorate,
     p_brand: params.brand,
     p_condition: params.condition,
-    p_offer: params.offer,
+    ...(!openToSwap && { p_offer: params.offer }),
     p_min: params.min,
     p_max: params.max,
     p_sort: params.sort,

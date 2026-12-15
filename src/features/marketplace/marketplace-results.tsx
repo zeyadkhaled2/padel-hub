@@ -1,6 +1,6 @@
-import { Button } from '@/components/ui/button';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { MessageCircle } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import {
   Pagination,
   PaginationContent,
@@ -13,18 +13,26 @@ import {
 } from '@/components/ui/pagination';
 import { Link } from '@/i18n/navigation';
 import { MAX_PAGE, PAGE_SIZE } from '@/lib/domain/equipment';
-import { formatRelativeTime } from '@/lib/format';
+import { formatAmount, formatRelativeTime } from '@/lib/format';
+import type { FeedPostItem } from './feed-store';
+import { MarketplaceFeedShell } from './marketplace-feed-shell';
 import { MarketplaceScrollRestore } from './marketplace-scroll-restore';
 import { PublicCard } from './public-card';
+import { readSavedPosts } from './saved-posts';
 import { searchPublic } from './public-data';
 import type { MarketplaceSearchValues } from './types';
 
 const MIN_UNFILTERED_PUBLIC_AD_COUNT = 50;
 
 export async function MarketplaceResults({ values }: { values: MarketplaceSearchValues }) {
-  const tBuyer = await getTranslations('buyer');
-  const tMarket = await getTranslations('market');
-  const locale = await getLocale();
+  const [tBuyer, tMarket, tEditor, tAccount, tFeed, locale] = await Promise.all([
+    getTranslations('buyer'),
+    getTranslations('market'),
+    getTranslations('listingEditor'),
+    getTranslations('account'),
+    getTranslations('feed'),
+    getLocale(),
+  ]);
   const { q: query, category } = values;
   const base = '/';
   const hasActiveFilter = Boolean(
@@ -39,7 +47,7 @@ export async function MarketplaceResults({ values }: { values: MarketplaceSearch
       values.max ||
       values.size,
   );
-  const result = await searchPublic(values);
+  const [result, initialSaved] = await Promise.all([searchPublic(values), readSavedPosts()]);
   const totalCount = result.total;
   const showResultCount = hasActiveFilter || totalCount >= MIN_UNFILTERED_PUBLIC_AD_COUNT;
   let newestTimestamp = 0;
@@ -72,130 +80,165 @@ export async function MarketplaceResults({ values }: { values: MarketplaceSearch
     hash: 'equipment-heading',
   });
 
+  const feedItems: FeedPostItem[] =
+    result.status === 'ok'
+      ? result.items.map((listing) => {
+          const locationLabel =
+            listing.zone_slug && listing.zone_slug !== 'other'
+              ? tAccount(`zones.${listing.zone_slug}`)
+              : tAccount(`governorates.${listing.governorate_slug}`);
+          const priceLabel =
+            listing.price_egp === null
+              ? tEditor('swap')
+              : tMarket('price', { amount: formatAmount(listing.price_egp, locale) });
+          const openToSwapLabel =
+            listing.offer_type === 'both'
+              ? tFeed('openToSwap')
+              : listing.offer_type === 'swap'
+                ? tEditor('swap')
+                : null;
+          return {
+            id: listing.id,
+            title: listing.title,
+            description: listing.description,
+            category: listing.category,
+            categoryLabel: tMarket(listing.category),
+            condition: listing.condition,
+            conditionLabel: tEditor(listing.condition),
+            offerType: listing.offer_type,
+            openToSwapLabel,
+            priceLabel,
+            isNegotiable: listing.is_negotiable,
+            negotiableLabel: tMarket('negotiable'),
+            locationLabel,
+            relativeTime: formatRelativeTime(listing.published_at, locale),
+            mediaIds: listing.media_ids,
+            sellerDisplayName: listing.seller.display_name,
+            sellerUsername: listing.seller.username,
+            sellerAccountType: listing.seller.account_type,
+            sellerBadgeLabel:
+              listing.seller.account_type === 'business' ? tAccount('business') : null,
+            sellerAvatarPreset: listing.seller.avatar_preset ?? null,
+            whatsappHref: `/api/contact/${listing.id}?locale=${locale}`,
+          };
+        })
+      : [];
+
+  const gridSlot =
+    result.status === 'ok' && result.items.length > 0 ? (
+      <div className="listing-grid">
+        {result.items.map((listing) => (
+          <PublicCard key={listing.id} listing={listing} showUsedCondition />
+        ))}
+      </div>
+    ) : null;
+
+  const emptyOrErrorSlot =
+    result.status !== 'ok' ? (
+      <p role="alert" className="form-notice">
+        {tBuyer(result.status === 'invalid' ? 'invalidSearch' : 'unavailable')}
+      </p>
+    ) : !hasActiveFilter ? (
+      <div className="empty-state">
+        <h3>{tBuyer('emptyNoFilter')}</h3>
+        <p>{tBuyer('emptyNoFilterHint')}</p>
+        <Button asChild variant="primary">
+          <Link prefetch={false} href="/account/listings">
+            {tMarket('heroSellCta')}
+          </Link>
+        </Button>
+      </div>
+    ) : (
+      <div className="empty-state">
+        <h3>{tMarket('empty')}</h3>
+        <p>{tBuyer('emptyHint')}</p>
+        <div className="flex flex-wrap items-center justify-center gap-2.5">
+          <Button asChild variant="primary">
+            <Link
+              prefetch={false}
+              href={{ pathname: base, hash: 'equipment-heading' }}
+            >
+              {tMarket('all')}
+            </Link>
+          </Button>
+          <Button asChild variant="secondary">
+            <a
+              href={`/api/support-contact?plan=request&locale=${locale}${(() => {
+                const summary = [
+                  query?.trim(),
+                  category ? tMarket(category) : '',
+                  values.brand ? values.brand.replace(/-/g, ' ') : '',
+                  values.size ? tMarket('euSizeShort', { size: values.size }) : '',
+                ]
+                  .filter(Boolean)
+                  .join(' · ');
+                return summary ? `&q=${encodeURIComponent(summary)}` : '';
+              })()}`}
+              rel="nofollow"
+            >
+              <MessageCircle size={16} aria-hidden />
+              <span>{tBuyer('requestGearCta')}</span>
+            </a>
+          </Button>
+        </div>
+      </div>
+    );
+
+  const paginationSlot =
+    totalPages > 1 ? (
+      <Pagination aria-label={tBuyer('pages')} className="mt-8">
+        <PaginationContent>
+          {currentPage > 1 && (
+            <PaginationItem>
+              <PaginationPrevious
+                href={pageLink(currentPage - 1)}
+                label={tBuyer('previous')}
+              />
+            </PaginationItem>
+          )}
+          {paginationItems.map((item, idx) =>
+            item === 'ellipsis' ? (
+              <PaginationItem key={`ellipsis-${idx}`}>
+                <PaginationEllipsis label={tBuyer('pages')} />
+              </PaginationItem>
+            ) : (
+              <PaginationItem key={item}>
+                <PaginationLink
+                  href={pageLink(item)}
+                  isActive={item === currentPage}
+                >
+                  {item.toLocaleString(locale)}
+                </PaginationLink>
+              </PaginationItem>
+            ),
+          )}
+          {currentPage < totalPages && (
+            <PaginationItem>
+              <PaginationNext
+                href={pageLink(currentPage + 1)}
+                label={tBuyer('next')}
+              />
+            </PaginationItem>
+          )}
+        </PaginationContent>
+      </Pagination>
+    ) : null;
+
   return (
     <section className="market-section" aria-labelledby="equipment-heading">
       <MarketplaceScrollRestore />
-      <div className="section-heading">
-        <div>
-          <h2 id="equipment-heading">{tMarket('heading')}</h2>
-        </div>
-        {(hasActiveFilter || showResultCount || Boolean(newestRelative)) && (
-          <div className="section-heading-meta">
-            {newestRelative && (
-              <span className="live-freshness-pill">
-                <span className="live-freshness-dot" aria-hidden="true">
-                  <span className="live-freshness-ring" />
-                </span>
-                <span>{tMarket('updatedAgo', { time: newestRelative })}</span>
-              </span>
-            )}
-            {hasActiveFilter && (
-              <Link
-                prefetch={false}
-                href={{ pathname: base, hash: 'equipment-heading' }}
-                className="category-link"
-              >
-                {tMarket('all')}
-              </Link>
-            )}
-            {showResultCount && (
-              <span className="result-count">
-                {tMarket('count', { count: totalCount })}
-              </span>
-            )}
-          </div>
-        )}
-      </div>
-
-      {result.status !== 'ok' ? (
-        <p role="alert" className="form-notice">
-          {tBuyer(result.status === 'invalid' ? 'invalidSearch' : 'unavailable')}
-        </p>
-      ) : result.items.length > 0 ? (
-        <div className="listing-grid">
-          {result.items.map((listing) => (
-            <PublicCard key={listing.id} listing={listing} />
-          ))}
-        </div>
-      ) : !hasActiveFilter ? (
-        <div className="empty-state">
-          <h3>{tBuyer('emptyNoFilter')}</h3>
-          <p>{tBuyer('emptyNoFilterHint')}</p>
-          <Button asChild variant="primary">
-            <Link prefetch={false} href="/account/listings">
-              {tMarket('heroSellCta')}
-            </Link>
-          </Button>
-        </div>
-      ) : (
-        <div className="empty-state">
-          <h3>{tMarket('empty')}</h3>
-          <p>{tBuyer('emptyHint')}</p>
-          <div className="flex flex-wrap items-center justify-center gap-2.5">
-            <Button asChild variant="primary">
-              <Link
-                prefetch={false}
-                href={{ pathname: base, hash: 'equipment-heading' }}
-              >
-                {tMarket('all')}
-              </Link>
-            </Button>
-            <Button asChild variant="secondary">
-              <a
-                href={`/api/support-contact?plan=request&locale=${locale}${(() => {
-                  const summary = [
-                    query?.trim(),
-                    category ? tMarket(category) : '',
-                    values.brand ? values.brand.replace(/-/g, ' ') : '',
-                    values.size ? tMarket('euSizeShort', { size: values.size }) : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' · ');
-                  return summary ? `&q=${encodeURIComponent(summary)}` : '';
-                })()}`}
-                rel="nofollow"
-              >
-                <MessageCircle size={16} aria-hidden />
-                <span>{tBuyer('requestGearCta')}</span>
-              </a>
-            </Button>
-          </div>
-        </div>
-      )}
-
-      {totalPages > 1 && (
-        <Pagination aria-label={tBuyer('pages')} className="mt-8">
-          <PaginationContent>
-            <PaginationItem>
-              <PaginationPrevious
-                href={pageLink(Math.max(1, currentPage - 1))}
-                label={tBuyer('previous')}
-                disabled={currentPage <= 1}
-              />
-            </PaginationItem>
-
-            {paginationItems.map((item, idx) => (
-              <PaginationItem key={item === 'ellipsis' ? `ellipsis-${idx}` : `page-${item}`}>
-                {item === 'ellipsis' ? (
-                  <PaginationEllipsis label={tBuyer('morePages')} />
-                ) : (
-                  <PaginationLink href={pageLink(item)} isActive={item === currentPage}>
-                    {item.toLocaleString(locale)}
-                  </PaginationLink>
-                )}
-              </PaginationItem>
-            ))}
-
-            <PaginationItem>
-              <PaginationNext
-                href={pageLink(Math.min(totalPages, currentPage + 1))}
-                label={tBuyer('next')}
-                disabled={currentPage >= totalPages}
-              />
-            </PaginationItem>
-          </PaginationContent>
-        </Pagination>
-      )}
+      <MarketplaceFeedShell
+        initialSaved={initialSaved}
+        values={values}
+        feedItems={feedItems}
+        hasActiveFilter={hasActiveFilter}
+        showResultCount={showResultCount}
+        totalCount={totalCount}
+        newestRelative={newestRelative}
+        gridSlot={gridSlot}
+        emptyOrErrorSlot={emptyOrErrorSlot}
+        paginationSlot={paginationSlot}
+      />
     </section>
   );
 }

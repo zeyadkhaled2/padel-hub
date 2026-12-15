@@ -26,6 +26,7 @@ export type FilterState = {
   category: string;
   sort: string;
   governorate: string;
+  zone: string;
   brand: string;
   condition: string;
   offer: string;
@@ -100,6 +101,7 @@ function buildSearchHref(base: '/', state: FilterState): string {
     'q',
     'category',
     'governorate',
+    'zone',
     'brand',
     'condition',
     'offer',
@@ -228,6 +230,7 @@ export function SearchControls({
 
   const handleRemoveChip = (key: keyof FilterState) => {
     const nextState: FilterState = { ...initialValues, [key]: '' };
+    if (key === 'governorate') nextState.zone = '';
     if (key === 'q') setSearchText('');
     router.push(buildSearchHref(base, nextState));
   };
@@ -641,7 +644,7 @@ export function SearchControls({
                         onChange={(event) =>
                           setDraft((prev) => ({
                             ...prev,
-                            governorate: event.target.value,
+                            governorate: event.target.value, zone: '',
                           }))
                         }
                         style={{ WebkitAppearance: 'none', appearance: 'none' }}

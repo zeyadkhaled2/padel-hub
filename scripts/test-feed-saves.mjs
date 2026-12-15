@@ -1,0 +1,169 @@
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { spawn } from 'node:child_process';
+import { mkdir } from 'node:fs/promises';
+import { chromium, expect } from '@playwright/test';
+
+// Run after a production build. Loopback-only; never use a live account or database.
+const origin = 'http://127.0.0.1:3194';
+const userId = '33333333-3333-4333-8333-333333333333';
+const user = {
+  id: userId, aud: 'authenticated', role: 'authenticated', factors: [],
+  email: 'seller@example.test', email_confirmed_at: new Date().toISOString(),
+};
+const now = Math.floor(Date.now() / 1000);
+const encode = (obj) => Buffer.from(JSON.stringify(obj)).toString('base64url');
+const token = `${encode({ alg: 'HS256', typ: 'JWT' })}.${encode({
+  sub: userId, aud: 'authenticated', role: 'authenticated', email: user.email,
+  aal: 'aal1', amr: [{ method: 'password', timestamp: now }], iat: now, exp: now + 3600,
+  session_id: '44444444-4444-4444-8444-444444444444',
+})}.sig`;
+const profile = {
+  public_id: '55555555-5555-4555-8555-555555555555', username: 'test_seller',
+  display_name: 'Sample Seller', account_type: 'individual', account_status: 'active',
+  governorate_slug: 'cairo', district_text: null, bio: null, favorite_racket: null,
+  likes_count: 0, is_public: true, public_contact_consent: true, whatsapp_e164: '+201012345678',
+  version: 1, contact_version: 1,
+};
+const listing = {
+  id: '11111111-1111-4111-8111-111111111111', title: 'Synthetic streaming shoes', category: 'shoes', status: 'active',
+  brand_slug: 'adidas', brand_custom: null, model: 'Barricade', description: 'Synthetic browser fixture',
+  governorate_slug: 'giza', district_text: null, condition: 'used', condition_disclosure: 'Synthetic wear',
+  offer_type: 'sale', price_egp: 3200, is_negotiable: false, swap_preference: null,
+  racket_damage_repair_disclosure: null, racket_year: null, racket_shape: null, racket_weight_grams: null,
+  racket_purchase_date: null, shoe_size_eu: 44.5, balls_quantity_packaging: null, balls_availability_note: null,
+  last_confirmed_available_at: null, media_ids: ['22222222-2222-4222-8222-222222222222'],
+  seller: {display_name:'Synthetic seller',username:'synthetic',account_type:'individual'},
+};
+const items = Array.from({length:8}, (_, i) => ({
+  ...listing, id: listing.id.slice(0,-1)+i, published_at: new Date().toISOString(),
+  media_ids:[...listing.media_ids,'33333333-3333-4333-8333-333333333333'],
+}));
+const saved = new Set();
+let swaps = 0;
+const mock = http.createServer(async (req, res) => {
+  res.setHeader('content-type', 'application/json');
+  const url = req.url?.split('?')[0];
+  const chunks = [];
+  for await (const chunk of req) chunks.push(chunk);
+  const raw = Buffer.concat(chunks).toString('utf8');
+  const data = raw ? JSON.parse(raw) : {};
+  const send = (body) => res.end(JSON.stringify(body));
+  if (url === '/auth/v1/settings') return send({ mailer_autoconfirm: false, external: { email: true, google: false } });
+  if (url === '/auth/v1/user') return send(user);
+  if (url === '/auth/v1/token') return send({
+    access_token: token, token_type: 'bearer', expires_in: 3600,
+    expires_at: now + 3600, refresh_token: 'synthetic_only', user,
+  });
+  if (url === '/rest/v1/rpc/get_my_profile_bundle') return send(profile);
+  if (url === '/rest/v1/rpc/get_my_account_deletion_request') return send(null);
+  if (url === '/rest/v1/rpc/get_public_listing') return send(items.find(item => item.id === data.p_listing));
+  if (url === '/rest/v1/rpc/search_public_listings') return send({items,total:items.length});
+  if (url === '/rest/v1/rpc/search_swappable_listings') {
+    assert.equal(data.p_zone,'sheikh_zayed');
+    assert.equal(data.p_offer,undefined);
+    swaps++;
+    return send({items:[],total:0});
+  }
+  if (url === '/rest/v1/rpc/get_saved_listings') {
+    return send(items.filter(item=>saved.has(item.id)).map(item=>({listing_id:item.id,item})));
+  }
+  if (url === '/rest/v1/rpc/set_listing_saved') {
+    if (data.p_saved) saved.add(data.p_listing);
+    else saved.delete(data.p_listing);
+    return send(data.p_saved);
+  }
+  res.statusCode = 404;
+  return send(null);
+});
+await new Promise((resolve) => mock.listen(3193, '127.0.0.1', resolve));
+const app = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '--port', '3194', '--hostname', '127.0.0.1'], {
+  windowsHide: true, stdio: 'ignore',
+  env: { ...process.env, PADELHUB_APP_ORIGIN: origin, PADELHUB_SUPABASE_URL: 'http://127.0.0.1:3193',
+    PADELHUB_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_synthetic_only', PADELHUB_SUPABASE_SERVICE_ROLE_KEY: '' },
+});
+let browser;
+try {
+  await expect.poll(async () => {
+    try { return (await fetch(origin + '/en/auth/signin')).status; } catch { return 0; }
+  }, { timeout: 30000 }).toBe(200);
+  browser = await chromium.launch({
+    executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH || undefined,
+    channel: process.env.PLAYWRIGHT_CHANNEL || undefined,
+  });
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error' && /missing_message|hydration/i.test(message.text())) errors.push(message.text());
+  });
+  await page.route('**/api/media/**', r => r.fulfill({path:'public/images/category-preview/shoes.webp',contentType:'image/webp'}));
+  const cards = page.locator('.feed-post-card');
+  const heart = cards.first().locator('.feed-post-heart-btn');
+  await page.goto(origin + '/en');
+  await heart.click();
+  await page.waitForURL(/\/en\/auth\/signin/);
+  await page.locator('input[name="email"]:visible').fill(user.email);
+  await page.locator('input[name="password"]:visible').fill('SyntheticPassword123!');
+  await page.locator('button.auth-submit-button:visible').click();
+  await page.waitForURL(/\/en\/account/);
+  await mkdir('.cache/feed-review', {recursive:true});
+  for(const [width, height, locale] of [[1440,900,'en'],[390,844,'en'],[360,800,'ar'],[768,1024,'ar']]){
+    await page.setViewportSize({width,height});
+    await page.goto(origin+'/'+locale+'?governorate=giza&zone=sheikh_zayed');
+    await expect(cards).toHaveCount(8);
+    await page.waitForTimeout(450);
+    await page.screenshot({path:'.cache/feed-review/'+width+'.png'});
+    if (width <= 390) {
+      const nav = await page.locator('.mobile-bottom-nav').boundingBox();
+      const contact = await cards.first().locator('.feed-post-whatsapp').boundingBox();
+      assert(contact.y + contact.height < nav.y, 'WhatsApp must clear the floating nav');
+    }
+    await heart.click();
+    await expect(heart).toHaveAttribute('aria-pressed','true');
+    assert(saved.has(items[0].id));
+    await page.reload();
+    await expect(heart).toHaveAttribute('aria-pressed','true');
+    if(width===1440) {
+      await expect(page.locator('.feed-sidebar-right .feed-saved-item')).toHaveCount(1);
+      await expect(page.locator('.feed-cat-btn svg')).toHaveCount(5);
+    } else {
+      await page.locator('.feed-saved-mobile-btn').click();
+      await expect(page.getByRole('dialog').locator('.feed-saved-item')).toHaveCount(1);
+      await page.keyboard.press('Escape');
+    }
+    await heart.click();
+    await expect(heart).toHaveAttribute('aria-pressed','false');
+    assert.equal(saved.size,0);
+    await heart.click();
+    await expect(heart).toHaveAttribute('aria-pressed','true');
+    saved.clear();
+    await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+    await expect(heart).toHaveAttribute('aria-pressed','false');
+    const post=cards.nth(5);
+    await post.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+    await page.waitForTimeout(500);
+    const before=await page.evaluate(()=>scrollY);
+    await post.locator('.feed-post-gallery').click();
+    await page.waitForURL('**/equipment/*');
+    await page.waitForTimeout(400);
+    await page.goBack();
+    await cards.first().waitFor();
+    await page.waitForTimeout(850);
+    const after=await page.evaluate(()=>scrollY);
+    console.log(width,'scroll',before,after);
+    assert(Math.abs(after-before) <= 2, 'restore feed position after detail view');
+    if(width===1440){
+      await page.locator('.feed-sidebar-left input[type=checkbox]').first().click();
+      await expect.poll(()=>swaps).toBeGreaterThan(0);
+      await expect(page).toHaveURL(/zone=sheikh_zayed&offer=swap/);
+    }
+  }
+  assert.deepEqual(errors,[]);
+  console.log('PASS guest sign-in, authenticated save, reload, unsave, external removal, category icons, swap with zone');
+} finally {
+  await browser?.close();
+  app.kill();
+  mock.closeAllConnections();
+  await new Promise(resolve=>mock.close(resolve));
+}
