@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { spawn } from 'node:child_process';
-import { chromium } from '@playwright/test';
+import { chromium, expect } from '@playwright/test';
 
 // Run after a production build. Loopback-only; never use a live account or database.
 const origin = 'http://127.0.0.1:3192';
@@ -327,6 +327,9 @@ try {
   await page.locator('button.auth-submit-button:visible').click();
   await page.waitForURL(/\/en\/account/, { timeout: 15000 });
 
+  // My Profile uses the exact same eligibility gate as My Ads.
+  assert.equal(await page.locator('[data-feature-ad-button]').count(), 0, 'paused runtime must not offer Profile redemption');
+
   // 1. EN Desktop: My Ads Featured Dashboard + Redemption + Transfer.
   await page.goto(`${origin}/en/account/listings`, { waitUntil: 'networkidle' });
   await page.locator('[data-seller-featured-dashboard]').waitFor({ state: 'visible' });
@@ -351,7 +354,28 @@ try {
     'EN desktop 1440px should have zero horizontal overflow',
   );
 
-  // Open self-service redemption dialog on listingA.
+  assert.equal(await page.locator(`[data-feature-ad-button="${listingA}"]:visible`).count(), 1, 'My Ads retains a visible direct CTA');
+
+  for (const [locale, width] of [['ar', 320], ['en', 390], ['en', 1440]]) {
+    await page.setViewportSize({width,height:900});
+    await page.goto(`${origin}/${locale}/account`, { waitUntil: 'networkidle' });
+    const trigger = page.locator(`[data-feature-ad-button="${listingA}"]`);
+    await trigger.waitFor({ state: 'visible' });
+    assert.equal(await page.locator(`[data-feature-ad-button="${listingSold}"]`).count(), 0);
+    assert.equal(await trigger.evaluate(btn => {
+      const box = btn.getBoundingClientRect();
+      return box.width > 0 && box.height >= 44 && box.x >= 0 && box.right <= innerWidth &&
+        document.documentElement.scrollWidth <= innerWidth + 1;
+    }), true, `${locale} ${width}px Profile fits and keeps a 44px tap target`);
+    await trigger.click();
+    await page.locator('[data-redeem-featured-dialog]').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('[data-redeem-featured-dialog]').innerText().then(text => text.includes('Bullpadel Vertex 04 Pro')), true);
+    await page.keyboard.press('Escape');
+    await page.locator('[data-redeem-featured-dialog]').waitFor({ state: 'hidden' });
+    await expect(trigger, 'Close returns focus to the card').toBeFocused();
+  }
+
+  // Confirm redemption directly from the Profile card.
   await page.click(`[data-feature-ad-button="${listingA}"]`);
   const redeemDialog = page.locator('[data-redeem-featured-dialog]');
   await redeemDialog.waitFor({ state: 'visible' });
@@ -367,6 +391,9 @@ try {
   assert.equal(redeemedCalls[0].p_credit_id, credit3d);
   assert.ok(redeemedCalls[0].p_idempotency_key?.startsWith('redeem-'), 'Redemption must pass idempotency key');
 
+  await page.locator(`[data-profile-featured-status="${listingA}"]`).waitFor({ state: 'visible' });
+  assert.equal(await page.locator(`[data-feature-ad-button="${listingA}"]`).count(), 0, 'Profile prevents a second redemption for the active campaign');
+  await page.goto(`${origin}/en/account/listings`, { waitUntil: 'networkidle' });
   // Open one-time transfer dialog from the transfer opportunity banner.
   await page.click(`[data-open-transfer="${sourceCampaignId}"]`);
   const transferDialog = page.locator('[data-transfer-featured-dialog]');

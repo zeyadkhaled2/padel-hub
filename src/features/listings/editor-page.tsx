@@ -56,9 +56,6 @@ export default async function EditorPage({
   if (!listing) notFound();
 
   const readOnly = deletion.error || deletion.request?.status === 'pending';
-  const hasActiveAds =
-    !listingsResult.error &&
-    listingsResult.items.some((item) => item.status === 'active');
   const activePendingCount = listingsResult.error
     ? 0
     : listingsResult.items.filter(
@@ -75,7 +72,6 @@ export default async function EditorPage({
         initial={listing}
         profile={profileBundle.profile}
         readOnly={readOnly}
-        hasActiveAds={hasActiveAds}
         activePendingCount={activePendingCount}
         decision={decisionResult?.decision ?? null}
         decisionError={Boolean(decisionResult?.error)}

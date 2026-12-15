@@ -55,13 +55,17 @@ import {
   shareOrDownloadListingStoryCard,
 } from '@/features/marketplace/story-card';
 import {
+  FeatureAdButton,
   RedeemFeaturedSheet,
   SellerFeaturedPanel,
   TransferFeaturedSheet,
 } from '@/features/featured/seller-featured-panel';
-import type {
-  SellerFeaturedDashboard,
-  SellerFeaturedTransfer,
+import {
+  canRedeemFeatured,
+  getOpenFeaturedListingIds,
+  type OwnerFeaturedSummary,
+  type SellerFeaturedDashboard,
+  type SellerFeaturedTransfer,
 } from '@/features/featured/types';
 import { runDashboardListingAction } from './actions';
 import type { ListingEditorMessage, OwnerListingSummary } from './types';
@@ -84,12 +88,6 @@ function matchesStatusFilter(status: ListingStatus, filter: StatusFilter): boole
   if (filter === 'archived') return status === 'archived' || status === 'removed';
   return status === filter;
 }
-
-export type OwnerFeaturedSummary = {
-  statusLabel: string;
-  detail: string | null;
-  tone: 'running' | 'paused' | 'warning' | 'muted';
-};
 
 export function SellerListingsBoard({
   readOnly = false,
@@ -209,20 +207,10 @@ export function SellerListingsBoard({
     [filteredItems, filter],
   );
 
-  const openFeaturedListingIds = useMemo(() => {
-    const ids = new Set<string>();
-    if (featuredDashboard) {
-      for (const camp of featuredDashboard.campaigns) {
-        ids.add(camp.listing_id);
-      }
-    }
-    for (const [id, summary] of Object.entries(featured)) {
-      if (summary.tone === 'running' || summary.tone === 'paused' || summary.tone === 'warning') {
-        ids.add(id);
-      }
-    }
-    return ids;
-  }, [featured, featuredDashboard]);
+  const openFeaturedListingIds = useMemo(
+    () => getOpenFeaturedListingIds(featuredDashboard, featured),
+    [featured, featuredDashboard],
+  );
 
   const transferByListingId = useMemo(() => {
     const map = new Map<string, SellerFeaturedTransfer>();
@@ -242,7 +230,7 @@ export function SellerListingsBoard({
         featuredDashboard.transfers.length > 0),
   );
 
-  const canSelfServiceRedeem = Boolean(featuredDashboard?.runtime_enabled && featuredDashboard.eligible_business && !readOnly);
+  const canSelfServiceRedeem = canRedeemFeatured(featuredDashboard, readOnly);
 
   const redeemListing = redeemListingId
     ? items.find((entry) => entry.id === redeemListingId) ?? null
@@ -579,17 +567,12 @@ export function SellerListingsBoard({
                         {item.status === 'active' ? (
                           <>
                             {canSelfServiceRedeem && !openFeaturedListingIds.has(item.id) && (
-                              <Button
-                                type="button"
-                                variant="primary"
+                              <FeatureAdButton
+                                listingId={item.id}
                                 className="seller-card-btn"
                                 disabled={busy}
-                                data-feature-ad-button={item.id}
                                 onClick={() => setRedeemListingId(item.id)}
-                              >
-                                <Sparkles size={15} aria-hidden />
-                                <span>{featuredT('featureThisAd')}</span>
-                              </Button>
+                              />
                             )}
 
                             <Button variant={canSelfServiceRedeem && !openFeaturedListingIds.has(item.id) ? 'secondary' : 'primary'} className={`seller-card-btn ${styles.desktopStory}`}
