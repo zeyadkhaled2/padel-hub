@@ -29,6 +29,7 @@ import {
 import { cn } from '@/lib/utils';
 import { formatCairoDate } from './format';
 import { AdminShell } from './shell';
+import { AdminContentSkeleton, AdminPageHeader } from './workspace-ui';
 import { requireAdminAccess } from './server';
 import {
   parseSellersQuery,
@@ -59,7 +60,7 @@ export async function AdminSellersPage({
 
   if (gate.status !== 'ok') {
     return (
-      <AdminShell compactQueue active="sellers">
+      <AdminShell active="sellers">
         <Alert role="alert" variant="destructive">
           {admin('unavailable')}
         </Alert>
@@ -68,21 +69,8 @@ export async function AdminSellersPage({
   }
 
   return (
-    <AdminShell compactQueue active="sellers">
-      <Suspense
-        fallback={
-          <div className="flex w-full flex-col gap-5" aria-busy="true">
-            <p role="status" className="text-sm text-muted-foreground">{admin('overview.loading')}</p>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6" aria-hidden="true">
-              {Array.from({ length: 6 }, (_, index) => (
-                <div key={index} className="h-24 rounded-2xl bg-card shadow-[0_2px_10px_rgba(20,35,75,0.04)] dark:shadow-none motion-safe:animate-pulse" />
-              ))}
-            </div>
-            <div className="h-24 rounded-[20px] bg-card shadow-[0_2px_14px_rgba(20,35,75,0.045)] dark:shadow-none motion-safe:animate-pulse" aria-hidden="true" />
-            <div className="h-80 rounded-[20px] bg-card shadow-[0_2px_14px_rgba(20,35,75,0.045)] dark:shadow-none motion-safe:animate-pulse" aria-hidden="true" />
-          </div>
-        }
-      >
+    <AdminShell active="sellers">
+      <Suspense fallback={<AdminContentSkeleton label={admin('overview.loading')} />}>
         <AdminSellersContent locale={locale} raw={raw} client={gate.client} />
       </Suspense>
     </AdminShell>
@@ -107,9 +95,7 @@ async function AdminSellersContent({
   if (!parsed.success) {
     return (
       <>
-        <header>
-          <h1 className="text-[clamp(1.75rem,3vw,2.2rem)] font-bold tracking-tight">{t('title')}</h1>
-        </header>
+        <AdminPageHeader section="sellers" title={t('title')} description={t('description')} />
         <Card className="flex flex-col gap-3 p-6">
           <Alert role="alert" variant="destructive">
             {t('invalidFilters')}
@@ -143,18 +129,17 @@ async function AdminSellersContent({
 
   return (
     <>
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="mb-1.5 text-[clamp(1.75rem,3vw,2.2rem)] font-bold tracking-tight">{t('title')}</h1>
-          <p className="text-sm text-muted-foreground">{t('description')}</p>
-        </div>
-        {data && <Badge variant="outline" className="tabular-nums" title={t('profileCountCaveat')}>{t('counts.total')} · {data.counts.total.toLocaleString(locale)}</Badge>}
-      </header>
+      <AdminPageHeader
+        section="sellers"
+        title={t('title')}
+        description={t('description')}
+        actions={data && <Badge variant="outline" className="tabular-nums" title={t('profileCountCaveat')}>{t('counts.total')} · {data.counts.total.toLocaleString(locale)}</Badge>}
+      />
 
       <Card className={styles.toolbar}>
         <form action={`/${locale}/admin/sellers`} method="get" className={styles.filters}>
           <div className={styles.searchRow}>
-            <Input name="q" type="search" defaultValue={query.q} maxLength={120} aria-label={t('searchLabel')} placeholder={t('searchPlaceholder')} />
+            <Input name="q" type="search" defaultValue={query.q} maxLength={120} aria-label={t('searchLabel')} placeholder={t('searchLabel')} title={t('searchPlaceholder')} />
             <Button type="submit" aria-label={t('searchLabel')} title={t('searchLabel')} size="icon"><Search aria-hidden /></Button>
           </div>
           <details className={styles.disclosure} open={Boolean(query.account || query.governorate || query.visibility || query.sort !== 'newest') || undefined}>

@@ -795,9 +795,10 @@ if (mode === 'migrate' || mode === 'migrate-dry-run' || mode === 'repair-006') {
         await adminPage.locator('.admin-kpi-card .admin-kpi-label', { hasText: kpiLabel }).first().waitFor({ timeout: 10_000 });
       }
       const adminNav = adminPage.getByRole('navigation', { name: 'Admin navigation' });
-      const plannedCount = await adminNav.locator('.admin-nav-planned').count();
-      const plannedLinks = await adminNav.locator('.admin-nav-planned a').count();
-      assert(plannedCount === 4 && plannedLinks === 0, `Expected 4 non-link planned nav items (Admin D-F), got ${plannedCount} (${plannedLinks} links)`);
+      for (const section of ['analytics', 'audit', 'settings', 'operations']) {
+        const tool = adminNav.locator(`[data-admin-tools] a[href="/en/admin/${section}"]:visible`);
+        await tool.waitFor({ timeout: 10_000 });
+      }
       pass('Admin A overview dashboard KPIs, Needs Attention, Trends, Recent Activity, nav shell and privacy verified on hosted staging (EN)');
 
       // Persist aal2 storage state & TOTP secret ONLY inside gitignored .cache for immediate-revocation verification

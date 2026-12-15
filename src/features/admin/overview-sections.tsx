@@ -34,6 +34,7 @@ import {
 } from '@/components/ui/table';
 import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
+import { uuidSchema } from '@/lib/validation/shared';
 import {
   buildNiceScaleTicks,
   formatAxisTick,
@@ -713,8 +714,12 @@ export async function InventoryMixCard({ kpis }: { kpis: AdminOverviewKpis }) {
 
 export async function RecentActivitySection({
   items,
+  emptyText,
+  linkTargets = false,
 }: {
   items: readonly AdminActivityItem[];
+  emptyText?: string;
+  linkTargets?: boolean;
 }) {
   const t = await getTranslations('admin.overview');
   const locale = await getLocale();
@@ -732,7 +737,7 @@ export async function RecentActivitySection({
       <CardContent>
         {items.length === 0 ? (
           <p className="rounded-xl bg-background p-4 text-sm text-muted-foreground">
-            {t('activityEmpty')}
+            {emptyText ?? t('activityEmpty')}
           </p>
         ) : (
           <ul className="m-0 flex list-none flex-col p-0">
@@ -750,6 +755,12 @@ export async function RecentActivitySection({
                     today: t('today'),
                     yesterday: t('yesterday'),
                   })
+                : null;
+
+              const targetLabel = item.target_label ||
+                (item.target_type === 'listing' ? t('untitledListing') : t('sellerProfileTarget'));
+              const targetHref = linkTargets && uuidSchema.safeParse(item.target_id).success
+                ? `/admin/${item.target_type === 'listing' ? 'listings' : 'sellers'}/${item.target_id}`
                 : null;
 
               const roleBadgeVariant =
@@ -802,12 +813,11 @@ export async function RecentActivitySection({
 
                       <div className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-muted-foreground [overflow-wrap:anywhere]">
                         <Package size={13} className="shrink-0 opacity-75" aria-hidden />
-                        <bdi>
-                          {item.target_label ||
-                            (item.target_type === 'listing'
-                              ? t('untitledListing')
-                              : t('sellerProfileTarget'))}
-                        </bdi>
+                        {targetHref ? (
+                          <Link href={targetHref} prefetch={false} className="inline-flex min-h-11 items-center text-primary underline underline-offset-4">
+                            <bdi>{targetLabel}</bdi>
+                          </Link>
+                        ) : <bdi>{targetLabel}</bdi>}
                       </div>
 
                       {item.reason && (

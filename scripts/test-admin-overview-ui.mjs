@@ -38,6 +38,10 @@ const sample = {
 };
 let metricMode = 'populated';
 let overviewReads = 0;
+let sellerReads = 0;
+let gateMode = 'allowed';
+let trackUnexpectedRpcs = false;
+const unexpectedRpcs = [];
 const mock = http.createServer(async (req, res) => {
   res.setHeader('content-type','application/json');
   req.resume();
@@ -47,9 +51,20 @@ const mock = http.createServer(async (req, res) => {
   if(path === '/auth/v1/user') return send(user);
   if(path === '/auth/v1/token') return send({ access_token: token, refresh_token: 'fixture_only', token_type: 'bearer',
     expires_in: 3600, expires_at: now + 3600, user });
-  if(path === '/rest/v1/rpc/get_my_admin_access') return send({ is_admin: true, mfa_verified: true });
+  if(path === '/rest/v1/rpc/get_my_admin_access') return send({ is_admin: gateMode !== 'nonAdmin', mfa_verified: gateMode === 'allowed' });
+  if(path === '/rest/v1/rpc/admin_seller_inventory') {
+    sellerReads++;
+    if (metricMode === 'unavailable') { res.statusCode=503; return send(null); }
+    return send({ defaults: { individual: 3, business: 24 } });
+  }
   if(path === '/rest/v1/rpc/admin_dashboard_overview') {
     overviewReads++;
+    if (metricMode === 'unavailable') { res.statusCode=503; return send(null); }
+    if (metricMode === 'legacy') {
+      const withoutClicks = ({ whatsapp_clicks: _, ...rest }) => rest;
+      return send({ ...sample, trends: { period_7d: withoutClicks(period7),
+        period_30d: withoutClicks(period30), daily_engagement: points.map(withoutClicks) } });
+    }
     if (metricMode === 'empty') return send({ ...sample,
       kpis: Object.fromEntries(Object.keys(sample.kpis).map(k => [k,0])),
       needs_attention: { pending_listings: 0, oldest_pending_submitted_at: null, open_reports: 0,
@@ -63,6 +78,8 @@ const mock = http.createServer(async (req, res) => {
     { id: listingId, title: 'Synthetic sample racket', category:'rackets', submitted_at:'2026-12-14T12:42:00Z', display_name:'Sample seller' },
   ] });
   if(path === '/rest/v1/rpc/search_public_listings') return send({items:[],total:0});
+  if(path === '/rest/v1/rpc/get_my_profile_bundle') return send(null);
+  if(trackUnexpectedRpcs && path.startsWith('/rest/v1/rpc/')) unexpectedRpcs.push(path);
   res.statusCode=404;
   return send(null);
 });
@@ -78,6 +95,9 @@ try {
   browser=await chromium.launch({ executablePath:process.env.PLAYWRIGHT_EXECUTABLE_PATH || undefined });
   const page=await browser.newPage();
   const errors=[];page.on('pageerror', e=>errors.push(e.message));
+  await page.route('**/*', (route) => new URL(route.request().url()).origin === origin
+    ? route.continue()
+    : route.abort());
   await page.goto(origin+'/en/admin');
   await page.waitForURL(/auth\/signin/);
   assert.equal(overviewReads,0);
@@ -94,6 +114,18 @@ try {
       await page.goto(origin+'/'+locale+'/admin');
       for(const theme of ['dark','light']) {
         await expect(triage).toBeVisible();
+        const workspace=page.locator('[data-admin-workspace]:visible');
+        const heading=workspace.locator('[data-admin-page-header="overview"]');
+        await expect(heading.getByRole('heading', {level:1})).toBeVisible();
+        const tabs=workspace.locator('[data-admin-primary-nav]').getByRole('link');
+        await expect(tabs).toHaveCount(4);
+        await expect(tabs.first()).toHaveAttribute('aria-current','page');
+        for (const tab of await tabs.all()) assert((await tab.boundingBox()).height >= 44);
+        if (width >= 1024) assert(Math.abs((await workspace.locator('aside').boundingBox()).width-220) <= 1);
+        else {
+          const ys=await Promise.all((await tabs.all()).map(async tab=>(await tab.boundingBox()).y));
+          assert(ys.every(y=>Math.abs(y-ys[0]) < 1), 'All four mobile tabs share one row');
+        }
         await expect(page.locator('html')).toHaveAttribute('dir',locale==='ar'?'rtl':'ltr');
         await page.evaluate((mode) => { document.documentElement.dataset.theme = mode; }, theme);
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
@@ -119,7 +151,7 @@ try {
         const main = await triage.boundingBox(), trend = await series.first().boundingBox();
         if(width<=390) {
           assert(main.y < 440, 'The phone overview opens on operational work, not a tall navigation block');
-          await expect(page.locator('.admin-nav-planned:visible')).toHaveCount(0);
+          await expect(workspace.locator('[data-admin-tools]:visible')).toHaveCount(0);
         }
         assert(main.y < trend.y, 'Operational requests are above analytical charts');
         const a=await series.first().locator('..').boundingBox(), b=await series.last().locator('..').boundingBox();
@@ -149,6 +181,83 @@ try {
   await expect(page.getByText('No engagement in the last 7 days.', {exact:false}).filter({visible:true})).toBeVisible();
   await expect(series).toHaveCount(0);
   await expect(bars).toHaveCount(0);
+  metricMode='populated';
+  const toolPaths = ['analytics', 'audit', 'settings', 'operations'];
+  trackUnexpectedRpcs = true;
+  for(const [width,height] of [[320,860],[390,880],[768,1024],[1440,1100]]){
+    await page.setViewportSize({width,height});
+    for(const locale of ['en','ar']){
+      for(const tool of toolPaths){
+        await page.goto(`${origin}/${locale}/admin/${tool}`);
+        const workspace=page.locator('[data-admin-workspace]:visible');
+        await expect(workspace.locator(`[data-admin-page-header="${tool}"] h1`)).toBeVisible();
+        const links=workspace.locator('[data-admin-tools]:visible').getByRole('link');
+        await expect(links).toHaveCount(4);
+        await expect(workspace.locator(`[data-admin-tools]:visible a[href="/${locale}/admin/${tool}"]`)).toHaveAttribute('aria-current','page');
+        for(const link of await links.all()) assert((await link.boundingBox()).height>=44);
+        if(tool==='analytics'){
+          for(const [key,value] of [['views',2470],['clicks',31],['redirects',138]]){
+            await expect(workspace.locator(`[data-admin-analytics-metric="${key}"]`)).toHaveText(value.toLocaleString(locale));
+          }
+        }
+        if(tool==='audit'){
+          await expect(workspace.locator(`main a[href="/${locale}/admin/listings/${listingId}"]`)).toBeVisible();
+        }
+        if(tool==='settings'){
+          await expect(workspace.locator('[data-admin-allowance="individual"]')).toHaveText((3).toLocaleString(locale));
+          await expect(workspace.locator('[data-admin-allowance="business"]')).toHaveText((24).toLocaleString(locale));
+          await expect(workspace.locator('main input,main button')).toHaveCount(0);
+        }
+        if(tool==='operations'){
+          await expect(workspace.locator(`main a[href="/${locale}/admin/listings?status=pending&sort=pending"]`)).toBeVisible();
+          await expect(workspace.locator(`main a[href="/${locale}/admin/reports"]`)).toBeVisible();
+        }
+        for (const theme of ['light','dark']){
+          await page.evaluate(mode=>{document.documentElement.dataset.theme=mode;},theme);
+          assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1), `Overflow on ${tool} ${width} ${locale} ${theme}`);
+        }
+        if(process.env.ADMIN_CAPTURE_DIR && [390,1440].includes(width) && locale==='en')
+          await page.screenshot({path:join(process.env.ADMIN_CAPTURE_DIR,`admin-${tool}-${width}.png`),animations:'disabled'});
+      }
+    }
+  }
+  await page.setViewportSize({width:390,height:880});
+  await page.goto(origin+'/en/admin');
+  const toolDisclosure=page.locator('[data-admin-workspace]:visible aside details').filter({has:page.locator('[data-admin-tools]')});
+  await expect(toolDisclosure).not.toHaveAttribute('open');
+  await toolDisclosure.locator('summary').focus();
+  await page.keyboard.press('Enter');
+  await toolDisclosure.getByRole('link',{name:'Audit log'}).click();
+  await page.waitForURL('**/admin/audit');
+  await page.locator('main').getByRole('link',{name:'Sellers',exact:true}).click();
+  await expect(page.getByText('No recent activity for this filter.')).toBeVisible();
+  await page.locator('main').getByRole('link',{name:'Ads',exact:true}).click();
+  await expect(page.locator('main').getByRole('link',{name:'Synthetic sample listing'})).toBeVisible();
+  metricMode='legacy';
+  await page.goto(origin+'/en/admin/analytics');
+  await expect(page.locator('[data-admin-analytics-metric="clicks"]')).toHaveText('Not available');
+  await expect(page.locator('[data-admin-analytics-metric="redirects"]')).toHaveText('138');
+  metricMode='unavailable';
+  for(const tool of toolPaths) {
+    await page.goto(origin+'/en/admin/'+tool);
+    await expect(page.locator('[data-admin-workspace]:visible main [role="alert"]')).toBeVisible();
+  }
+  const reads = () => overviewReads + sellerReads;
+  const baseline = reads();
+  gateMode='nonAdmin';
+  for(const tool of toolPaths) {
+    await page.goto(origin+'/en/admin/'+tool);
+    await expect(page.locator('[data-admin-page-header]:visible')).toHaveCount(0);
+  }
+  assert.equal(reads(),baseline,'Non-admin must never read admin tool data');
+  gateMode='mfa';
+  for(const tool of toolPaths) {
+    await page.goto(origin+'/en/admin/'+tool);
+    await page.waitForURL('**/en/admin');
+  }
+  assert.equal(reads(),baseline,'Unverified admin must never read admin tool data');
+  assert.deepEqual(unexpectedRpcs,[]);
+  console.log('PASS 64 tool width/language/theme combinations, navigation, filters, live data shape, error states, non-admin and MFA gates.');
   assert.deepEqual(errors,[]);
   console.log('PASS 16 width/language/theme combinations, native daily values, chart scales and direction, actionable queue, no overflow, empty state and guest gate.');
 } finally {

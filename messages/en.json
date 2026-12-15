@@ -983,6 +983,42 @@
     "racket_purchase_date": "Purchase date",
     "workspaceLabel": "Admin workspace",
     "navLabel": "Admin navigation",
+    "tools": {
+      "notAvailable": "Not available",
+      "analytics": {
+        "description": "Track listing views, WhatsApp engagement, and marketplace growth.",
+        "through": "30 days through {date}",
+        "viewsHint": "Approximate views of listing detail pages.",
+        "clicksHint": "Tracked taps on the WhatsApp button.",
+        "redirectsHint": "Redirect requests can include repeat traffic or bots."
+      },
+      "audit": {
+        "description": "Up to 12 recent marketplace events. Filters apply to this list only.",
+        "filterLabel": "Filter recent activity by target",
+        "filters": {
+          "all": "All activity",
+          "listing": "Ads",
+          "profile": "Sellers"
+        },
+        "noMatches": "No recent activity for this filter."
+      },
+      "settings": {
+        "description": "See the marketplace defaults currently in use.",
+        "allowance": "Default listing limits",
+        "allowanceHint": "Active and pending ads count toward these limits. Manage exceptions on a seller’s page.",
+        "readOnly": "Read only",
+        "individual": "Personal accounts",
+        "business": "Business accounts",
+        "manage": "Manage seller limits"
+      },
+      "operations": {
+        "description": "Find what needs attention and get to the right review queue.",
+        "shortcutTitle": "Workspace shortcuts",
+        "sessionTitle": "Two-step verification active",
+        "sessionHint": "This session has verified access to admin tools.",
+        "scope": "This page shows moderation queues, not service health or deployment status."
+      }
+    },
     "nav": {
       "overview": "Overview",
       "listings": "Ads",
@@ -993,8 +1029,7 @@
       "settings": "Settings",
       "operations": "Operations",
       "utilities": "Admin links",
-      "upcomingHeading": "Upcoming sections",
-      "planned": "Planned"
+      "tools": "Admin tools"
     },
     "overview": {
       "title": "Admin overview",

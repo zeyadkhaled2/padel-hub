@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { Clock, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Clock, ShieldCheck } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { BrandLogo } from '@/components/layout/brand-logo';
@@ -37,29 +37,12 @@ import {
   requireAdminAccess,
 } from './server';
 import { AdminShell } from './shell';
+import { AdminContentSkeleton, AdminPageHeader } from './workspace-ui';
+import workspace from './workspace.module.css';
 import { AdminPhotoPreview } from './photo-preview';
+import detailStyles from './detail.module.css';
 import type { ReviewDecisionState } from './types';
 import { getReviewListingDisplayRows } from './validation';
-
-function AdminOverviewFallback({ label }: { label: string }) {
-  return (
-    <div className="flex w-full flex-col gap-5" aria-busy="true">
-      <p role="status" className="text-sm text-muted-foreground">{label}</p>
-      <div className="grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-4" aria-hidden="true">
-        {Array.from({ length: 4 }, (_, index) => (
-          <div
-            key={index}
-            className="h-28 rounded-[20px] bg-card shadow-[0_2px_14px_rgba(20,35,75,0.045)] dark:shadow-none motion-safe:animate-pulse"
-          />
-        ))}
-      </div>
-      <div className="grid grid-cols-1 items-stretch gap-5 xl:grid-cols-[minmax(0,1.42fr)_minmax(0,1fr)]" aria-hidden="true">
-        <div className="h-72 rounded-[20px] bg-card shadow-[0_2px_14px_rgba(20,35,75,0.045)] dark:shadow-none motion-safe:animate-pulse" />
-        <div className="h-72 rounded-[20px] bg-card shadow-[0_2px_14px_rgba(20,35,75,0.045)] dark:shadow-none motion-safe:animate-pulse" />
-      </div>
-    </div>
-  );
-}
 
 type OverviewPromise = ReturnType<typeof fetchAdminOverview>;
 type PendingPromise = ReturnType<typeof fetchPendingListings>;
@@ -85,12 +68,11 @@ async function AdminOverviewContent({
 
   return (
     <>
-      <header>
-        <h1 className="mb-1.5 text-[clamp(1.75rem,3vw,2.2rem)] font-bold tracking-tight text-foreground">
-          {t('overview.title')}
-        </h1>
-        <p className="text-sm text-muted-foreground">{t('overview.subtitle')}</p>
-      </header>
+      <AdminPageHeader
+        section="overview"
+        title={t('overview.title')}
+        description={t('overview.subtitle')}
+      />
 
       {['approve', 'reject'].includes(done ?? '') && (
         <Alert role="status" variant="success">
@@ -107,7 +89,7 @@ async function AdminOverviewContent({
           <NeedsAttentionPanel attention={overview.needs_attention} />
           <KpiSummaryGrid kpis={overview.kpis} />
 
-          <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+          <div className="grid grid-cols-1 items-start gap-[var(--admin-gap)] xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
             <MarketplaceTrendsSection
               trends={overview.trends}
               windowEndUtc={overview.window_end_utc}
@@ -115,7 +97,7 @@ async function AdminOverviewContent({
             <InventoryMixCard kpis={overview.kpis} />
           </div>
 
-          <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <div className="grid grid-cols-1 items-start gap-[var(--admin-gap)] xl:grid-cols-2">
             <Card
               as="section"
               id="pending-queue"
@@ -131,14 +113,14 @@ async function AdminOverviewContent({
                 <CardAction>
                   <Link
                     href="/admin/listings?status=pending&sort=pending"
-                    className="inline-flex min-h-9 items-center text-[13.5px] font-semibold text-primary underline-offset-4 hover:underline"
+                    className={buttonVariants({ variant: 'tonal', size: 'sm' })}
                   >
                     {t('overview.goPendingQueue')}
                   </Link>
                 </CardAction>
               </CardHeader>
 
-              <CardContent>
+              <CardContent className="px-4 sm:px-6">
                 {pending.error || !pending.page ? (
                   <Alert role="alert" variant="destructive">
                     {t('unavailable')}
@@ -161,13 +143,13 @@ async function AdminOverviewContent({
                               <Link
                                 href={`/admin/listings/${item.id}`}
                                 prefetch={false}
-                                className="inline-flex min-h-9 items-center gap-2 font-semibold text-primary underline-offset-4 hover:underline"
+                                className="inline-flex min-h-10 min-w-0 items-center gap-2 font-semibold text-primary underline-offset-4 hover:underline"
                               >
                                 <span
                                   className="size-2 shrink-0 rounded-full bg-status-warn"
                                   aria-hidden
                                 />
-                                <bdi>{item.title || t('overview.untitledListing')}</bdi>
+                                <bdi className="break-words [overflow-wrap:anywhere]">{item.title || t('overview.untitledListing')}</bdi>
                               </Link>
                               <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[12.5px] text-muted-foreground">
                                 <span className="font-semibold text-foreground">
@@ -246,8 +228,8 @@ export async function AdminPage({
   if (!gate.access.mfa_verified) {
     const factors = await gate.client.auth.mfa.listFactors();
     return (
-      <div className="flex min-h-dvh flex-col bg-background">
-        <header className="flex flex-wrap items-center justify-between gap-3.5 bg-card/85 px-4 py-3 backdrop-blur-md sm:px-7 sm:py-4">
+      <div className="admin-root flex min-h-dvh flex-col bg-background">
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-card px-3 py-3 sm:px-7 sm:py-4">
           <Link
             href="/"
             className="inline-flex min-h-11 items-center gap-2.5"
@@ -271,9 +253,9 @@ export async function AdminPage({
           </div>
         </header>
         <main id="main" className="flex flex-1 items-center justify-center px-5 py-8">
-          <Card className="flex w-full max-w-[460px] flex-col gap-3 p-7">
+          <Card className="flex w-full max-w-[460px] flex-col gap-3 border border-border p-5 sm:p-7">
             <div
-              className="grid size-11 place-items-center rounded-xl bg-accent text-accent-foreground"
+              className={workspace.headerIcon}
               aria-hidden
             >
               <ShieldCheck size={22} />
@@ -310,7 +292,7 @@ export async function AdminPage({
       pendingCount={pendingCountPromise}
       openReportsCount={openReportsCountPromise}
     >
-      <Suspense fallback={<AdminOverviewFallback label={t('overview.loading')} />}>
+      <Suspense fallback={<AdminContentSkeleton label={t('overview.loading')} />}>
         <AdminOverviewContent
           locale={locale}
           overviewPromise={overviewPromise}
@@ -363,6 +345,7 @@ export async function AdminReviewPage({
             href={returnTo}
             className="inline-flex min-h-9 items-center text-[13.5px] font-semibold text-primary underline-offset-4 hover:underline"
           >
+            <ArrowLeft aria-hidden className="rtl:rotate-180" />
             {inventory('title')}
           </Link>
         </Card>
@@ -383,6 +366,7 @@ export async function AdminReviewPage({
   }
 
   const profileText = await getTranslations('account');
+  const sellerText = await getTranslations('admin.sellers');
   const photoText = await getTranslations('photos');
   const detailRows = getReviewListingDisplayRows(snapshot.listing);
   const decisionDate = inspection.decision
@@ -405,12 +389,13 @@ export async function AdminReviewPage({
 
   return (
     <AdminShell active="listings">
-      <div className="flex min-w-0 flex-col gap-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className={detailStyles.page} data-admin-detail="listing">
+        <div className={detailStyles.toolbar}>
           <Link
             href={returnTo}
-            className={cn(buttonVariants({ variant: 'tonal', size: 'sm' }), 'rounded-full text-primary')}
+            className={buttonVariants({ variant: 'outline', size: 'sm', className: detailStyles.back })}
           >
+            <ArrowLeft aria-hidden className="rtl:rotate-180" />
             {inventory('title')}
           </Link>
           <Badge variant="outline" className="min-h-9 px-3 text-[13px] font-semibold tabular-nums">
@@ -419,32 +404,39 @@ export async function AdminReviewPage({
           </Badge>
         </div>
 
-        <header>
-          <div className="mb-2 flex flex-wrap gap-2">
-            <Badge variant={statusBadgeVariant}>
-              {snapshot.listing.status === 'active' ? inventory('active') : e(snapshot.listing.status)}
-            </Badge>
-            <Badge variant={inspection.public_visible ? 'success' : 'secondary'}>
-              {inventory(inspection.public_visible ? 'visible' : 'private')}
-            </Badge>
-          </div>
-          <h1 className="mb-1.5 text-[clamp(1.75rem,3vw,2.2rem)] font-bold tracking-tight">
-            {snapshot.listing.status === 'pending' ? t('review') : inventory('inspect')}
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            {snapshot.listing.status === 'pending' ? t('reviewHint') : inventory('inspectionHint')}
-          </p>
-        </header>
+        <AdminPageHeader
+          section="listings"
+          title={snapshot.listing.status === 'pending' ? t('review') : inventory('inspect')}
+          description={(
+            <>
+              {snapshot.listing.title && (
+                <bdi className="mb-0.5 block font-semibold text-foreground">{snapshot.listing.title}</bdi>
+              )}
+              {snapshot.listing.status === 'pending' ? t('reviewHint') : inventory('inspectionHint')}
+            </>
+          )}
+          meta={(
+            <>
+              <Badge variant={statusBadgeVariant}>
+                {snapshot.listing.status === 'active' ? inventory('active') : e(snapshot.listing.status)}
+              </Badge>
+              <Badge variant={inspection.public_visible ? 'success' : 'secondary'}>
+                {inventory(inspection.public_visible ? 'visible' : 'private')}
+              </Badge>
+            </>
+          )}
+        />
 
-        <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1.3fr)_minmax(300px,0.9fr)]">
-          <div className="flex min-w-0 flex-col gap-5">
-            <Card as="section" className="p-5 sm:p-6">
+        <div className={detailStyles.detailGrid}>
+          <div className={detailStyles.stack}>
+            <Card as="section" aria-labelledby="review-media" className={cn(detailStyles.panel, detailStyles.panelBody)}>
+              <h2 id="review-media" className={cn(detailStyles.heading, 'mb-2.5')}>{photoText('title')}</h2>
               {incompleteMedia && (
-                <Alert role="status" variant="success" className="mb-4">
+                <Alert role="status" variant="info" className="mb-3">
                   {inventory('unavailablePhotos')}
                 </Alert>
               )}
-              <div className="photo-grid my-0">
+              <div className={detailStyles.gallery}>
                 {snapshot.media_manifest.map((item, index) => (
                   <figure key={item.media_id} className="m-0 flex flex-col gap-1.5">
                     <a
@@ -471,31 +463,24 @@ export async function AdminReviewPage({
               )}
             </Card>
 
-            <Card as="section" className="p-5 sm:p-6">
-              <dl className="listing-detail-fields m-0 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <Card as="section" aria-labelledby="review-listing-details" className={cn(detailStyles.panel, detailStyles.panelBody)}>
+              <h2 id="review-listing-details" className={cn(detailStyles.heading, 'mb-2.5')}>{inventory('listing')}</h2>
+              <dl className={cn('listing-detail-fields', detailStyles.facts)}>
                 {detailRows.map(({ key, value }) => {
                   const isDisclosure =
                     key === 'condition_disclosure' || key === 'racket_damage_repair_disclosure';
                   const tileClass =
-                    key === 'price_egp'
-                      ? 'bg-status-success-bg'
-                      : key === 'condition'
-                        ? value === 'new'
-                          ? 'bg-status-success-bg'
-                          : 'bg-status-warn-bg'
-                        : key === 'offer_type'
-                          ? 'bg-status-violet-bg'
-                          : isDisclosure
-                            ? 'sm:col-span-2 border-s-4 border-s-amber-500 bg-status-warn-bg dark:border-s-amber-400'
-                            : key === 'description'
-                              ? 'sm:col-span-2 bg-background'
-                              : 'bg-background';
+                    isDisclosure
+                      ? cn(detailStyles.wideFact, 'border-s-2 border-s-status-warn bg-status-warn-bg')
+                      : key === 'description'
+                        ? cn(detailStyles.wideFact, 'bg-background')
+                        : 'bg-background';
                   const dtClass = isDisclosure
                     ? 'mb-0.5 text-[12.5px] font-bold text-status-warn'
                     : 'mb-0.5 text-[12.5px] font-bold text-muted-foreground';
                   const ddClass =
                     key === 'price_egp'
-                      ? 'm-0 text-base font-extrabold tabular-nums text-status-success whitespace-pre-wrap [overflow-wrap:anywhere]'
+                      ? 'm-0 text-base font-bold tabular-nums text-foreground whitespace-pre-wrap [overflow-wrap:anywhere]'
                       : key === 'condition'
                         ? cn(
                             'm-0 text-sm font-bold whitespace-pre-wrap [overflow-wrap:anywhere]',
@@ -505,7 +490,7 @@ export async function AdminReviewPage({
                           ? 'm-0 text-sm font-bold text-status-violet whitespace-pre-wrap [overflow-wrap:anywhere]'
                           : 'm-0 text-sm whitespace-pre-wrap [overflow-wrap:anywhere]';
                   return (
-                    <div key={key} className={cn('rounded-xl px-3.5 py-2.5', tileClass)}>
+                    <div key={key} className={cn('min-w-0 rounded-xl border border-border px-2.5 py-2', tileClass)}>
                       <dt className={dtClass}>{e.has(key) ? e(key) : t(key)}</dt>
                       <dd className={ddClass}>
                         <bdi>
@@ -535,8 +520,8 @@ export async function AdminReviewPage({
             </Card>
           </div>
 
-          <aside className="flex min-w-0 flex-col gap-5">
-            <Card as="section" className="border-s-4 border-s-sky-600 p-5 dark:border-s-sky-400 sm:p-6">
+          <aside className={detailStyles.stack}>
+            <Card as="section" className={cn(detailStyles.panel, detailStyles.panelBody)}>
               <div className="mb-3 flex flex-col gap-1.5 border-b border-border/45 pb-3.5">
                 <div className="flex flex-wrap gap-1.5">
                   <Badge
@@ -551,10 +536,10 @@ export async function AdminReviewPage({
                     {inventory(`accounts.${snapshot.profile.account_status}`)}
                   </Badge>
                   <Badge variant={snapshot.profile.is_public ? 'success' : 'secondary'}>
-                    {profileText(snapshot.profile.is_public ? 'public' : 'private')}
+                    {sellerText(snapshot.profile.is_public ? 'visibilityOptions.public' : 'visibilityOptions.private')}
                   </Badge>
                 </div>
-                <p className="text-[15px] font-bold">
+                <h2 className={detailStyles.heading}>
                   {inspection.seller_public_id ? (
                     <Link href={`/admin/sellers/${inspection.seller_public_id}`} className="text-link">
                       <bdi>
@@ -566,7 +551,7 @@ export async function AdminReviewPage({
                       {snapshot.profile.display_name} · @{snapshot.profile.username}
                     </bdi>
                   )}
-                </p>
+                </h2>
                 <p className="text-xs text-muted-foreground">
                   {t('eligibility', {
                     visibility: snapshot.profile.is_public ? t('yes') : t('no'),
@@ -609,8 +594,8 @@ export async function AdminReviewPage({
             </Card>
 
             {inspection.decision && (
-              <Card as="section" className="bg-secondary p-5 sm:p-6">
-                <h2 className="mb-1.5 text-base font-bold">{inventory('decision')}</h2>
+              <Card as="section" className={cn(detailStyles.panel, detailStyles.panelBody)}>
+                <h2 className={cn(detailStyles.heading, 'mb-1.5')}>{inventory('decision')}</h2>
                 <p className="mb-1.5 text-[13px] font-semibold text-primary">
                   {inventory(`decisions.${inspection.decision.action}`)}
                   {decisionDate ? ` · ${decisionDate}` : ''}
@@ -623,7 +608,7 @@ export async function AdminReviewPage({
               </Card>
             )}
 
-            <Card as="section" className="p-5 sm:p-6">
+            <Card as="section" className={cn(detailStyles.panel, detailStyles.panelBody)}>
               {snapshot.listing.status === 'pending' ? (
                 <ReviewForm action={submitReview} />
               ) : inspection.public_visible ? (

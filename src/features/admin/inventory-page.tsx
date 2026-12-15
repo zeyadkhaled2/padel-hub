@@ -22,6 +22,7 @@ import { ACCOUNT_TYPES, EGYPT_GOVERNORATES, EQUIPMENT_CATEGORIES, LISTING_STATUS
 import { cn } from '@/lib/utils';
 import { formatCairoTimestamp } from './format';
 import { AdminShell } from './shell';
+import { AdminContentSkeleton, AdminPageHeader } from './workspace-ui';
 import { AdminPhotoPreview } from './photo-preview';
 import { requireAdminAccess } from './server';
 import { INVENTORY_SORTS, inventoryHref, inventoryPageSchema, parseInventoryQuery, type InventoryParams } from './inventory';
@@ -45,7 +46,7 @@ export async function AdminInventoryPage({ params, searchParams }: {
   const admin = await getTranslations('admin');
   if (gate.status !== 'ok') {
     return (
-      <AdminShell compactQueue active="listings">
+      <AdminShell active="listings">
         <Alert role="alert" variant="destructive">{admin('unavailable')}</Alert>
       </AdminShell>
     );
@@ -54,7 +55,8 @@ export async function AdminInventoryPage({ params, searchParams }: {
   const parsed = parseInventoryQuery(raw);
   if (!parsed.success) {
     return (
-      <AdminShell compactQueue active="listings">
+      <AdminShell active="listings">
+        <AdminPageHeader section="listings" title={t('title')} description={t('description')} />
         <Card className="flex flex-col gap-3 p-6">
           <Alert role="alert" variant="destructive">{t('invalid')}</Alert>
           <Link href="/admin/listings" className="inline-flex min-h-9 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline">{t('clear')}</Link>
@@ -75,21 +77,8 @@ export async function AdminInventoryPage({ params, searchParams }: {
   const pendingCountPromise = inventoryPromise.then((inv) => inv?.counts?.pending ?? 0);
 
   return (
-    <AdminShell compactQueue active="listings" pendingCount={pendingCountPromise}>
-      <Suspense
-        fallback={
-          <div className="flex w-full flex-col gap-5" aria-busy="true">
-            <p role="status" className="text-sm text-muted-foreground">{admin('overview.loading')}</p>
-            <div className="flex flex-wrap gap-2.5" aria-hidden="true">
-              {Array.from({ length: 5 }, (_, index) => (
-                <div key={index} className="h-10 w-24 rounded-full bg-card shadow-[0_2px_10px_rgba(20,35,75,0.04)] dark:shadow-none motion-safe:animate-pulse" />
-              ))}
-            </div>
-            <div className="h-24 rounded-[20px] bg-card shadow-[0_2px_14px_rgba(20,35,75,0.045)] dark:shadow-none motion-safe:animate-pulse" aria-hidden="true" />
-            <div className="h-80 rounded-[20px] bg-card shadow-[0_2px_14px_rgba(20,35,75,0.045)] dark:shadow-none motion-safe:animate-pulse" aria-hidden="true" />
-          </div>
-        }
-      >
+    <AdminShell active="listings" pendingCount={pendingCountPromise}>
+      <Suspense fallback={<AdminContentSkeleton label={admin('overview.loading')} />}>
         <AdminInventoryContent locale={locale} raw={raw} query={query} inventoryPromise={inventoryPromise} />
       </Suspense>
     </AdminShell>
@@ -128,13 +117,12 @@ async function AdminInventoryContent({
 
   return (
     <>
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="mb-1.5 text-[clamp(1.75rem,3vw,2.2rem)] font-bold tracking-tight">{t('title')}</h1>
-          <p className="text-sm text-muted-foreground">{t('description')}</p>
-        </div>
-        {inventory && <Badge variant="outline" className="tabular-nums">{inventory.total.toLocaleString(locale)} · {a('queueControls.adTotal')}</Badge>}
-      </header>
+      <AdminPageHeader
+        section="listings"
+        title={t('title')}
+        description={t('description')}
+        actions={inventory && <Badge variant="outline" className="tabular-nums">{inventory.total.toLocaleString(locale)} · {a('queueControls.adTotal')}</Badge>}
+      />
 
       {raw.done === '1' && <Alert role="status" variant="success">{a('saved')}</Alert>}
 
@@ -156,7 +144,7 @@ async function AdminInventoryContent({
         <form action={`/${locale}/admin/listings`} method="get" className={styles.filters}>
           {query.seller && <input type="hidden" name="seller" value={query.seller} />}
           <div className={styles.searchRow}>
-            <Input name="q" defaultValue={query.q} maxLength={120} type="search" aria-label={t('search')} placeholder={t('searchHint')} />
+            <Input name="q" defaultValue={query.q} maxLength={120} type="search" aria-label={t('search')} placeholder={t('search')} title={t('searchHint')} />
             <Button type="submit" aria-label={t('search')} title={t('search')} size="icon"><Search aria-hidden /></Button>
           </div>
           <details className={styles.disclosure} open={Boolean(query.category || query.account || query.governorate || query.sort !== 'created') || undefined}>

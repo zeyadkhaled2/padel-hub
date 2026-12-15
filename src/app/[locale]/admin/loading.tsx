@@ -1,1 +1,1 @@
-export { AdminWorkspaceSkeleton as default } from '@/components/ui/route-skeletons';
+export { AdminWorkspaceSkeleton as default } from '@/features/admin/workspace-loading';
