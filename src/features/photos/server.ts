@@ -14,7 +14,7 @@ import {
 } from './processing';
 import { PHOTO_LIMITS, type PhotoManifest, type PhotoVariant } from './types';
 
-async function defaultStorePhotoVariants(
+export async function storePhotoVariants(
   adminClient: SupabaseClient,
   variants: ProcessedPhotoOutputLike['variants'],
 ): Promise<void> {
@@ -68,7 +68,7 @@ const defaultHandlers = createPhotoHandlers({
   readBody: (stream, maxBytes) => readBoundedBody(stream, maxBytes),
   processPhoto: (bytes) => processListingPhoto(bytes),
   downloadVariant: defaultDownloadVerifiedVariant,
-  uploadVariants: defaultStorePhotoVariants,
+  uploadVariants: storePhotoVariants,
   transcodeToJpeg: transcodeWebpToJpeg,
   maxConcurrent: PHOTO_LIMITS.maxConcurrent,
 });

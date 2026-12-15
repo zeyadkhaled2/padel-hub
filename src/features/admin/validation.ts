@@ -184,6 +184,8 @@ const adminDashboardOverviewSchema = z.object({
 
 const KNOWN_ACTIVITY_ACTIONS = {
   'listing.create': 'listingCreated',
+  'listing.bulk_import': 'listingBulkImported',
+  'listing.bulk_submit': 'listingBulkSubmitted',
   'listing.edit': 'listingUpdated',
   'listing.submit': 'listingSubmitted',
   'listing.withdraw': 'listingWithdrawn',

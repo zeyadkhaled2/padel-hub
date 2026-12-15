@@ -939,6 +939,106 @@
     "photoCounter": "Photo {current} of {total}"
   },
   "admin": {
+    "bulkEntry": {
+      "back": "Back to seller",
+      "draftsOnly": "Saves as drafts"
+    },
+    "bulkImport": {
+      "title": "Import business ads",
+      "templateHeading": "Load a CSV",
+      "templateDescription": "Import up to {max} ads for {seller}. New ads stay private as drafts until you send them for review.",
+      "remaining": "{count} slots available for review",
+      "download": "Download CSV template",
+      "csvLabel": "CSV file (UTF‑8)",
+      "newBatch": "Start a new batch",
+      "previewHeading": "Preview & select rows",
+      "previewHint": "Fix flagged rows, attach photos to each ad, then select the drafts you want to create.",
+      "selectReady": "Select valid rows",
+      "untitled": "Untitled row",
+      "line": "CSV line {count}",
+      "processing": "Processing…",
+      "stage": {
+        "ready": "Ready to import",
+        "invalid": "Needs fixes",
+        "draft": "Draft saved",
+        "duplicate": "Already imported",
+        "error": "Not saved",
+        "partial": "Draft with missing photos",
+        "submitted": "Sent for review"
+      },
+      "categories": {
+        "rackets": "Rackets",
+        "balls": "Balls",
+        "shoes": "Shoes",
+        "accessories": "Accessories"
+      },
+      "conditions": {
+        "new": "New",
+        "used": "Used"
+      },
+      "currency": "EGP",
+      "inspect": "Inspect ad",
+      "sendForReview": "Send for review",
+      "partialHint": "The draft is safe. Retry this row to finish attaching its photos without creating another ad.",
+      "viewDetails": "View row details",
+      "editDetails": "Review or edit row details",
+      "photosLabel": "Photos (up to {max})",
+      "photosForLine": "Add photos to CSV line {line}",
+      "tooManyPhotos": "Too many photos were selected. Remove one or choose fewer files.",
+      "photoLarge": "Choose a non-empty image up to 50 MiB.",
+      "photoAttached": "Attached",
+      "removePhoto": "Remove",
+      "removeNamedPhoto": "Remove {photo}",
+      "summary": "Saved: {saved}. Drafts with missing photos: {partial}. Duplicates: {duplicates}. Failed: {failed}.",
+      "confirm": "I confirm the business authorized these ads and photos. Import creates private drafts, not public ads.",
+      "overLimit": "You can save drafts now. To send them for review, the shop needs an available listing slot.",
+      "importSelected": "Save selected drafts ({count})",
+      "csvErrors": {
+        "tooLarge": "The CSV exceeds 128 KiB.",
+        "badCsv": "This CSV has malformed quoting. Save it as comma-separated UTF‑8 and try again.",
+        "badHeaders": "Use the template’s column names exactly. Do not add duplicate or unknown columns.",
+        "noRows": "No data rows found.",
+        "tooManyRows": "Split the CSV into files of at most 10 data rows.",
+        "fileError": "Could not read the file as UTF‑8 CSV."
+      },
+      "issues": {
+        "wrongWidth": "The cell count differs from the header. Fix that line in the CSV and reload it.",
+        "duplicateSku": "This SKU appears more than once in the CSV.",
+        "required": "This field is required.",
+        "textTooLong": "This text exceeds the field limit.",
+        "titleShort": "Use at least three characters.",
+        "conditionNotesShort": "Add at least three characters about the condition of a used item.",
+        "skuInvalid": "Use up to 64 ASCII letters, digits, periods, hyphens or underscores, starting with a letter or digit.",
+        "categoryInvalid": "Use rackets, balls, shoes or accessories.",
+        "brandInvalid": "Use a brand name of up to 60 characters.",
+        "conditionInvalid": "Use new or used.",
+        "priceInvalid": "Enter a whole price between 1 and 500,000 EGP.",
+        "shoeSizeInvalid": "Enter an EU shoe size from 20 to 55 using whole or half sizes (e.g. 42.5)."
+      },
+      "requestErrors": {
+        "limit": "This business has reached its ad allowance.",
+        "profile": "This business cannot accept the request in its current profile state.",
+        "forbidden": "Admin access or MFA verification is required.",
+        "conflict": "The draft has changed and could not be updated.",
+        "photo": "A photo could not be prepared or attached. Check the image and try again.",
+        "invalid": "The request is invalid. Check the required ad fields and photos before sending for review.",
+        "unavailable": "The request could not be verified. Retry the same row to resume safely."
+      },
+      "fields": {
+        "sku": "SKU",
+        "category": "Category",
+        "title": "Ad title",
+        "brand": "Brand",
+        "model": "Model",
+        "condition": "Condition",
+        "price_egp": "Price (EGP)",
+        "description": "Description",
+        "shoe_size_eu": "EU shoe size",
+        "balls_quantity_packaging": "Ball quantity and packaging",
+        "condition_disclosure": "Condition notes",
+        "racket_damage_repair_disclosure": "Racket damage or repairs"
+      }
+    },
     "queueControls": {
       "adTotal": "Ads",
       "filters": "Filters"
@@ -1105,6 +1205,8 @@
       },
       "actions": {
         "listingCreated": "Created ad draft",
+        "listingBulkImported": "Imported a shop draft",
+        "listingBulkSubmitted": "Submitted an imported ad for review",
         "listingUpdated": "Updated ad draft",
         "listingSubmitted": "Submitted ad for review",
         "listingWithdrawn": "Withdrew ad to draft",

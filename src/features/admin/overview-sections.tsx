@@ -83,10 +83,12 @@ function getActivityVisual(actionKey: AdminActivityActionKey) {
     case 'profileListingLimitReset':
       return { Icon: SlidersHorizontal, chipClass: 'bg-status-violet-bg text-status-violet' };
     case 'listingSubmitted':
+    case 'listingBulkSubmitted':
     case 'listingRelisted':
     case 'listingReopened':
       return { Icon: Sparkles, chipClass: 'bg-accent text-accent-foreground' };
     case 'listingCreated':
+    case 'listingBulkImported':
     case 'listingUpdated':
       return { Icon: FileEdit, chipClass: 'bg-accent text-accent-foreground' };
     default:

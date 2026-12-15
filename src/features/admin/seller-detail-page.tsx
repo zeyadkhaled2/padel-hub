@@ -1,4 +1,4 @@
-import { ArrowLeft, Clock } from 'lucide-react';
+import { ArrowLeft, Clock, Upload } from 'lucide-react';
 import detailStyles from './detail.module.css';
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
@@ -129,6 +129,11 @@ export async function AdminSellerDetailPage({
   const detail = parsed.data;
   const { profile, allowance, listing_counts, engagement_30d, recent_activity, open_reports_count } = detail;
 
+  const importAccess = profile.account_type === 'business' && profile.account_status === 'active'
+    ? await gate.client.rpc('admin_bulk_import_access')
+    : null;
+  const canImport = importAccess?.data === true && !importAccess.error;
+
   async function submitAccountType(state: SellerActionState, form: FormData) {
     'use server';
     return updateSellerAccountType(locale, profile.public_id, profile.version, returnTo, state, form);
@@ -209,6 +214,14 @@ export async function AdminSellerDetailPage({
           )}
           actions={(
             <>
+              {canImport && <Link
+                href={`/admin/sellers/${profile.public_id}/bulk-import?returnTo=${encodeURIComponent(returnTo)}`}
+                prefetch={false}
+                className={buttonVariants({ variant: 'default', size: 'sm', className: detailStyles.action })}
+              >
+                <Upload aria-hidden />
+                {a('bulkImport.title')}
+              </Link>}
               <Link
                 href={`/admin/listings?seller=${profile.public_id}`}
                 className={buttonVariants({ variant: 'tonal', size: 'sm', className: detailStyles.action })}

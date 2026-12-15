@@ -150,3 +150,11 @@ Self-service or admin-UI seller restoration and appeal workflows are **intention
 - Apply migration `029` strictly after `028` before serving this app version (`027` → `028` → `029` remain pending owner-authorized rollout on hosted `padelhub-staging`).
 - **Owner decision required**: Whether to introduce an explicit admin-UI restoration/reactivation workflow (and whether restoration should automatically withdraw previously `active` listings to `draft` for fresh review, or preserve them) and whether owners should retain self-service Personal/Business switching after pilot launch.
 - Feature development is frozen after Admin C; Admin D–F wait until after production readiness and the controlled pilot.
+
+## Business ad import
+
+From **Admin → Sellers → Inspect Seller → Import business ads**, download the UTF-8 CSV template and replace the sample with up to ten sale ads for the selected, active business. Use a stable shop-specific SKU; unrelated shops can use the same SKU. The preview accepts new and used ads in the existing marketplace categories. It validates each row before saving and supports up to four private photo uploads per draft. Only proceed once the shop has authorized the ad text and images.
+
+Saving creates private drafts only. Sending a complete draft for review is a separate action; it checks the shop's existing contact consent, live listing cap and photo requirements and transitions to **Pending**, never directly into public inventory. Approval stays in the normal review queue. On a photo failure retry the same row; the original draft is kept. Reloading the identical CSV in the same browser tab can resume its attempt. Re-importing an existing SKU in a different attempt never edits or recreates it.
+
+This feature requires an active administrator role and MFA; moderators and sellers cannot invoke it to write on another account. The database derives seller identity from the selected profile, locks account capacity when submitting and records the actual administrator in the audit trail. A scoped server-only photo function verifies the administrator and import again before attaching privately processed variants.
