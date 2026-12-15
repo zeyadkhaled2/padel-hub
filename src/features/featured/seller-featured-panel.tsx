@@ -164,6 +164,7 @@ export function SellerFeaturedPanel({
                   variant="primary"
                   disabled={!canTransfer || transfer.outage_paused}
                   onClick={() => onOpenTransfer(transfer)}
+                  className={styles.transferAction}
                   data-open-transfer={transfer.campaign_id}
                 >
                   <ArrowLeftRight size={15} aria-hidden />

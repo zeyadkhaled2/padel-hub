@@ -126,14 +126,11 @@ export function SellerListingsBoard({
   const [confirmingEditId, setConfirmingEditId] = useState<string | null>(null);
   const [redeemListingId, setRedeemListingId] = useState<string | null>(null);
   const [activeTransfer, setActiveTransfer] = useState<SellerFeaturedTransfer | null>(null);
-  const [soldTransferNotice, setSoldTransferNotice] = useState<{
-    listingId: string;
-    reason: 'sold' | 'traded';
-  } | null>(null);
   const [featuredSuccessKey, setFeaturedSuccessKey] = useState<'redeemSuccess' | 'transferSuccess' | null>(null);
   const [feedback, setFeedback] = useState<{
     kind: 'success' | 'error';
     message: ListingEditorMessage;
+    completed?: { listingId: string; status: 'sold' | 'traded' };
   } | null>(null);
   const [isPending, startTransition] = useTransition();
   const boardRef = useRef<HTMLDivElement>(null);
@@ -252,7 +249,6 @@ export function SellerListingsBoard({
     navigateToEditor = false,
   ) {
     if (readOnly || busyListingId) return;
-    const hadOpenBoost = openFeaturedListingIds.has(item.id);
     setBusyListingId(item.id);
     setFeedback(null);
     setFeaturedSuccessKey(null);
@@ -289,13 +285,12 @@ export function SellerListingsBoard({
             router.push(`/${locale}/account/listings/${item.id}`);
             return;
           }
-          if (intent === 'sold' || intent === 'traded') {
-            setCompletedOpen(true);
-            if (hadOpenBoost && featuredDashboard) {
-              setSoldTransferNotice({ listingId: item.id, reason: intent });
-            }
-          }
-          setFeedback({ kind: 'success', message: result.message });
+          const status = result.listing.status;
+          const completed = status === 'sold' || status === 'traded'
+            ? { listingId: item.id, status }
+            : undefined;
+          if (completed) setCompletedOpen(true);
+          setFeedback({ kind: 'success', message: result.message, completed });
           router.refresh();
         } else {
           setFeedback({ kind: 'error', message: result.message });
@@ -684,23 +679,6 @@ export function SellerListingsBoard({
                           </>
                         ) : (
                           <>
-                            {(() => {
-                              const cardTransfer = transferByListingId.get(item.id);
-                              if (!cardTransfer || readOnly) return null;
-                              return (
-                                <Button
-                                  type="button"
-                                  variant="primary"
-                                  className="seller-card-btn"
-                                  disabled={busy}
-                                  data-transfer-card-button={item.id}
-                                  onClick={() => setActiveTransfer(cardTransfer)}
-                                >
-                                  <ArrowLeftRight size={15} aria-hidden />
-                                  <span>{featuredT('transferAction')}</span>
-                                </Button>
-                              );
-                            })()}
                             {relistable && relistPhotoValid && !readOnly ? (
                               <Button variant="primary" className="seller-card-btn"
                                 type="button"
@@ -748,52 +726,12 @@ export function SellerListingsBoard({
     );
   }
 
+  const completed = feedback?.completed;
+  const completedTransfer = completed && transferByListingId.get(completed.listingId);
+  const canTransferCompleted = canSelfServiceRedeem && completedTransfer && !completedTransfer.outage_paused;
+
   return (
     <div className={`seller-board ${styles.board}`} ref={boardRef} tabIndex={-1}>
-      {showFeaturedPanel && featuredDashboard && (
-        <SellerFeaturedPanel
-          dashboard={featuredDashboard}
-          canTransfer={canSelfServiceRedeem}
-          supportHref={supportHref}
-          onOpenTransfer={(transfer) => setActiveTransfer(transfer)}
-        />
-      )}
-
-      {soldTransferNotice && transferByListingId.has(soldTransferNotice.listingId) && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="seller-feedback-banner is-success"
-          data-sold-transfer-notice
-        >
-          <span>
-            {featuredT(
-              soldTransferNotice.reason === 'traded'
-                ? 'postTradeTransferBanner'
-                : 'postSaleTransferBanner',
-            )}
-          </span>
-          {(() => {
-            const matched = transferByListingId.get(soldTransferNotice.listingId);
-            if (!matched) return null;
-            return (
-              <Button
-                type="button"
-                variant="primary"
-                className="seller-inline-btn"
-                onClick={() => {
-                  setSoldTransferNotice(null);
-                  setActiveTransfer(matched);
-                }}
-              >
-                <ArrowLeftRight size={15} aria-hidden />
-                <span>{featuredT('transferAction')}</span>
-              </Button>
-            );
-          })()}
-        </div>
-      )}
-
       {featuredSuccessKey && (
         <div role="status" aria-live="polite" className="seller-feedback-banner is-success">
           <CheckCircle2 size={16} aria-hidden />
@@ -807,7 +745,13 @@ export function SellerListingsBoard({
           aria-live="polite"
           className={`seller-feedback-banner ${feedback.kind === 'error' ? 'is-error' : 'is-success'}`}
         >
-          <span>{t(feedback.message)}</span>
+          <span>
+            {completed
+              ? canTransferCompleted
+                ? featuredT(completed.status === 'sold' ? 'postSaleTransferBanner' : 'postTradeTransferBanner')
+                : t(completed.status === 'sold' ? 'markedSold' : 'markedTraded')
+              : t(feedback.message)}
+          </span>
           {feedback.message === 'limitReached' && (
             <Button asChild variant="primary" className="seller-inline-btn">
               <Link href="/plans">
@@ -827,6 +771,15 @@ export function SellerListingsBoard({
             </Button>
           )}
         </div>
+      )}
+
+      {showFeaturedPanel && featuredDashboard && (
+        <SellerFeaturedPanel
+          dashboard={featuredDashboard}
+          canTransfer={canSelfServiceRedeem}
+          supportHref={supportHref}
+          onOpenTransfer={(transfer) => setActiveTransfer(transfer)}
+        />
       )}
 
       {items.length === 0 ? (
@@ -1227,7 +1180,7 @@ export function SellerListingsBoard({
           profileReady={featuredDashboard.profile_ready}
           onClose={() => setActiveTransfer(null)}
           onSuccess={() => {
-            setSoldTransferNotice(null);
+            setFeedback(null);
             setFeaturedSuccessKey('transferSuccess');
           }}
         />
