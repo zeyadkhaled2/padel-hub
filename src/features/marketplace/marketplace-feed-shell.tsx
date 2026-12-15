@@ -200,6 +200,7 @@ export function MarketplaceFeedShell({
             type="button"
             className="feed-saved-mobile-btn feed-view-mobile-switch"
             aria-label={tFeed(nextView === 'grid' ? 'gridView' : 'feedView')}
+            title={tFeed(nextView === 'grid' ? 'gridView' : 'feedView')}
             data-view-target={nextView}
             onClick={() => {
               restoreSwitcherFocus.current =

@@ -155,26 +155,50 @@ try {
     assert.equal(await page.evaluate(() => navigator.clipboard.readText()), origin + '/@sample_seller');
   }
 
-  await page.setViewportSize({ width: 320, height: 830 });
-  await home('ar', true, '?category=shoes');
-  const arShare = row.getByRole('button', { name: 'شارك رابط واجهة البيع بتاعتك' });
-  await expect(arShare).toBeVisible();
   const switcher = page.locator('[data-view-target]:visible');
-  await expect(switcher).toHaveAttribute('data-view-target', 'grid');
-  await switcher.click();
-  await expect(page.locator('[data-marketplace-view="grid"]:visible')).toBeVisible();
-  await expect(arShare).toBeVisible();
-  assert(await page.evaluate(() => {
-    const toolbar = document.querySelector('.feed-top-bar');
-    const action = toolbar.querySelector('[data-seller-share-row] button').getBoundingClientRect();
-    const control = toolbar.querySelector('[data-view-target]').getBoundingClientRect();
-    return document.documentElement.scrollWidth <= innerWidth + 1
-      && Math.abs(action.y - control.y) <= 1 && toolbar.getBoundingClientRect().height < 68;
-  }), 'Share and view switch stay on one line on filtered Arabic Grid at 320px');
-  assert.equal(new URL(page.url()).searchParams.get('category'), 'shoes');
-  await switcher.click();
-  await expect(page.locator('[data-marketplace-view="feed"]:visible')).toBeVisible();
-  await expect(switcher).toBeFocused();
+  for (const locale of ['ar', 'en']) {
+    for (const width of [320, 360, 375, 390, 479, 480, 700]) {
+      await page.setViewportSize({ width, height: 830 });
+      for (const query of ['', '?category=shoes']) {
+        await home(locale, true, query);
+        for (const view of ['feed', 'grid']) {
+          await expect(page.locator(`[data-marketplace-view="${view}"]:visible`)).toBeVisible();
+          const measurements = await page.locator('.feed-top-bar').evaluate(toolbar => {
+            const title = toolbar.querySelector('h1');
+            const bounds = title.getBoundingClientRect();
+            const actions = [...toolbar.querySelectorAll(
+              '[data-seller-share-row] button, .feed-top-controls > button, .feed-top-controls > .category-link',
+            )].filter(el => el.getClientRects().length > 0)
+              .map(el => el.getBoundingClientRect());
+            const hint = toolbar.querySelector('[data-view-target] span');
+            const mid = rect => (rect.top + rect.bottom) / 2;
+            return {
+              widths: [toolbar.clientWidth, title.clientWidth, title.scrollWidth],
+              overflow: document.documentElement.scrollWidth > innerWidth + 1,
+              clippedTitle: title.scrollWidth > title.clientWidth + 1,
+              actionCount: actions.length,
+              labelVisible: getComputedStyle(hint).display !== 'none',
+              aligned: actions.every(rect =>
+                Math.abs(mid(bounds) - mid(rect)) <= 1 && rect.height >= 44 && rect.width >= 44 &&
+                rect.left >= 0 && rect.right <= innerWidth + 1),
+            };
+          });
+          const { widths, ...layout } = measurements;
+          assert.deepEqual(layout, {
+            overflow: false, clippedTitle: false, actionCount: query ? 4 : 3,
+            labelVisible: width >= 480, aligned: true,
+          }, `${locale} ${width}px ${query || 'unfiltered'} ${view} toolbar (${widths.join('/')})`);
+          if (process.env.RAKETNA_TOOLBAR_PREVIEW && locale === 'ar' && width === 390 && !query && view === 'grid') {
+            await page.screenshot({ path: process.env.RAKETNA_TOOLBAR_PREVIEW, animations: 'disabled' });
+          }
+          await expect(switcher).toHaveAttribute('data-view-target', view === 'feed' ? 'grid' : 'feed');
+          await switcher.click();
+          await expect(switcher).toBeFocused();
+          assert.equal(new URL(page.url()).search, query);
+        }
+      }
+    }
+  }
 
   await home();
   await page.evaluate(async () => { await navigator.clipboard.writeText('untouched'); window.testNativeShare('cancel'); });
