@@ -78,6 +78,9 @@ try {
   browser=await chromium.launch({ executablePath:process.env.PLAYWRIGHT_EXECUTABLE_PATH || undefined });
   const page=await browser.newPage();
   const errors=[];page.on('pageerror', e=>errors.push(e.message));
+  await page.route('**/*', (route) => new URL(route.request().url()).origin === origin
+    ? route.continue()
+    : route.abort());
   await page.goto(origin+'/en/admin');
   await page.waitForURL(/auth\/signin/);
   assert.equal(overviewReads,0);
@@ -94,6 +97,18 @@ try {
       await page.goto(origin+'/'+locale+'/admin');
       for(const theme of ['dark','light']) {
         await expect(triage).toBeVisible();
+        const workspace=page.locator('[data-admin-workspace]:visible');
+        const heading=workspace.locator('[data-admin-page-header="overview"]');
+        await expect(heading.getByRole('heading', {level:1})).toBeVisible();
+        const tabs=workspace.locator('nav').first().getByRole('link');
+        await expect(tabs).toHaveCount(4);
+        await expect(tabs.first()).toHaveAttribute('aria-current','page');
+        for (const tab of await tabs.all()) assert((await tab.boundingBox()).height >= 44);
+        if (width >= 1024) assert(Math.abs((await workspace.locator('aside').boundingBox()).width-220) <= 1);
+        else {
+          const ys=await Promise.all((await tabs.all()).map(async tab=>(await tab.boundingBox()).y));
+          assert(ys.every(y=>Math.abs(y-ys[0]) < 1), 'All four mobile tabs share one row');
+        }
         await expect(page.locator('html')).toHaveAttribute('dir',locale==='ar'?'rtl':'ltr');
         await page.evaluate((mode) => { document.documentElement.dataset.theme = mode; }, theme);
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
