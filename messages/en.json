@@ -1,4 +1,11 @@
 {
+  "clarityConsent": {
+    "heading": "Optional browsing analytics",
+    "body": "Help us improve listing pages. If you allow it, Microsoft Clarity records how you navigate and interact with those pages.",
+    "privacy": "Privacy policy",
+    "allow": "Allow analytics",
+    "deny": "Don’t allow"
+  },
   "shell": {
     "brandName": "Raketna",
     "brandHomeLabel": "Raketna – home",
@@ -1853,8 +1860,8 @@
           "body": "When optional paid Business plans or ad add-ons are activated, EGP payments apply strictly to Raketna’s first-party digital platform services and are processed via a licensed, PCI-DSS compliant Egyptian payment gateway partner. Raketna never collects, views, or stores full payment card numbers, CVV codes, or mobile wallet PINs; all card and wallet details are entered on encrypted, PCI-DSS compliant payment surfaces. Raketna stores only non-sensitive billing metadata (plan code, EGP amount, invoice status, and an authorized token reference when recurring renewal is enabled)."
         },
         "analytics": {
-          "heading": "5. Essential cookies and privacy-safe counts",
-          "body": "Raketna uses essential cookies only for signed-in sessions, theme preference, and English/Arabic language choice. We do not deploy third-party advertising trackers or cross-site tracking cookies. Daily 30-day approximate view counts and admin-only WhatsApp tap totals are aggregated without storing visitor IP addresses, personal identifiers, or raw browsing histories."
+          "heading": "5. Cookies and browsing analytics",
+          "body": "Raketna uses essential cookies for signing in, theme, and language. We keep approximate listing views and WhatsApp tap totals as separate aggregated counts. Where enabled, and only if you agree on a public listing page, Microsoft Clarity helps us understand how people browse through masked session replays and interaction heatmaps. It may use analytics cookies. We don’t enable advertising consent. You can change your choice under Optional browsing analytics on a listing page. Account, sign-in, and admin pages are excluded."
         },
         "providers": {
           "heading": "6. Infrastructure and service providers",

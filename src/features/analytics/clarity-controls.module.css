@@ -1,0 +1,14 @@
+.wrap { padding-block: 1rem; }
+.panel {
+  max-inline-size: 40rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  color: var(--text);
+  background: var(--surface);
+}
+.panel summary { cursor: pointer; font-weight: 650; min-block-size: 44px; align-content: center; }
+.panel p { color: var(--muted); margin-block: 0 0.75rem; font-size: 0.875rem; }
+.panel p a { text-decoration: underline; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.actions button { min-block-size: 44px; }

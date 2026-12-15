@@ -174,7 +174,7 @@ Migration `029` (`supabase/migrations/20261126002900_admin_seller_management.sql
 
 ## MVP launch readiness — legal pages, account deletion & HTTP hardening — 2026-11-26
 
-- **HTTP security headers (`next.config.ts`)**: Global baseline headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=(), browsing-topics=()`) with explicit `Referrer-Policy: no-referrer` override preserved on `/(en|ar)/auth/(callback|recovery)` and `/api/contact/:path*`.
+- **HTTP security headers (`next.config.ts`)**: Global baseline headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=(), browsing-topics=()`) with explicit `Referrer-Policy: no-referrer` override preserved on `/(en|ar)/auth/(callback|recovery)` and `/api/contact/:path*`.
 - **Optional Google OAuth visibility (`src/features/auth/auth-page.tsx`, `auth-form.tsx`)**: Server-side `/auth/v1/settings` check hides `Continue with Google` whenever `external.google !== true` while `continueWithGoogle` remains fail-closed.
 - **Admin photo proxy (`src/features/photos/handlers.ts`)**: Postgres `42501` maps to HTTP `404 private, no-store` instead of `503`.
 - **Legal pages (`src/features/legal/legal-page.tsx`, `src/app/[locale]/privacy/page.tsx`, `src/app/[locale]/terms/page.tsx`)**: Static bilingual EN/AR Privacy Policy and Terms of Use pages linked from `SiteFooter` and signup.
