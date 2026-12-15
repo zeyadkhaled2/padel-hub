@@ -207,6 +207,19 @@ const KNOWN_ACTIVITY_ACTIONS = {
   'profile.listing_limit_reset': 'profileListingLimitReset',
   'profile.suspended': 'profileSuspended',
   'profile.hidden': 'profileHidden',
+  'featured.start': 'featuredStarted',
+  'featured.revoke': 'featuredRevoked',
+  'featured.identity_confirmed': 'featuredIdentityConfirmed',
+  'featured.identity_revoked': 'featuredIdentityRevoked',
+  'featured.interval': 'featuredIntervalUpdated',
+  'featured.redeem': 'featuredRedeemed',
+  'featured.transfer': 'featuredTransferred',
+  'featured.credit_grant': 'featuredCreditGranted',
+  'featured.credit_revoke': 'featuredCreditRevoked',
+  'featured.extend': 'featuredExtended',
+  'featured.recovery': 'featuredRecovery',
+  'featured.runtime_enabled': 'featuredRuntimeEnabled',
+  'featured.runtime_disabled': 'featuredRuntimeDisabled',
 } as const;
 
 export type AdminActivityActionKey =

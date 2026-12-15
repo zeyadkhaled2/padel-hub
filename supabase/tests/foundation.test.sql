@@ -4,8 +4,8 @@ create schema if not exists extensions;
 create extension if not exists pgtap with schema extensions;
 set search_path=public,extensions;
 select no_plan();
-select is((select count(*)::integer from pg_tables where schemaname in ('public','private')),24,'24 domain tables');
-select is((select count(*)::integer from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','private') and c.relkind='r' and c.relrowsecurity and c.relforcerowsecurity),24,'all tables enable and force RLS');
+select is((select count(*)::integer from pg_tables where schemaname in ('public','private')),37,'37 domain tables');
+select is((select count(*)::integer from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','private') and c.relkind='r' and c.relrowsecurity and c.relforcerowsecurity),37,'all tables enable and force RLS');
 select is((select count(*)::integer from pg_policies where schemaname in ('public','private') and roles && array['public','anon','authenticated']::name[]),0,'no unfinished caller-facing policies');
 select is((select count(*)::integer from public.egypt_governorates),27,'27 governorates');
 select is((select name_ar from public.egypt_governorates where slug='cairo'),'القاهرة','Arabic seed preserved');
@@ -71,28 +71,28 @@ select throws_ok($$insert into public.listing_media(listing_id,owner_id,media_id
 select throws_ok($$update public.seller_profiles set avatar_media_id='33333333-3333-4333-8333-333333333333' where username='synthetic_a'$$,'23503',null,'listing photo cannot be avatar');
 select lives_ok($$update public.seller_profiles set avatar_media_id='55555555-5555-4555-8555-555555555555' where username='synthetic_a'$$,'own ready avatar attaches');
 update public.listings set title='Synthetic racket',model='Test',description='Synthetic test only',governorate_slug='cairo',brand_slug='other',brand_custom='Test',condition='used',condition_disclosure='Test disclosure',offer_type='sale',price_egp=100,racket_damage_repair_disclosure='No damage';
-select throws_ok($$update public.listings set status='pending'$$,'23514',null,'one racket photo cannot submit');
+select lives_ok($$update public.listings set status='pending'$$,'one racket photo permits submission');
 select pg_temp.media_fixture('77777777-7777-4777-8777-777777777777','11111111-1111-4111-8111-111111111111','listing_photo');
 select pg_temp.media_fixture('88888888-8888-4888-8888-888888888888','11111111-1111-4111-8111-111111111111','listing_photo');
 insert into public.listing_media(listing_id,owner_id,media_id,sort_order) values
  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','11111111-1111-4111-8111-111111111111','77777777-7777-4777-8777-777777777777',1),
  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','11111111-1111-4111-8111-111111111111','88888888-8888-4888-8888-888888888888',2);
 select lives_ok($$update public.listings set status='pending'$$,'three ready racket photos satisfy count');
-select throws_ok($$delete from public.listing_media where sort_order=2$$,'23514',null,'cannot leave pending below photo count');
-select throws_ok($$update public.listing_media set listing_id=gen_random_uuid() where sort_order=2$$,'23514',null,'attachment cannot move and evade old-parent count');
+select throws_ok($$delete from public.listing_media$$,'23514',null,'cannot leave pending below photo count');
+select throws_ok($$update public.listing_media set listing_id=gen_random_uuid()$$,'23514',null,'attachment cannot move and evade old-parent count');
 select lives_ok($$update public.listings set status='draft'; delete from public.listing_media where sort_order=2$$,'withdrawal permits detaching without deleting saved asset');
 select is((select count(*)::integer from public.media_assets where id='88888888-8888-4888-8888-888888888888'),1,'detached saved asset remains');
 insert into public.listings(id,seller_id,category,title,brand_slug,model,description,governorate_slug,condition,condition_disclosure,offer_type,price_egp,balls_quantity_packaging)
  values('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','11111111-1111-4111-8111-111111111111','balls','Synthetic balls','head','Test','Synthetic test only','cairo','new','Test disclosure','sale',100,'3 balls');
-select throws_ok($$update public.listings set status='pending' where id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'$$,'23514',null,'balls need at least three photos (0 blocked)');
+select throws_ok($$update public.listings set status='pending' where id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'$$,'23514',null,'balls need at least one photo (0 blocked)');
 insert into public.listing_media(listing_id,owner_id,media_id,sort_order) values('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','11111111-1111-4111-8111-111111111111','88888888-8888-4888-8888-888888888888',0);
-select throws_ok($$update public.listings set status='pending' where id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'$$,'23514',null,'one photo is below minimum for balls');
+select lives_ok($$update public.listings set status='pending' where id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'$$,'one photo meets the balls minimum');
 select pg_temp.media_fixture('99999999-9999-4999-8999-999999999991','11111111-1111-4111-8111-111111111111','listing_photo');
 select pg_temp.media_fixture('99999999-9999-4999-8999-999999999992','11111111-1111-4111-8111-111111111111','listing_photo');
 select pg_temp.media_fixture('99999999-9999-4999-8999-999999999993','11111111-1111-4111-8111-111111111111','listing_photo');
 select pg_temp.media_fixture('99999999-9999-4999-8999-999999999994','11111111-1111-4111-8111-111111111111','listing_photo');
 insert into public.listing_media(listing_id,owner_id,media_id,sort_order) values('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','11111111-1111-4111-8111-111111111111','99999999-9999-4999-8999-999999999991',1);
-select throws_ok($$update public.listings set status='pending' where id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'$$,'23514',null,'two photos are below minimum for balls');
+select lives_ok($$update public.listings set status='pending' where id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'$$,'two photos meet the balls minimum');
 insert into public.listing_media(listing_id,owner_id,media_id,sort_order) values('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','11111111-1111-4111-8111-111111111111','99999999-9999-4999-8999-999999999992',2);
 select lives_ok($$update public.listings set status='pending' where id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'$$,'three photos permit complete balls listing');
 insert into public.listing_media(listing_id,owner_id,media_id,sort_order) values('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','11111111-1111-4111-8111-111111111111','99999999-9999-4999-8999-999999999993',3);

@@ -201,7 +201,7 @@ async function readAuthorizedManifest(
   listingId: string | null,
   reviewListing?: string,
 ): Promise<AuthorizedManifestResult> {
-  const response = reviewListing
+  let response = reviewListing
     ? await userClient?.rpc('admin_photo_delivery', {
         p_listing: reviewListing,
         p_asset: assetId,
@@ -212,6 +212,12 @@ async function readAuthorizedManifest(
         p_listing: listingId,
       });
 
+  if (reviewListing && userClient && response && !response.error && !response.data &&
+      process.env.FEATURED_ADS_ENABLED === '1') {
+    response = await userClient.rpc('admin_featured_previous_photo', {
+      p_listing: reviewListing, p_asset: assetId,
+    });
+  }
   if (!response) return { status: 'not_found' };
   if (response.error) {
     return response.error.code === '42501'

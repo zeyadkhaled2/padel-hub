@@ -101,6 +101,7 @@ export async function decideListing(
   _previous: ReviewDecisionState,
   form: FormData,
   returnTo = '/admin/listings?status=pending&sort=pending',
+  requireBoostDecision = false,
 ): Promise<ReviewDecisionState> {
   const client = await verifiedClient();
   if (!client) return { message: 'signin' };
@@ -108,6 +109,13 @@ export async function decideListing(
   const parsed = parseReviewDecision(snapshot, form);
   if (!parsed.ok) {
     return { message: parsed.message, reason: parsed.reason };
+  }
+
+  const rawBoostDecision = form.get('boostDecision');
+  const boostDecision =
+    rawBoostDecision === 'keep' || rawBoostDecision === 'revoke' ? rawBoostDecision : undefined;
+  if (parsed.intent === 'approve' && requireBoostDecision && !boostDecision) {
+    return { message: 'boostDecisionRequired', reason: parsed.reason };
   }
 
   const baseArgs = {
@@ -120,13 +128,19 @@ export async function decideListing(
 
   const result =
     parsed.intent === 'approve'
-      ? await client.rpc('admin_approve_listing', baseArgs)
+      ? requireBoostDecision && boostDecision
+        ? await client.rpc('admin_approve_listing_featured', {
+            ...baseArgs,
+            p_boost_decision: boostDecision,
+          })
+        : await client.rpc('admin_approve_listing', baseArgs)
       : await client.rpc('admin_reject_listing', { ...baseArgs, p_reason: parsed.reason });
 
   if (result.error) {
     return {
       message: mapAdminDecisionRpcError(result.error),
       reason: parsed.reason,
+      boostDecision,
     };
   }
 

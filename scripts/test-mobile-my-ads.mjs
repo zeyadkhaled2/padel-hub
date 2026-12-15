@@ -65,6 +65,36 @@ const mock = http.createServer(async (req, res) => {
   });
   if (url === '/rest/v1/rpc/get_my_profile_bundle') return send(profile);
   if (url === '/rest/v1/rpc/get_my_account_deletion_request') return send(null);
+  if (url === '/rest/v1/rpc/my_featured_boosts') return send([
+    {
+      id,
+      state: 'paused_seller',
+      pause_reason: 'draft',
+      close_reason: null,
+      protected: true,
+      pause_exhausted: false,
+      minutes: 301,
+      remaining_minutes: 301,
+      pause_remaining_minutes: 1440,
+      pause_until: new Date(Date.now() + 86400000).toISOString(),
+      ends_at: new Date(Date.now() + 104460000).toISOString(),
+      closed_at: null,
+    },
+    {
+      id: published.id,
+      state: 'running',
+      pause_reason: null,
+      close_reason: null,
+      protected: false,
+      pause_exhausted: false,
+      minutes: 4320,
+      remaining_minutes: 4320,
+      pause_remaining_minutes: 10080,
+      pause_until: null,
+      ends_at: new Date(Date.now() + 3 * 86400000).toISOString(),
+      closed_at: null,
+    },
+  ]);
   if (url === '/rest/v1/rpc/get_my_listings') return send(deleted ? [published] : [summary, published]);
   if (url === '/rest/v1/rpc/get_my_listing') return send(data.p_listing_id === id && !deleted ? draft : null);
   if (url === '/rest/v1/rpc/get_listing_metrics') return send({ views: 0, contacts: 0 });
@@ -86,7 +116,7 @@ const mock = http.createServer(async (req, res) => {
 await new Promise((resolve) => mock.listen(3187, '127.0.0.1', resolve));
 const app = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '--port', '3188', '--hostname', '127.0.0.1'], {
   stdio: 'ignore',
-  env: { ...process.env, PADELHUB_APP_ORIGIN: origin, PADELHUB_SUPABASE_URL: 'http://127.0.0.1:3187',
+  env: { ...process.env, FEATURED_ADS_ENABLED:'1', PADELHUB_APP_ORIGIN: origin, PADELHUB_SUPABASE_URL: 'http://127.0.0.1:3187',
     PADELHUB_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_synthetic_only', PADELHUB_SUPABASE_SERVICE_ROLE_KEY: '' },
 });
 let browser;
@@ -117,6 +147,12 @@ try {
     for (const width of [320, 390, 768, 1440]) {
       await page.setViewportSize({ width, height: 780 });
       await page.goto(`${origin}/${locale}/account/listings`);
+      await expect(page.locator('.seller-listing-card[data-status="draft"]:visible [data-boost-status]')).toContainText(
+        locale === 'en' ? 'Paused — Draft or archived' : 'متوقف مؤقتًا — مسودة أو مؤرشف',
+      );
+      await expect(page.locator('.seller-listing-card[data-status="active"]:visible [data-boost-status]')).toContainText(
+        locale === 'en' ? 'Featured — Running' : 'مميّز — شغّال',
+      );
       const sellerIdentity = page.locator('.seller-identity-row:visible');
       await expect(sellerIdentity).toContainText(profile.display_name);
       await expect(sellerIdentity.getByText(account[profile.account_type], { exact: true })).toHaveCount(0);

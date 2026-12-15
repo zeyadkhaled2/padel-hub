@@ -19,6 +19,7 @@ import { Link } from '@/i18n/navigation';
 import { LISTING_STATUSES } from '@/lib/domain/equipment';
 import { cn } from '@/lib/utils';
 import { uuidSchema } from '@/lib/validation/shared';
+import { AdminFeaturedCreditsSection } from './featured-credits';
 import {
   moderateSellerStatus,
   updateSellerAccountType,
@@ -531,6 +532,12 @@ export async function AdminSellerDetailPage({
             </CardContent>
           </Card>
         </SellerDisclosure>
+
+        <AdminFeaturedCreditsSection
+          client={gate.client}
+          locale={locale}
+          sellerPublicId={profile.public_id}
+        />
 
         <SellerDisclosure title={t('recentActivityHeading')} hint={t('recentActivityHint')}>
           {recent_activity.length === 0 ? (

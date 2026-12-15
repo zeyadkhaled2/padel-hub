@@ -1,4 +1,8 @@
 begin;
+create schema if not exists extensions;
+create extension if not exists pgtap with schema extensions;
+set search_path=public,extensions;
+grant usage on schema extensions to authenticated,anon;
 select plan(12);
 
 insert into auth.users(id, email, email_confirmed_at)
@@ -13,15 +17,8 @@ values
   ('a0000000-0000-4000-8000-000000000002', 'a2222222-2222-4222-8222-222222222222'),
   ('a0000000-0000-4000-8000-000000000003', 'a3333333-3333-4333-8333-333333333333');
 
-insert into private.admin_roles(user_id, role, is_active)
-values ('a3333333-3333-4333-8333-333333333333', 'admin', true);
-
-create temp table dl_fx (name text primary key, id uuid);
-
-insert into dl_fx values
-  ('p1', test_fixtures.asset('a1111111-1111-4111-8111-111111111111')),
-  ('p2', test_fixtures.asset('a1111111-1111-4111-8111-111111111111')),
-  ('p3', test_fixtures.asset('a1111111-1111-4111-8111-111111111111'));
+insert into private.admin_roles(user_id, role)
+values ('a3333333-3333-4333-8333-333333333333', 'admin');
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"a1111111-1111-4111-8111-111111111111","role":"authenticated","session_id":"a0000000-0000-4000-8000-000000000001","amr":[{"method":"password","timestamp":1795000000}]}';
@@ -29,6 +26,16 @@ set local request.jwt.claims = '{"sub":"a1111111-1111-4111-8111-111111111111","r
 select public.create_seller_profile('delete_seller', 'Delete Seller', 'cairo');
 select public.update_seller_profile(1, '{"is_public":true}');
 select public.update_my_contact(2, 1, '+201088888888', true);
+reset role;
+create temp table dl_fx (name text primary key, id uuid);
+
+insert into dl_fx values
+  ('p1', test_fixtures.asset('a1111111-1111-4111-8111-111111111111')),
+  ('p2', test_fixtures.asset('a1111111-1111-4111-8111-111111111111')),
+  ('p3', test_fixtures.asset('a1111111-1111-4111-8111-111111111111'));
+grant select,insert on dl_fx to authenticated;
+grant select on dl_fx to anon;
+set local role authenticated;
 
 -- 1. Empty draft can be deleted by owner and disappears from get_my_listings / get_my_listing / get_my_photo_drafts.
 insert into dl_fx values ('draft_item', (public.create_listing_draft('rackets')->>'id')::uuid);

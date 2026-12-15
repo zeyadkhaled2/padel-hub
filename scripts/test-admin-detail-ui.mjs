@@ -53,7 +53,37 @@ const snapshot = {
     seller_public_id: profileId, decision: null },
 };
 let detailReads = 0;
+const featured = {
+  runtime_enabled: true, runtime_revision: 4, interval: 10,
+  revision: 0,
+  campaign: null,
+  state: null,
+  pause_reason: null,
+  close_reason: null,
+  ends_at: null,
+  pause_until: null,
+  closed_at: null,
+  protected: null,
+  pause_exhausted: false,
+  remaining_minutes: null,
+  pause_remaining_minutes: null,
+  shared: true,
+  other_running_count: 1,
+  inventory: {
+    homepage_count: 12,
+    category_count: 2,
+    homepage_eligible: true,
+    category_eligible: false,
+    homepage_only: true,
+    eligible: true,
+  },
+  identity_change: null,
+};
+const grantCalls = [];
+const recoveryCalls = [];
 const mock = http.createServer((req, res) => {
+  let raw = '';
+  req.on('data', chunk => { raw += chunk; });
   req.resume();
   res.setHeader('content-type', 'application/json');
   const send = (body) => res.end(JSON.stringify(body));
@@ -63,6 +93,59 @@ const mock = http.createServer((req, res) => {
     expires_in: 3600, expires_at: now + 3600, user });
   if (path === '/auth/v1/user') return send(user);
   if (path === '/rest/v1/rpc/get_my_admin_access') return send({ is_admin: true, mfa_verified: true });
+  if (path === '/rest/v1/rpc/admin_featured_review_evidence') {
+    const item = { category: 'rackets', brand_slug: 'head', brand_custom: null, model: 'Delta', media_ids: [] };
+    return send({ previous_approved: item, proposed: { ...item, model: 'Delta Pro' },
+      cycles_90d: { transfers: 2, quick_sale_transfers_24h: 1, relists_after_sale: 0 },
+      resubmissions_30d: { listing_withdrawals: 1, listing_submissions: 2, seller_withdrawals: 1, seller_submissions: 3 },
+      related_accounts_by_contact: [{ seller_public_id: listingId, username: 'another-shop' }] });
+  }
+  if (path === '/rest/v1/rpc/admin_featured_set_enabled') return req.on('end', () => {
+    const args = JSON.parse(raw);
+    assert.equal(args.p_reason, 'Scheduled maintenance');
+    assert.equal(args.p_expected_revision, featured.runtime_revision++);
+    featured.runtime_enabled = args.p_enabled;
+    send({ enabled: args.p_enabled });
+  });
+  if (path === '/rest/v1/rpc/admin_featured_seller_summary') return send({
+    seller_public_id: profileId, account_type: 'business', account_status: 'active', runtime_enabled: true,
+    available_3d: 0, available_7d: 0, credits: [], extensions: [], transfers: [],
+    campaigns: [{ id: listingId, listing_id: listingId, listing_title: 'Delta', listing_category: 'rackets',
+      source: 'standalone', credit_id: null, duration_hours: 72, starts_at: iso, state: 'closed',
+      pause_reason: null, close_reason: 'expired', ends_at: iso, pause_until: null, closed_at: iso,
+      remaining_minutes: 0, pause_remaining_minutes: 0, transferable: false, transfer_deadline: null,
+      transfer_used: false, transferred_from_campaign_id: null, transferred_to_campaign_id: null,
+      transferred_at: null, downtime_extended_hours: 0 }],
+  });
+  if (path === '/rest/v1/rpc/admin_featured_grant_credit') return req.on('end', () => {
+    grantCalls.push(JSON.parse(raw));
+    if (grantCalls.length === 1) res.statusCode = 504;
+    send(grantCalls.length === 1 ? { message: 'Response timeout' } : { idempotent_replay: true });
+  });
+  if (path === '/rest/v1/rpc/admin_featured_recover') return req.on('end', () => {
+    recoveryCalls.push(JSON.parse(raw));
+    send({ duration_hours: 72 });
+  });
+  if (path === '/rest/v1/rpc/admin_featured_state') return send(featured);
+  if (path === '/rest/v1/rpc/admin_featured_change') return req.on('end', () => {
+    const args = JSON.parse(raw);
+    assert.equal(args.p_listing, listingId);
+    assert.equal(args.p_version, listing.version);
+    if (!args.p_days) assert.equal(args.p_campaign, featured.campaign);
+    featured.campaign = args.p_days ? args.p_campaign : null;
+    featured.state = args.p_days ? 'running' : 'closed';
+    featured.close_reason = args.p_days ? null : 'revoked';
+    featured.ends_at = args.p_days ? iso : null;
+    featured.remaining_minutes = args.p_days ? args.p_days * 1440 : 0;
+    featured.pause_remaining_minutes = args.p_days ? 10080 : 10080;
+    send(null);
+  });
+  if (path === '/rest/v1/rpc/admin_featured_interval') return req.on('end', () => {
+    const args = JSON.parse(raw);
+    assert.equal(args.p_revision, featured.revision++);
+    featured.interval = args.p_minutes;
+    send(null);
+  });
   if (path === '/rest/v1/rpc/admin_seller_detail') { detailReads++; return send(sellerDetail); }
   if (path === '/rest/v1/rpc/admin_listing_inspection') { detailReads++; return send(snapshot); }
   res.statusCode = 404;
@@ -70,7 +153,7 @@ const mock = http.createServer((req, res) => {
 });
 await new Promise(resolve => mock.listen(3227, '127.0.0.1', resolve));
 const app = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', '3228'], {
-  stdio: 'inherit', env: { ...process.env, PADELHUB_APP_ORIGIN: origin, PADELHUB_SUPABASE_URL: 'http://127.0.0.1:3227',
+  stdio: 'inherit', env: { ...process.env, FEATURED_ADS_ENABLED:'1', PADELHUB_APP_ORIGIN: origin, PADELHUB_SUPABASE_URL: 'http://127.0.0.1:3227',
     PADELHUB_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_fixture_only', PADELHUB_SUPABASE_SERVICE_ROLE_KEY: '' },
 });
 let browser;
@@ -145,6 +228,65 @@ try {
       }
     }
   }
+  listing.status = 'active';
+  listing.last_approved_content_version = listing.content_version;
+  Object.assign(snapshot.inspection, {public_visible:true,approved_at:iso,published_at:iso});
+  await page.goto(origin + '/en/admin/listings/' + listingId);
+  await expect(page.locator('[data-featured-homepage-only]')).toBeVisible();
+  await expect(page.locator('[data-featured-shared-warning]')).toBeVisible();
+  for (const days of [3, 7]) {
+    await page.getByRole('button', { name: 'Feature for ' + days + ' days' }).click({ timeout: 6000 });
+    await expect(page.locator('[data-admin-featured-state="statusRunning"]')).toBeVisible();
+    await page.getByRole('button', { name: 'End boost' }).click({ timeout: 6000 });
+    await expect(page.getByRole('button', { name: 'Feature for 3 days' })).toBeVisible();
+    assert.equal(featured.campaign, null);
+  }
+  // Verify product identity change review panel on pending boosted listing
+  listing.status = 'pending';
+  featured.campaign = '66666666-6666-4666-8666-666666666666';
+  featured.state = 'paused_platform';
+  featured.pause_reason = 'pending_review';
+  featured.identity_change = {
+    changed: true,
+    previous: { category: 'rackets', brand_slug: 'head', brand_custom: null, model: 'Delta Pro' },
+    proposed: { category: 'balls', brand_slug: 'head', brand_custom: null, model: 'Pro' },
+  };
+  await page.goto(origin + '/en/admin/listings/' + listingId);
+  await expect(page.locator('[data-featured-identity-review]')).toBeVisible();
+  await expect(page.locator('[data-featured-identity-review]')).toContainText('Delta Pro');
+  await expect(page.locator('[data-featured-evidence]')).toContainText('Delta Pro');
+  await expect(page.locator('[data-featured-evidence]')).toContainText('another-shop');
+  await page.goto(origin + '/en/admin/sellers/' + profileId, { waitUntil: 'networkidle' });
+  const grant = page.locator('[data-admin-grant-credit-form]');
+  await grant.locator('[name=reason]').fill('Verified benefit');
+  await grant.locator('button[type=submit]').click();
+  await expect(grant.locator('[role=status]')).toBeVisible();
+  await expect(grant.locator('[name=reason]')).toHaveValue('Verified benefit');
+  await grant.locator('button[type=submit]').click();
+  await expect.poll(() => grantCalls.length).toBe(2);
+  assert.ok(grantCalls[0].p_idempotency_key);
+  assert.deepEqual(grantCalls[0], grantCalls[1]);
+  await expect(grant.locator('[name=reason]')).toHaveValue('');
+  await page.locator('[data-admin-extend-trigger]').click();
+  const recovery = page.locator('[data-admin-extend-form]');
+  await recovery.locator('[name=incident]').fill('Delivery 123');
+  await recovery.locator('[name=loss_start]').fill('2026-12-01T11:00');
+  await recovery.locator('[name=reason]').fill('Verified incident');
+  await recovery.locator('button[type=submit]').click();
+  await expect.poll(() => recoveryCalls.length).toBe(1);
+  assert.equal(recoveryCalls[0].p_replace, true);
+  assert.equal(recoveryCalls[0].p_start, '2026-12-01T11:00');
+  await page.goto(origin + '/en/admin/settings');
+  const rotation = page.getByRole('combobox',{name:'Featured rotation',exact:true});
+  await expect(rotation).toHaveValue('10');
+  await rotation.selectOption('15');
+  await page.getByRole('button',{name:'Save',exact:true}).click();
+  await expect.poll(()=>featured.interval).toBe(15);
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.locator('[data-runtime-form] input[name=reason]').fill('Scheduled maintenance');
+  await page.locator('[data-runtime-form] button').click();
+  await expect.poll(() => featured.runtime_enabled).toBe(false);
+  await expect(page.locator('[data-runtime-form] button')).toContainText('Enable Featured');
   assert.deepEqual(errors, []);
   console.log('Admin details passed: 32 viewport, locale and theme combinations; guest gate, evidence, action controls and return URLs preserved.');
 } finally {

@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { MODERATION_NOTE_MAX_LENGTH } from '@/lib/domain/equipment';
 import { verifyAdmin } from './actions';
+import { formatIdentityBrand, type FeaturedIdentityChange } from './featured-state';
 import type { ReviewDecisionState } from './types';
 
 export function MfaForm({ factor }: { factor?: string }) {
@@ -65,12 +66,27 @@ export function MfaForm({ factor }: { factor?: string }) {
 export function ReviewForm({
   action,
   removal = false,
+  identityChange = null,
 }: {
   action: (state: ReviewDecisionState, form: FormData) => Promise<ReviewDecisionState>;
   removal?: boolean;
+  identityChange?: FeaturedIdentityChange | null;
 }) {
   const t = useTranslations('admin');
+  const featured = useTranslations('featured');
+  const photos = useTranslations('photos');
   const [state, submit, busy] = useActionState(action, {});
+
+  const prevCategory = identityChange
+    ? photos.has(identityChange.previous.category)
+      ? photos(identityChange.previous.category)
+      : identityChange.previous.category
+    : '';
+  const nextCategory = identityChange
+    ? photos.has(identityChange.proposed.category)
+      ? photos(identityChange.proposed.category)
+      : identityChange.proposed.category
+    : '';
 
   return (
     <form action={submit} className="flex flex-col gap-3">
@@ -86,6 +102,55 @@ export function ReviewForm({
       )}
       {removal && (
         <Alert variant="warning">{t('inventory.removeHint')}</Alert>
+      )}
+      {!removal && identityChange && (
+        <fieldset
+          className="flex flex-col gap-2 rounded-xl border border-status-warn/50 bg-status-warn-bg p-3.5 text-sm"
+          data-featured-identity-review
+        >
+          <legend className="px-1 font-bold text-foreground">
+            {featured('identityChangeHeading')}
+          </legend>
+          <p className="text-muted-foreground">{featured('identityChangeHint')}</p>
+          <div className="flex flex-col gap-1 rounded-lg bg-background/80 p-2.5 text-xs">
+            <p>
+              {featured('identityPrevious', {
+                category: prevCategory,
+                brand: formatIdentityBrand(identityChange.previous),
+                model: identityChange.previous.model || '—',
+              })}
+            </p>
+            <p className="font-semibold text-foreground">
+              {featured('identityProposed', {
+                category: nextCategory,
+                brand: formatIdentityBrand(identityChange.proposed),
+                model: identityChange.proposed.model || '—',
+              })}
+            </p>
+          </div>
+          <div className="flex flex-col gap-1.5 pt-1">
+            <label className="flex min-h-9 cursor-pointer items-center gap-2">
+              <input
+                type="radio"
+                name="boostDecision"
+                value="keep"
+                defaultChecked={state.boostDecision === 'keep'}
+                disabled={busy || state.message === 'conflict'}
+              />
+              <span>{featured('identityDecisionKeep')}</span>
+            </label>
+            <label className="flex min-h-9 cursor-pointer items-center gap-2">
+              <input
+                type="radio"
+                name="boostDecision"
+                value="revoke"
+                defaultChecked={state.boostDecision === 'revoke'}
+                disabled={busy || state.message === 'conflict'}
+              />
+              <span>{featured('identityDecisionRevoke')}</span>
+            </label>
+          </div>
+        </fieldset>
       )}
       <div className="flex flex-col gap-2">
         <Label htmlFor="reason">{t(removal ? 'inventory.removeReason' : 'reason')}</Label>

@@ -29,7 +29,15 @@ values ('c1111111-1111-4111-8111-111111111111', 'brand_cat@example.test', now())
 insert into auth.sessions(id, user_id)
 values ('c0000000-0000-4000-8000-000000000001', 'c1111111-1111-4111-8111-111111111111');
 
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"c1111111-1111-4111-8111-111111111111","role":"authenticated","session_id":"c0000000-0000-4000-8000-000000000001","amr":[{"method":"password","timestamp":1795000000}]}';
+
+select public.create_seller_profile('brand_cat_seller', 'Brand Seller', 'cairo');
+select public.update_seller_profile(1, '{"is_public":true}');
+select public.update_my_contact(2, 1, '+201055555555', true);
+reset role;
 create temp table bc_fx (name text primary key, id uuid);
+grant select,insert,update on bc_fx to authenticated;
 insert into bc_fx values
   ('p1', test_fixtures.asset('c1111111-1111-4111-8111-111111111111')),
   ('p2', test_fixtures.asset('c1111111-1111-4111-8111-111111111111')),
@@ -39,17 +47,12 @@ insert into bc_fx values
   ('p6', test_fixtures.asset('c1111111-1111-4111-8111-111111111111'));
 
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"c1111111-1111-4111-8111-111111111111","role":"authenticated","session_id":"c0000000-0000-4000-8000-000000000001","amr":[{"method":"password","timestamp":1795000000}]}';
-
-select public.create_seller_profile('brand_cat_seller', 'Brand Seller', 'cairo');
-select public.update_seller_profile(1, '{"is_public":true}');
-select public.update_my_contact(2, 1, '+201055555555', true);
 
 -- 3. Shoe listing with `asics` submits cleanly.
 insert into bc_fx values ('shoe_item', (public.create_listing_draft('shoes')->>'id')::uuid);
 select public.update_listing_draft(
   (select id from bc_fx where name = 'shoe_item'),
-  1,
+  (select (public.get_my_listing(id)->>'version')::integer from bc_fx where name = 'shoe_item'),
   '{"title":"ASICS Gel Resolution 9","brand_slug":"asics","model":"Gel Resolution 9","shoe_size_eu":42.5,"governorate_slug":"cairo","condition":"new","price_egp":6800}',
   array[(select id from bc_fx where name = 'p1'), (select id from bc_fx where name = 'p2'), (select id from bc_fx where name = 'p3')]
 );
@@ -63,10 +66,11 @@ select is(
 insert into bc_fx values ('mismatched_racket', (public.create_listing_draft('rackets')->>'id')::uuid);
 select public.update_listing_draft(
   (select id from bc_fx where name = 'mismatched_racket'),
-  1,
+  (select (public.get_my_listing(id)->>'version')::integer from bc_fx where name = 'mismatched_racket'),
   '{"title":"Invalid Racket Brand","brand_slug":"mizuno","model":"Test","governorate_slug":"cairo","condition":"new","price_egp":5000}',
   array[(select id from bc_fx where name = 'p4'), (select id from bc_fx where name = 'p5'), (select id from bc_fx where name = 'p6')]
 );
+set constraints listing_brand_category immediate;
 select throws_ok(
   $$select public.submit_listing((select id from bc_fx where name = 'mismatched_racket'), 2)$$,
   '23514',
@@ -78,7 +82,7 @@ select throws_ok(
 select is(
   public.update_listing_draft(
     (select id from bc_fx where name = 'mismatched_racket'),
-    2,
+    (select (public.get_my_listing(id)->>'version')::integer from bc_fx where name = 'mismatched_racket'),
     '{"brand_slug":"other","brand_custom":"Cork Padel"}'
   )->>'brand_slug',
   'other',

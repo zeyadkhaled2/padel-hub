@@ -12,6 +12,7 @@ import { Heart, LayoutGrid, ListRestart, Rows3 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { readSavedPosts, setPostSaved, type SavedState } from './saved-posts';
 import { Link, useRouter } from '@/i18n/navigation';
+import { FeaturedRow } from './featured-row';
 import { FeedPostCard } from './feed-post-card';
 import { FeedLeftSidebar, FeedSavedSidebar, SavedPostsSheet } from './feed-sidebars';
 import {
@@ -29,6 +30,7 @@ interface MarketplaceFeedShellProps {
   initialSaved: SavedState;
   values: MarketplaceSearchValues;
   feedItems: FeedPostItem[];
+  featuredCount: number;
   hasActiveFilter: boolean;
   showResultCount: boolean;
   totalCount: number;
@@ -43,6 +45,7 @@ export function MarketplaceFeedShell({
   initialSaved,
   values,
   feedItems,
+  featuredCount,
   hasActiveFilter,
   showResultCount,
   totalCount,
@@ -140,6 +143,15 @@ export function MarketplaceFeedShell({
       setMarketplaceView(nextView);
     }
   }
+
+  const featured = featuredCount > 0 && (
+    <FeaturedRow
+      items={feedItems.slice(0, featuredCount)}
+      savedIds={savedIds}
+      busy={busy}
+      onSave={(id) => changeSaved(id, !savedIds.has(id))}
+    />
+  );
 
   const topToolbar = (
     <>
@@ -254,10 +266,11 @@ export function MarketplaceFeedShell({
 
           <div className="feed-center-column">
             {topToolbar}
+            {featured}
 
             {feedItems.length > 0 ? (
               <div className="feed-stream">
-                {feedItems.map((item, index) => (
+                {feedItems.slice(featuredCount).map((item, index) => (
                   <FeedPostCard
                     key={item.id}
                     item={item}
@@ -283,6 +296,7 @@ export function MarketplaceFeedShell({
       ) : (
         <div className="grid-workspace" data-marketplace-view="grid">
           {topToolbar}
+          {featured}
           {feedItems.length > 0 ? gridSlot : emptyOrErrorSlot}
           {paginationSlot}
         </div>

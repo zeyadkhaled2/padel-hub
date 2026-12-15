@@ -19,6 +19,7 @@ import { Link } from '@/i18n/navigation';
 import { PAGE_SIZE } from '@/lib/domain/equipment';
 import { cn } from '@/lib/utils';
 import { parsePageParam, uuidSchema } from '@/lib/validation/shared';
+import { FeaturedControl, fetchAdminFeaturedState } from './featured';
 import { formatCairoTimestamp } from './format';
 import { inventoryReturnHref, type InventoryParams } from './inventory';
 import { decideListing, removeListing } from './actions';
@@ -37,6 +38,7 @@ import {
 import { AdminShell } from './shell';
 import { AdminContentSkeleton, AdminPageHeader } from './workspace-ui';
 import workspace from './workspace.module.css';
+import { FeaturedEvidence } from './featured-evidence';
 import { AdminPhotoPreview } from './photo-preview';
 import detailStyles from './detail.module.css';
 import type { ReviewDecisionState } from './types';
@@ -322,7 +324,10 @@ export async function AdminReviewPage({
     );
   }
 
-  const { snapshot, inspection, incompleteMedia, error } = await fetchListingReviewSnapshot(gate.client, id);
+  const [{ snapshot, inspection, incompleteMedia, error }, featuredState] = await Promise.all([
+    fetchListingReviewSnapshot(gate.client, id),
+    fetchAdminFeaturedState(gate.client, id),
+  ]);
   if (error || !snapshot || !inspection) {
     return (
       <AdminShell active="listings">
@@ -342,11 +347,19 @@ export async function AdminReviewPage({
     );
   }
 
+  const pendingIdentityChange =
+    snapshot.listing.status === 'pending' &&
+    featuredState.status === 'ok' &&
+    featuredState.data.campaign &&
+    featuredState.data.identity_change
+      ? featuredState.data.identity_change
+      : null;
+
   // Capture the reviewed snapshot in Next's encrypted action closure, rather
   // than serialize storage manifest keys as ordinary bound client arguments.
   async function submitReview(state: ReviewDecisionState, form: FormData) {
     'use server';
-    return decideListing(locale, snapshot!, state, form, returnTo);
+    return decideListing(locale, snapshot!, state, form, returnTo, Boolean(pendingIdentityChange));
   }
 
   async function submitRemoval(state: ReviewDecisionState, form: FormData) {
@@ -445,6 +458,7 @@ export async function AdminReviewPage({
               )}
             </Card>
 
+            <FeaturedEvidence client={gate.client} id={id} />
             <Card as="section" aria-labelledby="review-listing-details" className={cn(detailStyles.panel, detailStyles.panelBody)}>
               <h2 id="review-listing-details" className={cn(detailStyles.heading, 'mb-2.5')}>{inventory('listing')}</h2>
               <dl className={cn('listing-detail-fields', detailStyles.facts)}>
@@ -566,10 +580,18 @@ export async function AdminReviewPage({
               </details>
             </Card>
 
+            <FeaturedControl
+              client={gate.client}
+              locale={locale}
+              id={id}
+              version={snapshot.listing.version}
+              allowStart={snapshot.listing.status === 'active' && inspection.public_visible}
+              initialState={featuredState}
+            />
             {snapshot.listing.status === 'pending' ? (
               <Card as="section" id="listing-decision" aria-labelledby="listing-decision-heading" className={cn(detailStyles.panel, detailStyles.panelBody, 'scroll-mt-4')}>
                 <h2 id="listing-decision-heading" className={cn(detailStyles.heading, 'mb-3')}>{t('review')}</h2>
-                <ReviewForm action={submitReview} />
+                <ReviewForm action={submitReview} identityChange={pendingIdentityChange} />
               </Card>
             ) : inspection.public_visible ? (
               <Card as="section" className={cn(detailStyles.panel, detailStyles.panelBody)}>

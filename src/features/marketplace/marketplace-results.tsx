@@ -49,7 +49,9 @@ export async function MarketplaceResults({ values }: { values: MarketplaceSearch
       values.max ||
       values.size,
   );
-  const [result, initialSaved] = await Promise.all([searchPublic(values), readSavedPosts()]);
+  const [result, initialSaved] = await Promise.all([searchPublic(values, true), readSavedPosts()]);
+  const featuredCount = result.status === 'ok' ? result.featuredCount ?? 0 : 0;
+  const snapshot = result.status === 'ok' ? result.snapshot : undefined;
   const totalCount = result.total;
   const showResultCount = hasActiveFilter || totalCount >= MIN_UNFILTERED_PUBLIC_AD_COUNT;
   let newestTimestamp = 0;
@@ -77,7 +79,7 @@ export async function MarketplaceResults({ values }: { values: MarketplaceSearch
   const pageLink = (next: number) => ({
     pathname: base,
     query: Object.fromEntries(
-      Object.entries({ ...values, page: next > 1 ? String(next) : '' }).filter(([, v]) => v !== ''),
+      Object.entries({ ...values, snapshot: snapshot ? String(snapshot) : '', page: next > 1 ? String(next) : '' }).filter(([, v]) => v !== ''),
     ),
     hash: 'equipment-heading',
   });
@@ -129,7 +131,7 @@ export async function MarketplaceResults({ values }: { values: MarketplaceSearch
   const gridSlot =
     result.status === 'ok' && result.items.length > 0 ? (
       <div className="listing-grid">
-        {result.items.map((listing) => (
+        {result.items.slice(featuredCount).map((listing) => (
           <PublicCard key={listing.id} listing={listing} showUsedCondition />
         ))}
       </div>
@@ -233,6 +235,7 @@ export async function MarketplaceResults({ values }: { values: MarketplaceSearch
         initialSaved={initialSaved}
         values={values}
         feedItems={feedItems}
+        featuredCount={featuredCount}
         hasActiveFilter={hasActiveFilter}
         showResultCount={showResultCount}
         totalCount={totalCount}

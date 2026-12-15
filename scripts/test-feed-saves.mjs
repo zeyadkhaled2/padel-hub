@@ -41,6 +41,8 @@ const items = Array.from({length:8}, (_, i) => ({
 }));
 const saved = new Set();
 let swaps = 0;
+let featured = false;
+let rankedReads = 0;
 const metrics = [];
 const mock = http.createServer(async (req, res) => {
   res.setHeader('content-type', 'application/json');
@@ -66,6 +68,12 @@ const mock = http.createServer(async (req, res) => {
     return send({title: listing.title, phone: profile.whatsapp_e164});
   }
   if (url === '/rest/v1/rpc/get_public_listing') return send(items.find(item => item.id === data.p_listing));
+  if (url === '/rest/v1/rpc/browse_featured_listings') {
+    rankedReads++;
+    if (!featured) return send(null); // Missing migration must fall back to organic results.
+    const extra = Array.from({length:10}, (_, i) => ({...items[i%8], id: listing.id.slice(0,-2)+'2'+i}));
+    return send({items:[...items, ...extra],total:18,featured_count:3,snapshot:Date.now()});
+  }
   if (url === '/rest/v1/rpc/search_public_listings') return send({items,total:items.length});
   if (url === '/rest/v1/rpc/search_swappable_listings') {
     assert.equal(data.p_zone,'sheikh_zayed');
@@ -87,7 +95,7 @@ const mock = http.createServer(async (req, res) => {
 await new Promise((resolve) => mock.listen(3193, '127.0.0.1', resolve));
 const app = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '--port', '3194', '--hostname', '127.0.0.1'], {
   windowsHide: true, stdio: 'ignore',
-  env: { ...process.env, PADELHUB_APP_ORIGIN: origin, PADELHUB_SUPABASE_URL: 'http://127.0.0.1:3193',
+  env: { ...process.env, FEATURED_ADS_ENABLED: '1', PADELHUB_APP_ORIGIN: origin, PADELHUB_SUPABASE_URL: 'http://127.0.0.1:3193',
     PADELHUB_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_synthetic_only', PADELHUB_SUPABASE_SERVICE_ROLE_KEY: 'sb_secret_synthetic_only' },
 });
 let browser;
@@ -207,7 +215,7 @@ try {
       await expect(page.locator('.feed-sidebar-right .feed-saved-item')).toHaveCount(1);
       await expect(page.locator('.feed-cat-btn svg')).toHaveCount(5);
     } else {
-      await page.locator('.feed-saved-mobile-btn').click();
+      await page.locator('.feed-saved-mobile-btn.has-saved').click();
       await expect(page.getByRole('dialog').locator('.feed-saved-item')).toHaveCount(1);
       await page.keyboard.press('Escape');
     }
@@ -290,6 +298,40 @@ try {
   await firstContact.click();
   await expect.poll(() => count('whatsapp_click')).toBe(2);
   await expect.poll(() => count('contact')).toBe(3);
+  featured = true;
+  saved.clear();
+  for (const [width, locale] of [[1440,'en'],[390,'ar']]) {
+    await page.setViewportSize({width,height:900});
+    await page.goto(origin+'/'+locale+'?category=shoes');
+    const promoted = page.locator('[data-featured] article');
+    await expect(promoted).toHaveCount(3);
+    await expect(cards).toHaveCount(15);
+    const reads = rankedReads;
+    const save = promoted.first().locator('button');
+    await save.click();
+    await expect(save).toHaveAttribute('aria-pressed','true');
+    for (const view of ['feed','grid']) {
+      if (view === 'grid') await page.locator('[data-view-target="grid"]:visible, [data-view-option="grid"]:visible').click({timeout:5000});
+      await expect(page.locator('[data-marketplace-view="'+view+'"]')).toBeVisible();
+      await expect(save).toHaveAttribute('aria-pressed','true');
+      assert.deepEqual(await promoted.evaluateAll(nodes=>nodes.map(n=>n.dataset.listingId)),items.slice(0,3).map(i=>i.id));
+      await expect(page.locator('article[data-listing-id="'+items[0].id+'"]')).toHaveCount(1);
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+      await page.locator('[data-featured]').screenshot({path:'.cache/feed-review/featured-'+locale+'-'+view+'.png'});
+    }
+    assert.equal(rankedReads, reads);
+    await save.click();
+    await expect(save).toHaveAttribute('aria-pressed','false');
+    await page.locator('[data-view-target="feed"]:visible, [data-view-option="feed"]:visible').click({timeout:5000});
+    await expect(cards).toHaveCount(15);
+  }
+  const before = rankedReads;
+  for (const query of ['sort=low','q=shoes']) {
+    await page.goto(origin+'/en?'+query);
+    await expect(cards).toHaveCount(8);
+    await expect(page.locator('[data-featured]')).toHaveCount(0);
+  }
+  assert.equal(rankedReads, before);
   assert.deepEqual(errors,[]);
   console.log('PASS responsive card layout, one portrait request, landscape/gallery controls, safe contact, save flow and swap filters');
 } finally {

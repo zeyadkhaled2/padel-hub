@@ -106,7 +106,7 @@ select test_fixtures.listing('11111111-1111-4111-8111-111111111111','pending') f
 set constraints all immediate;
 set local role authenticated;
 select is(public.submit_listing((select id from fixture where name='candidate'),1)->>'status','pending','fifth counted item allowed; reserved excluded');
-select throws_ok($$select public.submit_listing((select id from fixture where name='draft'),6)$$,'PT409',null,'sixth individual counted item blocked');
+select throws_ok($$select public.submit_listing((select id from fixture where name='draft'),6)$$,'54000',null,'sixth individual counted item blocked');
 select is(public.withdraw_listing((select id from fixture where name='active'),1)->>'status','draft','active withdrawal frees one slot');
 select is(public.get_my_listing((select id from fixture where name='active'))->>'last_approved_content_version','1','withdrawal preserves approval history');
 select is(public.submit_listing((select id from fixture where name='draft'),6)->>'status','pending','freed slot can be submitted');
@@ -121,7 +121,7 @@ select is(public.withdraw_listing((select id from fixture where name='draft'),7)
 reset role;
 update public.seller_profiles set account_status='active' where user_id='11111111-1111-4111-8111-111111111111';
 set local role authenticated;
-select throws_ok($$select public.submit_listing((select id from fixture where name='draft'),8)$$,'PT409',null,'zero override blocks submission');
+select throws_ok($$select public.submit_listing((select id from fixture where name='draft'),8)$$,'54000',null,'zero override blocks submission');
 reset role;
 update public.seller_profiles set listing_limit_override=5 where user_id='11111111-1111-4111-8111-111111111111';
 set local role authenticated;
@@ -155,7 +155,12 @@ set local role authenticated;
 select is(public.update_listing_draft((select id from fixture where name='racket'),1,
  '{"title":"Synthetic racket","brand_slug":"head","model":"Test","description":"Synthetic test description","governorate_slug":"giza","condition":"used","condition_disclosure":"Test wear","offer_type":"swap","swap_preference":"Round racket","racket_damage_repair_disclosure":"No repairs"}',
  array[(select id from fixture where name='r1'),(select id from fixture where name='r2')])->>'version','2','racket swap draft can save two photos');
-select throws_ok($$select public.submit_listing((select id from fixture where name='racket'),2)$$,'23514',null,'racket requires three photos');
+-- Roll back this successful submission so the same draft can test photo reordering.
+select throws_ok($$do $test$ begin
+ if public.submit_listing((select id from fixture where name='racket'),2)->>'status'='pending' then
+   raise exception using errcode='ZX001';
+ end if;
+end $test$;$$,'ZX001',null,'racket can submit with two photos');
 select is(public.update_listing_draft((select id from fixture where name='racket'),2,'{}',array[(select id from fixture where name='r3'),(select id from fixture where name='r1'),(select id from fixture where name='r2')])->>'version','3','racket third photo and reorder saved');
 select is(public.get_my_listing((select id from fixture where name='racket'))->'media_ids'->>0,(select id::text from fixture where name='r3'),'photo order reflected in bundle');
 select throws_ok($$select public.update_listing_draft((select id from fixture where name='racket'),3,'{"category":"balls"}')$$,'23514',null,'category change must clear incompatible fields');
@@ -166,7 +171,7 @@ insert into fixture values('business_extra',test_fixtures.listing('22222222-2222
 set constraints all immediate;
 set local role authenticated;
 select is(public.submit_listing((select id from fixture where name='racket'),3)->>'status','pending','business twentieth submission succeeds');
-select throws_ok($$select public.submit_listing((select id from fixture where name='business_extra'),1)$$,'PT409',null,'business twenty-first submission denied');
+select throws_ok($$select public.submit_listing((select id from fixture where name='business_extra'),1)$$,'54000',null,'business twenty-first submission denied');
 select is(public.withdraw_listing((select id from fixture where name='racket'),4)->>'status','draft','racket withdrawn for incomplete edit');
 select is(public.update_listing_draft((select id from fixture where name='racket'),5,'{"category":"balls","offer_type":"sale","swap_preference":null,"racket_damage_repair_disclosure":null,"title":null}',array[]::uuid[])->>'category','balls','draft category change clears incompatible fields and permits partial content');
 select is(jsonb_array_length(public.get_my_listing((select id from fixture where name='racket'))->'media_ids'),0,'explicit attachment removal accepted in draft');

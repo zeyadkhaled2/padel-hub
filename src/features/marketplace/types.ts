@@ -115,6 +115,7 @@ export type PublicListing =
 export type Query = Record<string, string | string[] | undefined>;
 
 export type MarketplaceSearchValues = {
+  snapshot?: string;
   q: string;
   category: string;
   governorate: string;
@@ -145,7 +146,7 @@ export type ParsedMarketplaceSearch = {
 };
 
 export type PublicSearchResult =
-  | { status: 'ok'; items: PublicListing[]; total: number }
+  | { status: 'ok'; items: PublicListing[]; total: number; featuredCount?: number; snapshot?: number }
   | { status: 'invalid'; items: []; total: 0 }
   | { status: 'unavailable'; items: []; total: 0 };
 

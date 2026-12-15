@@ -1,4 +1,8 @@
 begin;
+create schema if not exists extensions;
+create extension if not exists pgtap with schema extensions;
+set search_path=public,extensions;
+grant usage on schema extensions to authenticated,anon;
 select plan(11);
 
 insert into auth.users(id, email, email_confirmed_at)
@@ -11,9 +15,16 @@ values
   ('90000000-0000-4000-8000-000000000001', '91111111-1111-4111-8111-111111111111'),
   ('90000000-0000-4000-8000-000000000002', '92222222-2222-4222-8222-222222222222');
 
-insert into private.admin_roles(user_id, role, is_active)
-values ('92222222-2222-4222-8222-222222222222', 'admin', true);
+insert into private.admin_roles(user_id, role)
+values ('92222222-2222-4222-8222-222222222222', 'admin');
 
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"91111111-1111-4111-8111-111111111111","role":"authenticated","session_id":"90000000-0000-4000-8000-000000000001","amr":[{"method":"password","timestamp":1795000000}]}';
+
+select public.create_seller_profile('streamline_seller', 'Streamline Seller', 'cairo');
+select public.update_seller_profile(1, '{"is_public":true}');
+select public.update_my_contact(2, 1, '+201099999999', true);
+reset role;
 create temp table sl_fx (name text primary key, id uuid);
 
 insert into sl_fx values
@@ -23,13 +34,9 @@ insert into sl_fx values
   ('p4', test_fixtures.asset('91111111-1111-4111-8111-111111111111')),
   ('p5', test_fixtures.asset('91111111-1111-4111-8111-111111111111')),
   ('p6', test_fixtures.asset('91111111-1111-4111-8111-111111111111'));
-
+grant select,insert on sl_fx to authenticated;
+grant select on sl_fx to anon;
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"91111111-1111-4111-8111-111111111111","role":"authenticated","session_id":"90000000-0000-4000-8000-000000000001","amr":[{"method":"password","timestamp":1795000000}]}';
-
-select public.create_seller_profile('streamline_seller', 'Streamline Seller', 'cairo');
-select public.update_seller_profile(1, '{"is_public":true}');
-select public.update_my_contact(2, 1, '+201099999999', true);
 
 -- 1. Newly created racket draft defaults offer_type to 'sale' with zero extra grants.
 with created as (
@@ -111,12 +118,12 @@ select is(
 set local request.jwt.claims = '{"sub":"92222222-2222-4222-8222-222222222222","role":"authenticated","aal":"aal2","session_id":"90000000-0000-4000-8000-000000000002","amr":[{"method":"password","timestamp":1795000000},{"method":"totp","timestamp":1795000001}]}';
 
 select is(
-  public.approve_listing(
+  public.admin_approve_listing(
     (select id from sl_fx where name = 'new_racket'),
     3,
-    1,
     2,
-    (public.admin_review_listing((select id from sl_fx where name = 'new_racket'))->>'media_manifest')::jsonb
+    3,
+    (public.admin_get_listing_review((select id from sl_fx where name = 'new_racket'))->>'media_manifest')::jsonb
   )->>'status',
   'active',
   'admin approves new racket with null description and null disclosures'

@@ -9,6 +9,7 @@ import { Link } from '@/i18n/navigation';
 import { strictPositiveIntSchema } from '@/lib/validation/shared';
 import { z } from 'zod';
 import { cn } from '@/lib/utils';
+import { FeaturedControl } from './featured';
 import { formatUtcDay } from './format';
 import { InventoryMixCard, MarketplaceTrendsSection, NeedsAttentionPanel, RecentActivitySection } from './overview-sections';
 import { fetchAdminOverview, requireAdminAccess } from './server';
@@ -107,7 +108,8 @@ export async function AdminSettingsPage({ params }: PageProps) {
   return <AdminToolPage section="settings" locale={locale} read={async client => {
     const { data, error } = await client.rpc('admin_seller_inventory', { p_page: 1 });
     const result = allowanceDefaults.safeParse(error ? null : data);
-    return <Card as="section" aria-labelledby="admin-settings-allowance">
+    return <><FeaturedControl client={client} locale={locale} />
+    <Card as="section" aria-labelledby="admin-settings-allowance">
       <CardHeader>
         <div>
           <CardTitle id="admin-settings-allowance">{t('tools.settings.allowance')}</CardTitle>
@@ -128,7 +130,7 @@ export async function AdminSettingsPage({ params }: PageProps) {
           </dl>}
         <Link href="/admin/sellers" prefetch={false} className={buttonVariants({ variant: 'tonal', className: 'min-h-11 self-start' })}>{t('tools.settings.manage')}</Link>
       </CardContent>
-    </Card>;
+    </Card></>;
   }} />;
 }
 

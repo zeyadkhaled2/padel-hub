@@ -183,6 +183,7 @@ export type ReviewDecisionIntent = 'approve' | 'reject';
 export type ReviewDecisionMessage =
   | 'signin'
   | 'reasonRequired'
+  | 'boostDecisionRequired'
   | 'conflict'
   | 'denied'
   | 'decisionFailed';
@@ -190,6 +191,7 @@ export type ReviewDecisionMessage =
 export type ReviewDecisionState = {
   message?: ReviewDecisionMessage;
   reason?: string;
+  boostDecision?: 'keep' | 'revoke';
 };
 
 export const REVIEW_DISPLAY_FIELD_KEYS = [

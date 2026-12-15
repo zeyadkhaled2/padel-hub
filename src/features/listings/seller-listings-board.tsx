@@ -24,6 +24,7 @@ import {
   Pencil,
   RotateCcw,
   Share2,
+  Sparkles,
   Trash2,
   Undo2,
 } from 'lucide-react';
@@ -53,6 +54,15 @@ import {
   buildListingStoryCardDataUrl,
   shareOrDownloadListingStoryCard,
 } from '@/features/marketplace/story-card';
+import {
+  RedeemFeaturedSheet,
+  SellerFeaturedPanel,
+  TransferFeaturedSheet,
+} from '@/features/featured/seller-featured-panel';
+import type {
+  SellerFeaturedDashboard,
+  SellerFeaturedTransfer,
+} from '@/features/featured/types';
 import { runDashboardListingAction } from './actions';
 import type { ListingEditorMessage, OwnerListingSummary } from './types';
 import styles from './seller-listings-board.module.css';
@@ -75,18 +85,31 @@ function matchesStatusFilter(status: ListingStatus, filter: StatusFilter): boole
   return status === filter;
 }
 
+export type OwnerFeaturedSummary = {
+  statusLabel: string;
+  detail: string | null;
+  tone: 'running' | 'paused' | 'warning' | 'muted';
+};
+
 export function SellerListingsBoard({
   readOnly = false,
   initialItems,
+  featured = {},
+  featuredDashboard = null,
+  supportHref = null,
   hasProfile,
   profileReadyForPublic,
 }: {
   readOnly?: boolean;
   initialItems: OwnerListingSummary[];
+  featured?: Record<string, OwnerFeaturedSummary>;
+  featuredDashboard?: SellerFeaturedDashboard | null;
+  supportHref?: string | null;
   hasProfile: boolean;
   profileReadyForPublic: boolean;
 }) {
   const t = useTranslations('listingEditor');
+  const featuredT = useTranslations('featured');
   const photos = useTranslations('photos');
   const market = useTranslations('market');
   const buyer = useTranslations('buyer');
@@ -103,6 +126,13 @@ export function SellerListingsBoard({
   const [actionMenuListingId, setActionMenuListingId] = useState<string | null>(null);
   const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
   const [confirmingEditId, setConfirmingEditId] = useState<string | null>(null);
+  const [redeemListingId, setRedeemListingId] = useState<string | null>(null);
+  const [activeTransfer, setActiveTransfer] = useState<SellerFeaturedTransfer | null>(null);
+  const [soldTransferNotice, setSoldTransferNotice] = useState<{
+    listingId: string;
+    reason: 'sold' | 'traded';
+  } | null>(null);
+  const [featuredSuccessKey, setFeaturedSuccessKey] = useState<'redeemSuccess' | 'transferSuccess' | null>(null);
   const [feedback, setFeedback] = useState<{
     kind: 'success' | 'error';
     message: ListingEditorMessage;
@@ -179,14 +209,65 @@ export function SellerListingsBoard({
     [filteredItems, filter],
   );
 
+  const openFeaturedListingIds = useMemo(() => {
+    const ids = new Set<string>();
+    if (featuredDashboard) {
+      for (const camp of featuredDashboard.campaigns) {
+        ids.add(camp.listing_id);
+      }
+    }
+    for (const [id, summary] of Object.entries(featured)) {
+      if (summary.tone === 'running' || summary.tone === 'paused' || summary.tone === 'warning') {
+        ids.add(id);
+      }
+    }
+    return ids;
+  }, [featured, featuredDashboard]);
+
+  const transferByListingId = useMemo(() => {
+    const map = new Map<string, SellerFeaturedTransfer>();
+    if (featuredDashboard?.runtime_enabled && featuredDashboard.eligible_business && !readOnly) {
+      for (const tr of featuredDashboard.transfers) {
+        map.set(tr.listing_id, tr);
+      }
+    }
+    return map;
+  }, [featuredDashboard, readOnly]);
+
+  const showFeaturedPanel = Boolean(
+    featuredDashboard &&
+      (featuredDashboard.account_conversion_hold || featuredDashboard.eligible_business ||
+        featuredDashboard.credits.length > 0 ||
+        featuredDashboard.campaigns.length > 0 ||
+        featuredDashboard.transfers.length > 0),
+  );
+
+  const canSelfServiceRedeem = Boolean(featuredDashboard?.runtime_enabled && featuredDashboard.eligible_business && !readOnly);
+
+  const redeemListing = redeemListingId
+    ? items.find((entry) => entry.id === redeemListingId) ?? null
+    : null;
+
+  const eligibleTransferDestinations = useMemo(() => {
+    if (!activeTransfer) return [];
+    return items.filter(
+      (entry) =>
+        entry.status === 'active' &&
+        entry.id !== activeTransfer.listing_id &&
+        !openFeaturedListingIds.has(entry.id),
+    );
+  }, [activeTransfer, items, openFeaturedListingIds]);
+
   function triggerLifecycleAction(
     item: OwnerListingSummary,
     intent: 'delete' | 'sold' | 'traded' | 'archive' | 'relist' | 'reopen' | 'withdraw',
     navigateToEditor = false,
   ) {
     if (readOnly || busyListingId) return;
+    const hadOpenBoost = openFeaturedListingIds.has(item.id);
     setBusyListingId(item.id);
     setFeedback(null);
+    setFeaturedSuccessKey(null);
     const form = new FormData();
     form.set('id', item.id);
     form.set('version', String(item.version));
@@ -222,6 +303,9 @@ export function SellerListingsBoard({
           }
           if (intent === 'sold' || intent === 'traded') {
             setCompletedOpen(true);
+            if (hadOpenBoost && featuredDashboard) {
+              setSoldTransferNotice({ listingId: item.id, reason: intent });
+            }
           }
           setFeedback({ kind: 'success', message: result.message });
           router.refresh();
@@ -415,6 +499,25 @@ export function SellerListingsBoard({
                         </Link>
                       </h3>
 
+                      {featured[item.id] && (
+                        <div
+                          className={`mt-1.5 flex flex-col gap-0.5 rounded-lg border px-2.5 py-1.5 text-xs ${
+                            featured[item.id].tone === 'running'
+                              ? 'border-primary/30 bg-primary/5 text-foreground'
+                              : featured[item.id].tone === 'warning'
+                                ? 'border-status-warn/40 bg-status-warn-bg text-foreground'
+                                : featured[item.id].tone === 'muted'
+                                  ? 'border-border bg-secondary/40 text-muted-foreground'
+                                  : 'border-border bg-secondary/70 text-foreground'
+                          }`}
+                          data-boost-status={featured[item.id].tone}
+                        >
+                          <p className="font-semibold">{featured[item.id].statusLabel}</p>
+                          {featured[item.id].detail && (
+                            <p className="text-muted-foreground">{featured[item.id].detail}</p>
+                          )}
+                        </div>
+                      )}
                       {editable && needsMorePhotos && (
                         <p className="seller-photo-alert">
                           <ImagePlus size={14} aria-hidden />
@@ -475,7 +578,21 @@ export function SellerListingsBoard({
                     <div className="seller-listing-actions">
                         {item.status === 'active' ? (
                           <>
-                            <Button variant="primary" className={`seller-card-btn ${styles.desktopStory}`}
+                            {canSelfServiceRedeem && !openFeaturedListingIds.has(item.id) && (
+                              <Button
+                                type="button"
+                                variant="primary"
+                                className="seller-card-btn"
+                                disabled={busy}
+                                data-feature-ad-button={item.id}
+                                onClick={() => setRedeemListingId(item.id)}
+                              >
+                                <Sparkles size={15} aria-hidden />
+                                <span>{featuredT('featureThisAd')}</span>
+                              </Button>
+                            )}
+
+                            <Button variant={canSelfServiceRedeem && !openFeaturedListingIds.has(item.id) ? 'secondary' : 'primary'} className={`seller-card-btn ${styles.desktopStory}`}
                               type="button"
                               disabled={busy || storyBusyId === item.id}
                               onClick={() => handleExportStoryCard(item)}
@@ -584,6 +701,23 @@ export function SellerListingsBoard({
                           </>
                         ) : (
                           <>
+                            {(() => {
+                              const cardTransfer = transferByListingId.get(item.id);
+                              if (!cardTransfer || readOnly) return null;
+                              return (
+                                <Button
+                                  type="button"
+                                  variant="primary"
+                                  className="seller-card-btn"
+                                  disabled={busy}
+                                  data-transfer-card-button={item.id}
+                                  onClick={() => setActiveTransfer(cardTransfer)}
+                                >
+                                  <ArrowLeftRight size={15} aria-hidden />
+                                  <span>{featuredT('transferAction')}</span>
+                                </Button>
+                              );
+                            })()}
                             {relistable && relistPhotoValid && !readOnly ? (
                               <Button variant="primary" className="seller-card-btn"
                                 type="button"
@@ -633,6 +767,57 @@ export function SellerListingsBoard({
 
   return (
     <div className={`seller-board ${styles.board}`} ref={boardRef} tabIndex={-1}>
+      {showFeaturedPanel && featuredDashboard && (
+        <SellerFeaturedPanel
+          dashboard={featuredDashboard}
+          canTransfer={canSelfServiceRedeem}
+          supportHref={supportHref}
+          onOpenTransfer={(transfer) => setActiveTransfer(transfer)}
+        />
+      )}
+
+      {soldTransferNotice && transferByListingId.has(soldTransferNotice.listingId) && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="seller-feedback-banner is-success"
+          data-sold-transfer-notice
+        >
+          <span>
+            {featuredT(
+              soldTransferNotice.reason === 'traded'
+                ? 'postTradeTransferBanner'
+                : 'postSaleTransferBanner',
+            )}
+          </span>
+          {(() => {
+            const matched = transferByListingId.get(soldTransferNotice.listingId);
+            if (!matched) return null;
+            return (
+              <Button
+                type="button"
+                variant="primary"
+                className="seller-inline-btn"
+                onClick={() => {
+                  setSoldTransferNotice(null);
+                  setActiveTransfer(matched);
+                }}
+              >
+                <ArrowLeftRight size={15} aria-hidden />
+                <span>{featuredT('transferAction')}</span>
+              </Button>
+            );
+          })()}
+        </div>
+      )}
+
+      {featuredSuccessKey && (
+        <div role="status" aria-live="polite" className="seller-feedback-banner is-success">
+          <CheckCircle2 size={16} aria-hidden />
+          <span>{featuredT(featuredSuccessKey)}</span>
+        </div>
+      )}
+
       {feedback && !actionMenuListingId && (
         <div
           role="status"
@@ -865,6 +1050,22 @@ export function SellerListingsBoard({
                   </>
                 ) : (
                   <>
+                    {menuItem.status === 'active' &&
+                      canSelfServiceRedeem &&
+                      !openFeaturedListingIds.has(menuItem.id) && (
+                        <button
+                          type="button"
+                          className="seller-sheet-action-row"
+                          disabled={menuBusy}
+                          onClick={() => {
+                            closeActionMenu();
+                            setRedeemListingId(menuItem.id);
+                          }}
+                        >
+                          <Sparkles size={18} aria-hidden />
+                          <span>{featuredT('featureThisAd')}</span>
+                        </button>
+                      )}
                     {menuItem.status === 'active' && (
                       <button
                         type="button"
@@ -1023,6 +1224,31 @@ export function SellerListingsBoard({
           </Sheet>
         );
       })()}
+      {canSelfServiceRedeem && featuredDashboard && redeemListing && (
+        <RedeemFeaturedSheet
+          key={redeemListing.id}
+          listing={redeemListing}
+          dashboard={featuredDashboard}
+          supportHref={supportHref}
+          onClose={() => setRedeemListingId(null)}
+          onSuccess={() => setFeaturedSuccessKey('redeemSuccess')}
+        />
+      )}
+
+      {featuredDashboard && activeTransfer && transferByListingId.get(activeTransfer.listing_id)?.campaign_id === activeTransfer.campaign_id && (
+        <TransferFeaturedSheet
+          key={activeTransfer.campaign_id}
+          transfer={activeTransfer}
+          eligibleDestinations={eligibleTransferDestinations}
+          homepageEligible={featuredDashboard.inventory.homepage_eligible}
+          profileReady={featuredDashboard.profile_ready}
+          onClose={() => setActiveTransfer(null)}
+          onSuccess={() => {
+            setSoldTransferNotice(null);
+            setFeaturedSuccessKey('transferSuccess');
+          }}
+        />
+      )}
     </div>
   );
 }

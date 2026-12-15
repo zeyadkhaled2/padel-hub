@@ -150,6 +150,7 @@ function readParam(value: Query[string]): string {
 
 export function extractSearchValues(query: Query): MarketplaceSearchValues {
   return {
+    ...(/^\d{13}$/.test(readParam(query.snapshot)) ? { snapshot: readParam(query.snapshot) } : {}),
     q: readParam(query.q),
     category: normalizeLegacyCategoryInput(readParam(query.category)),
     governorate: readParam(query.governorate),
@@ -242,6 +243,7 @@ export function buildCategoryPillQuery(
   const raw: Record<string, string | undefined> = {
     ...values,
     page: undefined,
+    snapshot: undefined,
     category: item || undefined,
     size: keepShoeSize ? values.size : undefined,
     q: query || values.q,
