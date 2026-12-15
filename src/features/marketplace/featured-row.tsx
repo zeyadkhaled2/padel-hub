@@ -4,6 +4,7 @@ import { Heart, MessageCircle, Star } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import type { FeedPostItem } from './feed-store';
+import { ListingCardPhoto } from './listing-card-photo';
 import { WhatsAppContactLink } from './whatsapp-contact-link';
 import styles from './featured-row.module.css';
 
@@ -25,16 +26,18 @@ export function FeaturedRow({ items, savedIds, busy, onSave }: {
       <div className={styles.row}>
         {items.map(item => {
           const saved = savedIds.has(item.id);
+          const href = `/equipment/${item.id}`;
           return (
             <article key={item.id} id={`listing-${item.id}`} data-listing-id={item.id} className={styles.card}>
-              <Link className={`listing-card-link ${styles.link}`} href={`/equipment/${item.id}`} prefetch={false}>
-                <div className={styles.cover}>
-                  {item.mediaIds[0] && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={`/api/media/${item.mediaIds[0]}?listing=${item.id}&variant=card`} alt="" />
-                  )}
-                  <span><Star size={12} fill="currentColor" aria-hidden />{t('badge')}</span>
-                </div>
+              <div className={styles.cover}>
+                {item.mediaIds.length > 0 ? (
+                  <ListingCardPhoto listingId={item.id} mediaIds={item.mediaIds} alt={item.title} href={href} />
+                ) : (
+                  <Link className="card-photo-link" href={href} prefetch={false} tabIndex={-1} aria-hidden="true" />
+                )}
+                <span className={styles.badge}><Star size={12} fill="currentColor" aria-hidden />{t('badge')}</span>
+              </div>
+              <Link className={`listing-card-link ${styles.link}`} href={href} prefetch={false}>
                 <strong dir="auto">{item.priceLabel}</strong>
                 <b dir="auto" title={item.title}>{item.title}</b>
                 <small>{item.locationLabel}</small>

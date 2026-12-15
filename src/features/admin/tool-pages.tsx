@@ -1,6 +1,7 @@
 import { BadgeCheck, Store, UserRound } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { getTranslations } from 'next-intl/server';
+import { IosInterestAdminCard } from '@/features/ios-interest/admin-card';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
@@ -40,7 +41,10 @@ export async function AdminAnalyticsPage({ params }: PageProps) {
   const t = await getTranslations('admin');
   return <AdminToolPage section="analytics" locale={locale} read={async client => {
     const { overview } = await fetchAdminOverview(client);
-    if (!overview) return <Alert role="alert" variant="destructive">{t('overview.overviewUnavailable')}</Alert>;
+    if (!overview) return <>
+      <Alert role="alert" variant="destructive">{t('overview.overviewUnavailable')}</Alert>
+      <IosInterestAdminCard locale={locale} />
+    </>;
     const { period_30d: period } = overview.trends;
     const end = formatUtcDay(overview.window_end_utc, locale);
     const metrics = [
@@ -62,6 +66,7 @@ export async function AdminAnalyticsPage({ params }: PageProps) {
           ))}
         </dl>
       </section>
+      <IosInterestAdminCard locale={locale} />
       <div className="grid items-start gap-[var(--admin-gap)]">
         <MarketplaceTrendsSection trends={overview.trends} windowEndUtc={overview.window_end_utc} />
         <InventoryMixCard kpis={overview.kpis} />

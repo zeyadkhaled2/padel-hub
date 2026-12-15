@@ -200,7 +200,18 @@ try {
         const workspace=page.locator('[data-admin-workspace]:visible');
         await expect(workspace.locator(`[data-admin-page-header="${tool}"] h1`)).toBeVisible();
         const menu = workspace.locator('aside details').filter({has:page.locator('[data-admin-tools]')});
-        if (width < 1024) await menu.locator('summary').click();
+        if (width < 1024) {
+          const summary = menu.locator('summary');
+          await expect(menu).toHaveAttribute('data-current-tool', /./);
+          await expect(summary).toHaveAccessibleName(/.+:.+/);
+          await summary.click();
+          if (width === 320) {
+            await page.setViewportSize({width,height:240});
+            const panel = menu.locator('[data-admin-tools]').locator('..').locator('..');
+            assert(await panel.evaluate(node => node.getBoundingClientRect().bottom <= innerHeight + 1), 'Tools panel fits a short viewport');
+            await page.setViewportSize({width,height});
+          }
+        }
         const links=workspace.locator('[data-admin-tools]:visible').getByRole('link');
         await expect(links).toHaveCount(4);
         await expect(workspace.locator(`[data-admin-tools]:visible a[href="/${locale}/admin/${tool}"]`)).toHaveAttribute('aria-current','page');

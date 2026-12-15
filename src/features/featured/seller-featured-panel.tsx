@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, useTransition } from 'react';
+import { useMemo, useState, useTransition, type MouseEventHandler } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import {
@@ -164,6 +164,7 @@ export function SellerFeaturedPanel({
                   variant="primary"
                   disabled={!canTransfer || transfer.outage_paused}
                   onClick={() => onOpenTransfer(transfer)}
+                  className={styles.transferAction}
                   data-open-transfer={transfer.campaign_id}
                 >
                   <ArrowLeftRight size={15} aria-hidden />
@@ -200,18 +201,41 @@ export function SellerFeaturedPanel({
   );
 }
 
+export function FeatureAdButton({
+  listingId,
+  className,
+  disabled,
+  onClick,
+}: {
+  listingId: string;
+  className?: string;
+  disabled?: boolean;
+  onClick: MouseEventHandler<HTMLButtonElement>;
+}) {
+  const t = useTranslations('featured');
+  return (
+    <Button type="button" variant="primary" className={className} disabled={disabled}
+      aria-haspopup="dialog" data-feature-ad-button={listingId} onClick={onClick}>
+      <Sparkles size={15} aria-hidden />
+      <span>{t('featureThisAd')}</span>
+    </Button>
+  );
+}
+
 export function RedeemFeaturedSheet({
   listing,
   dashboard,
   supportHref,
   onClose,
   onSuccess,
+  restoreFocus,
 }: {
-  listing: OwnerListingSummary | null;
+  listing: Pick<OwnerListingSummary, 'id' | 'title' | 'category'> | null;
   dashboard: SellerFeaturedDashboard;
   supportHref: string | null;
   onClose: () => void;
   onSuccess: () => void;
+  restoreFocus?: () => void;
 }) {
   const t = useTranslations('featured');
   const photos = useTranslations('photos');
@@ -270,7 +294,11 @@ export function RedeemFeaturedSheet({
         if (!open && !isPending) onClose();
       }}
     >
-      <SheetContent className={styles.sheet} closeLabel={t('closeDialog')}>
+      <SheetContent className={styles.sheet} closeLabel={t('closeDialog')}
+        onCloseAutoFocus={restoreFocus ? (event) => {
+          event.preventDefault();
+          restoreFocus();
+        } : undefined}>
         <SheetHeader>
           <SheetTitle>{t('redeemDialogTitle')}</SheetTitle>
           <SheetDescription>{t('redeemDialogDescription')}</SheetDescription>

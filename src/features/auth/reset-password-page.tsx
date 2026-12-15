@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { AuthNotice } from './auth-notice';
@@ -18,7 +19,9 @@ export async function ResetPasswordPage({
       <div className="auth-card">
         <header className="auth-header">
           <h1>{t('resetPassword')}</h1>
-          <p className="auth-intro">{t('resetPasswordIntro')}</p>
+          {(recovery.status === 'ready' || recovery.status === 'mfa_required') && (
+            <p className="auth-intro">{t('resetPasswordIntro')}</p>
+          )}
         </header>
 
         {recovery.status === 'unavailable' ? (
@@ -34,12 +37,14 @@ export async function ResetPasswordPage({
             <AuthNotice message={missingMessage} role="alert">
               {t(missingMessage)}
             </AuthNotice>
-            <p className="account-switch">
-              <Link href="/auth/forgot-password">{t('requestNewReset')}</Link>
-            </p>
-            <p className="account-switch">
-              <Link href="/auth/signin">{t('backToSignIn')}</Link>
-            </p>
+            <div className="auth-recovery-actions">
+              <Button asChild variant="primary">
+                <Link href="/auth/forgot-password">{t('requestNewReset')}</Link>
+              </Button>
+              <Button asChild variant="ghost">
+                <Link href="/auth/signin">{t('backToSignIn')}</Link>
+              </Button>
+            </div>
           </>
         )}
       </div>

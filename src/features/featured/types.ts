@@ -108,6 +108,27 @@ export const sellerFeaturedDashboardSchema = z.object({
 
 export type SellerFeaturedDashboard = z.infer<typeof sellerFeaturedDashboardSchema>;
 
+export type OwnerFeaturedSummary = {
+  statusLabel: string;
+  detail: string | null;
+  tone: 'running' | 'paused' | 'warning' | 'muted';
+};
+
+export function getOpenFeaturedListingIds(
+  dashboard: SellerFeaturedDashboard | null,
+  summaries: Readonly<Record<string, OwnerFeaturedSummary>>,
+): ReadonlySet<string> {
+  const ids = new Set(dashboard?.campaigns.map(({ listing_id }) => listing_id));
+  for (const [id, summary] of Object.entries(summaries)) {
+    if (summary.tone !== 'muted') ids.add(id);
+  }
+  return ids;
+}
+
+export function canRedeemFeatured(dashboard: SellerFeaturedDashboard | null, readOnly: boolean) {
+  return Boolean(dashboard?.runtime_enabled && dashboard.eligible_business && !readOnly);
+}
+
 export const adminFeaturedCreditRowSchema = z.object({
   id: uuidSchema,
   source: featuredCreditSourceSchema,

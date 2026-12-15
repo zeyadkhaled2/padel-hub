@@ -393,12 +393,10 @@ export async function AdminSellerDetailPage({
                 <div className={cn('admin-kpi-card', detailStyles.metric)}>
                   <span className="admin-kpi-label text-[13px] font-semibold text-muted-foreground">{analyticsT('views')}</span>
                   <strong className="text-xl font-bold tabular-nums text-foreground">{engagement_30d.views.toLocaleString(locale)}</strong>
-                  <span className="text-xs text-muted-foreground">{ov('kpiWindow30d')}</span>
                 </div>
                 <div className={cn('admin-kpi-card', detailStyles.metric)}>
                   <span className="admin-kpi-label text-[13px] font-semibold text-muted-foreground">{analyticsT('contacts')}</span>
                   <strong className="text-xl font-bold tabular-nums text-status-success">{engagement_30d.contacts.toLocaleString(locale)}</strong>
-                  <span className="text-xs text-muted-foreground">{ov('kpiContactsCaveat')}</span>
                 </div>
               </div>
               <p className="text-[12.5px] text-muted-foreground">{t('engagementDisclaimer')}</p>
@@ -409,12 +407,9 @@ export async function AdminSellerDetailPage({
 
         <SellerDisclosure title={t('profileInfoHeading')} hint={t('profilePrivacyNote')}>
           {open_reports_count === 0 && <p className="text-sm text-muted-foreground">{t('openReportsLabel')}: {open_reports_count.toLocaleString(locale)}</p>}
-          <dl className={cn('seller-profile-dl', detailStyles.facts)}>
+          <dl className={cn('seller-profile-dl', detailStyles.facts, styles.profileFacts)}>
             <div
-              className={cn(
-                'min-w-0 border-b border-border/45 pb-2.5',
-                profile.public_profile_visible && 'border-s-[3px] border-s-emerald-600 ps-2.5 dark:border-s-emerald-400',
-              )}
+              className={profile.public_profile_visible ? styles.publicFact : undefined}
             >
               <dt className="mb-0.5 text-[12.5px] font-bold text-muted-foreground">{t('publicVisibilityLabel')}</dt>
               <dd className="m-0 text-sm">
@@ -423,12 +418,7 @@ export async function AdminSellerDetailPage({
               </dd>
             </div>
             <div
-              className={cn(
-                'min-w-0 border-b border-border/45 pb-2.5 border-s-[3px] ps-2.5',
-                profile.public_contact_consent && profile.has_contact
-                  ? 'border-s-status-success'
-                  : 'border-s-status-warn',
-              )}
+              className={profile.public_contact_consent && profile.has_contact ? styles.publicFact : styles.warningFact}
             >
               <dt className="mb-0.5 text-[12.5px] font-bold text-muted-foreground">{t('contactConsentLabel')}</dt>
               <dd className="m-0 text-sm">
@@ -437,7 +427,7 @@ export async function AdminSellerDetailPage({
               </dd>
             </div>
             {profile.public_contact_consented_at && (
-              <div className="min-w-0 border-b border-border/45 pb-2.5">
+              <div>
                 <dt className="mb-0.5 text-[12.5px] font-bold text-muted-foreground">{t('contactConsentedAtLabel')}</dt>
                 <dd className="m-0 text-sm tabular-nums">
                   <time dateTime={profile.public_contact_consented_at}>
@@ -446,7 +436,7 @@ export async function AdminSellerDetailPage({
                 </dd>
               </div>
             )}
-            <div className="min-w-0 border-b border-border/45 pb-2.5">
+            <div>
               <dt className="mb-0.5 text-[12.5px] font-bold text-muted-foreground">{t('createdAtLabel')}</dt>
               <dd className="m-0 text-sm tabular-nums">
                 <time dateTime={profile.created_at}>
@@ -454,7 +444,7 @@ export async function AdminSellerDetailPage({
                 </time>
               </dd>
             </div>
-            <div className="min-w-0 border-b border-border/45 pb-2.5">
+            <div>
               <dt className="mb-0.5 text-[12.5px] font-bold text-muted-foreground">{t('updatedAtLabel')}</dt>
               <dd className="m-0 text-sm tabular-nums">
                 <time dateTime={profile.updated_at}>
@@ -462,12 +452,12 @@ export async function AdminSellerDetailPage({
                 </time>
               </dd>
             </div>
-            <div className={cn(detailStyles.wideFact, 'min-w-0 border-b border-border/45 pb-2.5')}>
+            <div className={detailStyles.wideFact}>
               <dt className="mb-0.5 text-[12.5px] font-bold text-muted-foreground">{t('sellerProfileIdLabel')}</dt>
               <dd className="m-0 text-sm"><code className="break-all text-xs">{profile.public_id}</code></dd>
             </div>
             {profile.favorite_racket && (
-              <div className="min-w-0 border-b border-border/45 pb-2.5">
+              <div>
                 <dt className="mb-0.5 text-[12.5px] font-bold text-muted-foreground">{t('favoriteRacketLabel')}</dt>
                 <dd className="m-0 text-sm">
                   <bdi>{profile.favorite_racket}</bdi>
@@ -475,7 +465,7 @@ export async function AdminSellerDetailPage({
               </div>
             )}
             {profile.bio && (
-              <div className={cn(detailStyles.wideFact, 'min-w-0')}>
+              <div className={detailStyles.wideFact}>
                 <dt className="mb-0.5 text-[12.5px] font-bold text-muted-foreground">{t('bioLabel')}</dt>
                 <dd className="m-0 text-sm whitespace-pre-wrap [overflow-wrap:anywhere]">
                   <bdi>{profile.bio}</bdi>

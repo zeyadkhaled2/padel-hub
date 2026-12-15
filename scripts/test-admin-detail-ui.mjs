@@ -232,11 +232,11 @@ try {
   listing.last_approved_content_version = listing.content_version;
   Object.assign(snapshot.inspection, {public_visible:true,approved_at:iso,published_at:iso});
   await page.goto(origin + '/en/admin/listings/' + listingId);
-  await expect(page.locator('[data-featured-homepage-only]')).toBeVisible();
-  await expect(page.locator('[data-featured-shared-warning]')).toBeVisible();
+  await expect(page.locator('[data-featured-homepage-only]:visible')).toBeVisible();
+  await expect(page.locator('[data-featured-shared-warning]:visible')).toBeVisible();
   for (const days of [3, 7]) {
     await page.getByRole('button', { name: 'Feature for ' + days + ' days' }).click({ timeout: 6000 });
-    await expect(page.locator('[data-admin-featured-state="statusRunning"]')).toBeVisible();
+    await expect(page.locator('[data-admin-featured-state="statusRunning"]:visible')).toBeVisible();
     await page.getByRole('button', { name: 'End boost' }).click({ timeout: 6000 });
     await expect(page.getByRole('button', { name: 'Feature for 3 days' })).toBeVisible();
     assert.equal(featured.campaign, null);
@@ -252,12 +252,12 @@ try {
     proposed: { category: 'balls', brand_slug: 'head', brand_custom: null, model: 'Pro' },
   };
   await page.goto(origin + '/en/admin/listings/' + listingId);
-  await expect(page.locator('[data-featured-identity-review]')).toBeVisible();
-  await expect(page.locator('[data-featured-identity-review]')).toContainText('Delta Pro');
-  await expect(page.locator('[data-featured-evidence]')).toContainText('Delta Pro');
-  await expect(page.locator('[data-featured-evidence]')).toContainText('another-shop');
+  await expect(page.locator('[data-featured-identity-review]:visible')).toBeVisible();
+  await expect(page.locator('[data-featured-identity-review]:visible')).toContainText('Delta Pro');
+  await expect(page.locator('[data-featured-evidence]:visible')).toContainText('Delta Pro');
+  await expect(page.locator('[data-featured-evidence]:visible')).toContainText('another-shop');
   await page.goto(origin + '/en/admin/sellers/' + profileId, { waitUntil: 'networkidle' });
-  const grant = page.locator('[data-admin-grant-credit-form]');
+  const grant = page.locator('[data-admin-grant-credit-form]:visible');
   await grant.locator('[name=reason]').fill('Verified benefit');
   await grant.locator('button[type=submit]').click();
   await expect(grant.locator('[role=status]')).toBeVisible();
@@ -267,8 +267,8 @@ try {
   assert.ok(grantCalls[0].p_idempotency_key);
   assert.deepEqual(grantCalls[0], grantCalls[1]);
   await expect(grant.locator('[name=reason]')).toHaveValue('');
-  await page.locator('[data-admin-extend-trigger]').click();
-  const recovery = page.locator('[data-admin-extend-form]');
+  await page.locator('[data-admin-extend-trigger]:visible').click();
+  const recovery = page.locator('[data-admin-extend-form]:visible');
   await recovery.locator('[name=incident]').fill('Delivery 123');
   await recovery.locator('[name=loss_start]').fill('2026-12-01T11:00');
   await recovery.locator('[name=reason]').fill('Verified incident');
@@ -283,10 +283,10 @@ try {
   await page.getByRole('button',{name:'Save',exact:true}).click();
   await expect.poll(()=>featured.interval).toBe(15);
   await page.reload({ waitUntil: 'networkidle' });
-  await page.locator('[data-runtime-form] input[name=reason]').fill('Scheduled maintenance');
-  await page.locator('[data-runtime-form] button').click();
+  await page.locator('[data-runtime-form]:visible input[name=reason]').fill('Scheduled maintenance');
+  await page.locator('[data-runtime-form]:visible button').click();
   await expect.poll(() => featured.runtime_enabled).toBe(false);
-  await expect(page.locator('[data-runtime-form] button')).toContainText('Enable Featured');
+  await expect(page.locator('[data-runtime-form]:visible button')).toContainText('Enable Featured');
   assert.deepEqual(errors, []);
   console.log('Admin details passed: 32 viewport, locale and theme combinations; guest gate, evidence, action controls and return URLs preserved.');
 } finally {

@@ -1,0 +1,82 @@
+.prompt {
+  position: fixed;
+  z-index: 25;
+  inset-inline-end: max(16px, env(safe-area-inset-right));
+  inset-block-end: 20px;
+  inline-size: min(432px, calc(100% - 32px));
+  max-block-size: min(280px, 65dvh);
+  overflow: auto;
+  padding: 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-card-hover);
+}
+
+.top {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  block-size: 32px;
+  border-radius: var(--radius-control);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.top h2 {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.36;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.close {
+  color: var(--muted);
+}
+
+.options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-block-start: 8px;
+}
+
+.option {
+  min-inline-size: 0;
+  min-block-size: 44px;
+  padding-inline: 5px;
+  white-space: normal;
+  text-wrap: balance;
+  text-align: center;
+  font-size: 0.8rem;
+  line-height: 1.25;
+}
+
+.feedback {
+  font-size: 0.84rem;
+  margin: 5px 0 3px;
+  color: var(--muted);
+}
+
+:global(body):has(:global(dialog[open], [role="dialog"][data-state="open"])) .prompt {
+  visibility: hidden;
+}
+
+@media (max-width: 700px) {
+  .prompt {
+    inset-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
+    inset-block-end: calc(88px + env(safe-area-inset-bottom));
+    inline-size: auto;
+    max-inline-size: 420px;
+    margin-inline: auto;
+    padding: 10px;
+  }
+}

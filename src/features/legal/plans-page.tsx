@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button';
+import type { ReactNode } from 'react';
 import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
 import {
@@ -54,7 +55,8 @@ export async function PlansPage() {
   const safeLocale = resolveSeoLocale(rawLocale);
   const hasWhatsApp = isSupportWhatsAppConfigured();
 
-  type TierFeature = { text: string; badgePreview?: 'founding' | 'verified' | 'foundingCoach' };
+  const handle = (chunks: ReactNode) => <bdi dir="ltr" className="plan-handle">{chunks}</bdi>;
+  type TierFeature = { text: ReactNode; badgePreview?: 'founding' | 'verified' | 'foundingCoach' };
   const tiers: Array<{
     key: 'personal' | 'starter' | 'pro';
     featured: boolean;
@@ -91,7 +93,7 @@ export async function PlansPage() {
       features: [
         { text: t('tiers.personal.f1') },
         { text: t('tiers.personal.f2') },
-        { text: t('tiers.personal.f3') },
+        { text: t.rich('tiers.personal.f3', { handle }) },
         { text: t('tiers.personal.f4') },
         { text: t('tiers.personal.f5') },
       ],
@@ -363,7 +365,7 @@ export async function PlansPage() {
               <span>{t('explainer.trialPill')}</span>
             </span>
             <h3>{t('explainer.trialTitle')}</h3>
-            <p>{t('explainer.trialBody')}</p>
+            <p>{t.rich('explainer.trialBody', { handle })}</p>
           </article>
         </div>
       </section>

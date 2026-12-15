@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { spawn } from 'node:child_process';
-import { chromium } from '@playwright/test';
+import { chromium, expect } from '@playwright/test';
 
 // Run after a production build. Loopback-only; never use a live account or database.
 const origin = 'http://127.0.0.1:3192';
@@ -106,6 +106,9 @@ let redeemedCalls = [];
 let transferCalls = [];
 let paused = true;
 let emptyCreditsMode = false;
+let completionFixture = null;
+let lifecycleCalls = [];
+
 
 const futureIso = (hours) => new Date(Date.now() + hours * 3600_000).toISOString();
 
@@ -161,7 +164,7 @@ function buildDashboard() {
         redeemed_campaign_id: null,
       },
     ],
-    transfers: hasTransferred
+    transfers: hasTransferred || completionFixture?.status === 'active'
       ? []
       : [
           {
@@ -171,13 +174,30 @@ function buildDashboard() {
             listing_category: 'rackets',
             source: 'subscription_pro',
             duration_hours: 168,
-            close_reason: 'sold',
+            close_reason: completionFixture?.status ?? 'sold',
             outage_paused: paused, transfer_deadline: futureIso(96),
             remaining_minutes: 5760,
             pause_remaining_minutes: 8640,
           },
         ],
     campaigns: [
+      ...(completionFixture?.status === 'active'
+        ? [{
+            campaign_id: sourceCampaignId,
+            listing_id: listingSold,
+            listing_title: completionFixture.title,
+            listing_category: 'rackets',
+            source: 'subscription_pro',
+            duration_hours: 168,
+            state: 'running',
+            pause_reason: null,
+            ends_at: futureIso(96),
+            pause_until: null,
+            remaining_minutes: 5760,
+            pause_remaining_minutes: 8640,
+            transfer_used: false,
+          }]
+        : []),
       ...(hasRedeemedA
         ? [
             {
@@ -248,7 +268,23 @@ const mock = http.createServer(async (req, res) => {
   }
   if (url === '/rest/v1/rpc/get_my_profile_bundle') return send(profile);
   if (url === '/rest/v1/rpc/get_my_account_deletion_request') return send(null);
-  if (url === '/rest/v1/rpc/get_my_listings') return send(listings);
+  if (url === '/rest/v1/rpc/get_my_listings') {
+    return send(listings.map((listing) =>
+      listing.id === completionFixture?.id ? completionFixture : listing
+    ));
+  }
+  if (url === '/rest/v1/rpc/get_my_listing' && data.p_listing_id === completionFixture?.id) {
+    return send(completionFixture);
+  }
+  if (url === '/rest/v1/rpc/change_listing_status' && data.p_listing_id === completionFixture?.id) {
+    lifecycleCalls.push(data);
+    completionFixture = {
+      ...completionFixture,
+      status: data.p_action,
+      version: completionFixture.version + 1,
+    };
+    return send(completionFixture);
+  }
   if (url === '/rest/v1/rpc/get_my_analytics') {
     return send({ listings: [], totals: { views_7d: 0, views_30d: 0, contacts_7d: 0, contacts_30d: 0 } });
   }
@@ -327,6 +363,9 @@ try {
   await page.locator('button.auth-submit-button:visible').click();
   await page.waitForURL(/\/en\/account/, { timeout: 15000 });
 
+  // My Profile uses the exact same eligibility gate as My Ads.
+  assert.equal(await page.locator('[data-feature-ad-button]').count(), 0, 'paused runtime must not offer Profile redemption');
+
   // 1. EN Desktop: My Ads Featured Dashboard + Redemption + Transfer.
   await page.goto(`${origin}/en/account/listings`, { waitUntil: 'networkidle' });
   await page.locator('[data-seller-featured-dashboard]').waitFor({ state: 'visible' });
@@ -351,7 +390,28 @@ try {
     'EN desktop 1440px should have zero horizontal overflow',
   );
 
-  // Open self-service redemption dialog on listingA.
+  assert.equal(await page.locator(`[data-feature-ad-button="${listingA}"]:visible`).count(), 1, 'My Ads retains a visible direct CTA');
+
+  for (const [locale, width] of [['ar', 320], ['en', 390], ['en', 1440]]) {
+    await page.setViewportSize({width,height:900});
+    await page.goto(`${origin}/${locale}/account`, { waitUntil: 'networkidle' });
+    const trigger = page.locator(`[data-feature-ad-button="${listingA}"]`);
+    await trigger.waitFor({ state: 'visible' });
+    assert.equal(await page.locator(`[data-feature-ad-button="${listingSold}"]`).count(), 0);
+    assert.equal(await trigger.evaluate(btn => {
+      const box = btn.getBoundingClientRect();
+      return box.width > 0 && box.height >= 44 && box.x >= 0 && box.right <= innerWidth &&
+        document.documentElement.scrollWidth <= innerWidth + 1;
+    }), true, `${locale} ${width}px Profile fits and keeps a 44px tap target`);
+    await trigger.click();
+    await page.locator('[data-redeem-featured-dialog]').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('[data-redeem-featured-dialog]').innerText().then(text => text.includes('Bullpadel Vertex 04 Pro')), true);
+    await page.keyboard.press('Escape');
+    await page.locator('[data-redeem-featured-dialog]').waitFor({ state: 'hidden' });
+    await expect(trigger, 'Close returns focus to the card').toBeFocused();
+  }
+
+  // Confirm redemption directly from the Profile card.
   await page.click(`[data-feature-ad-button="${listingA}"]`);
   const redeemDialog = page.locator('[data-redeem-featured-dialog]');
   await redeemDialog.waitFor({ state: 'visible' });
@@ -367,6 +427,9 @@ try {
   assert.equal(redeemedCalls[0].p_credit_id, credit3d);
   assert.ok(redeemedCalls[0].p_idempotency_key?.startsWith('redeem-'), 'Redemption must pass idempotency key');
 
+  await page.locator(`[data-profile-featured-status="${listingA}"]`).waitFor({ state: 'visible' });
+  assert.equal(await page.locator(`[data-feature-ad-button="${listingA}"]`).count(), 0, 'Profile prevents a second redemption for the active campaign');
+  await page.goto(`${origin}/en/account/listings`, { waitUntil: 'networkidle' });
   // Open one-time transfer dialog from the transfer opportunity banner.
   await page.click(`[data-open-transfer="${sourceCampaignId}"]`);
   const transferDialog = page.locator('[data-transfer-featured-dialog]');
@@ -387,6 +450,55 @@ try {
   assert.equal(transferCalls.length, 1, 'transfer_featured_campaign RPC must be called once');
   assert.equal(transferCalls[0].p_source_campaign_id, sourceCampaignId);
   assert.equal(transferCalls[0].p_destination_listing_id, listingB);
+
+  // Match the reported post-sale state: one message and a single usable transfer button.
+  for (const [locale, width, status, menuLabel, actionLabel, transferLabel, confirmation] of [
+    ['en', 320, 'sold', 'More actions', 'Mark as sold', 'Transfer boost', /Ad marked as sold/],
+    ['ar', 390, 'traded', 'خيارات إضافية', 'تم التبديل', 'نقل التمييز', /إعلانك اتسجّل كمتبدّل/],
+    ['en', 1440, 'sold', 'More actions', 'Mark as sold', 'Transfer boost', /Ad marked as sold/],
+  ]) {
+    transferCalls = [];
+    lifecycleCalls = [];
+    completionFixture = {
+      ...listings[2],
+      status: 'active', offer_type: 'both', version: 2, content_version: 1,
+      last_approved_content_version: 1, media_ids: [],
+      brand_slug: null, brand_custom: null, model: null, description: null,
+      governorate_slug: 'cairo', district_text: null, condition_disclosure: null,
+      swap_preference: null, racket_damage_repair_disclosure: null, racket_year: null,
+      racket_shape: null, racket_weight_grams: null, racket_purchase_date: null,
+      shoe_size_eu: null, balls_quantity_packaging: null, balls_availability_note: null,
+    };
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(`${origin}/${locale}/account/listings`, { waitUntil: 'networkidle' });
+    await page.getByRole('listitem').filter({ hasText: completionFixture.title })
+      .getByRole('button', { name: menuLabel, exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: actionLabel, exact: true }).click();
+    const feedback = page.locator('.seller-board > .seller-feedback-banner');
+    await expect(feedback).toHaveCount(1);
+    await expect(feedback).toHaveText(confirmation);
+    const transfer = page.getByRole('button', { name: transferLabel, exact: true });
+    await expect(transfer).toHaveCount(1);
+    await expect(transfer).toBeEnabled();
+    assert.equal(lifecycleCalls.length, 1);
+    assert.equal(lifecycleCalls[0].p_action, status);
+    const geometry = await transfer.evaluate((button) => {
+      const label = button.querySelector('span');
+      const range = document.createRange();
+      range.selectNodeContents(label);
+      return {
+        lines: range.getClientRects().length,
+        height: button.getBoundingClientRect().height,
+        fits: document.documentElement.scrollWidth <= window.innerWidth,
+      };
+    });
+    assert.equal(geometry.lines, 1, `${locale} ${width}px: CTA must be one line`);
+    assert.ok(geometry.height >= 44 && geometry.fits, `${locale} ${width}px: button must fit and be tappable`);
+    await transfer.click();
+    await expect(page.locator('[data-transfer-featured-dialog]')).toBeVisible();
+    assert.equal(transferCalls.length, 0, 'opening the sheet must not move a boost');
+  }
+  completionFixture = null;
 
   // 2. AR Mobile (390x844, RTL) + Empty Credits state (no fake checkout).
   emptyCreditsMode = true;

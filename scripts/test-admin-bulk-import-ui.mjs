@@ -167,6 +167,19 @@ try {
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'No overflow with seller settings open');
         await settings.press('Enter');
       }
+      const profileSummary = page.locator('summary:visible', {
+        hasText: locale === 'ar' ? 'تفاصيل ملف البائع' : 'Seller profile details',
+      });
+      await profileSummary.click();
+      const facts = profileSummary.locator('..').locator('.seller-profile-dl');
+      await expect(facts).toBeVisible();
+      assert.equal((await facts.evaluate(el => getComputedStyle(el).gridTemplateColumns)).split(' ').length,
+        width <= 460 ? 1 : 2, 'Seller facts use one column on narrow screens');
+      const firstFact = facts.locator(':scope > div').first();
+      assert.equal(await firstFact.evaluate(el => getComputedStyle(el).borderTopWidth), '1px');
+      assert.equal(await firstFact.evaluate(el => getComputedStyle(el).borderBottomWidth), '0px');
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'No overflow with seller facts open');
+      await profileSummary.click();
       if (process.env.ADMIN_CAPTURE_DIR && width !== 320) {
         await mkdir(process.env.ADMIN_CAPTURE_DIR, { recursive: true });
         await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
@@ -175,6 +188,8 @@ try {
       await importTool.getByRole('link').click();
       await page.waitForURL('**/bulk-import?*');
       await expect(page.locator('[data-admin-page-header]:visible h1')).toBeVisible();
+      await expect(page.locator('[data-admin-page-header]:visible')).toContainText(profile.display_name);
+      await expect(page.locator('[data-admin-page-header]:visible')).toContainText('@' + profile.username);
       await expect(page.locator('html')).toHaveAttribute('dir', locale === 'ar' ? 'rtl' : 'ltr');
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'No page overflow');
       if (process.env.ADMIN_CAPTURE_DIR && width !== 320) {

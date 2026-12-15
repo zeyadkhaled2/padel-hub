@@ -3516,7 +3516,7 @@ nav a:hover,
 .account-switch { margin-block-start: 16px; }
 .auth-oauth-block { display: flex; flex-direction: column; gap: 12px; margin-block-start: 20px; }
 .auth-card .auth-oauth-block,
-.auth-form-panel .auth-oauth-block { margin-block: 0 16px; }
+.auth-form-panel .auth-oauth-block { --auth-divider-gap: 16px; gap: var(--auth-divider-gap); margin-block: 0 var(--auth-divider-gap); }
 .auth-card .account-form > [aria-live]:empty,
 .auth-card .auth-oauth-block > [aria-live]:empty,
 .auth-form-panel .account-form > [aria-live]:empty,
@@ -3529,7 +3529,7 @@ nav a:hover,
 }
 .auth-oauth-form, .auth-cancel-form { display: flex; flex-direction: column; }
 .auth-google-button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 48px; border-radius: 12px; border: 1px solid var(--border); }
-.auth-divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; margin-block: 4px 0; }
+.auth-divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; margin: 0; }
 .auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
 .auth-card .account-form,
 .auth-form-panel .account-form { padding-block: 0; gap: 16px; }
@@ -3612,6 +3612,15 @@ nav a:hover,
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+.auth-recovery-actions {
+  display: grid;
+  gap: 8px;
+}
+
+.auth-recovery-actions .button {
+  min-block-size: 44px;
+}
+
 .auth-inline-link { margin-block: 0; font-size: 14px; }
 .auth-inline-link a { text-decoration: underline; text-underline-offset: 4px; display: inline-flex; align-items: center; min-height: 44px; }
 .auth-resend-box { display: flex; flex-direction: column; gap: 10px; }
@@ -6684,10 +6693,15 @@ nav a:hover,
 }
 
 .editor-sections-stack {
+  --editor-divider-gap: 24px;
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: var(--editor-divider-gap);
   min-width: 0;
+}
+
+@media (max-width: 700px) {
+  .editor-sections-stack { --editor-divider-gap: 16px; }
 }
 
 .profile-side-column,
@@ -6913,7 +6927,7 @@ nav a:hover,
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-block-size: 36px;
+  min-block-size: 44px;
   padding: 5px 12px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--border);
@@ -6953,6 +6967,17 @@ nav a:hover,
 
 .editor-category-drawer {
   padding-block: 4px 2px;
+}
+
+.editor-category-drawer .segmented-pill:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 480px) {
+  .editor-category-drawer.segmented-pills.is-four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .editor-dynamic-title {
@@ -7041,7 +7066,7 @@ nav a:hover,
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding-block-start: 26px;
+  padding-block-start: var(--editor-divider-gap, 24px);
   border-block-start: 1px solid var(--border);
 }
 
@@ -8693,7 +8718,7 @@ nav a:hover,
 
   .photo-slot-footer.is-compact .photo-slot-action.button {
     width: 100%;
-    min-height: 36px;
+    min-height: 44px;
   }
   .seller-page {
     padding-block: 16px 56px;
@@ -10944,6 +10969,17 @@ nav a:hover,
     justify-content: flex-start;
   }
 
+  .footer-links,
+  .footer-legal-links {
+    row-gap: 2px;
+  }
+
+  .footer-links a,
+  .footer-legal-links a,
+  .footer-social-link {
+    min-block-size: 44px;
+  }
+
   .mobile-bottom-nav {
     position: fixed;
     inset-inline: 12px;
@@ -11473,6 +11509,10 @@ nav a:hover,
   font-variant-numeric: tabular-nums;
 }
 
+.plan-handle {
+  white-space: nowrap;
+}
+
 .plan-period {
   font-size: 0.92rem;
   color: var(--muted);
@@ -11838,6 +11878,25 @@ nav a:hover,
   flex-wrap: wrap;
   gap: 12px;
   padding-block-start: 4px;
+}
+
+/* Align the compare-and-choose controls across tiers without hard-coded copy heights. */
+@supports (grid-template-rows: subgrid) {
+  @media (min-width: 981px) {
+    .plans-grid,
+    .plans-grid .plan-card,
+    .plan-card-inner {
+      row-gap: 14px;
+    }
+
+    .plans-grid .plan-card,
+    .plan-card-inner {
+      display: grid;
+      grid-row: span 7;
+      grid-template-rows: subgrid;
+      min-inline-size: 0;
+    }
+  }
 }
 
 @media (max-width: 980px) {
