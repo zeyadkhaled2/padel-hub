@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { Clock } from 'lucide-react';
+import { Search, SlidersHorizontal } from 'lucide-react';
+import styles from './queue.module.css';
 import { getTranslations } from 'next-intl/server';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -58,7 +59,7 @@ export async function AdminSellersPage({
 
   if (gate.status !== 'ok') {
     return (
-      <AdminShell active="sellers">
+      <AdminShell compactQueue active="sellers">
         <Alert role="alert" variant="destructive">
           {admin('unavailable')}
         </Alert>
@@ -67,7 +68,7 @@ export async function AdminSellersPage({
   }
 
   return (
-    <AdminShell active="sellers">
+    <AdminShell compactQueue active="sellers">
       <Suspense
         fallback={
           <div className="flex w-full flex-col gap-5" aria-busy="true">
@@ -138,6 +139,7 @@ async function AdminSellersContent({
 
   const returnToHref = sellersHref(query);
   const currentTotal = data?.counts.total ?? 0;
+  const filterCount = [query.account, query.governorate, query.visibility, query.status].filter(Boolean).length;
 
   return (
     <>
@@ -145,172 +147,109 @@ async function AdminSellersContent({
         <div>
           <h1 className="mb-1.5 text-[clamp(1.75rem,3vw,2.2rem)] font-bold tracking-tight">{t('title')}</h1>
           <p className="text-sm text-muted-foreground">{t('description')}</p>
-          <p className="text-sm text-muted-foreground">{t('profileCountCaveat')}</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="outline" className="min-h-9 px-3 text-[13px] font-semibold tabular-nums">
-            <Clock size={14} aria-hidden />
-            <span>{a('overview.cairoTimeBadge')}</span>
-          </Badge>
-        </div>
+        {data && <Badge variant="outline" className="tabular-nums" title={t('profileCountCaveat')}>{t('counts.total')} · {data.counts.total.toLocaleString(locale)}</Badge>}
       </header>
 
-      {data && (
-        <section aria-label={t('summaryHeading')}>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            <Link
-              href="/admin/sellers"
-              className={cn(
-                'admin-kpi-card flex min-w-0 flex-col gap-1 rounded-2xl border-t-[3px] border-t-violet-600 bg-card p-3.5 shadow-[0_2px_10px_rgba(20,35,75,0.04)] transition-colors hover:bg-secondary dark:border-t-violet-400 dark:shadow-none',
-                !query.account && !query.status && !query.visibility && !query.governorate && !query.q && 'bg-accent text-accent-foreground hover:bg-accent',
-              )}
-            >
-              <span className="admin-kpi-label text-xs font-semibold text-muted-foreground">{t('counts.total')}</span>
-              <strong className="text-xl font-bold tabular-nums text-status-violet">{data.counts.total.toLocaleString(locale)}</strong>
-              <span className="text-[11px] leading-snug text-muted-foreground">{t('counts.totalMeta')}</span>
-            </Link>
-            <Link
-              href={sellersHref({ ...query, account: query.account === 'individual' ? '' : 'individual' }, 1)}
-              className={cn(
-                'admin-kpi-card flex min-w-0 flex-col gap-1 rounded-2xl border-t-[3px] border-t-sky-600 bg-card p-3.5 shadow-[0_2px_10px_rgba(20,35,75,0.04)] transition-colors hover:bg-secondary dark:border-t-sky-400 dark:shadow-none',
-                query.account === 'individual' && 'bg-accent text-accent-foreground hover:bg-accent',
-              )}
-            >
-              <span className="admin-kpi-label text-xs font-semibold text-muted-foreground">{t('counts.personal')}</span>
-              <strong className="text-xl font-bold tabular-nums text-sky-700 dark:text-sky-300">{data.counts.individual.toLocaleString(locale)}</strong>
-              <span className="text-[11px] leading-snug text-muted-foreground">
-                {t('counts.defaultAllowanceMeta', { limit: data.defaults.individual.toLocaleString(locale) })}
-              </span>
-            </Link>
-            <Link
-              href={sellersHref({ ...query, account: query.account === 'business' ? '' : 'business' }, 1)}
-              className={cn(
-                'admin-kpi-card flex min-w-0 flex-col gap-1 rounded-2xl border-t-[3px] border-t-violet-600 bg-card p-3.5 shadow-[0_2px_10px_rgba(20,35,75,0.04)] transition-colors hover:bg-secondary dark:border-t-violet-400 dark:shadow-none',
-                query.account === 'business' && 'bg-accent text-accent-foreground hover:bg-accent',
-              )}
-            >
-              <span className="admin-kpi-label text-xs font-semibold text-muted-foreground">{t('counts.business')}</span>
-              <strong className="text-xl font-bold tabular-nums text-status-violet">{data.counts.business.toLocaleString(locale)}</strong>
-              <span className="text-[11px] leading-snug text-muted-foreground">
-                {t('counts.defaultAllowanceMeta', { limit: data.defaults.business.toLocaleString(locale) })}
-              </span>
-            </Link>
-            <Link
-              href={sellersHref({ ...query, status: query.status === 'active' ? '' : 'active' }, 1)}
-              className={cn(
-                'admin-kpi-card flex min-w-0 flex-col gap-1 rounded-2xl border-t-[3px] border-t-emerald-600 bg-card p-3.5 shadow-[0_2px_10px_rgba(20,35,75,0.04)] transition-colors hover:bg-secondary dark:border-t-emerald-400 dark:shadow-none',
-                query.status === 'active' && 'bg-accent text-accent-foreground hover:bg-accent',
-              )}
-            >
-              <span className="admin-kpi-label text-xs font-semibold text-muted-foreground">{t('counts.active')}</span>
-              <strong className="text-xl font-bold tabular-nums text-status-success">{data.counts.active.toLocaleString(locale)}</strong>
-            </Link>
-            <Link
-              href={sellersHref({ ...query, status: query.status === 'suspended' ? '' : 'suspended' }, 1)}
-              className={cn(
-                'admin-kpi-card flex min-w-0 flex-col gap-1 rounded-2xl border-t-[3px] border-t-rose-600 bg-card p-3.5 shadow-[0_2px_10px_rgba(20,35,75,0.04)] transition-colors hover:bg-secondary dark:border-t-rose-400 dark:shadow-none',
-                query.status === 'suspended' && 'bg-accent text-accent-foreground hover:bg-accent',
-              )}
-            >
-              <span className="admin-kpi-label text-xs font-semibold text-muted-foreground">{t('counts.suspended')}</span>
-              <strong className="text-xl font-bold tabular-nums text-status-danger">{data.counts.suspended.toLocaleString(locale)}</strong>
-            </Link>
-            <Link
-              href={sellersHref({ ...query, status: query.status === 'hidden' ? '' : 'hidden' }, 1)}
-              className={cn(
-                'admin-kpi-card flex min-w-0 flex-col gap-1 rounded-2xl border-t-[3px] border-t-amber-500 bg-card p-3.5 shadow-[0_2px_10px_rgba(20,35,75,0.04)] transition-colors hover:bg-secondary dark:border-t-amber-400 dark:shadow-none',
-                query.status === 'hidden' && 'bg-accent text-accent-foreground hover:bg-accent',
-              )}
-            >
-              <span className="admin-kpi-label text-xs font-semibold text-muted-foreground">{t('counts.hidden')}</span>
-              <strong className="text-xl font-bold tabular-nums text-status-warn">{data.counts.hidden.toLocaleString(locale)}</strong>
-            </Link>
+      <Card className={styles.toolbar}>
+        <form action={`/${locale}/admin/sellers`} method="get" className={styles.filters}>
+          <div className={styles.searchRow}>
+            <Input name="q" type="search" defaultValue={query.q} maxLength={120} aria-label={t('searchLabel')} placeholder={t('searchPlaceholder')} />
+            <Button type="submit" aria-label={t('searchLabel')} title={t('searchLabel')} size="icon"><Search aria-hidden /></Button>
           </div>
-        </section>
-      )}
-
-      <Card className="p-4 sm:p-5">
-        <form action={`/${locale}/admin/sellers`} method="get" className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-          <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-semibold text-muted-foreground sm:col-span-2">
-            {t('searchLabel')}
-            <Input
-              name="q"
-              type="search"
-              defaultValue={query.q}
-              maxLength={120}
-              placeholder={t('searchPlaceholder')}
-            />
-          </label>
-          <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-semibold text-muted-foreground">
-            {t('accountTypeFilter')}
-            <NativeSelect name="account" defaultValue={query.account}>
-              <option value="">{inv('all')}</option>
-              {ACCOUNT_TYPES.map((type) => (
-                <option key={type} value={type}>
-                  {p(type)}
-                </option>
-              ))}
-            </NativeSelect>
-          </label>
-          <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-semibold text-muted-foreground">
-            {t('statusFilter')}
-            <NativeSelect name="status" defaultValue={query.status}>
-              <option value="">{inv('all')}</option>
-              {ACCOUNT_STATUSES.map((status) => (
-                <option key={status} value={status}>
-                  {inv(`accounts.${status}`)}
-                </option>
-              ))}
-            </NativeSelect>
-          </label>
-          <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-semibold text-muted-foreground">
-            {t('governorateFilter')}
-            <NativeSelect name="governorate" defaultValue={query.governorate}>
-              <option value="">{inv('all')}</option>
-              {EGYPT_GOVERNORATES.map((gov) => (
-                <option key={gov} value={gov}>
-                  {p(`governorates.${gov}`)}
-                </option>
-              ))}
-            </NativeSelect>
-          </label>
-          <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-semibold text-muted-foreground">
-            {t('visibilityFilter')}
-            <NativeSelect name="visibility" defaultValue={query.visibility}>
-              <option value="">{inv('all')}</option>
-              {SELLER_VISIBILITIES.map((vis) => (
-                <option key={vis} value={vis}>
-                  {t(`visibilityOptions.${vis}`)}
-                </option>
-              ))}
-            </NativeSelect>
-          </label>
-          <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-semibold text-muted-foreground">
-            {t('sortLabel')}
-            <NativeSelect name="sort" defaultValue={query.sort}>
-              {SELLER_SORTS.map((sort) => (
-                <option key={sort} value={sort}>
-                  {t(`sorts.${sort}`)}
-                </option>
-              ))}
-            </NativeSelect>
-          </label>
-          <div className="flex flex-wrap items-end gap-2.5">
-            <Button type="submit">{inv('apply')}</Button>
-            <Link href="/admin/sellers" className={buttonVariants({ variant: 'outline' })}>
-              {t('clearFilters')}
-            </Link>
-          </div>
+          <details className={styles.disclosure} open={Boolean(query.account || query.governorate || query.visibility || query.sort !== 'newest') || undefined}>
+            <summary className={buttonVariants({ variant: 'outline', className: styles.filterToggle })}>
+              <SlidersHorizontal aria-hidden />
+              {a('queueControls.filters')}
+              {filterCount > 0 && <span className="tabular-nums">{filterCount}</span>}
+            </summary>
+            <div className={styles.fields}>
+              <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-semibold text-muted-foreground">
+                {t('accountTypeFilter')}
+                <NativeSelect name="account" defaultValue={query.account}>
+                  <option value="">{inv('all')}</option>
+                  {ACCOUNT_TYPES.map((type) => (
+                    <option key={type} value={type}>
+                      {p(type)}
+                    </option>
+                  ))}
+                </NativeSelect>
+              </label>
+              <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-semibold text-muted-foreground">
+                {t('statusFilter')}
+                <NativeSelect name="status" defaultValue={query.status}>
+                  <option value="">{inv('all')}</option>
+                  {ACCOUNT_STATUSES.map((status) => (
+                    <option key={status} value={status}>
+                      {inv(`accounts.${status}`)}
+                    </option>
+                  ))}
+                </NativeSelect>
+              </label>
+              <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-semibold text-muted-foreground">
+                {t('governorateFilter')}
+                <NativeSelect name="governorate" defaultValue={query.governorate}>
+                  <option value="">{inv('all')}</option>
+                  {EGYPT_GOVERNORATES.map((gov) => (
+                    <option key={gov} value={gov}>
+                      {p(`governorates.${gov}`)}
+                    </option>
+                  ))}
+                </NativeSelect>
+              </label>
+              <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-semibold text-muted-foreground">
+                {t('visibilityFilter')}
+                <NativeSelect name="visibility" defaultValue={query.visibility}>
+                  <option value="">{inv('all')}</option>
+                  {SELLER_VISIBILITIES.map((vis) => (
+                    <option key={vis} value={vis}>
+                      {t(`visibilityOptions.${vis}`)}
+                    </option>
+                  ))}
+                </NativeSelect>
+              </label>
+              <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-semibold text-muted-foreground">
+                {t('sortLabel')}
+                <NativeSelect name="sort" defaultValue={query.sort}>
+                  {SELLER_SORTS.map((sort) => (
+                    <option key={sort} value={sort}>
+                      {t(`sorts.${sort}`)}
+                    </option>
+                  ))}
+                </NativeSelect>
+              </label>
+              <div className="flex flex-wrap items-end gap-2.5">
+                <Button type="submit">{inv('apply')}</Button>
+                <Link href="/admin/sellers" className={buttonVariants({ variant: 'outline' })}>{t('clearFilters')}</Link>
+              </div>
+            </div>
+          </details>
         </form>
       </Card>
+
+      {data && (
+        <nav className={styles.chips} aria-label={t('summaryHeading')}>
+          {(['', 'active', 'hidden', 'suspended'] as const).map(status => (
+            <Link
+              key={status}
+              href={sellersHref({ ...query, status }, 1)}
+              aria-current={query.status === status ? 'page' : undefined}
+              className={styles.chip}
+            >
+              {status ? t(`counts.${status}`) : inv('all')}
+              {status && <strong>{data.counts[status].toLocaleString(locale)}</strong>}
+            </Link>
+          ))}
+        </nav>
+      )}
 
       {!data ? (
         <Alert role="alert" variant="destructive">
           {a('unavailable')}
         </Alert>
       ) : (
-        <Card as="section" className="flex flex-col gap-3.5 p-5 sm:p-6">
-          <p className="text-[13px] font-semibold text-muted-foreground">
+        <Card as="section" className={styles.results}>
+          <p className={styles.resultSummary}>
             {t('resultsSummary', {
               count: data.total.toLocaleString(locale),
               page: query.page.toLocaleString(locale),
@@ -327,11 +266,11 @@ async function AdminSellersContent({
               )}
             </div>
           ) : (
-            <Table className="sellers-table admin-responsive-table lg:table-fixed">
+            <Table className={cn('sellers-table', styles.table, styles.sellers)}>
               <TableCaption className="sr-only">{t('title')}</TableCaption>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
-                  <TableHead className="lg:w-[26%]">{t('columns.seller')}</TableHead>
+                  <TableHead className="w-[27%]">{t('columns.seller')}</TableHead>
                   <TableHead>{t('columns.account')}</TableHead>
                   <TableHead>{t('columns.visibility')}</TableHead>
                   <TableHead>{t('columns.capacity')}</TableHead>
@@ -371,7 +310,7 @@ async function AdminSellersContent({
                         <Badge variant={sellerStatusVariant(seller.account_status)}>
                           {inv(`accounts.${seller.account_status}`)}
                         </Badge>
-                        <small className="mt-1.5 block">
+                        <small className="mt-1.5 hidden min-[1001px]:block">
                           <Badge
                             variant={seller.account_type === 'business' ? 'violet' : 'info'}
                             className="rounded-md px-2 py-0.5 text-[11px]"
@@ -390,7 +329,7 @@ async function AdminSellersContent({
                       </TableCell>
                       <TableCell className="tabular-nums">
                         <div className="flex flex-col gap-0.5">
-                          <span>
+                          <span className="hidden min-[1001px]:inline">
                             {t('rowUsageSummary', {
                               active: seller.active_listings.toLocaleString(locale),
                               pending: seller.pending_listings.toLocaleString(locale),
@@ -402,7 +341,7 @@ async function AdminSellersContent({
                               style={{ width: `${usagePct}%` }}
                             />
                           </div>
-                          <small className="text-xs text-muted-foreground">
+                          <small className="text-xs font-semibold text-foreground">
                             {t('rowAllowanceSummary', {
                               used: used.toLocaleString(locale),
                               limit: seller.effective_listing_limit.toLocaleString(locale),
@@ -419,7 +358,7 @@ async function AdminSellersContent({
                       <TableCell>
                         <Link
                           prefetch={false}
-                          className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                          className={buttonVariants({ variant: 'outline', size: 'sm', className: styles.rowAction })}
                           href={detailHref}
                         >
                           {t('inspectSeller')}

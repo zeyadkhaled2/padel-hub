@@ -939,6 +939,10 @@
     "photoCounter": "Photo {current} of {total}"
   },
   "admin": {
+    "queueControls": {
+      "adTotal": "Ads",
+      "filters": "Filters"
+    },
     "account": "Back to your account",
     "queue": "Review ads",
     "mfaTitle": "Admin verification",
@@ -1320,6 +1324,7 @@
     "showQr": "Show QR code",
     "hideQr": "Hide QR code",
     "qrLoading": "Creating QR code…",
+    "myStorefront": "My storefront",
     "shareMyLink": "Share my link",
     "copiedShort": "Link copied",
     "qrShort": "QR",
@@ -1357,6 +1362,8 @@
     "viewSwitcherLabel": "Switch marketplace view",
     "feedView": "Feed view",
     "gridView": "Grid view",
+    "feedViewShort": "Feed",
+    "gridViewShort": "Grid",
     "categoriesHeading": "Categories",
     "allGear": "All gear",
     "locationFilter": "Location",
@@ -1380,6 +1387,8 @@
     "closeSaved": "Close saved posts"
   },
   "reports": {
+    "openDetails": "Open report",
+    "oldestFirst": "Oldest first",
     "report": "Report content",
     "dialogTitleListing": "Report this ad",
     "dialogTitleProfile": "Report this seller profile",

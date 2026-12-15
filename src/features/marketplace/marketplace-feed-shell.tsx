@@ -65,6 +65,16 @@ export function MarketplaceFeedShell({
   const [message, setMessage] = useState<'saveError' | 'inactive' | null>(null);
   const revision = useRef(0);
   const savedPosts = saved.posts;
+  const mobileSwitcher = useRef<HTMLButtonElement>(null);
+  const restoreSwitcherFocus = useRef(false);
+  const nextView: MarketplaceView = view === 'feed' ? 'grid' : 'feed';
+  const NextViewIcon = nextView === 'grid' ? LayoutGrid : Rows3;
+
+  useEffect(() => {
+    if (!restoreSwitcherFocus.current) return;
+    restoreSwitcherFocus.current = false;
+    mobileSwitcher.current?.focus({ preventScroll: true });
+  }, [view]);
 
   useEffect(() => {
     if (busy || saved.status === 'guest') return;
@@ -124,8 +134,7 @@ export function MarketplaceFeedShell({
   function handleSwitcherKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
       event.preventDefault();
-      const next: MarketplaceView = view === 'feed' ? 'grid' : 'feed';
-      setMarketplaceView(next);
+      setMarketplaceView(nextView);
     }
   }
 
@@ -180,6 +189,22 @@ export function MarketplaceFeedShell({
                 {savedPosts.length}
               </span>
             )}
+          </button>
+
+          <button
+            ref={mobileSwitcher}
+            type="button"
+            className="feed-saved-mobile-btn feed-view-mobile-switch"
+            aria-label={tFeed(nextView === 'grid' ? 'gridView' : 'feedView')}
+            data-view-target={nextView}
+            onClick={() => {
+              restoreSwitcherFocus.current =
+                document.activeElement === mobileSwitcher.current;
+              setMarketplaceView(nextView);
+            }}
+          >
+            <NextViewIcon size={17} aria-hidden />
+            <span>{tFeed(nextView === 'grid' ? 'gridViewShort' : 'feedViewShort')}</span>
           </button>
 
           <div

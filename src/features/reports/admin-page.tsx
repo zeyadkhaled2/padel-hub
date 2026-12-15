@@ -1,10 +1,12 @@
-import { ExternalLink, Flag } from 'lucide-react';
+import { ChevronDown, ExternalLink, Flag } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { formatCairoTimestamp } from '@/features/admin/format';
+import styles from '@/features/admin/queue.module.css';
 import { requireAdminAccess } from '@/features/admin/server';
 import { AdminShell } from '@/features/admin/shell';
 import { Link } from '@/i18n/navigation';
@@ -46,7 +48,7 @@ export default async function ReportsPage({
   const reportsPage = result.error ? null : parseAdminReportsPage(result.data);
 
   return (
-    <AdminShell active="reports" openReportsCount={reportsPage?.total}>
+    <AdminShell compactQueue active="reports" openReportsCount={reportsPage?.total}>
       <div className="flex flex-col gap-5">
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div>
@@ -80,55 +82,61 @@ export default async function ReportsPage({
             </p>
           </Card>
         ) : (
-          <div className="flex flex-col gap-4">
+          <Card className={styles.results}>
+            <p className={styles.resultSummary}>{t('oldestFirst')}</p>
             {reportsPage.items.map((item) => (
-              <Card
-                as="section"
-                key={item.id}
-                className="admin-report-card flex flex-col gap-3.5 border-s-4 border-s-rose-600 p-5 dark:border-s-rose-400 sm:p-6"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="flex min-w-0 flex-col gap-1.5">
-                    <div className="flex flex-wrap gap-1.5">
-                      <Badge variant={item.target_type === 'listing' ? 'warning' : 'violet'}>
-                        {item.target_type === 'listing' ? invT('listing') : sellersT('seller')}
-                      </Badge>
-                      <Badge variant="destructive">{t(item.reason_code)}</Badge>
-                    </div>
-                    <h2 className="text-lg font-bold">
-                      <bdi>{item.title || `@${item.username}`}</bdi>
-                    </h2>
+              <section key={item.id} className={styles.reportItem} data-report-row>
+                <details className={styles.reportItem}>
+                  <summary className={styles.reportSummary}>
+                    <span className={`${styles.reportTarget} flex min-w-0 items-center gap-2.5`}>
+                      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-status-warn-bg text-status-warn"><Flag size={15} aria-hidden /></span>
+                      <span className="min-w-0">
+                        <span className="block break-words font-bold text-foreground"><bdi>{item.title || `@${item.username}`}</bdi></span>
+                        <span className="block text-xs text-muted-foreground">
+                          {item.target_type === 'listing' ? invT('listing') : sellersT('seller')}
+                        </span>
+                      </span>
+                    </span>
+                    <span className={`${styles.reportReason} min-w-0 break-words text-sm font-semibold`}>
+                      {t(item.reason_code)}
+                      {item.created_at && (
+                        <time className="block text-xs font-normal text-muted-foreground" dateTime={item.created_at}>
+                          {formatCairoTimestamp(item.created_at, locale) ?? item.created_at}
+                        </time>
+                      )}
+                    </span>
+                    <span className={buttonVariants({ variant: 'tonal', size: 'sm', className: styles.reportOpen })}>
+                      {t('openDetails')}
+                      <ChevronDown className={styles.reportChevron} size={15} aria-hidden />
+                    </span>
+                  </summary>
+
+                  <div className={`${styles.reportContent} flex flex-col gap-3`}>
+                    {item.details && (
+                      <p className="user-copy rounded-xl border border-border bg-card px-3.5 py-3 text-sm">
+                        {item.details}
+                      </p>
+                    )}
+                    <Link
+                      href={item.target_type === 'listing' ? `/equipment/${item.listing_id}` : `/@${item.username}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className={buttonVariants({ variant: 'outline', size: 'sm', className: 'self-start' })}
+                    >
+                      <span>{t('view')}</span>
+                      <ExternalLink size={14} aria-hidden />
+                    </Link>
+                    <ResolveForm
+                      id={item.id}
+                      version={item.version}
+                      targetVersion={item.target_version}
+                      type={item.target_type}
+                    />
                   </div>
-                  <Link
-                    href={
-                      item.target_type === 'listing'
-                        ? `/equipment/${item.listing_id}`
-                        : `/@${item.username}`
-                    }
-                    target="_blank"
-                    rel="noreferrer"
-                    className={buttonVariants({ variant: 'outline', size: 'sm' })}
-                  >
-                    <span>{t('view')}</span>
-                    <ExternalLink size={14} aria-hidden />
-                  </Link>
-                </div>
-
-                {item.details && (
-                  <p className="user-copy rounded-xl border-s-[3px] border-s-amber-500 bg-background px-3.5 py-3 text-sm dark:border-s-amber-400">
-                    {item.details}
-                  </p>
-                )}
-
-                <ResolveForm
-                  id={item.id}
-                  version={item.version}
-                  targetVersion={item.target_version}
-                  type={item.target_type}
-                />
-              </Card>
+                </details>
+              </section>
             ))}
-          </div>
+          </Card>
         )}
 
         {reportsPage && (page > 1 || page * PAGE_SIZE < reportsPage.total) && (

@@ -22,37 +22,48 @@ test.describe('Marketplace Feed experience', () => {
     });
     await page.reload();
 
-    // Feed is the default view for first-time visitors.
-    await expect(page.locator('[data-marketplace-view="feed"]')).toBeVisible();
-    await expect(page.locator('[data-view-option="feed"]')).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    await expect(page.locator('[data-view-option="grid"]')).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    );
+    const isMobile = info.project.name === 'mobile';
+    const desktopButton = (view: 'feed' | 'grid') =>
+      page.locator(`[data-view-option="${view}"]`);
+    const mobileButton = page.locator('[data-view-target]');
+    const selectView = (view: 'feed' | 'grid') =>
+      isMobile ? page.locator(`[data-view-target="${view}"]`) : desktopButton(view);
+    const expectView = async (view: 'feed' | 'grid') => {
+      const other = view === 'feed' ? 'grid' : 'feed';
+      await expect(page.locator(`[data-marketplace-view="${view}"]`)).toBeVisible();
+      if (isMobile) {
+        await expect(mobileButton).toBeVisible();
+        await expect(mobileButton).toHaveAttribute('data-view-target', other);
+        await expect(desktopButton('feed')).toBeHidden();
+        await expect(desktopButton('grid')).toBeHidden();
+      } else {
+        await expect(mobileButton).toBeHidden();
+        await expect(desktopButton(view)).toBeVisible();
+        await expect(desktopButton(view)).toHaveAttribute('aria-pressed', 'true');
+        await expect(desktopButton(other)).toHaveAttribute('aria-pressed', 'false');
+      }
+    };
 
-    // Switch to Grid and verify persistence across reload.
-    await page.locator('[data-view-option="grid"]').click();
-    await expect(page.locator('[data-marketplace-view="grid"]')).toBeVisible();
-    await expect(page.locator('[data-view-option="grid"]')).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    await expectView('feed');
+    if (isMobile) {
+      await expect(mobileButton).toHaveText('Grid');
+      await selectView('grid').press('Enter');
+      await expect(mobileButton).toBeFocused();
+      await expect(mobileButton).toHaveText('Feed');
+    } else {
+      await selectView('grid').click();
+    }
+    await expectView('grid');
 
     await page.reload();
-    await expect(page.locator('[data-marketplace-view="grid"]')).toBeVisible();
-    await expect(page.locator('[data-view-option="grid"]')).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    await expectView('grid');
 
-    // Apply a filter and verify it remains applied when switching back to Feed.
-    await page.goto('/en?category=rackets&condition=used#equipment-heading');
-    await expect(page.locator('[data-marketplace-view="grid"]')).toBeVisible();
-    await page.locator('[data-view-option="feed"]').click();
-    await expect(page.locator('[data-marketplace-view="feed"]')).toBeVisible();
+    // Layout changes must not replace the current search or filters.
+    await page.goto('/en?q=padel&category=rackets&condition=used#equipment-heading');
+    await expectView('grid');
+    await selectView('feed').click();
+    await expectView('feed');
+    expect(new URL(page.url()).searchParams.get('q')).toBe('padel');
     expect(new URL(page.url()).searchParams.get('category')).toBe('rackets');
     expect(new URL(page.url()).searchParams.get('condition')).toBe('used');
 
@@ -78,7 +89,7 @@ test.describe('Marketplace Feed experience', () => {
           ]
         : [
             { width: 390, height: 844 },
-            { width: 360, height: 800 },
+            { width: 320, height: 800 },
           ];
 
     for (const locale of ['en', 'ar'] as const) {
@@ -89,6 +100,15 @@ test.describe('Marketplace Feed experience', () => {
           'dir',
           locale === 'ar' ? 'rtl' : 'ltr',
         );
+        await expectView('feed');
+        if (isMobile) {
+          await expect(mobileButton).toHaveText(locale === 'ar' ? 'الشبكة' : 'Grid');
+          await selectView('grid').click();
+          await expectView('grid');
+          await expect(mobileButton).toHaveText(locale === 'ar' ? 'المنشورات' : 'Feed');
+          await selectView('feed').click();
+          await expectView('feed');
+        }
         const overflow = await page.evaluate(
           () => document.documentElement.scrollWidth - window.innerWidth,
         );
@@ -101,13 +121,13 @@ test.describe('Marketplace Feed experience', () => {
     if (info.project.name === 'desktop') {
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto('/en');
-      await page.locator('[data-view-option="feed"]').click();
+      await expectView('feed');
       await expect(page.locator('[data-marketplace-view="feed"]')).toBeVisible();
       await page.screenshot({
         path: join(SCREENSHOT_DIR, 'desktop-1440-feed.png'),
         fullPage: false,
       });
-      await page.locator('[data-view-option="grid"]').click();
+      await selectView('grid').click();
       await expect(page.locator('[data-marketplace-view="grid"]')).toBeVisible();
       await page.screenshot({
         path: join(SCREENSHOT_DIR, 'desktop-1440-grid.png'),
@@ -116,13 +136,13 @@ test.describe('Marketplace Feed experience', () => {
     } else {
       await page.setViewportSize({ width: 390, height: 844 });
       await page.goto('/en');
-      await page.locator('[data-view-option="feed"]').click();
+      await expectView('feed');
       await expect(page.locator('[data-marketplace-view="feed"]')).toBeVisible();
       await page.screenshot({
         path: join(SCREENSHOT_DIR, 'mobile-390-feed.png'),
         fullPage: false,
       });
-      await page.locator('[data-view-option="grid"]').click();
+      await selectView('grid').click();
       await expect(page.locator('[data-marketplace-view="grid"]')).toBeVisible();
       await page.screenshot({
         path: join(SCREENSHOT_DIR, 'mobile-390-grid.png'),

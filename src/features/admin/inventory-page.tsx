@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
-import { Clock } from 'lucide-react';
+import { Search, SlidersHorizontal } from 'lucide-react';
+import styles from './queue.module.css';
 import { getTranslations } from 'next-intl/server';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -44,7 +45,7 @@ export async function AdminInventoryPage({ params, searchParams }: {
   const admin = await getTranslations('admin');
   if (gate.status !== 'ok') {
     return (
-      <AdminShell active="listings">
+      <AdminShell compactQueue active="listings">
         <Alert role="alert" variant="destructive">{admin('unavailable')}</Alert>
       </AdminShell>
     );
@@ -53,7 +54,7 @@ export async function AdminInventoryPage({ params, searchParams }: {
   const parsed = parseInventoryQuery(raw);
   if (!parsed.success) {
     return (
-      <AdminShell active="listings">
+      <AdminShell compactQueue active="listings">
         <Card className="flex flex-col gap-3 p-6">
           <Alert role="alert" variant="destructive">{t('invalid')}</Alert>
           <Link href="/admin/listings" className="inline-flex min-h-9 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline">{t('clear')}</Link>
@@ -74,7 +75,7 @@ export async function AdminInventoryPage({ params, searchParams }: {
   const pendingCountPromise = inventoryPromise.then((inv) => inv?.counts?.pending ?? 0);
 
   return (
-    <AdminShell active="listings" pendingCount={pendingCountPromise}>
+    <AdminShell compactQueue active="listings" pendingCount={pendingCountPromise}>
       <Suspense
         fallback={
           <div className="flex w-full flex-col gap-5" aria-busy="true">
@@ -117,6 +118,7 @@ async function AdminInventoryContent({
   const inventory = await inventoryPromise;
   const statusLabel = (status: string) => status === 'active' ? t('active') : e(status);
   const date = (value: string) => formatCairoTimestamp(value, locale) ?? value;
+  const filterCount = [query.status, query.category, query.account, query.governorate].filter(Boolean).length;
   const fields = [
     { name: 'status', values: LISTING_STATUSES, label: statusLabel },
     { name: 'category', values: EQUIPMENT_CATEGORIES, label: (v: string) => photos(v) },
@@ -131,12 +133,7 @@ async function AdminInventoryContent({
           <h1 className="mb-1.5 text-[clamp(1.75rem,3vw,2.2rem)] font-bold tracking-tight">{t('title')}</h1>
           <p className="text-sm text-muted-foreground">{t('description')}</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="outline" className="min-h-9 px-3 text-[13px] font-semibold tabular-nums">
-            <Clock size={14} aria-hidden />
-            <span>{a('overview.cairoTimeBadge')}</span>
-          </Badge>
-        </div>
+        {inventory && <Badge variant="outline" className="tabular-nums">{inventory.total.toLocaleString(locale)} · {a('queueControls.adTotal')}</Badge>}
       </header>
 
       {raw.done === '1' && <Alert role="status" variant="success">{a('saved')}</Alert>}
@@ -155,62 +152,68 @@ async function AdminInventoryContent({
         </Alert>
       )}
 
+      <Card className={styles.toolbar}>
+        <form action={`/${locale}/admin/listings`} method="get" className={styles.filters}>
+          {query.seller && <input type="hidden" name="seller" value={query.seller} />}
+          <div className={styles.searchRow}>
+            <Input name="q" defaultValue={query.q} maxLength={120} type="search" aria-label={t('search')} placeholder={t('searchHint')} />
+            <Button type="submit" aria-label={t('search')} title={t('search')} size="icon"><Search aria-hidden /></Button>
+          </div>
+          <details className={styles.disclosure} open={Boolean(query.category || query.account || query.governorate || query.sort !== 'created') || undefined}>
+            <summary className={buttonVariants({ variant: 'outline', className: styles.filterToggle })}>
+              <SlidersHorizontal aria-hidden />
+              {a('queueControls.filters')}
+              {filterCount > 0 && <span className="tabular-nums">{filterCount}</span>}
+            </summary>
+            <div className={styles.fields}>
+              {fields.map(field => (
+                <label key={field.name} className="flex min-w-0 flex-col gap-1.5 text-[13px] font-semibold text-muted-foreground">
+                  {t(field.name)}
+                  <NativeSelect name={field.name} defaultValue={query[field.name]}>
+                    <option value="">{t('all')}</option>
+                    {field.values.map(value => <option key={value} value={value}>{field.label(value)}</option>)}
+                  </NativeSelect>
+                </label>
+              ))}
+              <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-semibold text-muted-foreground">
+                {t('sort')}
+                <NativeSelect name="sort" defaultValue={query.sort}>
+                  {INVENTORY_SORTS.map(sort => <option key={sort} value={sort}>{t(`sorts.${sort}`)}</option>)}
+                </NativeSelect>
+              </label>
+              <div className="flex flex-wrap items-end gap-2.5">
+                <Button type="submit">{t('apply')}</Button>
+                <Link href={inventoryHref({ ...query, q: '', status: '', category: '', account: '', governorate: '', sort: 'created' }, 1)} className={buttonVariants({ variant: 'outline' })}>{t('clear')}</Link>
+              </div>
+            </div>
+          </details>
+        </form>
+      </Card>
+
       {inventory && (
-        <nav className="flex flex-wrap gap-2" aria-label={t('counts')}>
-          {LISTING_STATUSES.map(status => {
+        <nav className={styles.chips} aria-label={t('counts')}>
+          {(['', 'pending', 'active', 'draft', 'sold'] as const).map(status => {
             const isCurrent = query.status === status;
             return (
               <Link
                 key={status}
                 href={inventoryHref({ ...query, status }, 1)}
                 aria-current={isCurrent ? 'page' : undefined}
-                className={cn(
-                  'inline-flex min-h-10 items-center gap-2 rounded-full bg-card px-3.5 py-1.5 text-[13px] font-semibold text-muted-foreground shadow-[0_1px_6px_rgba(20,35,75,0.04)] transition-colors hover:bg-secondary hover:text-foreground dark:shadow-none',
-                  isCurrent && 'bg-accent font-bold text-accent-foreground hover:bg-accent hover:text-accent-foreground',
-                )}
+                className={styles.chip}
               >
-                <span>{statusLabel(status)}</span>
-                <strong className="tabular-nums">{(inventory.counts?.[status] ?? 0).toLocaleString(locale)}</strong>
+                <span>{status ? statusLabel(status) : t('all')}</span>
+                {status && <strong>{(inventory.counts?.[status] ?? 0).toLocaleString(locale)}</strong>}
               </Link>
             );
           })}
         </nav>
       )}
 
-      <Card className="p-4 sm:p-5">
-        <form action={`/${locale}/admin/listings`} method="get" className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-          {query.seller && <input type="hidden" name="seller" value={query.seller} />}
-          <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-semibold text-muted-foreground sm:col-span-2">
-            {t('search')}
-            <Input name="q" defaultValue={query.q} maxLength={120} type="search" placeholder={t('searchHint')} />
-          </label>
-          {fields.map(field => (
-            <label key={field.name} className="flex min-w-0 flex-col gap-1.5 text-[13px] font-semibold text-muted-foreground">
-              {t(field.name)}
-              <NativeSelect name={field.name} defaultValue={query[field.name]}>
-                <option value="">{t('all')}</option>
-                {field.values.map(value => <option key={value} value={value}>{field.label(value)}</option>)}
-              </NativeSelect>
-            </label>
-          ))}
-          <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-semibold text-muted-foreground">
-            {t('sort')}
-            <NativeSelect name="sort" defaultValue={query.sort}>
-              {INVENTORY_SORTS.map(sort => <option key={sort} value={sort}>{t(`sorts.${sort}`)}</option>)}
-            </NativeSelect>
-          </label>
-          <div className="flex flex-wrap items-end gap-2.5">
-            <Button type="submit">{t('apply')}</Button>
-            <Link href="/admin/listings" className={buttonVariants({ variant: 'outline' })}>{t('clear')}</Link>
-          </div>
-        </form>
-      </Card>
-
       {!inventory ? (
         <Alert role="alert" variant="destructive">{a('unavailable')}</Alert>
       ) : (
-        <Card as="section" className="flex flex-col gap-3.5 p-5 sm:p-6">
-          <p className="text-[13px] font-semibold text-muted-foreground">
+        <Card as="section" className={styles.results}>
+          <p className={styles.resultSummary}>
             {t('results', { count: inventory.total, page: query.page })}
           </p>
           {inventory.items.length === 0 ? (
@@ -219,14 +222,14 @@ async function AdminInventoryContent({
               <Link href="/admin/listings" className="mt-2 inline-flex min-h-9 items-center font-semibold text-primary underline-offset-4 hover:underline">{t('clear')}</Link>
             </div>
           ) : (
-            <Table className="inventory-table admin-responsive-table lg:table-fixed">
+            <Table className={cn('inventory-table', styles.table, styles.listings)}>
               <TableCaption className="sr-only">{t('title')}</TableCaption>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
                   {['listing', 'seller', 'price', 'status', 'dates', 'action'].map((key, idx) => (
                     <TableHead
                       key={key}
-                      className={cn(idx === 0 && 'lg:w-[26%]', idx === 3 && 'lg:w-[18%]')}
+                      className={cn(idx === 0 && 'w-[27%]', idx === 3 && 'w-[16%]')}
                     >
                       {t(key)}
                     </TableHead>
@@ -237,7 +240,6 @@ async function AdminInventoryContent({
                 {inventory.items.map(item => (
                   <TableRow
                     key={item.id}
-                    className={item.status === 'pending' ? 'bg-status-warn-bg/45' : undefined}
                   >
                     <TableCell>
                       <div className="flex items-start gap-2.5">
@@ -270,10 +272,10 @@ async function AdminInventoryContent({
                     </TableCell>
                     <TableCell
                       className={cn(
-                        'font-bold tabular-nums',
+                        'font-semibold tabular-nums',
                         item.price_egp === null && item.offer_type === 'swap'
                           ? 'text-status-violet'
-                          : 'text-status-success',
+                          : 'text-foreground',
                       )}
                     >
                       {item.price_egp === null
@@ -295,7 +297,7 @@ async function AdminInventoryContent({
                       </small>
                     </TableCell>
                     <TableCell>
-                      <small className="block text-xs text-muted-foreground">
+                      <small className="hidden text-xs text-muted-foreground min-[1001px]:block">
                         {t(item.submitted_at ? 'submitted' : 'created')}: <time dateTime={item.submitted_at || item.created_at}>{date(item.submitted_at || item.created_at)}</time>
                       </small>
                       <small className="mt-1 block text-xs text-muted-foreground">
@@ -307,7 +309,7 @@ async function AdminInventoryContent({
                         prefetch={false}
                         className={cn(
                           buttonVariants({ variant: item.status === 'pending' ? 'tonal' : 'outline', size: 'sm' }),
-                          item.status === 'pending' && 'bg-status-warn-bg text-status-warn hover:opacity-90',
+                          styles.rowAction,
                         )}
                         href={`/admin/listings/${item.id}?returnTo=${encodeURIComponent(inventoryHref(query))}`}
                       >
@@ -320,7 +322,7 @@ async function AdminInventoryContent({
             </Table>
           )}
           {(query.page > 1 || (query.page < MAX_PAGE && query.page * PAGE_SIZE < inventory.total)) && (
-            <nav className="mt-2 flex flex-wrap gap-2.5" aria-label={t('pages')}>
+            <nav className={styles.pagination} aria-label={t('pages')}>
               {query.page > 1 && <Link className={buttonVariants({ variant: 'outline', size: 'sm' })} href={inventoryHref(query, query.page - 1)}>{a('previous')}</Link>}
               {query.page < MAX_PAGE && query.page * PAGE_SIZE < inventory.total && <Link className={buttonVariants({ variant: 'outline', size: 'sm' })} href={inventoryHref(query, query.page + 1)}>{a('next')}</Link>}
             </nav>

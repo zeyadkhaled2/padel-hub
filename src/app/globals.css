@@ -13363,6 +13363,10 @@ nav a:hover,
   transition: color 0.16s var(--ease-calm), background-color 0.16s var(--ease-calm);
 }
 
+.feed-saved-mobile-btn.feed-view-mobile-switch {
+  display: none;
+}
+
 .feed-saved-mobile-btn:hover {
   color: var(--text);
   background: var(--surface-soft);
@@ -14114,6 +14118,30 @@ nav a:hover,
     justify-content: space-between;
     flex-wrap: nowrap;
     margin-block-end: 10px;
+  }
+
+  .feed-top-controls .view-switcher {
+    display: none;
+  }
+
+  .feed-top-controls .feed-view-mobile-switch {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    inline-size: auto;
+    min-inline-size: 44px;
+    block-size: 44px;
+    padding-inline: 10px;
+    font-size: 0.875rem;
+    font-weight: 650;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .feed-view-mobile-switch:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
   }
 
   .feed-top-controls :is(.live-freshness-pill, .result-count),

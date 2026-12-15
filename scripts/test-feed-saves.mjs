@@ -242,7 +242,7 @@ try {
   }
   await page.setViewportSize({width:390,height:844});
   await page.goto(origin + '/en');
-  await page.locator('[data-view-option="grid"]').click();
+  await page.locator('[data-view-target="grid"]').click();
   await expect(page.locator('[data-marketplace-view="grid"]')).toBeVisible();
   await expect(page.locator('body')).toHaveCSS('background-image', /linear-gradient/);
   await expect(page.locator('.site-header')).toHaveCSS('background-image', /linear-gradient/);
@@ -259,7 +259,7 @@ try {
   }
   await expect(page.getByRole('heading', { name: 'Feed', exact: true })).toBeVisible();
   await expect(page.getByText(/Rock Your Game|Find gear for your next match/i)).toHaveCount(0);
-  await page.locator('[data-view-option="feed"]').click();
+  await page.locator('[data-view-target="feed"]').click();
   await expect(page.locator('body')).toHaveCSS('background-image', /linear-gradient/);
   await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
   await expect(page.locator('body')).toHaveCSS('background-image', 'none');

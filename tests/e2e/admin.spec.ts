@@ -149,7 +149,7 @@ test('real TOTP session, review photos, rejection, stale decision, approval and 
     const thumb=await page.request.get(`${photoUrl}?variant=thumb`,{headers:{'if-none-match':'"old"'}});
     expect(thumb.status()).toBe(200);expect(thumb.headers()['cache-control']).toContain('no-store');expect(thumb.headers().etag).toBeUndefined();
     await page.getByRole('searchbox',{name:'Search ads',exact:true}).fill('no-match-synthetic-unknown');
-    await page.getByRole('button',{name:'Apply filters'}).click();
+    await page.getByRole('button',{name:'Search ads',exact:true}).click();
     await expect(page.getByRole('main').getByText('No ads match this view.',{exact:false})).toBeVisible();
     await page.goto('/en/admin/listings?status=unsafe');
     await expect(page.getByRole('main').getByRole('alert')).toContainText('invalid');
@@ -226,13 +226,15 @@ test('real TOTP session, review photos, rejection, stale decision, approval and 
         await page.setViewportSize({width,height:1000});
         await page.goto(`/${locale}/admin/reports?page=${reportPage}`);
         await page.locator('.theme-switch input[value="' + theme + '"]').check();
-        await expect(page.locator('section').filter({hasText:`Synthetic report ${suffix}`})).toBeVisible();
+        await expect(page.locator('[data-report-row]').filter({hasText:`Synthetic report ${suffix}`})).toBeVisible();
         expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
         if(width===390 && theme==='dark' && locale==='ar') await page.screenshot({path:'.cache/reports-ar-dark.png',fullPage:true});
       }
       await page.goto(`/en/admin/reports?page=${reportPage}`);
     }
-    const report=page.locator('section').filter({hasText:`Synthetic report ${suffix}`});
+    const report=page.locator('[data-report-row]').filter({hasText:`Synthetic report ${suffix}`});
+    await report.locator('summary').click();
+    await expect(report.locator('time')).toBeVisible();
     await report.getByLabel('Decision note (required)').fill('Synthetic moderation removal');
     await report.getByRole('button',{name:'Remove ad',exact:true}).click();
     await expect(page.getByRole('status')).toContainText('Report resolved');
@@ -273,7 +275,8 @@ test('real TOTP session, review photos, rejection, stale decision, approval and 
     await page.getByRole('button',{name:'Send report',exact:true}).click();
     await expect(page.getByRole('status')).toContainText('Report received');
     await page.goto(`/en/admin/reports?page=${reportPageFor(`Synthetic profile report ${suffix}`)}`);
-    const profileReport=page.locator('section').filter({hasText:`Synthetic profile report ${suffix}`});
+    const profileReport=page.locator('[data-report-row]').filter({hasText:`Synthetic profile report ${suffix}`});
+    await profileReport.locator('summary').click();
     await profileReport.getByLabel('Decision note (required)').fill('Synthetic profile suspension');
     await profileReport.getByRole('button',{name:'Suspend profile',exact:true}).click();
     await expect(page.getByRole('status')).toContainText('Report resolved');
