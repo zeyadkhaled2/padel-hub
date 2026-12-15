@@ -58,6 +58,7 @@ export type AdminNeedsAttention = {
 export type AdminTrendPeriod = {
   views: number;
   contacts: number;
+  whatsapp_clicks?: number;
   new_sellers: number;
   new_listings: number;
   submitted_listings: number;
@@ -68,6 +69,7 @@ export type AdminDailyEngagementPoint = {
   day: string;
   views: number;
   contacts: number;
+  whatsapp_clicks?: number;
 };
 
 export type AdminOverviewTrends = {

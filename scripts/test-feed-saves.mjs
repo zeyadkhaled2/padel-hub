@@ -41,6 +41,7 @@ const items = Array.from({length:8}, (_, i) => ({
 }));
 const saved = new Set();
 let swaps = 0;
+const metrics = [];
 const mock = http.createServer(async (req, res) => {
   res.setHeader('content-type', 'application/json');
   const url = req.url?.split('?')[0];
@@ -57,6 +58,13 @@ const mock = http.createServer(async (req, res) => {
   });
   if (url === '/rest/v1/rpc/get_my_profile_bundle') return send(profile);
   if (url === '/rest/v1/rpc/get_my_account_deletion_request') return send(null);
+  if (url === '/rest/v1/rpc/record_listing_metric') {
+    metrics.push(data);
+    return send(null);
+  }
+  if (url === '/rest/v1/rpc/get_listing_contact') {
+    return send({title: listing.title, phone: profile.whatsapp_e164});
+  }
   if (url === '/rest/v1/rpc/get_public_listing') return send(items.find(item => item.id === data.p_listing));
   if (url === '/rest/v1/rpc/search_public_listings') return send({items,total:items.length});
   if (url === '/rest/v1/rpc/search_swappable_listings') {
@@ -80,7 +88,7 @@ await new Promise((resolve) => mock.listen(3193, '127.0.0.1', resolve));
 const app = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '--port', '3194', '--hostname', '127.0.0.1'], {
   windowsHide: true, stdio: 'ignore',
   env: { ...process.env, PADELHUB_APP_ORIGIN: origin, PADELHUB_SUPABASE_URL: 'http://127.0.0.1:3193',
-    PADELHUB_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_synthetic_only', PADELHUB_SUPABASE_SERVICE_ROLE_KEY: '' },
+    PADELHUB_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_synthetic_only', PADELHUB_SUPABASE_SERVICE_ROLE_KEY: 'sb_secret_synthetic_only' },
 });
 let browser;
 try {
@@ -93,6 +101,8 @@ try {
   });
   const page = await browser.newPage();
   const errors = [];
+  // Never contact a real third party. Only inspect the loopback redirect and intercept navigation.
+  await page.context().route('https://wa.me/**', route => route.fulfill({ status: 200, body: 'synthetic handoff' }));
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (message) => {
     if (message.type() === 'error' && /missing_message|hydration/i.test(message.text())) errors.push(message.text());
@@ -247,11 +257,39 @@ try {
     await expect(gridPhoto.locator('.card-photo-img')).toHaveClass(/is-loaded/);
     await page.screenshot({path:process.env.GRID_CAPTURE_PATH,animations:'disabled'});
   }
-  await expect(page.getByText(/Rock Your Game/i)).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Listings', exact: true })).toBeVisible();
+  await expect(page.getByText(/Rock Your Game|Find gear for your next match/i)).toHaveCount(0);
   await page.locator('[data-view-option="feed"]').click();
   await expect(page.locator('body')).toHaveCSS('background-image', /linear-gradient/);
   await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
   await expect(page.locator('body')).toHaveCSS('background-image', 'none');
+  await page.goto(origin + '/en');
+  await expect(cards).toHaveCount(8);
+  const firstContact = cards.first().locator('.feed-post-whatsapp');
+  const href = await firstContact.getAttribute('href');
+  const count = kind => metrics.filter(metric => metric.p_kind === kind).length;
+  assert.equal(count('whatsapp_click'), 0, 'Rendering never logs button activations');
+  const analyticsPath = '/api/analytics/listings/' + items[0].id + '/whatsapp-click';
+  assert.equal((await page.request.get(origin + analyticsPath)).status(), 405);
+  assert.equal((await page.request.post(origin + analyticsPath, {headers: {Origin: 'https://example.invalid'}})).status(), 400);
+  assert.equal((await page.request.get(origin + href, {maxRedirects: 0})).status(), 302);
+  await expect.poll(() => count('contact')).toBe(1);
+  assert.equal(count('whatsapp_click'), 0, 'A raw URL request counts only as a redirect');
+  // Trigger a scripted event without navigating, then verify no activation was posted.
+  await firstContact.evaluate(el => {
+    el.addEventListener('click', e => e.preventDefault(), {once: true});
+    el.click();
+  });
+  assert.equal(count('whatsapp_click'), 0);
+  await firstContact.focus();
+  await firstContact.press('Enter');
+  await expect.poll(() => count('whatsapp_click')).toBe(1);
+  await expect.poll(() => count('contact')).toBe(2);
+  assert(metrics.some(metric => metric.p_listing === items[0].id && metric.p_kind === 'whatsapp_click'));
+  await page.goBack();
+  await firstContact.click();
+  await expect.poll(() => count('whatsapp_click')).toBe(2);
+  await expect.poll(() => count('contact')).toBe(3);
   assert.deepEqual(errors,[]);
   console.log('PASS responsive card layout, one portrait request, landscape/gallery controls, safe contact, save flow and swap filters');
 } finally {

@@ -134,7 +134,7 @@ export function MarketplaceFeedShell({
       <div className="section-heading feed-top-bar">
         <div className="feed-top-heading">
           <h1 id="equipment-heading" className="feed-page-title">
-            {view === 'feed' ? tFeed('heading') : tMarket('heading')}
+            {view === 'feed' ? tFeed('heading') : tFeed('listingsHeading')}
           </h1>
         </div>
 

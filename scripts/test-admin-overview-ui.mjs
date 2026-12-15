@@ -18,10 +18,10 @@ const token = `${encode({ alg: 'HS256', typ: 'JWT' })}.${encode({
   amr: [{ method: 'password', timestamp: now }, { method: 'totp', timestamp: now }],
   iat: now, exp: now + 3600, session_id: listingId,
 })}.c2ln`;
-const period7 = { views: 760, contacts: 44, new_sellers: 5, new_listings: 12, submitted_listings: 9, new_reports: 2 };
-const period30 = { views: 2470, contacts: 138, new_sellers: 18, new_listings: 48, submitted_listings: 41, new_reports: 7 };
+const period7 = { views: 760, contacts: 44, whatsapp_clicks: 20, new_sellers: 5, new_listings: 12, submitted_listings: 9, new_reports: 2 };
+const period30 = { views: 2470, contacts: 138, whatsapp_clicks: 31, new_sellers: 18, new_listings: 48, submitted_listings: 41, new_reports: 7 };
 const points = [[74,4],[110,6],[81,3],[165,11],[134,7],[91,5],[105,8]].map(([views, contacts], i) => ({
-  day: `2026-12-${String(i + 8).padStart(2,'0')}`, views, contacts
+  day: `2026-12-${String(i + 8).padStart(2,'0')}`, views, contacts, whatsapp_clicks: Math.floor(contacts / 2)
 }));
 const sample = {
   generated_at: '2026-12-14T16:00:00Z', window_end_utc: '2026-12-14',
@@ -97,7 +97,7 @@ try {
         await expect(page.locator('html')).toHaveAttribute('dir',locale==='ar'?'rtl':'ltr');
         await page.evaluate((mode) => { document.documentElement.dataset.theme = mode; }, theme);
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-        await expect(series).toHaveCount(2);
+        await expect(series).toHaveCount(3);
         if (theme === 'dark') {
           const visibleTrends = page.locator('[aria-labelledby="admin-trends-heading"]:visible');
           const contrast = await visibleTrends.evaluate(el => {
@@ -119,15 +119,15 @@ try {
           await expect(page.locator('.admin-nav-planned:visible')).toHaveCount(0);
         }
         assert(main.y < trend.y, 'Operational requests are above analytical charts');
-        const a=await series.first().boundingBox(), b=await series.last().boundingBox();
-        assert(width<=390 ? b.y>a.y+a.height : Math.abs(a.y-b.y)<1, 'Charts stack on phones and align from tablet up');
+        const a=await series.first().locator('..').boundingBox(), b=await series.last().locator('..').boundingBox();
+        assert(width<1280 ? b.y>a.y+a.height : Math.abs(a.y-b.y)<1, `Charts wrap below desktop: ${width}px ${locale} ${theme} (${a.y}, ${b.y})`);
         const axis=await series.first().locator('polyline').getAttribute('points');
         const xs=axis.split(' ').map(coord=>Number(coord.split(',')[0]));
         assert(locale==='ar'?xs[0]>xs.at(-1):xs[0]<xs.at(-1),'Direction matches the page labels');
         const summary=page.locator('details:visible').filter({has:page.locator('table')}).locator('summary').first();
         if(!(await summary.evaluate(el=>el.parentElement.open))) await summary.click();
         await expect(summary.locator('..').locator('tbody tr')).toHaveCount(7);
-        assert.equal((await summary.locator('..').locator('tbody tr').last().locator('td').last().textContent())?.trim(), (8).toLocaleString(locale));
+        assert.equal((await summary.locator('..').locator('tbody tr').last().locator('td').last().textContent())?.trim(), (4).toLocaleString(locale));
         await summary.click();
         if (process.env.ADMIN_CAPTURE_DIR && theme==='dark' && (width===390 || width===1440) && locale==='en') {
           await mkdir(process.env.ADMIN_CAPTURE_DIR,{recursive:true});
@@ -143,7 +143,7 @@ try {
   }
   metricMode='empty';
   await page.goto(origin+'/en/admin');
-  await expect(page.getByText('No ad views or WhatsApp clicks have been recorded', {exact:false}).filter({visible:true})).toBeVisible();
+  await expect(page.getByText('No ad views or WhatsApp redirects have been recorded', {exact:false}).filter({visible:true})).toBeVisible();
   await expect(series).toHaveCount(0);
   await expect(bars).toHaveCount(0);
   assert.deepEqual(errors,[]);

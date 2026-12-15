@@ -284,12 +284,12 @@ function DailyTrendChart({
   locale,
 }: {
   points: readonly AdminDailyEngagementPoint[];
-  metric: 'views' | 'contacts';
+  metric: 'views' | 'contacts' | 'whatsapp_clicks';
   label: string;
   rangeLabel: string;
   locale: string;
 }) {
-  const values = points.map((point) => point[metric]);
+  const values = points.map((point) => point[metric] ?? 0);
   const { scaleTop } = buildNiceScaleTicks(Math.max(0, ...values));
   const rtl = locale.startsWith('ar');
   const coordinates = values.map((value, index) => {
@@ -301,12 +301,12 @@ function DailyTrendChart({
   });
   const graph = coordinates.map(({ x, y }) => `${x},${y}`).join(' ');
   const total = values.reduce((sum, value) => sum + value, 0);
-  const tone = metric === 'views' ? 'text-chart-1' : 'text-chart-2';
+  const tone = metric === 'views' ? 'text-chart-1' : metric === 'contacts' ? 'text-chart-2' : 'text-muted-foreground';
   const dates = [points.at(0), points.at(3), points.at(-1)];
 
   return (
     <figure className="m-0 min-w-0 rounded-2xl border border-border/60 bg-background px-3.5 py-3.5">
-      <figcaption className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+      <figcaption className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 xl:min-h-16 xl:flex-col xl:items-start xl:justify-start">
         <span className="inline-flex items-center gap-2 text-sm font-semibold">
           <span className={cn('size-2 rounded-full bg-current', tone)} aria-hidden="true" />
           {label}
@@ -349,6 +349,7 @@ export async function MarketplaceTrendsSection({
 
   const daily7d = buildRecentEngagementSeries(trends.daily_engagement, windowEndUtc, 7);
 
+  const hasButtonMetric = trends.period_7d.whatsapp_clicks !== undefined;
   const trendRows = [
     {
       key: 'views',
@@ -362,6 +363,12 @@ export async function MarketplaceTrendsSection({
       d7: trends.period_7d.contacts,
       d30: trends.period_30d.contacts,
     },
+    ...(hasButtonMetric ? [{
+      key: 'whatsapp_clicks',
+      label: t('dailyLegendWhatsAppClicks'),
+      d7: trends.period_7d.whatsapp_clicks ?? 0,
+      d30: trends.period_30d.whatsapp_clicks ?? 0,
+    }] : []),
     {
       key: 'new_sellers',
       label: t('trendNewSellers'),
@@ -401,17 +408,26 @@ export async function MarketplaceTrendsSection({
         <div className="min-w-0">
           <h3 className="mb-1 text-base font-bold text-foreground">{t('dailyEngagementTitle')}</h3>
           <p className="mb-3 text-xs leading-relaxed text-muted-foreground">{t('trendSeparateScales')}</p>
+          {hasButtonMetric && (
+            <p className="mb-3 max-w-prose text-xs leading-relaxed text-muted-foreground">
+              {t('whatsappMetricHint')}
+            </p>
+          )}
           {!daily7d.hasActivity ? (
             <p className="rounded-xl bg-background p-4 text-sm text-muted-foreground">
               {t('dailyEngagementEmpty')}
             </p>
           ) : (
             <>
-              <div className="grid min-w-0 grid-cols-1 gap-3 min-[640px]:grid-cols-2">
+              <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 <DailyTrendChart points={daily7d.points} metric="views" label={t('dailyLegendViews')}
                   rangeLabel={t('dailySeriesWindow')} locale={locale} />
                 <DailyTrendChart points={daily7d.points} metric="contacts" label={t('dailyLegendContacts')}
                   rangeLabel={t('dailySeriesWindow')} locale={locale} />
+                {hasButtonMetric && (
+                  <DailyTrendChart points={daily7d.points} metric="whatsapp_clicks" label={t('dailyLegendWhatsAppClicks')}
+                    rangeLabel={t('dailySeriesWindow')} locale={locale} />
+                )}
               </div>
               <details className="mt-3 min-w-0 rounded-xl border border-border/55 px-3">
                 <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-primary">
@@ -422,7 +438,8 @@ export async function MarketplaceTrendsSection({
                     <TableRow>
                       <TableHead>{t('trendDateCol')}</TableHead>
                       <TableHead className="text-end">{t('dailyLegendViews')}</TableHead>
-                      <TableHead className="text-end">{t('dailyLegendContacts')}</TableHead>
+                      <TableHead className="text-end whitespace-normal">{t('dailyLegendContacts')}</TableHead>
+                      {hasButtonMetric && <TableHead className="text-end whitespace-normal">{t('dailyLegendWhatsAppClicks')}</TableHead>}
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -431,6 +448,7 @@ export async function MarketplaceTrendsSection({
                         <th scope="row" className="px-2 py-2 text-start font-medium">{formatUtcDay(point.day, locale)}</th>
                         <TableCell className="text-end tabular-nums">{point.views.toLocaleString(locale)}</TableCell>
                         <TableCell className="text-end tabular-nums">{point.contacts.toLocaleString(locale)}</TableCell>
+                        {hasButtonMetric && <TableCell className="text-end tabular-nums">{(point.whatsapp_clicks ?? 0).toLocaleString(locale)}</TableCell>}
                       </TableRow>
                     ))}
                   </TableBody>

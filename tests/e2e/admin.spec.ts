@@ -106,7 +106,7 @@ test('real TOTP session, review photos, rejection, stale decision, approval and 
     await expect(adminNav.locator('.admin-nav-planned')).toHaveCount(4);
     await expect(adminNav.locator('.admin-nav-planned a')).toHaveCount(0);
     await page.locator('[data-admin-extra-metrics] summary').click();
-    for(const kpiLabel of ['Total seller profiles','Active sellers','Suspended sellers','Total ads','Active ads','Pending ads','Rejected ads','Sold or traded (seller-reported)','Open reports','Approximate views','WhatsApp clicks']) {
+    for(const kpiLabel of ['Total seller profiles','Active sellers','Suspended sellers','Total ads','Active ads','Pending ads','Rejected ads','Sold or traded (seller-reported)','Open reports','Approximate views','WhatsApp redirects']) {
       await expect(page.locator('.admin-kpi-card .admin-kpi-label',{hasText:kpiLabel}).first()).toBeVisible();
     }
     const overviewHtml=await page.content();
@@ -188,14 +188,14 @@ test('real TOTP session, review photos, rejection, stale decision, approval and 
     expect((await sellerPage.request.get(`/api/contact/${id}`,{maxRedirects:0})).status()).toBe(302);
     expect(await rpc('get_listing_metrics')).not.toHaveProperty('contacts');
     await page.goto('/en/admin');
-    await expect(page.getByRole('main').getByText('WhatsApp clicks',{exact:true})).toBeVisible();
+    await expect(page.getByRole('main').getByText('WhatsApp redirects',{exact:true}).first()).toBeVisible();
     await expect(page.getByRole('list',{name:'Daily engagement (last 7 UTC days)'}).getByRole('listitem')).toHaveCount(7);
     await expect(activityList).toContainText('Approved ad');
     expect(await page.content()).not.toContain('+201000000001');
     expect((await rpc('get_listing_metrics')).views).toBe(1);
     await sellerPage.goto('/en/account/listings');
     await expect(sellerPage.getByRole('heading',{name:'Ad activity'})).toBeVisible();
-    await expect(sellerPage.getByText('WhatsApp clicks',{exact:true})).toHaveCount(0);
+    await expect(sellerPage.getByText('WhatsApp redirects',{exact:true})).toHaveCount(0);
     if(info.project.name==='desktop') {
       for(const width of [390,1440]) for(const locale of ['en','ar']) for(const theme of ['light','dark']) {
         await sellerPage.setViewportSize({width,height:900});

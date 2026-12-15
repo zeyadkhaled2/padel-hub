@@ -1,3 +1,4 @@
+import { WhatsAppContactLink } from './whatsapp-contact-link';
 import { Button } from '@/components/ui/button';
 import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
@@ -361,13 +362,14 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
             {isActive && (
               <div id="detail-primary-cta" className="detail-cta-wrap">
                 <Button asChild variant="whatsapp" className="detail-whatsapp-cta">
-                  <a
+                  <WhatsAppContactLink
+                    listingId={id}
                     href={`/api/contact/${id}?locale=${locale}`}
                     rel="nofollow"
                   >
                     <MessageCircle size={18} aria-hidden />
                     <span>{t('whatsapp')}</span>
-                  </a>
+                  </WhatsAppContactLink>
                 </Button>
                 {confirmedText && (
                   <p className="detail-availability-note">

@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- Authorization-checked equipment photos bypass the shared image optimizer. */
 'use client';
 
+import { WhatsAppContactLink } from './whatsapp-contact-link';
 import {
   useCallback,
   useEffect,
@@ -365,15 +366,15 @@ export function FeedPostCard({ item, isSaved, busy, onSave, priority = false }: 
       </div>
 
       {/* D. Primary Action */}
-      <a
+      <WhatsAppContactLink
+        listingId={item.id}
         href={item.whatsappHref}
         rel="nofollow"
         className="button primary is-whatsapp feed-post-whatsapp"
-        onClick={(event) => event.stopPropagation()}
       >
         <MessageCircle size={18} aria-hidden />
         <span>{tBuyer('whatsapp')}</span>
-      </a>
+      </WhatsAppContactLink>
     </article>
   );
 }

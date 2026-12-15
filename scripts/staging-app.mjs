@@ -790,7 +790,7 @@ if (mode === 'migrate' || mode === 'migrate-dry-run' || mode === 'repair-006') {
         'Sold or traded (seller-reported)',
         'Open reports',
         'Approximate views',
-        'WhatsApp clicks',
+        'WhatsApp redirects',
       ]) {
         await adminPage.locator('.admin-kpi-card .admin-kpi-label', { hasText: kpiLabel }).first().waitFor({ timeout: 10_000 });
       }

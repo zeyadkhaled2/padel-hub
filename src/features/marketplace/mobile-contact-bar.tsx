@@ -1,5 +1,6 @@
 'use client';
 
+import { WhatsAppContactLink } from './whatsapp-contact-link';
 import { Button } from '@/components/ui/button';
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
@@ -67,13 +68,14 @@ export function MobileContactBar({
           {sublabel && <span>{sublabel}</span>}
         </div>
         <Button asChild variant="whatsapp" className="mobile-contact-cta">
-          <a
+          <WhatsAppContactLink
+            listingId={listingId}
             href={`/api/contact/${listingId}?locale=${locale}`}
             rel="nofollow"
           >
             <MessageCircle size={17} aria-hidden />
             <span>{t('whatsapp')}</span>
-          </a>
+          </WhatsAppContactLink>
         </Button>
       </div>
     </aside>

@@ -169,7 +169,7 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       await expect(page.getByText(`@${username}`)).toBeVisible();
       await expect(page.getByText('Personal', { exact: true }).first()).toBeVisible();
       await expect(page.getByText('Got gear you no longer use?')).toBeVisible();
-      await expect(page.getByText('WhatsApp clicks', { exact: true })).toHaveCount(0);
+      await expect(page.getByText('WhatsApp redirects', { exact: true })).toHaveCount(0);
 
       // 3. Seller Profile Management: summarized view -> Edit profile details (unified details + WhatsApp consent) & QR
       await page.goto('/en/account');

@@ -118,6 +118,7 @@ const utcDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const adminTrendPeriodSchema = z.object({
   views: coercedCountSchema,
   contacts: coercedCountSchema,
+  whatsapp_clicks: coercedCountSchema.optional(),
   new_sellers: coercedCountSchema,
   new_listings: coercedCountSchema,
   submitted_listings: coercedCountSchema,
@@ -128,6 +129,7 @@ const adminDailyEngagementPointSchema = z.object({
   day: utcDateSchema,
   views: coercedCountSchema,
   contacts: coercedCountSchema,
+  whatsapp_clicks: coercedCountSchema.optional(),
 });
 
 const adminActivityItemSchema = z.object({
@@ -252,10 +254,11 @@ export function buildRecentEngagementSeries(
     const existing = byDay.get(isoDay);
     const views = existing?.views ?? 0;
     const contacts = existing?.contacts ?? 0;
-    if (views > 0 || contacts > 0) hasActivity = true;
+    const whatsappClicks = existing?.whatsapp_clicks;
+    if (views > 0 || contacts > 0 || (whatsappClicks ?? 0) > 0) hasActivity = true;
     if (views > maxViews) maxViews = views;
     if (contacts > maxContacts) maxContacts = contacts;
-    points.push({ day: isoDay, views, contacts });
+    points.push({ day: isoDay, views, contacts, ...(whatsappClicks === undefined ? {} : { whatsapp_clicks: whatsappClicks }) });
   }
 
   return { points, maxViews, maxContacts, hasActivity };

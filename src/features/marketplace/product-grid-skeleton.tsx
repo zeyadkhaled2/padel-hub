@@ -10,7 +10,7 @@ export function ProductGridSkeleton({ heading, loadingLabel }: ProductGridSkelet
     <section className="market-section" aria-labelledby="equipment-heading">
       <div className="section-heading">
         <div>
-          <h2 id="equipment-heading">{heading}</h2>
+          <h1 id="equipment-heading" className="feed-page-title">{heading}</h1>
         </div>
         <p className="result-count" role="status">{loadingLabel}</p>
       </div>
