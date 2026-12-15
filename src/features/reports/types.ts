@@ -33,6 +33,7 @@ export type AdminReportItem = {
   public_id?: string;
   listing_id: string | null;
   reason_code: ReportReason;
+  created_at?: string;
   details: string;
 };
 

@@ -121,3 +121,118 @@
   object-fit: contain;
   transform: none;
 }
+
+/* A quiet, owner-only storefront action between discovery and results. */
+.sellerShareRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  min-inline-size: 0;
+  margin-block: 14px 0;
+  padding: 7px 10px;
+  gap: 8px 12px;
+  border-block: 1px solid var(--marketplace-post-divider, var(--border));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface) 58%, transparent);
+}
+
+.sellerShareIdentity {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 10px;
+  min-inline-size: 0;
+}
+
+.sellerShareIdentity strong,
+.sellerShareIdentity bdi {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.sellerShareIdentity strong {
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+.sellerShareIdentity bdi {
+  margin-block-start: 2px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+.sellerShareIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 33px;
+  block-size: 33px;
+  border-radius: 10px;
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.sellerShareButton {
+  flex: none;
+  min-block-size: 44px;
+  border-radius: 11px;
+  border-color: var(--border-strong);
+  padding-inline: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.sellerShareButton:hover {
+  border-color: var(--accent);
+  background: var(--surface-elevated);
+}
+
+.sellerShareButton svg {
+  color: var(--accent);
+}
+
+.sellerShareManual {
+  display: grid;
+  flex: 1 0 100%;
+  gap: 4px;
+  min-inline-size: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.sellerShareManual input {
+  min-inline-size: 0;
+  min-block-size: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  color: var(--text);
+  background: var(--canvas);
+}
+
+@media (min-width: 820px) {
+  .sellerShareRow {
+    margin-block: 12px 2px;
+    padding-inline: 12px;
+  }
+}
+
+@media (max-width: 360px) {
+  .sellerShareRow {
+    column-gap: 7px;
+    padding-inline: 8px;
+  }
+
+  .sellerShareIcon {
+    display: none;
+  }
+
+  .sellerShareButton {
+    padding-inline: 9px;
+    font-size: 12px;
+  }
+}

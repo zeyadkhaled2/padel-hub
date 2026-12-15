@@ -199,7 +199,7 @@ test('Admin C seller management, allowances, moderation revocation, audit labels
     // 2. Sellers list workspace: search, combined filters, invalid filters, no-results, no sensitive leaks.
     await page.goto('/en/admin/sellers');
     await expect(page.getByRole('heading', { name: 'Seller management', exact: true })).toBeVisible();
-    await expect(page.getByText('not total registered authentication accounts')).toBeVisible();
+    await expect(page.getByTitle(/not total registered authentication accounts/)).toBeVisible();
 
     const listHtml = await page.content();
     expect(listHtml).not.toContain('+201000000221');
@@ -213,7 +213,7 @@ test('Admin C seller management, allowances, moderation revocation, audit labels
 
     // No-results state & invalid filters state
     await page.getByRole('searchbox', { name: 'Search sellers', exact: true }).fill('no-such-synthetic-seller-xyz');
-    await page.getByRole('button', { name: 'Apply filters' }).click();
+    await page.getByRole('button', { name: 'Search sellers', exact: true }).click();
     await expect(page.getByRole('main')).toContainText('No seller profiles match these filters');
 
     await page.goto('/en/admin/sellers?status=invalid_state');

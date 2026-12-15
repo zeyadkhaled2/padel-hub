@@ -24,6 +24,7 @@ import type { AdminNavSectionId } from './types';
 
 type AdminShellProps = {
   active: AdminNavSectionId;
+  compactQueue?: boolean;
   pendingCount?: number | Promise<number | undefined>;
   openReportsCount?: number | Promise<number | undefined>;
   children: ReactNode;
@@ -67,6 +68,7 @@ const PLANNED_SECTIONS: readonly { id: AdminNavSectionId; Icon: LucideIcon }[] =
 
 export async function AdminShell({
   active,
+  compactQueue = false,
   pendingCount,
   openReportsCount,
   children,
@@ -81,7 +83,7 @@ export async function AdminShell({
     { id: 'reports', href: '/admin/reports', Icon: Flag, count: openReportsCount, tone: 'destructive' },
   ];
 
-  const compactMobile = active === 'overview';
+  const compactMobile = active === 'overview' || compactQueue;
   const utilityLinks = (
     <div className="flex flex-row flex-wrap gap-1.5 lg:flex-col lg:gap-1">
       <Link
@@ -102,7 +104,7 @@ export async function AdminShell({
   );
 
   return (
-    <div className="grid min-h-dvh grid-cols-1 lg:grid-cols-[256px_minmax(0,1fr)]">
+    <div className={cn('grid min-h-dvh grid-cols-1', compactQueue ? 'lg:grid-cols-[220px_minmax(0,1fr)]' : 'lg:grid-cols-[256px_minmax(0,1fr)]')}>
       <aside
         className="min-w-0 self-stretch bg-card lg:shadow-[1px_0_24px_rgba(20,35,75,0.03)] dark:lg:shadow-none"
         aria-label={t('navLabel')}
@@ -141,7 +143,7 @@ export async function AdminShell({
             aria-label={t('navLabel')}
           >
             <ul className={cn('m-0 flex list-none flex-row flex-wrap gap-1.5 p-0 lg:flex-col lg:gap-1',
-              compactMobile && 'max-lg:grid max-lg:grid-cols-2 min-[520px]:max-lg:grid-cols-4')}>
+              compactQueue ? 'max-lg:grid max-lg:grid-cols-4 max-lg:gap-1' : compactMobile && 'max-lg:grid max-lg:grid-cols-2 min-[520px]:max-lg:grid-cols-4')}>
               {liveItems.map((item) => {
                 const isCurrent = active === item.id;
                 const Icon = item.Icon;
@@ -152,22 +154,25 @@ export async function AdminShell({
                       className={cn(
                         'flex min-h-11 w-auto items-center justify-between gap-2.5 rounded-xl bg-background px-3 py-2 text-sm font-semibold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground lg:w-full lg:bg-transparent',
                         compactMobile && 'max-lg:w-full max-lg:gap-1 max-lg:px-2',
+                        compactQueue && 'max-lg:justify-center max-[520px]:px-0.5 max-[520px]:text-[11px]',
                         isCurrent &&
                           'bg-accent font-bold text-accent-foreground hover:bg-accent hover:text-accent-foreground',
                       )}
                       aria-current={isCurrent ? 'page' : undefined}
                     >
-                      <span className="inline-flex min-w-0 items-center gap-2.5">
+                      <span className={cn('inline-flex min-w-0 items-center gap-2.5', compactQueue && 'max-[520px]:gap-1')}>
                         <Icon
                           size={17}
-                          className={cn('shrink-0', isCurrent ? 'opacity-100' : 'opacity-80')}
+                          className={cn('shrink-0', compactQueue && 'max-[400px]:hidden max-[520px]:size-3.5', isCurrent ? 'opacity-100' : 'opacity-80')}
                           aria-hidden
                         />
                         <span>{t(`nav.${item.id}`)}</span>
                       </span>
                       {item.count !== undefined && (
                         <Suspense fallback={null}>
-                          <NavCountBadge count={item.count} locale={locale} tone={item.tone} />
+                          <span className={compactQueue ? 'max-[520px]:hidden' : 'contents'}>
+                            <NavCountBadge count={item.count} locale={locale} tone={item.tone} />
+                          </span>
                         </Suspense>
                       )}
                     </Link>

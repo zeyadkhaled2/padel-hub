@@ -34,6 +34,7 @@ const adminReportsPageSchema = z.object({
       public_id: uuidSchema.optional(),
       listing_id: uuidSchema.nullable(),
       reason_code: reportReasonSchema,
+      created_at: z.iso.datetime({ offset: true }).optional(),
       details: z
         .string()
         .nullable()

@@ -939,6 +939,10 @@
     "photoCounter": "صورة {current} من {total}"
   },
   "admin": {
+    "queueControls": {
+      "adTotal": "الإعلانات",
+      "filters": "الفلاتر"
+    },
     "account": "العودة إلى حسابك",
     "queue": "مراجعة الإعلانات",
     "mfaTitle": "التحقق من حساب الإدارة",
@@ -1320,6 +1324,7 @@
     "showQr": "عرض رمز QR",
     "hideQr": "إخفاء رمز QR",
     "qrLoading": "جارٍ إنشاء رمز QR…",
+    "myStorefront": "صفحتي",
     "shareMyLink": "شارك رابطي",
     "copiedShort": "تم نسخ الرابط",
     "qrShort": "QR",
@@ -1380,6 +1385,8 @@
     "closeSaved": "إغلاق المحفوظات"
   },
   "reports": {
+    "openDetails": "افتح البلاغ",
+    "oldestFirst": "الأقدم أولًا",
     "report": "الإبلاغ عن محتوى",
     "dialogTitleListing": "الإبلاغ عن هذا الإعلان",
     "dialogTitleProfile": "الإبلاغ عن ملف هذا البائع",

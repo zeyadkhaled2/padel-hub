@@ -6,6 +6,7 @@ import { MarketplaceResults } from './marketplace-results';
 import { ProductGridSkeleton } from './product-grid-skeleton';
 import { searchValues, type Query } from './public-data';
 import { SearchPanel } from './search-panel';
+import { SellerShareRow } from './seller-share-row';
 import styles from './marketplace-home.module.css';
 
 export async function MarketplacePage({
@@ -29,6 +30,10 @@ export async function MarketplacePage({
         values={values}
         base="/"
       />
+
+      <Suspense fallback={null}>
+        <SellerShareRow />
+      </Suspense>
 
       {/* Reserved placeholder for future Founding Business partner logos */}
       <section id="founders-strip" hidden aria-hidden="true" />

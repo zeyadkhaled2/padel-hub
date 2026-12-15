@@ -2,7 +2,6 @@ import 'server-only';
 import { cache } from 'react';
 import { cookies } from 'next/headers';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { fetchOwnerListings } from '@/features/listings/server';
 import { hasSupabaseAuthCookie } from '@/features/auth/validation';
 import { usernameSchema } from '@/lib/validation/shared';
 import { anonClient } from '@/server/supabase/clients';
@@ -59,14 +58,9 @@ export const fetchViewerActiveShareState = cache(
       const client = await verifiedClient();
       if (!client) return null;
 
-      const [profileBundle, listingsResult] = await Promise.all([
-        fetchMyProfileBundle(client),
-        fetchOwnerListings(client),
-      ]);
-
-      const profile = profileBundle.profile;
+      const { profile, error } = await fetchMyProfileBundle(client);
       if (
-        profileBundle.error ||
+        error ||
         !profile ||
         profile.account_status !== 'active' ||
         !profile.is_public
@@ -74,10 +68,14 @@ export const fetchViewerActiveShareState = cache(
         return null;
       }
 
-      if (
-        listingsResult.error ||
-        !listingsResult.items.some((item) => item.status === 'active')
-      ) {
+      // The public projection counts only active ads that pass marketplace visibility.
+      // An active status in the owner's list alone is not enough to show the CTA.
+      const storefrontResult = await client.rpc('get_public_profile', {
+        p_username: profile.username,
+        p_page: 1,
+      });
+      const storefront = storefrontResult.error ? null : parsePublicProfile(storefrontResult.data);
+      if (!storefront?.is_own_profile || storefront.public_id !== profile.public_id || storefront.total < 1) {
         return null;
       }
 
