@@ -103,7 +103,7 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
   const { listing } = lookup;
   const [seo, similarResult] = await Promise.all([
     resolveListingSeo(listing, locale),
-    searchPublic(searchValues({ category: listing.category, sort: 'newest', page: '1' })),
+    searchPublic(searchValues({ category: listing.category, page: '1' })),
   ]);
   const similarItems =
     similarResult.status === 'ok'

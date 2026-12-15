@@ -3516,7 +3516,7 @@ nav a:hover,
 .account-switch { margin-block-start: 16px; }
 .auth-oauth-block { display: flex; flex-direction: column; gap: 12px; margin-block-start: 20px; }
 .auth-card .auth-oauth-block,
-.auth-form-panel .auth-oauth-block { margin-block: 0 16px; }
+.auth-form-panel .auth-oauth-block { --auth-divider-gap: 16px; gap: var(--auth-divider-gap); margin-block: 0 var(--auth-divider-gap); }
 .auth-card .account-form > [aria-live]:empty,
 .auth-card .auth-oauth-block > [aria-live]:empty,
 .auth-form-panel .account-form > [aria-live]:empty,
@@ -3529,7 +3529,7 @@ nav a:hover,
 }
 .auth-oauth-form, .auth-cancel-form { display: flex; flex-direction: column; }
 .auth-google-button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 48px; border-radius: 12px; border: 1px solid var(--border); }
-.auth-divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; margin-block: 4px 0; }
+.auth-divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; margin: 0; }
 .auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
 .auth-card .account-form,
 .auth-form-panel .account-form { padding-block: 0; gap: 16px; }
@@ -6693,10 +6693,15 @@ nav a:hover,
 }
 
 .editor-sections-stack {
+  --editor-divider-gap: 24px;
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: var(--editor-divider-gap);
   min-width: 0;
+}
+
+@media (max-width: 700px) {
+  .editor-sections-stack { --editor-divider-gap: 16px; }
 }
 
 .profile-side-column,
@@ -7061,7 +7066,7 @@ nav a:hover,
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding-block-start: 26px;
+  padding-block-start: var(--editor-divider-gap, 24px);
   border-block-start: 1px solid var(--border);
 }
 

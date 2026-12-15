@@ -131,7 +131,7 @@ export async function ProfilePage({ locale }: { locale: string }) {
               )}
             </div>
             <h1>{t('title')}</h1>
-            <p className="seller-hero-subtitle">{t('profileIntro')}</p>
+            {!profile && <p className="seller-hero-subtitle">{t('profileIntro')}</p>}
           </div>
         </div>
 

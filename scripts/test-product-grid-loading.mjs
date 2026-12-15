@@ -16,7 +16,7 @@ const listing = {
   seller: {display_name:'Synthetic seller',username:'synthetic',account_type:'individual'},
 };
 let pending=[];
-const mock=http.createServer((req,res)=>{
+const mock=http.createServer(async (req,res)=>{
   if(req.url==='/rest/v1/rpc/get_public_listing') {
     req.resume();
     res.writeHead(200,{'content-type':'application/json'});
@@ -33,7 +33,18 @@ const mock=http.createServer((req,res)=>{
     }));
     return;
   }
-  if(req.url==='/rest/v1/rpc/search_public_listings') { req.resume(); pending.push(res); }
+  if(req.url==='/rest/v1/rpc/search_public_listings') {
+    const chunks=[];
+    for await (const chunk of req) chunks.push(chunk);
+    const search=JSON.parse(Buffer.concat(chunks).toString());
+    // Related gear uses a category-only default search. Do not stall the detail page.
+    if (search.p_category === listing.category && !search.p_query && !search.p_sort && !search.p_governorate) {
+      res.writeHead(200,{'content-type':'application/json'});
+      res.end(JSON.stringify({items:[listing],total:1}));
+      return;
+    }
+    pending.push(res);
+  }
   else {res.writeHead(404);res.end();}
 });
 await new Promise(resolve=>mock.listen(3191,'127.0.0.1',resolve));

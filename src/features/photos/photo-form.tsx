@@ -743,7 +743,6 @@ export function PhotoForm({
                 <li>{t('photoGuideAngles')}</li>
                 <li>{t('photoGuideWear')}</li>
               </ul>
-              <p>{t('photoGuideReview')}</p>
             </div>
           )}
 

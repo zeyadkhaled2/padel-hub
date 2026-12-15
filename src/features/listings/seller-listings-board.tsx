@@ -946,7 +946,7 @@ export function SellerListingsBoard({
                 <SheetTitle>
                   {deleting ? t('deleteAdTitle') : <bdi>{menuTitle}</bdi>}
                 </SheetTitle>
-                <SheetDescription>
+                <SheetDescription className={deleting ? undefined : 'sr-only'}>
                   {deleting ? t('deleteAdDescription') : t('moreActionsHint')}
                 </SheetDescription>
               </SheetHeader>

@@ -222,7 +222,6 @@ export async function PublicProfilePage({
               <PackageOpen size={24} />
             </span>
             <h3>{t('empty')}</h3>
-            <p>{t('emptyHint')}</p>
             <Button asChild variant="secondary">
               <Link href="/">
                 {t('browseAll')}

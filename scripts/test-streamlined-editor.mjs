@@ -490,6 +490,15 @@ async function testSellerAudit(browser) {
       body: JSON.stringify({ id: mediaIds[0], version: draftState.version, media_ids: draftState.media_ids }),
     });
   });
+  for (const [locale, width] of [['en', 1440], ['ar', 320]]) {
+    await page.setViewportSize({ width, height: 840 });
+    await page.goto(`${origin}/${locale}/auth/signup`);
+    await expect(page.locator('.auth-intro')).toBeVisible();
+    await expect(page.locator('.auth-brand-subtitle')).toHaveCount(0);
+    await page.goto(`${origin}/${locale}/auth/signin`);
+    await expect(page.locator('.auth-intro')).toHaveCount(0);
+    await expect(page.locator('input[name="email"]:visible')).toBeVisible();
+  }
   await page.goto(`${origin}/en/auth/signin`);
   await page.locator('[name="email"]:visible').fill('seller@example.test');
   await page.locator('[name="password"]:visible').fill('SyntheticPassword123!');
@@ -510,9 +519,13 @@ async function testSellerAudit(browser) {
     await page.setViewportSize({ width, height: 840 });
     await page.goto(`${origin}/${locale}/account`);
     await expect(page.locator('html')).toHaveAttribute('dir', locale === 'ar' ? 'rtl' : 'ltr');
+    await expect(page.locator('.seller-hero-subtitle')).toHaveCount(0);
+    await expect(page.locator('.footer-tagline')).toHaveText(locale === 'ar'
+      ? 'سوق البادل في مصر لبيع وشراء وتبديل المعدات.'
+      : 'Egypt’s marketplace for buying, selling and swapping padel gear.');
     const settings = page.locator('details:has([data-inline-edit-target="display_name"]) > summary:visible');
     await settings.click();
-    const trigger = page.locator('[data-inline-edit-target="display_name"]');
+    const trigger = page.locator('[data-inline-edit-target="display_name"]:visible');
     const displayName = page.locator('#sheet-display_name');
     await expect(trigger).toBeVisible();
     await trigger.click();
@@ -529,6 +542,8 @@ async function testSellerAudit(browser) {
 
     draftState = { ...draftState, category: 'rackets', status: 'draft', media_ids: [] };
     await page.goto(`${origin}/${locale}/account/listings/${listingId}`);
+    await expect(page.locator('.editor-photo-guide li')).toHaveCount(2);
+    await expect(page.locator('.editor-photo-guide p')).toHaveCount(0);
     const category = page.locator('.editor-cat-trigger');
     const choices = page.locator('#editor-category-picker');
     await category.focus();
@@ -555,6 +570,8 @@ async function testSellerAudit(browser) {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(profileState.display_name);
     await expect(page.locator('.storefront-avatar-edit')).toHaveAttribute('href', `/${locale}/account`);
     await expect(page.locator('.profile-like-pill.is-readonly')).toBeVisible();
+    await expect(page.locator('.storefront-empty p')).toHaveCount(0);
+    await expect(page.locator('.storefront-empty a')).toHaveAttribute('href', `/${locale}`);
     expect(await noOverflow()).toBe(true);
     console.log('PASS profile save/cancel, owner storefront, category keyboard operation, synthetic photo upload:', locale, width);
   }

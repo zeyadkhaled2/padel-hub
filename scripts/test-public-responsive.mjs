@@ -41,6 +41,7 @@ const mock = http.createServer(async (req, res) => {
   if (path.endsWith('/browse_featured_listings')) payload = { items: data.ads, total: data.ads.length, featured_count: 1, snapshot: Date.now() };
   if (path.endsWith('/get_public_listing')) payload = data.ads[0];
   if (path.endsWith('/get_public_profile')) payload = data.profile;
+  if (path === '/auth/v1/settings') payload = { mailer_autoconfirm: false, external: { email: true, google: true } };
   res.writeHead(payload ? 200 : 404, { 'content-type': 'application/json' }).end(JSON.stringify(payload));
 });
 await new Promise((resolve) => mock.listen(0, '127.0.0.1', resolve));
@@ -116,6 +117,12 @@ try {
         await featured.locator('.card-photo-link').click();
         await expect(page.locator('.detail-buy-box')).toBeVisible();
         await noOverflow('equipment detail');
+        const similar = page.locator('.detail-similar-section');
+        await expect(similar).toBeVisible();
+        const spacing = width >= 1024 ? 24 : 16;
+        await expect(similar).toHaveCSS('margin-block-start', `${spacing}px`);
+        await expect(similar).toHaveCSS('padding-block-start', `${spacing}px`);
+        await expect(similar).toHaveCSS('border-block-start-width', '1px');
         await page.locator('a.detail-seller-link').click();
         const heading = page.locator('.storefront-copy h1');
         await expect(heading).toHaveText(data.profile.display_name);
@@ -123,6 +130,19 @@ try {
         await expect(page.locator('.storefront-meta-item bdi').first()).toHaveText(data.profile.district_text);
         await expect(page.locator('.storefront-meta-item bdi').last()).toHaveText(data.profile.favorite_racket);
         await expect(page.locator('.storefront-controls .report-trigger')).toBeVisible();
+        await page.goto(`${origin}/${locale}/auth/signin`);
+        const divider = page.locator('.auth-divider');
+        await expect(divider).toBeVisible();
+        const authGaps = await divider.evaluate((rule) => {
+          const google = document.querySelector('.auth-google-button');
+          const emailForm = document.querySelector('.auth-form-panel .account-form');
+          const { top, bottom } = rule.getBoundingClientRect();
+          return [Math.round(top - google.getBoundingClientRect().bottom),
+            Math.round(emailForm.getBoundingClientRect().top - bottom),
+            getComputedStyle(rule, '::before').height, getComputedStyle(rule, '::after').height];
+        });
+        assert.deepEqual(authGaps, [16, 16, '1px', '1px']);
+        await noOverflow('sign-in');
         assert.deepEqual(errors, []);
         console.log(`PASS ${locale}/${width} feed, grid, featured -> detail -> public storefront`);
       } finally {

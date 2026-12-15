@@ -167,6 +167,8 @@ try {
       else await expect(story).toBeVisible();
       await live.getByRole('button', { name: t.moreActions }).click();
       const dialog = page.getByRole('dialog');
+      await expect(dialog).toHaveAccessibleDescription(t.moreActionsHint);
+      await expect(dialog.locator('.sr-only')).toContainText(t.moreActionsHint);
       if (width <= 700) {
         const share = dialog.getByRole('button', { name: buyer.storyCard, exact: true });
         await expect(share).toBeVisible();
@@ -189,6 +191,7 @@ try {
       await expect(dialog).toHaveCount(0);
       await trigger.click();
       await expect(dialog.getByRole('heading', { name: t.deleteAdTitle })).toBeVisible();
+      await expect(dialog.getByText(t.deleteAdDescription, { exact: true })).toBeVisible();
       await expect(dialog.locator('strong')).toHaveText(photos.rackets);
       await expect(dialog).not.toContainText('listingEditor.');
       const cancel = dialog.getByRole('button', { name: t.deleteCancel, exact: true });
@@ -200,7 +203,14 @@ try {
       await expect(dialog).toHaveCount(0);
       await expect(trigger).toBeFocused();
       expect(attempts).toBe(0);
-      console.log('PASS localized title, mobile story menu, focus and safe cancel:', locale, width);
+      await page.goto(`${origin}/${locale}/account/listings/${id}`);
+      const editor = page.locator('.editor-sections-stack:visible');
+      await expect(editor).toBeVisible();
+      const dividerGap = width <= 700 ? 16 : 24;
+      await expect(editor).toHaveCSS('row-gap', `${dividerGap}px`);
+      await expect(editor.locator('#editor-section-pricing')).toHaveCSS('padding-block-start', `${dividerGap}px`);
+      await expect(editor.locator('#editor-section-pricing')).toHaveCSS('border-block-start-width', '1px');
+      console.log('PASS localized title, mobile story menu, focus, safe cancel and editor divider:', locale, width);
     }
   }
   await page.setViewportSize({ width: 390, height: 780 });
