@@ -1358,7 +1358,6 @@
     "likeUnavailable": "تعذّر تحديث الإعجاب الآن. حاول مرة أخرى."
   },
   "feed": {
-    "listingsHeading": "الإعلانات",
     "heading": "أحدث الإعلانات",
     "viewSwitcherLabel": "تغيير طريقة العرض",
     "feedView": "عرض المنشورات",

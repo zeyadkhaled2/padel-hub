@@ -37,7 +37,7 @@ export async function MarketplacePage({
         key={JSON.stringify(values)}
         fallback={
           <ProductGridSkeleton
-            heading={tFeed('listingsHeading')}
+            heading={tFeed('heading')}
             loadingLabel={tMarket('loading')}
           />
         }

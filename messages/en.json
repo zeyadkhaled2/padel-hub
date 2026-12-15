@@ -1358,7 +1358,6 @@
     "likeUnavailable": "Could not update like right now. Try again."
   },
   "feed": {
-    "listingsHeading": "Listings",
     "heading": "Feed",
     "viewSwitcherLabel": "Switch marketplace view",
     "feedView": "Feed view",

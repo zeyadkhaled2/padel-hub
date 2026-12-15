@@ -257,7 +257,7 @@ try {
     await expect(gridPhoto.locator('.card-photo-img')).toHaveClass(/is-loaded/);
     await page.screenshot({path:process.env.GRID_CAPTURE_PATH,animations:'disabled'});
   }
-  await expect(page.getByRole('heading', { name: 'Listings', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Feed', exact: true })).toBeVisible();
   await expect(page.getByText(/Rock Your Game|Find gear for your next match/i)).toHaveCount(0);
   await page.locator('[data-view-option="feed"]').click();
   await expect(page.locator('body')).toHaveCSS('background-image', /linear-gradient/);
