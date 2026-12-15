@@ -455,7 +455,7 @@ test('legal policies, EGP plans, structured support, and HTTP security headers w
   expect(homeRes.status()).toBe(200);
   expect(homeRes.headers()['x-content-type-options']).toBe('nosniff');
   expect(homeRes.headers()['x-frame-options']).toBe('DENY');
-  expect(homeRes.headers()['referrer-policy']).toBe('strict-origin-when-cross-origin');
+  expect(homeRes.headers()['referrer-policy']).toBe('strict-origin');
   expect(homeRes.headers()['permissions-policy']).toContain('camera=()');
 
   // Web App Manifest and PWA icons resolve cleanly without middleware interception.
