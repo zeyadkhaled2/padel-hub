@@ -155,26 +155,46 @@ try {
     assert.equal(await page.evaluate(() => navigator.clipboard.readText()), origin + '/@sample_seller');
   }
 
-  await page.setViewportSize({ width: 320, height: 830 });
-  await home('ar', true, '?category=shoes');
-  const arShare = row.getByRole('button', { name: 'شارك رابط واجهة البيع بتاعتك' });
-  await expect(arShare).toBeVisible();
-  const switcher = page.locator('[data-view-target]:visible');
-  await expect(switcher).toHaveAttribute('data-view-target', 'grid');
-  await switcher.click();
-  await expect(page.locator('[data-marketplace-view="grid"]:visible')).toBeVisible();
-  await expect(arShare).toBeVisible();
-  assert(await page.evaluate(() => {
-    const toolbar = document.querySelector('.feed-top-bar');
-    const action = toolbar.querySelector('[data-seller-share-row] button').getBoundingClientRect();
-    const control = toolbar.querySelector('[data-view-target]').getBoundingClientRect();
-    return document.documentElement.scrollWidth <= innerWidth + 1
-      && Math.abs(action.y - control.y) <= 1 && toolbar.getBoundingClientRect().height < 68;
-  }), 'Share and view switch stay on one line on filtered Arabic Grid at 320px');
-  assert.equal(new URL(page.url()).searchParams.get('category'), 'shoes');
-  await switcher.click();
-  await expect(page.locator('[data-marketplace-view="feed"]:visible')).toBeVisible();
-  await expect(switcher).toBeFocused();
+  // A signed-in seller has Share, Favorites and the view switch all in the same row.
+  for (const locale of ['en', 'ar']) {
+    for (const width of [320, 360, 390, 430, 479]) {
+      await page.setViewportSize({ width, height: 830 });
+      for (const query of ['', '?category=shoes']) {
+        await home(locale, true, query);
+        await expect(row.getByRole('button')).toBeVisible();
+        const switcher = page.locator('[data-view-target]:visible');
+        if (await switcher.getAttribute('data-view-target') !== 'grid') await switcher.click();
+        await expect(switcher).toHaveAttribute('data-view-target', 'grid');
+        for (const view of ['feed', 'grid']) {
+          await expect(page.locator(`[data-marketplace-view="${view}"]:visible`)).toBeVisible();
+          const geometry = await page.locator('.feed-top-bar:visible').evaluate((toolbar, filtered) => {
+            const title = toolbar.querySelector('h1');
+            const elements = [...toolbar.querySelectorAll('[data-seller-share-row] button, .feed-top-controls > .feed-saved-mobile-btn, .feed-top-controls > .category-link')];
+            const controls = elements.map(el => el.getBoundingClientRect());
+            const bounds = title.getBoundingClientRect();
+            const titleCenter = (bounds.top + bounds.bottom) / 2;
+            const text = document.createRange();
+            text.selectNodeContents(title);
+            return {
+              title: text.getClientRects().length === 1 && getComputedStyle(title).whiteSpace === 'nowrap',
+              titleFits: title.scrollWidth <= title.clientWidth + 1,
+              count: controls.length === (filtered ? 4 : 3),
+              actions: controls.every(r => r.width >= 44 && r.height >= 44 && r.left >= 0 && r.right <= innerWidth &&
+                Math.abs((r.top + r.bottom) / 2 - titleCenter) <= 2),
+              noOverflow: document.documentElement.scrollWidth <= innerWidth + 1,
+              rects: controls.map(({ width, height, left, top }) => ({ width, height, left, top })),
+              titleCenter,
+            };
+          }, Boolean(query));
+          assert(geometry.title && geometry.titleFits && geometry.count && geometry.actions && geometry.noOverflow,
+            `${locale} ${width}px ${view}: owner toolbar must fit one row ${query} ${JSON.stringify(geometry)}`);
+          await switcher.click();
+        }
+        await expect(switcher).toBeFocused();
+        assert.equal(new URL(page.url()).searchParams.get('category'), query ? 'shoes' : null);
+      }
+    }
+  }
 
   await home();
   await page.evaluate(async () => { await navigator.clipboard.writeText('untouched'); window.testNativeShare('cancel'); });

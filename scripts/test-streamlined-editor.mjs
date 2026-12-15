@@ -466,6 +466,102 @@ async function testSubmissionOnly(browser) {
   console.log('PASS focused listing submission EN desktop, EN / AR mobile, My ads navigation and pending management');
 }
 
+async function testSellerAudit(browser) {
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error' && /missing_message|hydration/i.test(message.text())) {
+      errors.push(message.text());
+    }
+  });
+  await page.route('**/api/media/**', route => route.fulfill({
+    contentType: 'image/svg+xml',
+    body: '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="#1d4ed8"/></svg>',
+  }));
+  await page.route('**/api/listings/*/photos', async (route) => {
+    expect(route.request().method()).toBe('POST');
+    draftState = {
+      ...draftState, version: draftState.version + 1, media_ids: [...draftState.media_ids, mediaIds[0]],
+    };
+    await route.fulfill({
+      status: 201,
+      contentType: 'application/json',
+      body: JSON.stringify({ id: mediaIds[0], version: draftState.version, media_ids: draftState.media_ids }),
+    });
+  });
+  await page.goto(`${origin}/en/auth/signin`);
+  await page.locator('[name="email"]:visible').fill('seller@example.test');
+  await page.locator('[name="password"]:visible').fill('SyntheticPassword123!');
+  await page.locator('form button.button.primary:visible').click();
+  await page.waitForURL(/\/en\/account/);
+  const sample = await sharp({
+    create: { width: 360, height: 240, channels: 3, background: '#2563eb' },
+  }).jpeg().toBuffer();
+  const noOverflow = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+  const atLeast44 = (locator) => locator.evaluateAll((els) =>
+    els.length > 0 && els.every((el) => el.getBoundingClientRect().height >= 44),
+  );
+
+  for (const [locale, width] of [
+    ['en', 320], ['en', 390], ['en', 768], ['en', 1440],
+    ['ar', 320], ['ar', 390], ['ar', 768], ['ar', 1440],
+  ]) {
+    await page.setViewportSize({ width, height: 840 });
+    await page.goto(`${origin}/${locale}/account`);
+    await expect(page.locator('html')).toHaveAttribute('dir', locale === 'ar' ? 'rtl' : 'ltr');
+    const settings = page.locator('details:has([data-inline-edit-target="display_name"]) > summary:visible');
+    await settings.click();
+    const trigger = page.locator('[data-inline-edit-target="display_name"]');
+    const displayName = page.locator('#sheet-display_name');
+    await expect(trigger).toBeVisible();
+    await trigger.click();
+    await expect(displayName).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(trigger).toBeFocused({ timeout: 3000 });
+    await trigger.click();
+    await displayName.fill(locale === 'ar' ? `لاعب بادل ${width}` : `Padel Player ${width}`);
+    await page.locator('.profile-inline-editor-actions button[type=submit]').click();
+    // First save closes the inline form, keeps Settings open, and shows the new value.
+    await expect(displayName).toHaveCount(0, { timeout: 5000 });
+    await expect(page.locator('.profile-hub-name')).toHaveText(profileState.display_name);
+    expect(await noOverflow()).toBe(true);
+
+    draftState = { ...draftState, category: 'rackets', status: 'draft', media_ids: [] };
+    await page.goto(`${origin}/${locale}/account/listings/${listingId}`);
+    const category = page.locator('.editor-cat-trigger');
+    const choices = page.locator('#editor-category-picker');
+    await category.focus();
+    await page.keyboard.press('Enter');
+    await choices.getByRole('button').nth(1).focus();
+    await page.keyboard.press('Escape');
+    await expect(category).toBeFocused();
+    await expect(choices).toHaveCount(0);
+    await category.click();
+    await expect(choices.getByRole('button', { pressed: true })).toHaveCount(1);
+    await choices.getByRole('button', { pressed: false }).first().focus();
+    await page.keyboard.press('Enter');
+    await expect(category).toBeFocused();
+    await expect(category).toHaveAttribute('aria-expanded', 'false');
+
+    const input = page.locator('input[type=file][accept]').first();
+    await input.setInputFiles({ name: 'synthetic-racket.jpg', mimeType: 'image/jpeg', buffer: sample });
+    await expect(page.locator('.photo-detach-btn')).toBeVisible();
+    await expect(page.locator('.photo-slot-card .photo-slot-action')).toHaveCount(2);
+    if (width <= 390) expect(await atLeast44(page.locator('.photo-slot-card .photo-slot-action'))).toBe(true);
+    expect(await noOverflow()).toBe(true);
+
+    await page.goto(`${origin}/${locale}/@omar_padel`);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(profileState.display_name);
+    await expect(page.locator('.storefront-avatar-edit')).toHaveAttribute('href', `/${locale}/account`);
+    await expect(page.locator('.profile-like-pill.is-readonly')).toBeVisible();
+    expect(await noOverflow()).toBe(true);
+    console.log('PASS profile save/cancel, owner storefront, category keyboard operation, synthetic photo upload:', locale, width);
+  }
+  expect(errors).toEqual([]);
+  await page.close();
+}
+
 let browser;
 try {
   await expect
@@ -493,6 +589,8 @@ try {
   );
   if (process.argv.includes('--submission-only')) {
     await testSubmissionOnly(browser);
+  } else if (process.argv.includes('--seller-audit-only')) {
+    await testSellerAudit(browser);
   } else {
   await mkdir('.cache/express-listing-screenshots', { recursive: true });
 

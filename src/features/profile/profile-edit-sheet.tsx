@@ -165,7 +165,15 @@ function ProfileEditSheetBody({
   };
 
   return (
-    <form action={formAction} className={inline ? 'profile-inline-editor-form' : 'profile-sheet-form'}>
+    <form
+      action={formAction}
+      className={inline ? 'profile-inline-editor-form' : 'profile-sheet-form'}
+      onKeyDown={inline ? (event) => {
+        if (event.key !== 'Escape' || pending || event.defaultPrevented) return;
+        event.preventDefault();
+        onClose();
+      } : undefined}
+    >
       {!inline && (
         <SheetHeader>
           <SheetTitle>{titleMap[target]}</SheetTitle>

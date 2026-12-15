@@ -213,6 +213,7 @@ export function ListingForm({
   const listing = state.listing;
 
   const formRef = useRef<HTMLFormElement>(null);
+  const categoryTriggerRef = useRef<HTMLButtonElement>(null);
   const [inlineProfile, setInlineProfile] = useState<Profile | null>(null);
   const effectiveProfile = inlineProfile ?? profile;
 
@@ -430,9 +431,15 @@ export function ListingForm({
     syncLiveReadiness(formEl);
   }
 
-  function handleDraftCategoryChange(nextCat: EquipmentCategory) {
-    setCategoryOverride(nextCat);
+  function closeCategoryPicker() {
     setCategoryOpen(false);
+    categoryTriggerRef.current?.focus();
+  }
+
+  function handleDraftCategoryChange(nextCat: EquipmentCategory) {
+    closeCategoryPicker();
+    if (nextCat === currentCategory) return;
+    setCategoryOverride(nextCat);
     setDirty(true);
     const formEl = formRef.current;
     let nextBrand = currentBrand;
@@ -751,8 +758,10 @@ export function ListingForm({
               <button
                 type="button"
                 className="editor-cat-trigger"
+                ref={categoryTriggerRef}
                 disabled={formLocked}
                 aria-expanded={categoryOpen}
+                aria-controls={categoryOpen ? "editor-category-picker" : undefined}
                 onClick={() => setCategoryOpen((prev) => !prev)}
               >
                 <span>{photos(currentCategory)}</span>
@@ -780,16 +789,21 @@ export function ListingForm({
 
         {categoryOpen && listing.status === 'draft' && editable && (
           <div
-            role="radiogroup"
+            id="editor-category-picker"
+            role="group"
             aria-label={t('draftCategoryLabel')}
             className="editor-category-drawer segmented-pills is-four"
+            onKeyDown={(event) => {
+              if (event.key !== 'Escape') return;
+              event.preventDefault();
+              closeCategoryPicker();
+            }}
           >
             {EQUIPMENT_CATEGORIES.map((cat) => (
               <button
                 key={cat}
                 type="button"
-                role="radio"
-                aria-checked={currentCategory === cat}
+                aria-pressed={currentCategory === cat}
                 disabled={formLocked}
                 className={`segmented-pill ${currentCategory === cat ? 'is-active' : ''}`}
                 onClick={() => handleDraftCategoryChange(cat)}

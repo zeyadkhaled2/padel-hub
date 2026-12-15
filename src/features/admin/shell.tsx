@@ -74,6 +74,7 @@ export async function AdminShell({
 }: AdminShellProps) {
   const t = await getTranslations('admin');
   const locale = await getLocale();
+  const activeTool = TOOL_ITEMS.find(tool => tool.id === active);
 
   const liveItems: NavItemConfig[] = [
     { id: 'overview', href: '/admin', Icon: LayoutDashboard },
@@ -136,7 +137,7 @@ export async function AdminShell({
             </Link>
             <div className="flex items-center gap-1.5 lg:hidden">
               <Suspense fallback={null}><Preferences /></Suspense>
-              <AdminMobileMenu label={t('nav.tools')}>
+              <AdminMobileMenu label={t('nav.tools')} currentTool={activeTool ? t(`nav.${activeTool.id}`) : undefined}>
                 <p className="px-2.5 pb-1 text-xs font-semibold text-muted-foreground">{t('nav.tools')}</p>
                 <nav aria-label={t('nav.tools')}>{toolLinks}</nav>
                 <Separator className="my-1.5 opacity-50" />

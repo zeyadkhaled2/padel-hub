@@ -275,8 +275,8 @@
     "passwordMismatch": "The passwords do not match. Enter the same new password in both fields.",
     "updatePassword": "Update password",
     "passwordUpdated": "Your password has been updated. Sign in with your new password.",
-    "recoveryLinkInvalid": "This password reset link is invalid, expired, or has already been used. Request a new link to try again.",
-    "recoverySessionMissing": "A verified password reset link is required before setting a new password. Request a new link below.",
+    "recoveryLinkInvalid": "This password reset link is invalid, expired, or has already been used.",
+    "recoverySessionMissing": "A verified password reset link is required before setting a new password.",
     "requestNewReset": "Request a new reset link",
     "recoveryMfaIntro": "This account is protected with an authenticator app. Enter your six-digit verification code to continue resetting your password.",
     "mfaCode": "Six-digit authenticator code",
@@ -2009,7 +2009,7 @@
         "featuresHeading": "Free, forever",
         "f1": "Up to 5 active or pending ads",
         "f2": "Manual safety review before publishing",
-        "f3": "Public /@username profile & QR card",
+        "f3": "Public <handle>/@username</handle> profile & QR card",
         "f4": "Direct WhatsApp inquiries (0% commission)",
         "f5": "30-day ad view summary",
         "cta": "Get started free",
@@ -2066,7 +2066,7 @@
       "featuredBody": "Approved ads rotate through up to three Featured spots on the homepage and in their category, depending on how many listings match.",
       "trialPill": "30-day trial · No card",
       "trialTitle": "What happens when you request a trial?",
-      "trialBody": "Tap WhatsApp to message us with your @username — we raise your ad limit to 40 or 100 manually. No card required, and if you don't continue after 30 days, all live ads and photos stay safe."
+      "trialBody": "Tap WhatsApp to message us with your <handle>@username</handle> — we raise your ad limit to 40 or 100 manually. No card required, and if you don't continue after 30 days, all live ads and photos stay safe."
     },
     "addons": {
       "heading": "Add-ons",

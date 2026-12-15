@@ -141,6 +141,8 @@ export function ProfileForm({
   const [sheetTarget, setSheetTarget] = useState<ProfileEditTarget | null>(null);
   const [sheetOpenedAtSaved, setSheetOpenedAtSaved] = useState<number | undefined>(undefined);
   const [visibilitySheetMode, setVisibilitySheetMode] = useState(false);
+  const profileHub = useRef<HTMLDivElement>(null);
+  const inlineCancelTarget = useRef<ProfileEditTarget | null>(null);
 
   useEffect(() => {
     if (state.message) status.current?.focus();
@@ -173,13 +175,15 @@ export function ProfileForm({
 
   const p = state.profile;
   const isErrorMessage = Boolean(state.message && state.message !== 'saved');
-  const sheetOpen =
-    sheetTarget !== null &&
-    !(
-      state.savedAt !== undefined &&
-      sheetOpenedAtSaved !== undefined &&
-      state.savedAt !== sheetOpenedAtSaved
-    );
+  const sheetOpen = sheetTarget !== null && state.savedAt === sheetOpenedAtSaved;
+
+  useEffect(() => {
+    const target = inlineCancelTarget.current;
+    if (!sheetOpen && target) {
+      inlineCancelTarget.current = null;
+      profileHub.current?.querySelector<HTMLButtonElement>(`[data-inline-edit-target="${target}"]`)?.focus();
+    }
+  }, [sheetOpen]);
 
   function openSheet(target: ProfileEditTarget, asDrawer = false) {
     setSheetOpenedAtSaved(state.savedAt);
@@ -189,6 +193,7 @@ export function ProfileForm({
 
   function handleSheetOpenChange(nextOpen: boolean) {
     if (!nextOpen) {
+      if (!visibilitySheetMode) inlineCancelTarget.current = sheetTarget;
       setSheetTarget(null);
       setVisibilitySheetMode(false);
     }
@@ -472,7 +477,7 @@ export function ProfileForm({
   }
 
   return (
-    <div className={`profile-hub-shell ${styles.hub}`}>
+    <div ref={profileHub} className={`profile-hub-shell ${styles.hub}`}>
       {!sheetOpen && feedbackBanner}
 
       {!canEdit && (
@@ -620,6 +625,7 @@ export function ProfileForm({
                         disabled={!canEdit}
                         aria-label={`${t('editAction')} ${t('display_name')}`}
                         title={t('editAction')}
+                        data-inline-edit-target="display_name"
                         onClick={() => openSheet('display_name')}
                       >
                         <Pencil size={13} strokeWidth={2.25} aria-hidden />
@@ -680,6 +686,7 @@ export function ProfileForm({
                         disabled={!canEdit}
                         aria-label={`${t('editAction')} ${t('rowLocation')}`}
                         title={t('editAction')}
+                        data-inline-edit-target="location"
                         onClick={() => openSheet('location')}
                       >
                         <Pencil size={13} strokeWidth={2.25} aria-hidden />
@@ -723,6 +730,7 @@ export function ProfileForm({
                         disabled={!canEdit}
                         aria-label={`${t(p.favorite_racket ? 'editAction' : 'addAction')} ${t('favorite_racket')}`}
                         title={t(p.favorite_racket ? 'editAction' : 'addAction')}
+                        data-inline-edit-target="favorite_racket"
                         onClick={() => openSheet('favorite_racket')}
                       >
                         <Pencil size={13} strokeWidth={2.25} aria-hidden />
@@ -762,6 +770,7 @@ export function ProfileForm({
                         disabled={!canEdit}
                         aria-label={`${t(p.bio ? 'editAction' : 'addAction')} ${t('bio')}`}
                         title={t(p.bio ? 'editAction' : 'addAction')}
+                        data-inline-edit-target="bio"
                         onClick={() => openSheet('bio')}
                       >
                         <Pencil size={13} strokeWidth={2.25} aria-hidden />
@@ -804,6 +813,7 @@ export function ProfileForm({
                           disabled={!canEdit}
                           aria-label={`${t('editAction')} ${t('rowVisibility')}`}
                           title={t('editAction')}
+                          data-inline-edit-target="visibility"
                           onClick={() => openSheet('visibility')}
                         >
                           <Pencil size={13} strokeWidth={2.25} aria-hidden />
@@ -856,6 +866,7 @@ export function ProfileForm({
                           disabled={!canEdit}
                           aria-label={`${t(p.whatsapp_e164 ? 'editAction' : 'addAction')} ${t('contactTitle')}`}
                           title={t(p.whatsapp_e164 ? 'editAction' : 'addAction')}
+                          data-inline-edit-target="whatsapp"
                           onClick={() => openSheet('whatsapp')}
                         >
                           <Pencil size={13} strokeWidth={2.25} aria-hidden />

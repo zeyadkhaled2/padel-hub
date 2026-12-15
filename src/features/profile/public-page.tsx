@@ -15,6 +15,7 @@ import { LikeProfileButton } from './like-profile-button';
 import { fetchPublicProfile } from './server';
 import { ShareProfile } from './share-profile';
 import type { PublicProfile } from './types';
+import styles from './public-page.module.css';
 
 async function resolveProfileSeo(profile: PublicProfile, locale: string) {
   const [a, market, shell] = await Promise.all([
@@ -111,7 +112,7 @@ export async function PublicProfilePage({
         </Link>
       </div>
 
-      <header className="storefront-header is-compact">
+      <header className={`storefront-header is-compact ${styles.header}`}>
         <div className="storefront-identity">
           <div className="storefront-avatar-wrap">
             <SellerAvatar
