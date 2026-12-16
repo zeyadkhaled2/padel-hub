@@ -548,6 +548,33 @@ test('getListingSubmissionReadiness enforces 1-4 photos across all equipment cat
   }
 });
 
+test('draft advances once details, condition and photos are ready, without step-two fields', () => {
+  const details = {
+    category: 'rackets' as const,
+    title: 'Vertex 04',
+    brand_slug: 'bullpadel' as const,
+    model: 'Vertex 04',
+    condition: 'new' as const,
+    governorate_slug: null,
+    offer_type: null,
+    price_egp: null,
+    media_ids: [VALID_ID],
+  };
+  const ready = (overrides = {}) => getListingSubmissionReadiness({ ...details, ...overrides }, null);
+  assert.equal(ready().readyForOffer, true);
+  assert.equal(ready().readyToSubmit, false);
+  for (const incomplete of [
+    { media_ids: [] }, { brand_slug: null }, { model: null }, { title: '  ' },
+    { brand_slug: 'other', brand_custom: null },
+    { condition: null }, { condition: 'used', condition_disclosure: '' },
+    { category: 'shoes', shoe_size_eu: null },
+    { category: 'balls', balls_quantity_packaging: null },
+  ]) {
+    assert.equal(ready(incomplete).readyForOffer, false, JSON.stringify(incomplete));
+  }
+  assert.equal(ready({ condition: 'used', condition_disclosure: 'Light wear' }).readyForOffer, true);
+});
+
 test('parseOwnerListingSummaries and parsePhotoDraftSummaries parse enriched dashboard payloads safely', () => {
   const summaries = parseOwnerListingSummaries([
     {

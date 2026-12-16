@@ -293,6 +293,8 @@ export function getListingSubmissionReadiness(
 ): {
   items: ListingReadinessItem[];
   readyToSubmit: boolean;
+  readyForOffer: boolean;
+  detailsDone: boolean;
   missingPhotosCount: number;
   exceedsMaxPhotos: boolean;
 } {
@@ -311,12 +313,8 @@ export function getListingSubmissionReadiness(
     categorySpecificOk = listing.shoe_size_eu !== null;
   }
 
-  const basicsDone =
-    titleLen >= 3 &&
-    modelOk &&
-    brandOk &&
-    categorySpecificOk &&
-    listing.governorate_slug !== null;
+  const detailsDone = titleLen >= 3 && modelOk && brandOk && categorySpecificOk;
+  const basicsDone = detailsDone && listing.governorate_slug !== null;
 
   const condDisclosureOk =
     listing.condition === 'new' || (listing.condition_disclosure ?? '').trim().length >= 3;
@@ -354,6 +352,8 @@ export function getListingSubmissionReadiness(
   return {
     items,
     readyToSubmit: items.every((item) => item.done),
+    readyForOffer: detailsDone && conditionDone && photosDone,
+    detailsDone,
     missingPhotosCount,
     exceedsMaxPhotos,
   };

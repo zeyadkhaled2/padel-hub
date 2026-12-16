@@ -292,6 +292,7 @@ export function ListingForm({
 
 
   const [livePatch, setLivePatch] = useState<ListingDraftPatch | null>(null);
+  const [invalidDetails, setInvalidDetails] = useState(false);
 
   // Interactive conditional field overrides preserve uncontrolled FormData values across toggles.
   const [categoryOverride, setCategoryOverride] = useState<EquipmentCategory | null>(null);
@@ -558,6 +559,17 @@ export function ListingForm({
     media_ids: effectiveMediaIds,
   };
   const readiness = getListingSubmissionReadiness(listingForReadiness, effectiveProfile);
+  const isDraftWizard = listing.status === 'draft';
+  const detailsComplete = readiness.readyForOffer && !invalidDetails;
+  const canContinue = !formLocked && (!isDraftWizard || detailsComplete);
+
+  function continueToOffer() {
+    if (!canContinue) return;
+    setActiveStep(2);
+    requestAnimationFrame(() =>
+      document.getElementById('editor-section-pricing')?.scrollIntoView({ block: 'start' }),
+    );
+  }
   const orderedReadiness = READINESS_ORDER.map(
     (key) => readiness.items.find((item) => item.key === key) ?? { key, done: false },
   );
@@ -603,6 +615,31 @@ export function ListingForm({
     });
     if (built.ok) {
       setLivePatch(built.patch);
+      setInvalidDetails(false);
+    } else {
+      // An invalid offer or location must not trap a seller on the Details step.
+      const details = buildListingDraftPatch(
+        listing.category,
+        {
+          ...rawValues,
+          price_egp: '', offer_type: '', swap_preference: '',
+          governorate_slug: '', zone_slug: '', district_text: '',
+        },
+        { allowCategoryChange: listing.status === 'draft' },
+      );
+      setInvalidDetails(!details.ok);
+      if (details.ok) {
+        const { patch } = details;
+        setLivePatch((previous) => ({
+          ...patch,
+          price_egp: previous?.price_egp ?? listing.price_egp,
+          offer_type: previous?.offer_type ?? listing.offer_type,
+          swap_preference: previous?.swap_preference ?? listing.swap_preference,
+          governorate_slug: previous?.governorate_slug ?? listing.governorate_slug,
+          zone_slug: previous?.zone_slug ?? listing.zone_slug,
+          district_text: previous?.district_text ?? listing.district_text,
+        }));
+      }
     }
   }
 
@@ -723,6 +760,11 @@ export function ListingForm({
   }
 
   function jumpToReadinessItem(key: ListingReadinessItem['key']) {
+    if (isDraftWizard && !detailsComplete && activeStep === 1 && (key === 'offer' || key === 'account')) {
+      key = !readiness.detailsDone || invalidDetails
+        ? 'basics'
+        : readiness.items.find((item) => (item.key === 'condition' || item.key === 'photos') && !item.done)?.key ?? 'basics';
+    }
     if (key === 'photos') {
       setActiveStep(1);
       requestAnimationFrame(() =>
@@ -763,7 +805,7 @@ export function ListingForm({
         } else if (titleInvalid) {
           setEditingTitle(true);
           scrollAndFocus('editor-field-title', 'listing-field-title');
-        } else if (listingForReadiness.governorate_slug === null) {
+        } else if (listingForReadiness.governorate_slug === null && (!isDraftWizard || detailsComplete)) {
           setActiveStep(2);
           setEditingLocation(true);
           scrollAndFocus('editor-field-location', 'listing-field-governorate_slug');
@@ -1248,10 +1290,7 @@ export function ListingForm({
                   {
                     step: 1 as const,
                     label: t('stage1Title'),
-                    done:
-                      readiness.items.find((i) => i.key === 'photos')?.done &&
-                      readiness.items.find((i) => i.key === 'basics')?.done &&
-                      readiness.items.find((i) => i.key === 'condition')?.done,
+                    done: detailsComplete,
                   },
                   {
                     step: 2 as const,
@@ -1265,8 +1304,9 @@ export function ListingForm({
                   type="button"
                   role="tab"
                   aria-selected={activeStep === entry.step}
+                  disabled={entry.step === 2 && activeStep === 1 && !canContinue}
                   className={`editor-wizard-tab${activeStep === entry.step ? ' is-current' : ''}${entry.done ? ' is-done' : ''}`}
-                  onClick={() => setActiveStep(entry.step)}
+                  onClick={() => entry.step === 1 ? setActiveStep(1) : continueToOffer()}
                 >
                   <span className="editor-wizard-num" aria-hidden="true">
                     {entry.step}
@@ -1311,6 +1351,11 @@ export function ListingForm({
                 submitter instanceof HTMLButtonElement || submitter instanceof HTMLInputElement
                   ? submitter.value
                   : 'submit';
+              if (editable && isDraftWizard && activeStep === 1 && intent === 'submit') {
+                event.preventDefault();
+                continueToOffer();
+                return;
+              }
               if (editable && intent === 'submit' && !readiness.readyToSubmit && missingItems.length > 0) {
                 event.preventDefault();
                 setIncompleteSubmitNotice(true);
@@ -2039,13 +2084,15 @@ export function ListingForm({
                   <div className="editor-step-footer-nav">
                     {activeStep === 2 ? (
                       <>
-                        <Button
+                        {!isDraftWizard && (
+                          <Button
                           type="button"
                           variant="secondary"
                           onClick={() => setActiveStep(1)}
                         >
                           <span>{t('stepBack')}</span>
                         </Button>
+                        )}
                         <Button
                           type="submit"
                           variant="secondary"
@@ -2058,7 +2105,7 @@ export function ListingForm({
                           <span>{t('save')}</span>
                         </Button>
                       </>
-                    ) : (
+                    ) : !isDraftWizard ? (
                       <Button
                         type="submit"
                         variant="secondary"
@@ -2070,12 +2117,13 @@ export function ListingForm({
                         <Save size={15} aria-hidden />
                         <span>{t('save')}</span>
                       </Button>
-                    )}
+                    ) : null}
                     {activeStep === 1 && (
                       <Button
                         type="button"
                         variant="primary"
-                        onClick={() => setActiveStep(2)}
+                        disabled={!canContinue}
+                        onClick={continueToOffer}
                       >
                         <span>{t('stepContinue')}</span>
                       </Button>
@@ -2497,34 +2545,39 @@ export function ListingForm({
           <div className="editor-island-actions" key={activeStep}>
             {activeStep === 1 ? (
               <>
-                <Button
-                  variant="secondary"
-                  type="submit"
-                  form="listing-editor-form"
-                  name="intent"
-                  value="save"
-                  formNoValidate
-                  disabled={formLocked}
-                >
-                  <span>{t('save')}</span>
-                </Button>
+                {!isDraftWizard && (
+                  <Button
+                    variant="secondary"
+                    type="submit"
+                    form="listing-editor-form"
+                    name="intent"
+                    value="save"
+                    formNoValidate
+                    disabled={formLocked}
+                  >
+                    <span>{t('save')}</span>
+                  </Button>
+                )}
                 <Button
                   variant="primary"
                   className="editor-island-submit"
                   type="button"
-                  onClick={() => setActiveStep(2)}
+                  disabled={!canContinue}
+                  onClick={continueToOffer}
                 >
                   <span>{t('stepContinue')}</span>
                 </Button>
               </>
             ) : atListingLimit ? (
               <>
-                <Button variant="secondary"
+                {!isDraftWizard && (
+                  <Button variant="secondary"
                   type="button"
                   onClick={() => setActiveStep(1)}
                 >
                   <span>{t('stepBack')}</span>
                 </Button>
+                )}
                 <Button variant="secondary" className="editor-island-submit"
                   type="submit"
                   form="listing-editor-form"
@@ -2544,13 +2597,15 @@ export function ListingForm({
               </>
             ) : (
               <>
-                <Button
+                {!isDraftWizard && (
+                  <Button
                   variant="secondary"
                   type="button"
                   onClick={() => setActiveStep(1)}
                 >
                   <span>{t('stepBack')}</span>
                 </Button>
+                )}
                 <Button variant="secondary"
                   type="submit"
                   form="listing-editor-form"
