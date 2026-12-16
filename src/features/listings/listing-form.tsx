@@ -968,7 +968,7 @@ export function ListingForm({
           value={key === 'governorate_slug' ? currentGov : selectDefault}
           aria-invalid={!!err}
           aria-describedby={descId}
-          onChange={(event) => onSelectChange?.(event.target.value)}
+          onChange={(event) => onSelectChange?.(event.currentTarget.value)}
         >
           <option value="">{t('choose')}</option>
           {options.map((option) => (
@@ -1388,7 +1388,13 @@ export function ListingForm({
                 <div
                   key={state.message ?? 'idle'}
                   onChange={handleSectionsInputOrChange}
-                  onInput={handleSectionsInputOrChange}
+                  onInput={(event) => {
+                    // Native selects emit input before change. A render here can
+                    // restore the old controlled value before onChange captures it.
+                    if (!(event.target instanceof HTMLSelectElement)) {
+                      handleSectionsInputOrChange(event);
+                    }
+                  }}
                   className="editor-sections-stack"
                 >
                   {/* Stage 1 (continued): Equipment details & condition */}

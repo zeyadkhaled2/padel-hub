@@ -214,9 +214,19 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       createdListingIds.push(racketId);
 
       // Brand "Other" toggles custom brand input
-      await page.getByLabel('Brand', { exact: true }).selectOption('other');
+      const brand = page.getByLabel('Brand', { exact: true });
+      await brand.selectOption('other');
+      await expect(brand).toHaveValue('other');
       await expect(page.getByLabel('Other brand name (only for Other)')).toBeVisible();
-      await page.getByLabel('Brand', { exact: true }).selectOption('bullpadel');
+      // iOS can dispatch the native input before the committed change event.
+      await brand.evaluate(async (element) => {
+        const select = element as HTMLSelectElement;
+        select.value = 'bullpadel';
+        select.dispatchEvent(new Event('input', { bubbles: true }));
+        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      await expect(brand).toHaveValue('bullpadel');
       await expect(page.getByLabel('Other brand name (only for Other)')).toHaveCount(0);
 
       // Offer type defaults to 'sale' and toggles price & swap preference dynamically via 1-tap radio pills
