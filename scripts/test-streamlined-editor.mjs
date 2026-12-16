@@ -544,6 +544,20 @@ async function testSellerAudit(browser) {
     await page.goto(`${origin}/${locale}/account/listings/${listingId}`);
     await expect(page.locator('.editor-photo-guide li')).toHaveCount(2);
     await expect(page.locator('.editor-photo-guide p')).toHaveCount(0);
+    if (width === 390) {
+      const form = page.locator('#listing-editor-form');
+      await form.evaluate((element) => {
+        element.addEventListener('submit', () => { element.dataset.submitted = 'yes'; });
+      });
+      const brand = form.locator('select[name=brand_slug]');
+      await brand.selectOption('adidas');
+      await page.locator('.editor-island-actions .editor-island-submit').click();
+      await expect(page.locator('.editor-island-actions button[value=submit]')).toBeVisible();
+      await expect(form).not.toHaveAttribute('data-submitted', 'yes');
+      await page.locator('.editor-island-actions button[type=button]').click();
+      await expect(brand).toHaveValue('adidas');
+      await expect(form).not.toHaveAttribute('data-submitted', 'yes');
+    }
     const category = page.locator('.editor-cat-trigger');
     const choices = page.locator('#editor-category-picker');
     await category.focus();

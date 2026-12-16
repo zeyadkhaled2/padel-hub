@@ -116,6 +116,7 @@ export function SellerListingsBoard({
 
   const [items, setItems] = useState<OwnerListingSummary[]>(initialItems);
   const [filter, setFilter] = useState<StatusFilter>('all');
+  const [searchQuery, setSearchQuery] = useState('');
   const [completedOpen, setCompletedOpen] = useState(false);
   const [busyListingId, setBusyListingId] = useState<string | null>(null);
   const [storyBusyId, setStoryBusyId] = useState<string | null>(null);
@@ -185,10 +186,16 @@ export function SellerListingsBoard({
     return map;
   }, [items]);
 
-  const filteredItems = useMemo(
-    () => items.filter((item) => matchesStatusFilter(item.status, filter)),
-    [items, filter],
-  );
+  const filteredItems = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return items.filter((item) => {
+      if (!matchesStatusFilter(item.status, filter)) return false;
+      if (!q) return true;
+      const title = (item.title ?? '').toLowerCase();
+      const cat = t(item.category).toLowerCase();
+      return title.includes(q) || cat.includes(q);
+    });
+  }, [items, filter, searchQuery, t]);
   const completedItems = useMemo(
     () =>
       filter === 'all'
@@ -196,13 +203,24 @@ export function SellerListingsBoard({
         : [],
     [filteredItems, filter],
   );
-  const visibleItems = useMemo(
-    () =>
-      filter === 'all'
-        ? filteredItems.filter((item) => item.status !== 'sold' && item.status !== 'traded')
-        : filteredItems,
-    [filteredItems, filter],
-  );
+  const visibleItems = useMemo(() => {
+    if (filter !== 'all') return filteredItems;
+    const priority: Record<ListingStatus, number> = {
+      rejected: 0,
+      draft: 1,
+      pending: 2,
+      active: 3,
+      reserved: 4,
+      sold: 5,
+      traded: 6,
+      archived: 7,
+      removed: 8,
+    };
+    return filteredItems
+      .filter((item) => item.status !== 'sold' && item.status !== 'traded')
+      .slice()
+      .sort((a, b) => (priority[a.status] ?? 9) - (priority[b.status] ?? 9));
+  }, [filteredItems, filter]);
 
   const openFeaturedListingIds = useMemo(
     () => getOpenFeaturedListingIds(featuredDashboard, featured),
@@ -832,6 +850,22 @@ export function SellerListingsBoard({
         </div>
       ) : (
         <>
+          {items.length >= 4 && (
+            <div className="seller-inventory-search">
+              <label htmlFor="seller-inventory-search-input" className="sr-only">
+                {t('searchInventoryLabel')}
+              </label>
+              <input
+                id="seller-inventory-search-input"
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={t('searchInventoryPlaceholder')}
+                className="seller-inventory-search-input"
+              />
+            </div>
+          )}
+
           {/* Filter bar (only shown when there are multiple non-zero status groups) */}
           {(filterTabs.length > 2 || filter !== 'all') && (
             <div className="seller-filter-bar" role="group" aria-label={t('dashboardFilterLabel')}>

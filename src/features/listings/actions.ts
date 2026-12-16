@@ -336,3 +336,44 @@ export async function runDashboardListingAction(
   revalidatePath(`/${safeLocale}/account/listings/${header.id}`);
   return { ok: true, listing: result.listing, message: 'withdrawn' };
 }
+
+export async function autosaveListingDraft(
+  form: FormData,
+): Promise<
+  | { ok: true; listing: Listing }
+  | { ok: false; reason: ListingEditorMessage; fieldErrors?: ListingFieldErrors }
+> {
+  const values = readFormStrings(form);
+  const client = await verifiedClient();
+  if (!client) return { ok: false, reason: 'session' };
+
+  const header = parseListingActionHeader(values);
+  if (!header.ok || header.intent !== 'save') {
+    return { ok: false, reason: 'invalid' };
+  }
+
+  const current = await fetchOwnerListing(client, header.id);
+  if (current.error || !current.listing) return { ok: false, reason: 'unavailable' };
+  if (current.listing.version !== header.version) return { ok: false, reason: 'conflict' };
+  if (!isListingEditable(current.listing.status)) return { ok: false, reason: 'unavailable' };
+
+  const allowCategoryChange = current.listing.status === 'draft';
+  const built = buildListingDraftPatch(current.listing.category, values, { allowCategoryChange });
+  if (!built.ok) {
+    return {
+      ok: false,
+      reason: built.error,
+      fieldErrors: getListingFieldErrors(current.listing.category, values, { allowCategoryChange }),
+    };
+  }
+
+  if (isDraftPatchUnchanged(current.listing, built.patch)) {
+    return { ok: true, listing: current.listing };
+  }
+
+  const saved = await saveOwnerListingDraft(client, header.id, header.version, built.patch);
+  if (!saved.ok) {
+    return { ok: false, reason: mapListingRpcError(saved.error, 'save') };
+  }
+  return { ok: true, listing: saved.listing };
+}

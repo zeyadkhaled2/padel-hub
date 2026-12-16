@@ -14866,3 +14866,375 @@ nav a:hover,
     grid-template-columns: repeat(2, minmax(0, 420px));
   }
 }
+
+
+/* ==========================================================================
+   Phase 4 Direction C: Adaptive Seller Workspace & 4-Step Guided Editor
+   ========================================================================== */
+
+.seller-first-time-prep {
+  padding: 10px 12px;
+  border-radius: var(--radius-control);
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  margin-block-end: 12px;
+}
+
+.seller-prep-title {
+  margin: 0 0 2px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.seller-prep-items {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.seller-create-disclosure {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.seller-create-summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-block-size: 44px;
+  padding-inline: 18px;
+  border-radius: var(--radius-control);
+  background: var(--cta);
+  color: var(--cta-text);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+  align-self: flex-start;
+}
+
+.seller-create-summary::-webkit-details-marker {
+  display: none;
+}
+
+.seller-create-card.is-compact-drawer {
+  margin-block-start: 4px;
+}
+
+.seller-inventory-search {
+  margin-block-end: 10px;
+}
+
+.seller-inventory-search-input {
+  inline-size: 100%;
+  min-block-size: 44px;
+  padding: 10px 14px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+}
+
+.editor-wizard-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-block-end: 14px;
+}
+
+@media (max-width: 560px) {
+  .editor-wizard-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.editor-wizard-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-block-size: 42px;
+  padding: 8px 10px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+  text-align: start;
+}
+
+.editor-wizard-tab.is-current {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.editor-wizard-tab.is-done {
+  border-color: color-mix(in srgb, var(--success) 45%, var(--border));
+  color: var(--text);
+}
+
+.editor-wizard-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 20px;
+  block-size: 20px;
+  flex-shrink: 0;
+  border-radius: var(--radius-pill);
+  background: var(--surface-soft);
+  font-size: 11.5px;
+  font-weight: 750;
+}
+
+.editor-sections-stack {
+  position: relative;
+  min-block-size: 1px;
+}
+
+.editor-step-panel[data-active="false"] {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inline-size: 100%;
+  block-size: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.editor-rejection-jumps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-start: 10px;
+}
+
+.editor-rejection-jump-btn {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 36px;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid color-mix(in srgb, var(--status-danger-text) 35%, var(--border));
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.editor-buyer-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.editor-preview-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+}
+
+.editor-preview-thumb {
+  inline-size: 84px;
+  block-size: 84px;
+  border-radius: var(--radius-control);
+  object-fit: cover;
+  flex-shrink: 0;
+  background: var(--surface);
+}
+
+.editor-preview-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-inline-size: 0;
+}
+
+.editor-preview-price {
+  margin: 0;
+  font-weight: 750;
+  color: var(--accent);
+}
+
+.editor-draft-submit-hint {
+  margin: 0;
+}
+
+.editor-step-footer-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-block-start: 14px;
+}
+
+@media (max-width: 700px) {
+  .editor-step-footer-nav {
+    display: none;
+  }
+
+  .editor-workspace.has-mobile-island {
+    padding-block-end: 132px;
+  }
+}
+
+
+/* ==========================================================================
+   Phase 4.1: 2-Stage Editor, Debounced Autosave, Compact Rejection & Dashboard
+   ========================================================================== */
+
+.seller-hero.is-returning {
+  gap: 8px;
+}
+
+.seller-hero.is-returning .seller-hero-avatar {
+  display: none;
+}
+
+.seller-hero.is-returning .seller-identity-row {
+  font-size: 13px;
+}
+
+@media (max-width: 700px) {
+  .editor-mobile-island .editor-island-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .editor-mobile-island .editor-island-actions .editor-island-submit {
+    grid-column: 1 / -1;
+  }
+}
+
+.editor-wizard-steps.is-two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.editor-autosave-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 650;
+  background: var(--surface-soft);
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+
+.editor-autosave-pill.is-saved {
+  color: var(--status-new-text);
+  background: var(--status-new-bg);
+  border-color: transparent;
+}
+
+.editor-autosave-pill.is-error,
+.editor-autosave-pill.is-conflict {
+  color: var(--status-danger-text);
+  background: var(--status-danger-bg);
+  border-color: transparent;
+}
+
+.editor-autosave-retry {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  text-decoration: underline;
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.editor-rejection-banner.is-compact {
+  padding: 12px 14px;
+  margin-block-end: 12px;
+}
+
+.editor-rejection-banner.is-compact.is-muted {
+  opacity: 0.78;
+}
+
+.editor-rejection-compact-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.editor-rejection-jump-btn.is-primary {
+  background: var(--cta);
+  color: var(--cta-text);
+  border-color: transparent;
+}
+
+.editor-preview-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-block-start: 4px;
+}
+
+.editor-preview-edit-btn {
+  background: none;
+  border: 0;
+  padding: 0;
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.editor-preview-expand {
+  margin-block-start: 4px;
+  font-size: 13px;
+}
+
+.editor-preview-expand summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 650;
+}
+
+.editor-preview-expand-body {
+  margin-block-start: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-control);
+  background: var(--surface-soft);
+}
+
+/* Phase 4.2: Mobile spacing polish & sticky action clearance */
+@media (max-width: 700px) {
+  .editor-compact-header {
+    gap: 8px;
+    margin-block-end: 10px;
+  }
+
+  .editor-wizard-steps.is-two {
+    margin-block-end: 10px;
+  }
+
+  .editor-section {
+    gap: 12px;
+  }
+
+  .editor-workspace.has-mobile-island {
+    padding-block-end: 156px;
+    scroll-padding-block-end: 164px;
+  }
+}

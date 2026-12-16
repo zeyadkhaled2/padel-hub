@@ -113,7 +113,7 @@ export default async function ListingIndex({
       </div>
 
       {/* Seller Dashboard Header + Prominent Create Listing Action */}
-      <div className="seller-hero">
+      <div className={`seller-hero${listingsResult.items.length > 0 ? ' is-returning' : ''}`}>
         <div className="seller-hero-identity">
           <div className="seller-hero-title-row">
             {profile ? (
@@ -206,40 +206,87 @@ export default async function ListingIndex({
         </div>
 
         {!readOnly && (
-          <form action={createListing.bind(null, locale)} className="seller-create-card">
-            <h2 className="seller-launcher-heading">{t('launcherHeading')}</h2>
-            <div className="seller-launcher-grid">
-              {CATEGORY_LAUNCHER_ITEMS.map((item) => (
-                <button
-                  key={item.category}
-                  type="submit"
-                  name="category"
-                  value={item.category}
-                  disabled={!profile}
-                  aria-label={t(`launcherAria.${item.category}`)}
-                  data-category={item.category}
-                  className="seller-launcher-card"
-                >
-                  <span className="seller-launcher-plus" aria-hidden="true">
-                    <Plus size={20} strokeWidth={2.75} />
-                  </span>
-                  <span className="seller-launcher-art" aria-hidden="true">
-                    <Image
-                      src={item.image}
-                      alt=""
-                      width={1200}
-                      height={800}
-                      unoptimized
-                      draggable={false}
-                    />
-                  </span>
-                  <span className="seller-launcher-label">
-                    {t(`launcherTitle.${item.category}`)}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </form>
+          listingsResult.items.length === 0 ? (
+            <form action={createListing.bind(null, locale)} className="seller-create-card">
+              <div className="seller-first-time-prep">
+                <p className="seller-prep-title">{t('firstTimePrepTitle')}</p>
+                <p className="seller-prep-items">{t('firstTimePrepItems')}</p>
+              </div>
+              <h2 className="seller-launcher-heading">{t('launcherHeading')}</h2>
+              <div className="seller-launcher-grid">
+                {CATEGORY_LAUNCHER_ITEMS.map((item) => (
+                  <button
+                    key={item.category}
+                    type="submit"
+                    name="category"
+                    value={item.category}
+                    disabled={!profile}
+                    aria-label={t(`launcherAria.${item.category}`)}
+                    data-category={item.category}
+                    className="seller-launcher-card"
+                  >
+                    <span className="seller-launcher-plus" aria-hidden="true">
+                      <Plus size={20} strokeWidth={2.75} />
+                    </span>
+                    <span className="seller-launcher-art" aria-hidden="true">
+                      <Image
+                        src={item.image}
+                        alt=""
+                        width={1200}
+                        height={800}
+                        unoptimized
+                        draggable={false}
+                      />
+                    </span>
+                    <span className="seller-launcher-label">
+                      {t(`launcherTitle.${item.category}`)}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </form>
+          ) : (
+            <details className="seller-create-disclosure">
+              <summary className="seller-create-summary">
+                <Plus size={16} strokeWidth={2.5} aria-hidden />
+                <span>{t('compactNewAd')}</span>
+              </summary>
+              <form action={createListing.bind(null, locale)} className="seller-create-card is-compact-drawer">
+                <h2 className="seller-launcher-heading">{t('launcherHeading')}</h2>
+                <div className="seller-launcher-grid">
+                  {CATEGORY_LAUNCHER_ITEMS.map((item) => (
+                    <button
+                      key={item.category}
+                      type="submit"
+                      name="category"
+                      value={item.category}
+                      disabled={!profile}
+                      aria-label={t(`launcherAria.${item.category}`)}
+                      data-category={item.category}
+                      className="seller-launcher-card"
+                    >
+                      <span className="seller-launcher-plus" aria-hidden="true">
+                        <Plus size={20} strokeWidth={2.75} />
+                      </span>
+                      <span className="seller-launcher-art" aria-hidden="true">
+                        <Image
+                          src={item.image}
+                          alt=""
+                          width={1200}
+                          height={800}
+                          unoptimized
+                          draggable={false}
+                        />
+                      </span>
+                      <span className="seller-launcher-label">
+                        {t(`launcherTitle.${item.category}`)}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </form>
+            </details>
+          )
         )}
       </div>
 

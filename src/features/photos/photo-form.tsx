@@ -840,11 +840,11 @@ export function PhotoForm({
                         <Button variant="secondary" className="photo-slot-action photo-detach-btn"
                           type="button"
                           disabled={busy || readOnly}
-                          aria-label={t('detachAria', { number: index + 1 })}
                           onClick={() => void handleDetach(id)}
                         >
                           <Trash2 size={13} aria-hidden />
                           <span>{detachingId === id ? t('detaching') : t('detach')}</span>
+                          <span className="sr-only"> — {t('detachAria', { number: index + 1 })}</span>
                         </Button>
                       </div>
                     )}
@@ -1122,11 +1122,11 @@ export function PhotoForm({
                   <Button variant="secondary" className="photo-slot-action photo-detach-btn"
                     type="button"
                     disabled={busy}
-                    aria-label={t('detachAria', { number: index + 1 })}
                     onClick={() => handleDetach(id)}
                   >
                     <Trash2 size={14} aria-hidden />
                     <span>{detachingId === id ? t('detaching') : t('detach')}</span>
+                    <span className="sr-only"> — {t('detachAria', { number: index + 1 })}</span>
                   </Button>
                 </div>
               </figcaption>

@@ -2,7 +2,7 @@
 import { Button } from '@/components/ui/button';
 /* eslint-disable @next/next/no-img-element -- Owner preview photos bypass the shared optimizer. */
 
-import { useActionState, useEffect, useRef, useState, useTransition } from 'react';
+import { useActionState, useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   AlertTriangle,
@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 import { PhotoForm } from '@/features/photos/photo-form';
 import type { Profile } from '@/features/profile/types';
-import { Link } from '@/i18n/navigation';
+import { Link, useRouter } from '@/i18n/navigation';
 import {
   EGYPT_GOVERNORATES,
   EQUIPMENT_CATEGORIES,
@@ -56,7 +56,7 @@ import {
 } from '@/lib/domain/equipment';
 import { formatAmount } from '@/lib/format';
 import { readFormStrings } from '@/lib/validation/shared';
-import { enableSellerVisibilityFromEditor, saveListing } from './actions';
+import { autosaveListingDraft, enableSellerVisibilityFromEditor, saveListing } from './actions';
 import styles from './submission-confirmation.module.css';
 import type {
   Listing,
@@ -64,6 +64,7 @@ import type {
   ListingFormFieldKey,
   ListingReadinessItem,
   ListingRejectionDecision,
+  ListingState,
 } from './types';
 import { buildListingDraftPatch, computeAutoTitle, getListingSubmissionReadiness } from './validation';
 
@@ -156,6 +157,25 @@ const SUCCESS_MESSAGES = new Set([
   'statusUpdated',
 ]);
 
+function scrollAndFocus(targetId: string, focusId?: string, focusSelector?: string) {
+  const behavior: ScrollBehavior =
+    typeof window !== 'undefined' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      ? 'auto'
+      : 'smooth';
+  const targetEl = document.getElementById(targetId);
+  targetEl?.scrollIntoView({ behavior, block: 'center' });
+  if (focusId) {
+    requestAnimationFrame(() => {
+      document.getElementById(focusId)?.focus({ preventScroll: true });
+    });
+  } else if (focusSelector && targetEl) {
+    requestAnimationFrame(() => {
+      targetEl.querySelector<HTMLElement>(focusSelector)?.focus({ preventScroll: true });
+    });
+  }
+}
+
 function SubmissionConfirmation() {
   const t = useTranslations('listingEditor');
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -209,7 +229,23 @@ export function ListingForm({
   const photos = useTranslations('photos');
   const admin = useTranslations('admin');
   const locale = useLocale();
-  const [state, action, busy] = useActionState(saveListing, { listing: initial });
+  const router = useRouter();
+  const [dirty, setDirty] = useState(false);
+  const [categoryOpen, setCategoryOpen] = useState(false);
+  const [autosaveStatus, setAutosaveStatus] = useState<
+    'idle' | 'dirty' | 'saving' | 'saved' | 'error' | 'conflict'
+  >('idle');
+  const [state, action, busy] = useActionState(async (previous: ListingState, form: FormData) => {
+    const result = await saveListing(previous, form);
+    if (result.message && SUCCESS_MESSAGES.has(result.message)) {
+      setDirty(false);
+      setAutosaveStatus('saved');
+      setCategoryOpen(false);
+    } else if (isListingEditable(previous.listing.status)) {
+      setAutosaveStatus(result.message === 'conflict' ? 'conflict' : 'error');
+    }
+    return result;
+  }, { listing: initial });
   const listing = state.listing;
 
   const formRef = useRef<HTMLFormElement>(null);
@@ -218,20 +254,37 @@ export function ListingForm({
   const effectiveProfile = inlineProfile ?? profile;
 
   const [photoSync, setPhotoSync] = useState<{ version: number; media_ids: string[] } | null>(null);
+  const [autosaveListing, setAutosaveListing] = useState<Listing | null>(null);
+
   const [clearPhotoBannerToken, setClearPhotoBannerToken] = useState(0);
-  const [formResetSeq, setFormResetSeq] = useState(0);
 
-  const effectiveVersion =
-    photoSync && photoSync.version > listing.version ? photoSync.version : listing.version;
+  const effectiveListing =
+    autosaveListing && autosaveListing.version > listing.version ? autosaveListing : listing;
+  const effectiveVersion = Math.max(
+    effectiveListing.version,
+    photoSync && photoSync.version > listing.version ? photoSync.version : 0,
+  );
   const effectiveMediaIds =
-    photoSync && photoSync.version > listing.version ? photoSync.media_ids : listing.media_ids;
+    photoSync && photoSync.version > listing.version ? photoSync.media_ids : effectiveListing.media_ids;
 
-  const [dirty, setDirty] = useState(false);
+  const effectiveVersionRef = useRef(effectiveVersion);
+  useEffect(() => {
+    effectiveVersionRef.current = effectiveVersion;
+  }, [effectiveVersion]);
+
+  const autosaveTimerRef = useRef<number | null>(null);
+  const autosaveInFlightRef = useRef(false);
+  const autosaveQueuedRef = useRef(false);
+  const autosaveSeqRef = useRef(0);
+  const savedSeqRef = useRef(0);
+  const autosavePromiseRef = useRef<Promise<void> | null>(null);
+
+
   const [livePatch, setLivePatch] = useState<ListingDraftPatch | null>(null);
 
   // Interactive conditional field overrides preserve uncontrolled FormData values across toggles.
   const [categoryOverride, setCategoryOverride] = useState<EquipmentCategory | null>(null);
-  const [categoryOpen, setCategoryOpen] = useState(false);
+
   const [brandOverride, setBrandOverride] = useState<string | null>(null);
   const [titleOverride, setTitleOverride] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState(false);
@@ -251,14 +304,187 @@ export function ListingForm({
   const [consentChecked, setConsentChecked] = useState(false);
   const [consentFeedback, setConsentFeedback] = useState<'saved' | 'error' | null>(null);
   const [isEnablingConsent, startConsentTransition] = useTransition();
-
+  const [activeStep, setActiveStep] = useState<1 | 2>(1);
   const editable = !readOnly && isListingEditable(listing.status);
+
+  async function runAutosave(): Promise<void> {
+    if (!editable || busy || !formRef.current) return;
+    if (autosaveInFlightRef.current) {
+      autosaveQueuedRef.current = true;
+      if (autosavePromiseRef.current) {
+        await autosavePromiseRef.current;
+      }
+      return;
+    }
+
+    const execute = async () => {
+      const seq = autosaveSeqRef.current;
+      autosaveInFlightRef.current = true;
+      autosaveQueuedRef.current = false;
+      setAutosaveStatus('saving');
+
+      try {
+        const fd = new FormData(formRef.current!);
+        fd.set('intent', 'save');
+        fd.set('version', String(effectiveVersionRef.current));
+        fd.set('locale', locale);
+        const res = await autosaveListingDraft(fd);
+        if (res.ok) {
+          savedSeqRef.current = seq;
+          effectiveVersionRef.current = Math.max(effectiveVersionRef.current, res.listing.version);
+          setAutosaveListing(res.listing);
+          if (seq === autosaveSeqRef.current) {
+            setAutosaveStatus('saved');
+            setDirty(false);
+          } else {
+            autosaveQueuedRef.current = true;
+          }
+        } else {
+          setAutosaveStatus(res.reason === 'conflict' ? 'conflict' : 'error');
+        }
+      } catch {
+        setAutosaveStatus('error');
+      } finally {
+        autosaveInFlightRef.current = false;
+        autosavePromiseRef.current = null;
+        if (autosaveQueuedRef.current) {
+          autosaveQueuedRef.current = false;
+          await runAutosave();
+        }
+      }
+    };
+
+    const p = execute();
+    autosavePromiseRef.current = p;
+    await p;
+  }
+
+  async function flushAutosave(): Promise<boolean> {
+    if (autosaveTimerRef.current !== null) {
+      window.clearTimeout(autosaveTimerRef.current);
+      autosaveTimerRef.current = null;
+    }
+    if (autosaveInFlightRef.current && autosavePromiseRef.current) {
+      await autosavePromiseRef.current;
+    }
+    if (savedSeqRef.current !== autosaveSeqRef.current) {
+      await runAutosave();
+    }
+    return savedSeqRef.current === autosaveSeqRef.current;
+  }
+
+  function scheduleAutosave() {
+    if (!editable || formLocked) return;
+    autosaveSeqRef.current += 1;
+    setAutosaveStatus('dirty');
+    if (autosaveTimerRef.current !== null) {
+      window.clearTimeout(autosaveTimerRef.current);
+    }
+    autosaveTimerRef.current = window.setTimeout(() => {
+      autosaveTimerRef.current = null;
+      void runAutosave();
+    }, 900);
+  }
+
+  useEffect(() => {
+    return () => {
+      if (autosaveTimerRef.current !== null) {
+        window.clearTimeout(autosaveTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!editable) return;
+    const hasUnsaved =
+      dirty || autosaveStatus === 'dirty' || autosaveStatus === 'saving' || autosaveStatus === 'error';
+    if (!hasUnsaved) return;
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    const guardLink = (event: MouseEvent) => {
+      if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      const link = event.target instanceof Element ? event.target.closest('a') : null;
+      if (!link || link.target || link.hasAttribute('download') || link.matches('.editor-utility-row .detail-back-link')) return;
+      if (link.origin !== location.origin || (link.pathname === location.pathname && link.search === location.search)) return;
+      if (!window.confirm(t('leaveUnsaved'))) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    document.addEventListener('click', guardLink, true);
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+      document.removeEventListener('click', guardLink, true);
+    };
+  }, [editable, dirty, autosaveStatus, t]);
+
+  const [focusTarget, setFocusTarget] = useState<{ field: ListingFormFieldKey } | null>(null);
+  const focusEditorField = useCallback((firstKey: ListingFormFieldKey) => {
+    const stage2Keys = new Set<ListingFormFieldKey>([
+      'offer_type',
+      'price_egp',
+      'swap_preference',
+      'governorate_slug',
+      'zone_slug',
+      'district_text',
+    ]);
+    const targetStage = stage2Keys.has(firstKey) ? 2 : 1;
+    const raf = requestAnimationFrame(() => {
+      setActiveStep(targetStage);
+      if (firstKey === 'title') setEditingTitle(true);
+      if (
+        firstKey === 'governorate_slug' ||
+        firstKey === 'zone_slug' ||
+        firstKey === 'district_text'
+      ) {
+        setEditingLocation(true);
+      }
+      if (
+        firstKey === 'description' ||
+        firstKey === 'racket_year' ||
+        firstKey === 'racket_weight_grams' ||
+        firstKey === 'racket_shape'
+      ) {
+        setSpecsOpen(true);
+      }
+      setFocusTarget({ field: firstKey });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  useEffect(() => {
+    if (!focusTarget) return;
+    const firstKey = focusTarget.field;
+    const raf = requestAnimationFrame(() => {
+      if (firstKey === 'condition') {
+        scrollAndFocus('editor-field-condition', undefined, 'input[name="condition"]');
+      } else if (firstKey === 'offer_type') {
+        scrollAndFocus('editor-field-offer', undefined, 'input[name="offer_type"]');
+      } else {
+        const el = document.getElementById(`listing-field-${firstKey}`);
+        el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el?.focus({ preventScroll: true });
+      }
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [focusTarget]);
+
+  useEffect(() => {
+    if (!state.fieldErrors) return;
+    const keys = Object.keys(state.fieldErrors) as ListingFormFieldKey[];
+    if (keys.length === 0) return;
+    return focusEditorField(keys[0]);
+  }, [state.fieldErrors, focusEditorField]);
+
   const listingLimit = effectiveProfile?.listing_limit ?? 5;
   const atListingLimit =
     editable && effectiveProfile !== null && activePendingCount >= listingLimit;
   const formLocked = readOnly || busy || state.message === 'conflict';
   const value = (key: ListingFormFieldKey) =>
-    state.values?.[key] ?? readListingFieldValue(listing, key, effectiveProfile);
+    state.values?.[key] ?? readListingFieldValue(effectiveListing, key, effectiveProfile);
 
   const [lastAutoTitle, setLastAutoTitle] = useState<string | null>(() => {
     const initialTitle = readListingFieldValue(initial, 'title', profile).trim();
@@ -399,6 +625,7 @@ export function ListingForm({
 
   function handleSectionsInputOrChange(event: React.SyntheticEvent<HTMLDivElement>) {
     setDirty(true);
+    scheduleAutosave();
     const target = event.target;
     if (!(target instanceof HTMLElement)) return;
     const formEl = event.currentTarget.closest('form');
@@ -458,6 +685,7 @@ export function ListingForm({
         brand_slug: nextBrand,
         title: nextTitle,
       });
+      requestAnimationFrame(() => scheduleAutosave());
     }
   }
 
@@ -483,32 +711,17 @@ export function ListingForm({
     });
   }
 
-  function scrollAndFocus(targetId: string, focusId?: string, focusSelector?: string) {
-    const behavior: ScrollBehavior =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-        ? 'auto'
-        : 'smooth';
-    const targetEl = document.getElementById(targetId);
-    targetEl?.scrollIntoView({ behavior, block: 'start' });
-    if (focusId) {
-      requestAnimationFrame(() => {
-        document.getElementById(focusId)?.focus({ preventScroll: true });
-      });
-    } else if (focusSelector && targetEl) {
-      requestAnimationFrame(() => {
-        targetEl.querySelector<HTMLElement>(focusSelector)?.focus({ preventScroll: true });
-      });
-    }
-  }
-
   function jumpToReadinessItem(key: ListingReadinessItem['key']) {
     if (key === 'photos') {
-      scrollAndFocus('editor-section-photos', undefined, '.photo-empty-slot');
+      setActiveStep(1);
+      requestAnimationFrame(() =>
+        scrollAndFocus('editor-section-photos', undefined, '.photo-empty-slot'),
+      );
       return;
     }
 
     if (key === 'basics') {
+      setActiveStep(1);
       const catCfg = getCategoryConfig(currentCategory);
       const brandInvalid =
         !listingForReadiness.brand_slug ||
@@ -525,52 +738,63 @@ export function ListingForm({
         (listingForReadiness.balls_quantity_packaging ?? '').trim().length < 2;
       const titleInvalid = (listingForReadiness.title ?? '').trim().length < 3;
 
-      if (brandInvalid) {
-        scrollAndFocus('editor-section-details', 'listing-field-brand_slug');
-      } else if (customBrandInvalid) {
-        scrollAndFocus('editor-section-details', 'listing-field-brand_custom');
-      } else if (modelInvalid) {
-        scrollAndFocus('editor-section-details', 'listing-field-model');
-      } else if (shoeInvalid) {
-        scrollAndFocus('editor-field-shoe-size', 'listing-field-shoe_size_eu');
-      } else if (ballsInvalid) {
-        scrollAndFocus('editor-section-details', 'listing-field-balls_quantity_packaging');
-      } else if (titleInvalid) {
-        setEditingTitle(true);
-        scrollAndFocus('editor-field-title', 'listing-field-title');
-      } else if (listingForReadiness.governorate_slug === null) {
-        setEditingLocation(true);
-        scrollAndFocus('editor-field-location', 'listing-field-governorate_slug');
-      } else {
-        scrollAndFocus('editor-section-details', 'listing-field-brand_slug');
-      }
+      requestAnimationFrame(() => {
+        if (brandInvalid) {
+          scrollAndFocus('editor-section-details', 'listing-field-brand_slug');
+        } else if (customBrandInvalid) {
+          scrollAndFocus('editor-section-details', 'listing-field-brand_custom');
+        } else if (modelInvalid) {
+          scrollAndFocus('editor-section-details', 'listing-field-model');
+        } else if (shoeInvalid) {
+          scrollAndFocus('editor-field-shoe-size', 'listing-field-shoe_size_eu');
+        } else if (ballsInvalid) {
+          scrollAndFocus('editor-section-details', 'listing-field-balls_quantity_packaging');
+        } else if (titleInvalid) {
+          setEditingTitle(true);
+          scrollAndFocus('editor-field-title', 'listing-field-title');
+        } else if (listingForReadiness.governorate_slug === null) {
+          setActiveStep(2);
+          setEditingLocation(true);
+          scrollAndFocus('editor-field-location', 'listing-field-governorate_slug');
+        } else {
+          scrollAndFocus('editor-section-details', 'listing-field-brand_slug');
+        }
+      });
       return;
     }
 
     if (key === 'condition') {
-      if (!listingForReadiness.condition) {
-        scrollAndFocus('editor-field-condition', undefined, 'input[name="condition"]');
-      } else {
-        scrollAndFocus('editor-field-condition', 'listing-field-condition_disclosure');
-      }
+      setActiveStep(1);
+      requestAnimationFrame(() => {
+        if (!listingForReadiness.condition) {
+          scrollAndFocus('editor-field-condition', undefined, 'input[name="condition"]');
+        } else {
+          scrollAndFocus('editor-field-condition', 'listing-field-condition_disclosure');
+        }
+      });
       return;
     }
 
+    setActiveStep(2);
     if (key === 'offer') {
       const effOffer = currentCategory === 'rackets' ? listingForReadiness.offer_type : 'sale';
-      if ((effOffer === 'sale' || effOffer === 'both') && listingForReadiness.price_egp === null) {
-        scrollAndFocus('editor-field-offer', 'listing-field-price_egp');
-      } else if (effOffer === 'swap' || effOffer === 'both') {
-        scrollAndFocus('editor-field-offer', 'listing-field-swap_preference');
-      } else {
-        scrollAndFocus('editor-field-offer', undefined, 'input[name="offer_type"]');
-      }
+      requestAnimationFrame(() => {
+        if ((effOffer === 'sale' || effOffer === 'both') && listingForReadiness.price_egp === null) {
+          scrollAndFocus('editor-field-offer', 'listing-field-price_egp');
+        } else if (effOffer === 'swap' || effOffer === 'both') {
+          scrollAndFocus('editor-field-offer', 'listing-field-swap_preference');
+        } else {
+          scrollAndFocus('editor-field-offer', undefined, 'input[name="offer_type"]');
+        }
+      });
       return;
     }
 
-    scrollAndFocus(
-      'editor-section-account',
-      effectiveProfile ? 'inline-consent-whatsapp' : 'inline-consent-create-profile',
+    requestAnimationFrame(() =>
+      scrollAndFocus(
+        'editor-section-account',
+        effectiveProfile ? 'inline-consent-whatsapp' : 'inline-consent-create-profile',
+      ),
     );
   }
 
@@ -688,8 +912,7 @@ export function ListingForm({
           id={id}
           aria-label={t(key)}
           name={key}
-          value={key === 'zone_slug' ? currentZone : undefined}
-          defaultValue={key === 'zone_slug' ? undefined : selectDefault}
+          value={key === 'governorate_slug' ? currentGov : selectDefault}
           aria-invalid={!!err}
           aria-describedby={descId}
           onChange={(event) => onSelectChange?.(event.target.value)}
@@ -744,12 +967,48 @@ export function ListingForm({
       {/* 1. Compact Header */}
       <header className="editor-compact-header">
         <div className="editor-utility-row">
-          <Link href="/account/listings" className="detail-back-link">
+          <Link
+            href="/account/listings"
+            className="detail-back-link"
+            onClick={(event) => {
+              if (!editable) return;
+              if (dirty || autosaveStatus === 'dirty' || autosaveStatus === 'saving') {
+                event.preventDefault();
+                void flushAutosave().then((saved) => {
+                  if (saved || window.confirm(t('leaveUnsaved'))) router.push('/account/listings');
+                });
+              }
+            }}
+          >
             <ArrowLeft size={16} className="icon-directional" aria-hidden />
             <span>{t('myListings')}</span>
           </Link>
 
           <div className="editor-utility-end">
+            {editable && autosaveStatus !== 'idle' && (
+              <span
+                role="status"
+                aria-live="polite"
+                className={`editor-autosave-pill is-${autosaveStatus}`}
+              >
+                {autosaveStatus === 'saving'
+                  ? t('autosaveSaving')
+                  : autosaveStatus === 'saved'
+                    ? t('autosaveSaved')
+                    : autosaveStatus === 'conflict'
+                      ? t('autosaveConflict')
+                      : t('autosaveUnsaved')}
+                {autosaveStatus === 'error' && (
+                  <button
+                    type="button"
+                    className="editor-autosave-retry"
+                    onClick={() => void runAutosave()}
+                  >
+                    {t('autosaveRetry')}
+                  </button>
+                )}
+              </span>
+            )}
             <span className={`seller-status-badge is-${listing.status} editor-status-pill`}>
               {t(listing.status)}
             </span>
@@ -826,20 +1085,61 @@ export function ListingForm({
         </div>
       )}
 
-      {listing.status === 'rejected' && decision && (
-        <section className="editor-rejection-banner" aria-labelledby="rejection-heading">
-          <div className="editor-rejection-head">
-            <span className="editor-rejection-icon" aria-hidden>
-              <AlertTriangle size={18} />
-            </span>
-            <div>
-              <h2 id="rejection-heading">{admin('rejection')}</h2>
-              <p className="editor-rejection-sub">{t('rejectionActionHint')}</p>
+      {listing.status === 'rejected' && decision && (() => {
+        const reasonLower = decision.reason.toLowerCase();
+        const isPhotoIssue = /photo|image|picture|edge|grip|صورة|صور|حافة|مقبض/.test(reasonLower);
+        const locationIssue = /location|gov|مكان|منطقة|محافظة|موقع/.test(reasonLower);
+        const isPriceOfferIssue = /price|swap|سعر|تبديل|بدل/.test(reasonLower);
+        const isConditionIssue = /condition|scratch|crack|repair|حالة|خدش|كسر|إصلاح/.test(reasonLower);
+        const detailField: ListingFormFieldKey | undefined =
+          /model|موديل/.test(reasonLower) ? 'model'
+          : /brand|ماركة|براند/.test(reasonLower) ? 'brand_slug'
+          : /title|عنوان/.test(reasonLower) ? 'title'
+          : /description|ad text|وصف/.test(reasonLower) ? 'description'
+          : undefined;
+        const primaryLabel = isPhotoIssue
+          ? t('rejectionJumpPhotos')
+          : locationIssue
+            ? t('rejectionJumpLocation')
+          : isPriceOfferIssue
+            ? t('rejectionJumpOffer')
+            : isConditionIssue || detailField
+              ? t('rejectionJumpDetails')
+              : t('rejectionEditAd');
+        const handleRejectionJump = () => {
+          if (isPhotoIssue) jumpToReadinessItem('photos');
+          else if (locationIssue) focusEditorField('governorate_slug');
+          else if (/price|سعر/.test(reasonLower) && showPriceField) focusEditorField('price_egp');
+          else if (isPriceOfferIssue) jumpToReadinessItem('offer');
+          else if (detailField) focusEditorField(detailField);
+          else if (isConditionIssue) jumpToReadinessItem('condition');
+          else jumpToReadinessItem('basics');
+        };
+        return (
+          <section className={`editor-rejection-banner is-compact${dirty ? ' is-muted' : ''}`} aria-labelledby="rejection-heading">
+            <div className="editor-rejection-compact-row">
+              <div className="editor-rejection-head">
+                <span className="editor-rejection-icon" aria-hidden>
+                  <AlertTriangle size={16} />
+                </span>
+                <div>
+                  <h2 id="rejection-heading">{t('rejectionCompactTitle')}</h2>
+                  <p className="user-copy editor-rejection-reason">{decision.reason}</p>
+                </div>
+              </div>
+              {editable && (
+                <button
+                  type="button"
+                  className="editor-rejection-jump-btn is-primary"
+                  onClick={handleRejectionJump}
+                >
+                  {primaryLabel}
+                </button>
+              )}
             </div>
-          </div>
-          <p className="user-copy editor-rejection-reason">{decision.reason}</p>
-        </section>
-      )}
+          </section>
+        );
+      })()}
 
       {!editable && state.message && (
         <div
@@ -931,34 +1231,69 @@ export function ListingForm({
           )}
 
           {editable && (
-            <nav className="editor-section-jumps" aria-label={t('editorSteps')}>
-              <a href="#editor-section-photos"><bdi>1</bdi> {photos('embeddedHeading')}</a>
-              <a href="#editor-section-details"><bdi>2</bdi> {t('sectionDetails')}</a>
-              <a href="#editor-section-review"><bdi>3</bdi> {t('reviewStep')}</a>
-            </nav>
+            <div className="editor-wizard-steps is-two" role="tablist" aria-label={t('editorSteps')}>
+              {(
+                [
+                  {
+                    step: 1 as const,
+                    label: t('stage1Title'),
+                    done:
+                      readiness.items.find((i) => i.key === 'photos')?.done &&
+                      readiness.items.find((i) => i.key === 'basics')?.done &&
+                      readiness.items.find((i) => i.key === 'condition')?.done,
+                  },
+                  {
+                    step: 2 as const,
+                    label: t('stage2Title'),
+                    done: readiness.readyToSubmit,
+                  },
+                ] as const
+              ).map((entry) => (
+                <button
+                  key={entry.step}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeStep === entry.step}
+                  className={`editor-wizard-tab${activeStep === entry.step ? ' is-current' : ''}${entry.done ? ' is-done' : ''}`}
+                  onClick={() => setActiveStep(entry.step)}
+                >
+                  <span className="editor-wizard-num" aria-hidden="true">
+                    {entry.step}
+                  </span>
+                  <span>{entry.label}</span>
+                </button>
+              ))}
+            </div>
           )}
 
           {/* Section 1: Photos (outside Server Action <form> so binary files never post with FormData) */}
           {editable && (
-            <PhotoForm
-              embedded
-              readOnly={readOnly}
-              clearBannerToken={clearPhotoBannerToken}
-              listing={{
-                id: listing.id,
-                version: effectiveVersion,
-                media_ids: effectiveMediaIds,
-                title: listing.title,
-              }}
-              onListingSync={(next) => {
-                setPhotoSync(next);
-              }}
-            />
+            <div className="editor-step-panel" data-active={activeStep === 1}>
+              <PhotoForm
+                embedded
+                readOnly={readOnly}
+                clearBannerToken={clearPhotoBannerToken}
+                listing={{
+                  id: listing.id,
+                  version: effectiveVersion,
+                  media_ids: effectiveMediaIds,
+                  title: listing.title,
+                }}
+                onListingSync={(next) => {
+                  effectiveVersionRef.current = Math.max(effectiveVersionRef.current, next.version);
+                  setPhotoSync(next);
+                }}
+              />
+            </div>
           )}
 
           <form
             id="listing-editor-form"
             ref={formRef}
+            onReset={(event) => {
+              // React resets uncontrolled fields after a form action, even on validation errors.
+              if (editable) event.preventDefault();
+            }}
             onSubmit={(event) => {
               const submitter = (event.nativeEvent as SubmitEvent).submitter;
               const intent =
@@ -976,20 +1311,14 @@ export function ListingForm({
               setConsentFeedback(null);
               setConfirmingDelete(false);
               setIncompleteSubmitNotice(false);
+              // Both actions save the captured form. Only wait for writes already in progress.
+              if (autosaveTimerRef.current !== null) {
+                window.clearTimeout(autosaveTimerRef.current);
+                autosaveTimerRef.current = null;
+              }
+              await autosavePromiseRef.current;
+              form.set('version', String(effectiveVersionRef.current));
               await action(form);
-              setDirty(false);
-              setLivePatch(null);
-              setCategoryOverride(null);
-              setCategoryOpen(false);
-              setBrandOverride(null);
-              setTitleOverride(null);
-              setEditingTitle(false);
-              setConditionOverride(null);
-              setOfferOverride(null);
-              setGovOverride(null);
-              setDistrictOverride(null);
-              setShoeSizeQuick(null);
-              setFormResetSeq((n) => n + 1);
             }}
             className="account-form editor-form"
           >
@@ -1001,12 +1330,13 @@ export function ListingForm({
             <fieldset disabled={formLocked} className="listing-fields">
               {editable && (
                 <div
-                  key={`${formResetSeq}-${state.message ?? 'idle'}`}
+                  key={state.message ?? 'idle'}
                   onChange={handleSectionsInputOrChange}
                   onInput={handleSectionsInputOrChange}
                   className="editor-sections-stack"
                 >
-                  {/* Section 2: Details (borderless) */}
+                  {/* Stage 1 (continued): Equipment details & condition */}
+                  <div className="editor-step-panel" data-active={activeStep === 1}>
                   <section id="editor-section-details" className="editor-section">
                     <div className="editor-section-head">
                       <h2>{t('sectionDetails')}</h2>
@@ -1044,6 +1374,7 @@ export function ListingForm({
                                   }
                                   setShoeSizeQuick(sz);
                                   setDirty(true);
+                                  scheduleAutosave();
                                   if (formEl) {
                                     const nextTitle = refreshAutoTitle(
                                       formEl,
@@ -1155,26 +1486,115 @@ export function ListingForm({
                       </div>
                     </div>
 
-                    {renderTextField('description', {
-                      multiline: true,
-                      showOptionalMark: true,
-                      rows: 3,
-                    })}
-
-                    {categoryConfig.hasRacketSpecs && (
-                      <details
-                        className="editor-optional-specs is-hairline"
-                        open={specsOpen || hasRacketSpecsOpen || undefined}
-                        onToggle={(event) => setSpecsOpen(event.currentTarget.open)}
-                      >
-                        <summary className="editor-optional-summary">
-                          <span>
-                            {t('racketSpecsCompact')}{' '}
-                            <span className="editor-optional-mark">({t('optionalTag')})</span>
+                    <div id="editor-field-condition" className="editor-condition-block">
+                      <div className="form-field">
+                        <div className="field-header">
+                          <span id="listing-condition-group" className="form-label-text">
+                            {t('condition')}
                           </span>
-                          <ChevronDown size={16} aria-hidden />
-                        </summary>
-                        <div className="editor-racket-specs">
+                        </div>
+                        <div
+                          role="radiogroup"
+                          aria-labelledby="listing-condition-group"
+                          aria-invalid={!!fieldError('condition')}
+                          className="segmented-pills is-two"
+                        >
+                          {LISTING_CONDITIONS.map((cond) => (
+                            <label
+                              key={cond}
+                              className={`segmented-pill ${currentCondition === cond ? 'is-active' : ''}`}
+                            >
+                              <input
+                                type="radio"
+                                name="condition"
+                                value={cond}
+                                checked={currentCondition === cond}
+                                onChange={() => setConditionOverride(cond)}
+                              />
+                              <span>{t(cond)}</span>
+                            </label>
+                          ))}
+                        </div>
+                        {fieldError('condition') && (
+                          <p className="field-error">{t(fieldError('condition')!)}</p>
+                        )}
+                      </div>
+
+                      {showConditionDisclosure && (
+                        <div className="editor-disclosure-block">
+                          {renderTextField('condition_disclosure', {
+                            multiline: true,
+                            hint: t('conditionUsedGuidance'),
+                          })}
+                        </div>
+                      )}
+
+                      <div className="editor-trust-checks">
+                        {currentCategory === 'rackets' && currentCondition === 'used' && (
+                          <>
+                            <label className="check-field checkbox-label">
+                              <input
+                                name="has_original_receipt"
+                                type="checkbox"
+                                defaultChecked={
+                                  state.values
+                                    ? state.values.has_original_receipt === 'on'
+                                    : listing.has_original_receipt
+                                }
+                              />
+                              <span>{t('has_original_receipt')}</span>
+                            </label>
+                            <label className="check-field checkbox-label">
+                              <input
+                                name="has_original_cover"
+                                type="checkbox"
+                                defaultChecked={
+                                  state.values
+                                    ? state.values.has_original_cover === 'on'
+                                    : listing.has_original_cover
+                                }
+                              />
+                              <span>{t('has_original_cover')}</span>
+                            </label>
+                          </>
+                        )}
+                        <label className="check-field checkbox-label">
+                          <input
+                            name="meetup_inspect_ok"
+                            type="checkbox"
+                            defaultChecked={
+                              state.values
+                                ? state.values.meetup_inspect_ok === 'on'
+                                : listing.meetup_inspect_ok
+                            }
+                          />
+                          <span>{t('meetup_inspect_ok')}</span>
+                        </label>
+                        <p className="field-hint">{t('meetup_inspect_hint')}</p>
+                      </div>
+                    </div>
+
+                    <details
+                      className="editor-optional-specs is-hairline"
+                      open={specsOpen || hasRacketSpecsOpen || Boolean(value('description').trim()) || undefined}
+                      onToggle={(event) => setSpecsOpen(event.currentTarget.open)}
+                    >
+                      <summary className="editor-optional-summary">
+                        <span>
+                          {t('optionalDetailsToggle')}{' '}
+                          <span className="editor-optional-mark">({t('optionalTag')})</span>
+                        </span>
+                        <ChevronDown size={16} aria-hidden />
+                      </summary>
+                      <div className="editor-racket-specs">
+                        {renderTextField('description', {
+                          multiline: true,
+                          showOptionalMark: true,
+                          rows: 3,
+                        })}
+
+                        {categoryConfig.hasRacketSpecs && (
+                          <>
                           <div className="form-columns">
                             <div className="form-field">
                               <div className="field-header">
@@ -1253,104 +1673,18 @@ export function ListingForm({
                               ))}
                             </select>
                           </div>
-                        </div>
-                      </details>
-                    )}
-                  </section>
-
-                  {/* Section 3: Condition, price & pickup (borderless) */}
-                  <section id="editor-section-pricing" className="editor-section">
-                    <div className="editor-section-head">
-                      <h2>{t('sectionConditionAndPrice')}</h2>
-                    </div>
-
-                    <div id="editor-field-condition" className="editor-condition-block">
-                      <div className="form-field">
-                        <div className="field-header">
-                          <span id="listing-condition-group" className="form-label-text">
-                            {t('condition')}
-                          </span>
-                        </div>
-                        <div
-                          role="radiogroup"
-                          aria-labelledby="listing-condition-group"
-                          aria-invalid={!!fieldError('condition')}
-                          className="segmented-pills is-two"
-                        >
-                          {LISTING_CONDITIONS.map((cond) => (
-                            <label
-                              key={cond}
-                              className={`segmented-pill ${currentCondition === cond ? 'is-active' : ''}`}
-                            >
-                              <input
-                                type="radio"
-                                name="condition"
-                                value={cond}
-                                checked={currentCondition === cond}
-                                onChange={() => setConditionOverride(cond)}
-                              />
-                              <span>{t(cond)}</span>
-                            </label>
-                          ))}
-                        </div>
-                        {fieldError('condition') && (
-                          <p className="field-error">{t(fieldError('condition')!)}</p>
-                        )}
-                      </div>
-
-                      {showConditionDisclosure && (
-                        <div className="editor-disclosure-block">
-                          {renderTextField('condition_disclosure', {
-                            multiline: true,
-                            hint:
-                              currentCategory === 'rackets' ? t('racketConditionHint') : undefined,
-                          })}
-                        </div>
-                      )}
-
-                      <div className="editor-trust-checks">
-                        {currentCategory === 'rackets' && currentCondition === 'used' && (
-                          <>
-                            <label className="check-field checkbox-label">
-                              <input
-                                name="has_original_receipt"
-                                type="checkbox"
-                                defaultChecked={
-                                  state.values
-                                    ? state.values.has_original_receipt === 'on'
-                                    : listing.has_original_receipt
-                                }
-                              />
-                              <span>{t('has_original_receipt')}</span>
-                            </label>
-                            <label className="check-field checkbox-label">
-                              <input
-                                name="has_original_cover"
-                                type="checkbox"
-                                defaultChecked={
-                                  state.values
-                                    ? state.values.has_original_cover === 'on'
-                                    : listing.has_original_cover
-                                }
-                              />
-                              <span>{t('has_original_cover')}</span>
-                            </label>
                           </>
                         )}
-                        <label className="check-field checkbox-label">
-                          <input
-                            name="meetup_inspect_ok"
-                            type="checkbox"
-                            defaultChecked={
-                              state.values
-                                ? state.values.meetup_inspect_ok === 'on'
-                                : listing.meetup_inspect_ok
-                            }
-                          />
-                          <span>{t('meetup_inspect_ok')}</span>
-                        </label>
-                        <p className="field-hint">{t('meetup_inspect_hint')}</p>
                       </div>
+                    </details>
+                  </section>
+                  </div>
+
+                  {/* Stage 2: Offer, price, location & buyer preview */}
+                  <div className="editor-step-panel" data-active={activeStep === 2}>
+                  <section id="editor-section-pricing" className="editor-section">
+                    <div className="editor-section-head">
+                      <h2>{t('stage2Title')}</h2>
                     </div>
 
                     <div id="editor-field-offer" className="editor-offer-group">
@@ -1399,6 +1733,7 @@ export function ListingForm({
                               id="listing-field-price_egp"
                               name="price_egp"
                               type="number"
+                              inputMode="numeric"
                               min={LISTING_PRICE_BOUNDS.min}
                               max={LISTING_PRICE_BOUNDS.max}
                               step="1"
@@ -1609,6 +1944,132 @@ export function ListingForm({
                       )}
                     </div>
                   )}
+
+                  {/* Stage 2 (continued): Safe Buyer Preview & Submission Guidance */}
+                    <section className="editor-section editor-buyer-preview" aria-labelledby="buyer-preview-heading">
+                      <div className="editor-section-head">
+                        <h2 id="buyer-preview-heading">{t('buyerPreviewHeading')}</h2>
+                        <span
+                          className={`seller-pill ${
+                            effectiveProfile?.is_public &&
+                            effectiveProfile?.public_contact_consent &&
+                            effectiveProfile?.whatsapp_e164
+                              ? 'is-ready'
+                              : 'is-warn'
+                          }`}
+                        >
+                          {effectiveProfile?.is_public &&
+                          effectiveProfile?.public_contact_consent &&
+                          effectiveProfile?.whatsapp_e164
+                            ? t('dashboardContactOn')
+                            : t('dashboardContactOff')}
+                        </span>
+                      </div>
+                      <p className="field-hint">
+                        {effectiveProfile?.is_public &&
+                        effectiveProfile?.public_contact_consent &&
+                        effectiveProfile?.whatsapp_e164
+                          ? t('buyerPreviewPublicNote')
+                          : t('buyerPreviewPrivateNote')}
+                      </p>
+                      <div className="editor-preview-card">
+                        {effectiveMediaIds[0] ? (
+                          <img
+                            src={`/api/media/${effectiveMediaIds[0]}?variant=card`}
+                            alt={displayTitle || photos(currentCategory)}
+                            width={112}
+                            height={112}
+                            className="editor-preview-thumb"
+                          />
+                        ) : (
+                          <div className="editor-preview-thumb is-empty" aria-hidden="true" />
+                        )}
+                        <div className="editor-preview-meta">
+                          <strong><bdi>{(livePatch?.title ?? displayTitle) || t(`newListingTitle.${currentCategory}`)}</bdi></strong>
+                          <p className="editor-preview-price">
+                            {(() => {
+                              const livePrice = livePatch ? livePatch.price_egp : (value('price_egp') ? Number(value('price_egp')) : null);
+                              if (currentOffer === 'swap') return t('swap');
+                              return livePrice !== null && !Number.isNaN(livePrice)
+                                ? market('price', { amount: formatAmount(livePrice, locale) })
+                                : t('dashboardPriceUnset');
+                            })()}
+                          </p>
+                          <p className="field-hint">
+                            {currentCondition ? t(currentCondition) : '—'}
+                            {currentGov ? ` · ${account(`governorates.${currentGov}`)}` : ''}
+                          </p>
+                          <div className="editor-preview-shortcuts">
+                            <button type="button" className="text-link editor-preview-edit-btn" onClick={() => setActiveStep(1)}>
+                              {t('stage1Title')}
+                            </button>
+                            <button type="button" className="text-link editor-preview-edit-btn" onClick={() => jumpToReadinessItem('offer')}>
+                              {t('rejectionJumpOffer')}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                      <details className="editor-preview-expand">
+                        <summary>{t('buyerPreviewExpand')}</summary>
+                        <div className="editor-preview-expand-body">
+                          <p className="field-hint">
+                            {livePatch?.condition_disclosure ||
+                              livePatch?.description ||
+                              value('condition_disclosure') ||
+                              value('description') ||
+                              t('draftVsSubmitHint')}
+                          </p>
+                        </div>
+                      </details>
+                      <p className="field-hint editor-draft-submit-hint">{t('draftVsSubmitHint')}</p>
+                    </section>
+                  </div>
+
+                  <div className="editor-step-footer-nav">
+                    {activeStep === 2 ? (
+                      <>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          onClick={() => setActiveStep(1)}
+                        >
+                          <span>{t('stepBack')}</span>
+                        </Button>
+                        <Button
+                          type="submit"
+                          variant="secondary"
+                          name="intent"
+                          value="save"
+                          formNoValidate
+                          disabled={formLocked}
+                        >
+                          <Save size={15} aria-hidden />
+                          <span>{t('save')}</span>
+                        </Button>
+                      </>
+                    ) : (
+                      <Button
+                        type="submit"
+                        variant="secondary"
+                        name="intent"
+                        value="save"
+                        formNoValidate
+                        disabled={formLocked}
+                      >
+                        <Save size={15} aria-hidden />
+                        <span>{t('save')}</span>
+                      </Button>
+                    )}
+                    {activeStep === 1 && (
+                      <Button
+                        type="button"
+                        variant="primary"
+                        onClick={() => setActiveStep(2)}
+                      >
+                        <span>{t('stepContinue')}</span>
+                      </Button>
+                    )}
+                  </div>
                 </div>
               )}
 
@@ -2021,9 +2482,38 @@ export function ListingForm({
             </div>
           )}
 
-          <div className="editor-island-actions">
-            {atListingLimit ? (
+          {/* Keep the clicked Continue button from becoming a submitter during the same click. */}
+          <div className="editor-island-actions" key={activeStep}>
+            {activeStep === 1 ? (
               <>
+                <Button
+                  variant="secondary"
+                  type="submit"
+                  form="listing-editor-form"
+                  name="intent"
+                  value="save"
+                  formNoValidate
+                  disabled={formLocked}
+                >
+                  <span>{t('save')}</span>
+                </Button>
+                <Button
+                  variant="primary"
+                  className="editor-island-submit"
+                  type="button"
+                  onClick={() => setActiveStep(2)}
+                >
+                  <span>{t('stepContinue')}</span>
+                </Button>
+              </>
+            ) : atListingLimit ? (
+              <>
+                <Button variant="secondary"
+                  type="button"
+                  onClick={() => setActiveStep(1)}
+                >
+                  <span>{t('stepBack')}</span>
+                </Button>
                 <Button variant="secondary" className="editor-island-submit"
                   type="submit"
                   form="listing-editor-form"
@@ -2042,15 +2532,34 @@ export function ListingForm({
                 </Button>
               </>
             ) : (
-              <Button variant="primary" className="editor-island-submit"
-                type="submit"
-                form="listing-editor-form"
-                name="intent"
-                value="submit"
-                disabled={formLocked}
-              >
-                <span>{t('submit')}</span>
-              </Button>
+              <>
+                <Button
+                  variant="secondary"
+                  type="button"
+                  onClick={() => setActiveStep(1)}
+                >
+                  <span>{t('stepBack')}</span>
+                </Button>
+                <Button variant="secondary"
+                  type="submit"
+                  form="listing-editor-form"
+                  name="intent"
+                  value="save"
+                  formNoValidate
+                  disabled={formLocked}
+                >
+                  <span>{t('save')}</span>
+                </Button>
+                <Button variant="primary" className="editor-island-submit"
+                  type="submit"
+                  form="listing-editor-form"
+                  name="intent"
+                  value="submit"
+                  disabled={formLocked}
+                >
+                  <span>{t('submit')}</span>
+                </Button>
+              </>
             )}
           </div>
         </div>
