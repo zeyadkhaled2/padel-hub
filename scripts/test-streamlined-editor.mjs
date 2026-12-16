@@ -389,9 +389,195 @@ const app = spawn(
       PADELHUB_SUPABASE_URL: 'http://127.0.0.1:3195',
       PADELHUB_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_synthetic_only',
       PADELHUB_SUPABASE_SERVICE_ROLE_KEY: '',
+      PADELHUB_TELEGRAM_BOT_TOKEN: '',
+      PADELHUB_TELEGRAM_ADMIN_CHAT_ID: '',
     },
   },
 );
+
+async function assertSubmissionConfirmation(page, locale) {
+  const heading = page.getByRole('heading', {
+    level: 1,
+    name: locale === 'ar' ? 'إعلانك قيد المراجعة' : 'Your ad is under review',
+  });
+  await expect(heading).toBeFocused();
+  const confirmation = page.getByRole('region', { name: await heading.textContent() });
+  await expect(confirmation.getByRole('link')).toHaveCount(1);
+  await expect(confirmation.getByRole('button')).toHaveCount(0);
+  await expect(confirmation.getByRole('link')).toHaveAttribute('href', `/${locale}/account/listings`);
+  await expect(confirmation.getByText(locale === 'ar' ? 'إعلانك هيظهر للناس بعد الموافقة عليه.' : 'It’ll go live once it’s approved.')).toBeVisible();
+  await expect(page.locator('#listing-editor-form, .editor-status-pill, .feedback-group-card')).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(draftState.status).toBe('pending');
+}
+
+async function testSubmissionOnly(browser) {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.route('**/api/media/**', route => route.fulfill({
+    contentType: 'image/svg+xml',
+    body: '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="#1d4ed8"/></svg>',
+  }));
+  await page.goto(`${origin}/en/auth/signin`);
+  await page.locator('[name="email"]:visible').fill('seller@example.test');
+  await page.locator('[name="password"]:visible').fill('SyntheticPassword123!');
+  await page.locator('form button.button.primary:visible').click();
+  await page.waitForURL(/\/en\/account/);
+
+  const screenshots = '.cache/express-listing-screenshots';
+  await mkdir(screenshots, { recursive: true });
+  for (const { locale, width } of [
+    { locale: 'en', width: 1440 },
+    { locale: 'en', width: 390 },
+    { locale: 'ar', width: 320 },
+  ]) {
+    draftState = {
+      ...draftState, status: 'draft', title: 'Babolat Technical Viper',
+      brand_slug: 'babolat', model: 'Technical Viper', governorate_slug: 'cairo',
+      district_text: 'Maadi', condition: 'new', price_egp: 11800,
+    };
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(`${origin}/${locale}/account/listings/${listingId}`);
+    await expect(page.locator('.editor-checklist li.is-done')).toHaveCount(5);
+    await page.locator('button[value="submit"]:visible').click();
+    await assertSubmissionConfirmation(page, locale);
+    if (width < 500) {
+      await page.screenshot({ path: `${screenshots}/submission-${locale}-mobile.png` });
+    }
+    await page.locator('main section[aria-labelledby="submission-confirmation-title"] a').click();
+    await expect(page).toHaveURL(`${origin}/${locale}/account/listings`);
+    await expect(page.getByText(draftState.title, { exact: true })).toBeVisible();
+
+    // The confirmation is transient; pending details and management remain intact.
+    await page.goto(`${origin}/${locale}/account/listings/${listingId}?submitted=1`);
+    await expect(page.locator('#submission-confirmation-title')).toHaveCount(0);
+    await expect(page.locator('.editor-status-pill')).toContainText(
+      locale === 'ar' ? 'في انتظار الموافقة' : 'Waiting for approval',
+    );
+    await expect(page.locator('.editor-thumb-item img')).toHaveCount(mediaIds.length);
+    await expect(page.locator('.seller-delete-trigger')).toBeVisible();
+    await expect(page.locator('.feedback-group-card')).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+  expect(errors).toEqual([]);
+  await ctx.close();
+  console.log('PASS focused listing submission EN desktop, EN / AR mobile, My ads navigation and pending management');
+}
+
+async function testSellerAudit(browser) {
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error' && /missing_message|hydration/i.test(message.text())) {
+      errors.push(message.text());
+    }
+  });
+  await page.route('**/api/media/**', route => route.fulfill({
+    contentType: 'image/svg+xml',
+    body: '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="#1d4ed8"/></svg>',
+  }));
+  await page.route('**/api/listings/*/photos', async (route) => {
+    expect(route.request().method()).toBe('POST');
+    draftState = {
+      ...draftState, version: draftState.version + 1, media_ids: [...draftState.media_ids, mediaIds[0]],
+    };
+    await route.fulfill({
+      status: 201,
+      contentType: 'application/json',
+      body: JSON.stringify({ id: mediaIds[0], version: draftState.version, media_ids: draftState.media_ids }),
+    });
+  });
+  for (const [locale, width] of [['en', 1440], ['ar', 320]]) {
+    await page.setViewportSize({ width, height: 840 });
+    await page.goto(`${origin}/${locale}/auth/signup`);
+    await expect(page.locator('.auth-intro')).toBeVisible();
+    await expect(page.locator('.auth-brand-subtitle')).toHaveCount(0);
+    await page.goto(`${origin}/${locale}/auth/signin`);
+    await expect(page.locator('.auth-intro')).toHaveCount(0);
+    await expect(page.locator('input[name="email"]:visible')).toBeVisible();
+  }
+  await page.goto(`${origin}/en/auth/signin`);
+  await page.locator('[name="email"]:visible').fill('seller@example.test');
+  await page.locator('[name="password"]:visible').fill('SyntheticPassword123!');
+  await page.locator('form button.button.primary:visible').click();
+  await page.waitForURL(/\/en\/account/);
+  const sample = await sharp({
+    create: { width: 360, height: 240, channels: 3, background: '#2563eb' },
+  }).jpeg().toBuffer();
+  const noOverflow = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+  const atLeast44 = (locator) => locator.evaluateAll((els) =>
+    els.length > 0 && els.every((el) => el.getBoundingClientRect().height >= 44),
+  );
+
+  for (const [locale, width] of [
+    ['en', 320], ['en', 390], ['en', 768], ['en', 1440],
+    ['ar', 320], ['ar', 390], ['ar', 768], ['ar', 1440],
+  ]) {
+    await page.setViewportSize({ width, height: 840 });
+    await page.goto(`${origin}/${locale}/account`);
+    await expect(page.locator('html')).toHaveAttribute('dir', locale === 'ar' ? 'rtl' : 'ltr');
+    await expect(page.locator('.seller-hero-subtitle')).toHaveCount(0);
+    await expect(page.locator('.footer-tagline')).toHaveText(locale === 'ar'
+      ? 'سوق البادل في مصر لبيع وشراء وتبديل المعدات.'
+      : 'Egypt’s marketplace for buying, selling and swapping padel gear.');
+    const settings = page.locator('details:has([data-inline-edit-target="display_name"]) > summary:visible');
+    await settings.click();
+    const trigger = page.locator('[data-inline-edit-target="display_name"]:visible');
+    const displayName = page.locator('#sheet-display_name');
+    await expect(trigger).toBeVisible();
+    await trigger.click();
+    await expect(displayName).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(trigger).toBeFocused({ timeout: 3000 });
+    await trigger.click();
+    await displayName.fill(locale === 'ar' ? `لاعب بادل ${width}` : `Padel Player ${width}`);
+    await page.locator('.profile-inline-editor-actions button[type=submit]').click();
+    // First save closes the inline form, keeps Settings open, and shows the new value.
+    await expect(displayName).toHaveCount(0, { timeout: 5000 });
+    await expect(page.locator('.profile-hub-name')).toHaveText(profileState.display_name);
+    expect(await noOverflow()).toBe(true);
+
+    draftState = { ...draftState, category: 'rackets', status: 'draft', media_ids: [] };
+    await page.goto(`${origin}/${locale}/account/listings/${listingId}`);
+    await expect(page.locator('.editor-photo-guide li')).toHaveCount(2);
+    await expect(page.locator('.editor-photo-guide p')).toHaveCount(0);
+    const category = page.locator('.editor-cat-trigger');
+    const choices = page.locator('#editor-category-picker');
+    await category.focus();
+    await page.keyboard.press('Enter');
+    await choices.getByRole('button').nth(1).focus();
+    await page.keyboard.press('Escape');
+    await expect(category).toBeFocused();
+    await expect(choices).toHaveCount(0);
+    await category.click();
+    await expect(choices.getByRole('button', { pressed: true })).toHaveCount(1);
+    await choices.getByRole('button', { pressed: false }).first().focus();
+    await page.keyboard.press('Enter');
+    await expect(category).toBeFocused();
+    await expect(category).toHaveAttribute('aria-expanded', 'false');
+
+    const input = page.locator('input[type=file][accept]').first();
+    await input.setInputFiles({ name: 'synthetic-racket.jpg', mimeType: 'image/jpeg', buffer: sample });
+    await expect(page.locator('.photo-detach-btn')).toBeVisible();
+    await expect(page.locator('.photo-slot-card .photo-slot-action')).toHaveCount(2);
+    if (width <= 390) expect(await atLeast44(page.locator('.photo-slot-card .photo-slot-action'))).toBe(true);
+    expect(await noOverflow()).toBe(true);
+
+    await page.goto(`${origin}/${locale}/@omar_padel`);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(profileState.display_name);
+    await expect(page.locator('.storefront-avatar-edit')).toHaveAttribute('href', `/${locale}/account`);
+    await expect(page.locator('.profile-like-pill.is-readonly')).toBeVisible();
+    await expect(page.locator('.storefront-empty p')).toHaveCount(0);
+    await expect(page.locator('.storefront-empty a')).toHaveAttribute('href', `/${locale}`);
+    expect(await noOverflow()).toBe(true);
+    console.log('PASS profile save/cancel, owner storefront, category keyboard operation, synthetic photo upload:', locale, width);
+  }
+  expect(errors).toEqual([]);
+  await page.close();
+}
 
 let browser;
 try {
@@ -413,7 +599,16 @@ try {
     console.error('SIGNIN HTML MISSING EMAIL INPUT:', signinHtml.slice(0, 1200));
     process.exit(1);
   }
-  browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || 'chrome' });
+  browser = await chromium.launch(
+    process.env.PLAYWRIGHT_EXECUTABLE_PATH
+      ? { executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH }
+      : { channel: process.env.PLAYWRIGHT_CHANNEL || 'chrome' },
+  );
+  if (process.argv.includes('--submission-only')) {
+    await testSubmissionOnly(browser);
+  } else if (process.argv.includes('--seller-audit-only')) {
+    await testSellerAudit(browser);
+  } else {
   await mkdir('.cache/express-listing-screenshots', { recursive: true });
 
   const ctx = await browser.newContext({ ...devices['iPhone 14'] });
@@ -470,9 +665,9 @@ try {
 
   // Sign in to establish cookie session
   await page.goto(`${origin}/en/auth/signin`);
-  await page.locator('input[name="email"]').fill('seller@example.test');
-  await page.locator('input[name="password"]').fill('SyntheticPassword123!');
-  await page.locator('form button.button.primary').click();
+  await page.locator('input[name="email"]:visible').fill('seller@example.test');
+  await page.locator('input[name="password"]:visible').fill('SyntheticPassword123!');
+  await page.locator('form button.button.primary:visible').click();
   await page.waitForURL(/\/en\/account/);
 
   // 0b. Verify Summarized /account view by default + Unified Edit Profile (with WhatsApp consent) + Auto-Collapse
@@ -636,8 +831,7 @@ try {
   // Verify 1-Tap Save & Submit (without clicking Save draft first!)
   await expect(page.getByRole('button', { name: 'Submit for approval', exact: true })).toBeEnabled();
   await page.getByRole('button', { name: 'Submit for approval', exact: true }).click();
-  await expect(page.getByRole('status')).toContainText('Submitted.');
-  await expect(page.getByText('Status: Waiting for approval', { exact: true })).toBeVisible();
+  await assertSubmissionConfirmation(page, 'en');
   expect(draftState.status).toBe('pending');
   expect(draftState.title).toBe('Babolat Technical Viper');
   expect(draftState.governorate_slug).toBe('cairo');
@@ -657,7 +851,7 @@ try {
   await page.locator('.theme-switch input[value="light"]').check();
   await page.getByRole('button', { name: 'Delete listing', exact: true }).click();
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
-  await expect(page.getByText('Status: Waiting for approval', { exact: true })).toBeVisible();
+  await expect(page.locator('.editor-status-pill')).toContainText('Waiting for approval');
 
   await page.getByRole('button', { name: 'Delete listing', exact: true }).click();
   await page.getByRole('button', { name: 'Confirm delete', exact: true }).click();
@@ -667,6 +861,7 @@ try {
 
   expect(pageErrors).toEqual([]);
   console.log('PASS 4-card compact launcher + express single-sheet editor across EN/AR desktop & mobile');
+  }
 } finally {
   await browser?.close();
   app.kill();

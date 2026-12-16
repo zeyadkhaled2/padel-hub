@@ -7,6 +7,7 @@ import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import detailStyles from './detail.module.css';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { CLIENT_IMAGE_LIMITS } from '@/features/photos/client/constants';
@@ -94,12 +95,10 @@ function FilePicker({ label, caption, filename, ...props }: ComponentProps<'inpu
 
 export function BulkImportClient({
   sellerPublicId,
-  sellerName,
   remaining,
   locale,
 }: {
   sellerPublicId: string;
-  sellerName: string;
   remaining: number;
   locale?: string;
 }) {
@@ -314,7 +313,7 @@ export function BulkImportClient({
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <Card as="section" aria-labelledby="bulk-template-heading" className="rounded-[18px] border border-border">
+      <Card as="section" aria-labelledby="bulk-template-heading" className={detailStyles.panel}>
         <CardHeader>
           <div className="min-w-0">
             <CardTitle id="bulk-template-heading">{t('workflow.upload')}</CardTitle>
@@ -366,7 +365,7 @@ export function BulkImportClient({
         </CardContent>
       </Card>
 
-      {!!rows.length && <Card as="section" aria-labelledby="bulk-preview-heading" className="rounded-[18px] border border-border">
+      {!!rows.length && <Card as="section" aria-labelledby="bulk-preview-heading" className={detailStyles.panel}>
         <CardHeader>
           <div className="min-w-0">
             <CardTitle id="bulk-preview-heading">{t('workflow.preview')}</CardTitle>
@@ -455,11 +454,10 @@ export function BulkImportClient({
         </CardContent>
       </Card>}
 
-      {!!rows.length && <Card as="section" aria-labelledby="bulk-finish-heading" className="rounded-[18px] border border-border">
+      {!!rows.length && <Card as="section" aria-labelledby="bulk-finish-heading" className={detailStyles.panel}>
         <CardHeader>
           <div className="min-w-0">
             <CardTitle id="bulk-finish-heading">{t('workflow.finish')}</CardTitle>
-            <CardDescription className="mt-1 break-words">{t('templateDescription', { seller: sellerName, max: BULK_IMPORT_MAX_ROWS })}</CardDescription>
           </div>
         </CardHeader>
         <CardContent className="grid min-w-0 gap-3">

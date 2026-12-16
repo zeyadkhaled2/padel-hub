@@ -15,6 +15,11 @@
   gap: var(--detail-section-gap);
 }
 
+.layout :global(.detail-similar-section) {
+  margin-block-start: var(--detail-section-gap);
+  padding-block-start: var(--detail-section-gap);
+}
+
 .layout :global(.detail-buy-box-col) {
   position: static;
   min-inline-size: 0;

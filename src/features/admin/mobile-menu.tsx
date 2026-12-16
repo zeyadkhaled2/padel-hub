@@ -5,7 +5,7 @@ import { Menu } from 'lucide-react';
 import styles from './workspace.module.css';
 
 /** Secondary navigation stays out of the working area until requested. */
-export function AdminMobileMenu({ label, children }: { label: string; children: ReactNode }) {
+export function AdminMobileMenu({ label, currentTool, children }: { label: string; currentTool?: string; children: ReactNode }) {
   const details = useRef<HTMLDetailsElement>(null);
   const trigger = useRef<HTMLElement>(null);
 
@@ -30,8 +30,16 @@ export function AdminMobileMenu({ label, children }: { label: string; children: 
   }, []);
 
   return (
-    <details ref={details} className={styles.mobileMenu}>
-      <summary ref={trigger} aria-label={label} title={label} className={styles.mobileMenuTrigger}>
+    <details
+      ref={details}
+      className={styles.mobileMenu}
+      data-current-tool={currentTool || undefined}
+      onBlur={event => {
+        const target = event.relatedTarget;
+        if (target instanceof Node && !event.currentTarget.contains(target)) event.currentTarget.open = false;
+      }}
+    >
+      <summary ref={trigger} aria-label={currentTool ? `${label}: ${currentTool}` : label} title={currentTool || label} className={styles.mobileMenuTrigger}>
         <Menu size={19} aria-hidden="true" />
       </summary>
       <div className={styles.mobileMenuPanel} onClick={(event) => {

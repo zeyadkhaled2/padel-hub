@@ -91,7 +91,7 @@ try {
   const captureDir = process.env.ADMIN_QUEUE_CAPTURE_DIR;
   if (captureDir) await mkdir(captureDir, { recursive: true });
   let cases = 0;
-  for (const [width, height] of [[320, 850], [390, 900], [768, 950], [1120, 1000], [1440, 1080]]) {
+  for (const [width, height] of [[320, 850], [390, 900], [768, 950], [1024, 960], [1120, 1000], [1440, 1080]]) {
     for (const locale of ['en', 'ar']) {
       for (const queue of ['listings', 'sellers', 'reports']) {
         await page.setViewportSize({ width, height });
@@ -129,13 +129,18 @@ try {
           await toggle.press('Enter');
           await expect(toolbar.locator('select').first()).toBeHidden();
           await expect(main.locator('table tbody tr')).toHaveCount(1);
+          const rowLayout = await main.locator('table tbody tr').evaluate(row => getComputedStyle(row).display);
+          assert.equal(rowLayout, width <= 1024 ? 'grid' : 'table-row', 'Rows adapt to available queue width, including when sidebar appears');
           const currentFilter = main.locator(`nav a[aria-current="page"][href*="status=${queue === 'listings' ? 'reserved' : 'active'}"]`);
           await expect(currentFilter).toBeAttached();
           const detailLink = main.locator('table td:last-child a');
           await expect(detailLink).toHaveAttribute('href', new RegExp(`/${queue}/.+returnTo=`));
           assert(await detailLink.evaluate(el => el.getBoundingClientRect().height >= 44));
         }
-        assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `overflow: ${locale} ${queue} ${width}`);
+        for (const theme of ['light', 'dark']) {
+          await page.evaluate(mode => { document.documentElement.dataset.theme = mode; }, theme);
+          assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `overflow: ${locale} ${queue} ${width} ${theme}`);
+        }
         if (captureDir && locale === 'ar' && (width === 390 || width === 1440)) {
           await page.screenshot({ path: join(captureDir, `Raketna Admin ${queue} ${width}.png`) });
         }

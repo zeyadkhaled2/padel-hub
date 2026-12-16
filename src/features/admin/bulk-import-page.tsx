@@ -51,10 +51,10 @@ export async function AdminBulkImportPage({ params, searchParams }: {
     <AdminPageHeader
       section="sellers"
       title={t('bulkImport.title')}
-      description={<bdi dir="ltr">@{profile.username}</bdi>}
+      description={<><bdi>{profile.display_name}</bdi> · <bdi dir="ltr">@{profile.username}</bdi></>}
       meta={<Badge variant="info">{t('bulkEntry.draftsOnly')}</Badge>}
       back={back}
     />
-    <BulkImportClient sellerPublicId={id} sellerName={profile.display_name} remaining={allowance.remaining_count} />
+    <BulkImportClient sellerPublicId={id} remaining={allowance.remaining_count} />
   </AdminShell>;
 }

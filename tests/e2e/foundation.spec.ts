@@ -455,7 +455,7 @@ test('legal policies, EGP plans, structured support, and HTTP security headers w
   expect(homeRes.status()).toBe(200);
   expect(homeRes.headers()['x-content-type-options']).toBe('nosniff');
   expect(homeRes.headers()['x-frame-options']).toBe('DENY');
-  expect(homeRes.headers()['referrer-policy']).toBe('strict-origin-when-cross-origin');
+  expect(homeRes.headers()['referrer-policy']).toBe('strict-origin');
   expect(homeRes.headers()['permissions-policy']).toContain('camera=()');
 
   // Web App Manifest and PWA icons resolve cleanly without middleware interception.
@@ -545,7 +545,7 @@ test('legal policies, EGP plans, structured support, and HTTP security headers w
 
   const plansCopyButton = page.locator('.plans-status-banner').getByRole('button', { name: /Copy/i });
   await plansCopyButton.click();
-  await expect(plansCopyButton).toContainText('Email copied');
+  await expect(page.locator('.plans-status-banner').getByRole('button', { name: 'Email copied', exact: true })).toHaveText('Email copied');
 
   // Starter/Pro CTAs route users to /about#support where support email and copy button live.
   await page.getByRole('link', { name: 'Request 30-day Starter trial', exact: true }).click();
@@ -555,7 +555,7 @@ test('legal policies, EGP plans, structured support, and HTTP security headers w
 
   const supportCopyButton = page.locator('#support').getByRole('button', { name: /Copy/i });
   await supportCopyButton.click();
-  await expect(supportCopyButton).toContainText('Email copied');
+  await expect(page.locator('#support').getByRole('button', { name: 'Email copied', exact: true })).toHaveText('Email copied');
 
   // Narrow-screen 320px EN/AR dark-only check with zero horizontal overflow.
   await page.setViewportSize({ width: 320, height: 780 });

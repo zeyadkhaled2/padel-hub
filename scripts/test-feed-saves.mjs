@@ -307,7 +307,7 @@ try {
     await expect(promoted).toHaveCount(3);
     await expect(cards).toHaveCount(15);
     const reads = rankedReads;
-    const save = promoted.first().locator('button');
+    const save = promoted.first().getByRole('button', { name: /^(Remove from saved|Save post|إزالة من المحفوظات|حفظ الإعلان)$/ });
     await save.click();
     await expect(save).toHaveAttribute('aria-pressed','true');
     for (const view of ['feed','grid']) {

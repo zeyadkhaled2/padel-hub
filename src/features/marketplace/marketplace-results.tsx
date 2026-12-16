@@ -35,7 +35,8 @@ export async function MarketplaceResults({ values }: { values: MarketplaceSearch
     getTranslations('feed'),
     getLocale(),
   ]);
-  const { q: query, category } = values;
+  const { q, category } = values;
+  const query = q.trim();
   const base = '/';
   const hasActiveFilter = Boolean(
     category ||
@@ -48,6 +49,9 @@ export async function MarketplaceResults({ values }: { values: MarketplaceSearch
       values.min ||
       values.max ||
       values.size,
+  );
+  const recoveryQuery = Object.fromEntries(
+    Object.entries(values).filter(([key, value]) => value && !['q', 'page', 'snapshot'].includes(key)),
   );
   const [result, initialSaved] = await Promise.all([searchPublic(values, true), readSavedPosts()]);
   const featuredCount = result.status === 'ok' ? result.featuredCount ?? 0 : 0;
@@ -160,15 +164,19 @@ export async function MarketplaceResults({ values }: { values: MarketplaceSearch
       </div>
     ) : (
       <div className="empty-state">
-        <h3>{tMarket('empty')}</h3>
-        <p>{tBuyer('emptyHint')}</p>
+        <h3>{query ? tBuyer('emptyQueryTitle', { query }) : tBuyer('emptyFiltersTitle')}</h3>
+        <p>{query ? tBuyer('emptyQueryHint') : tBuyer('emptyFiltersHint')}</p>
         <div className="flex flex-wrap items-center justify-center gap-2.5">
           <Button asChild variant="primary">
             <Link
               prefetch={false}
-              href={{ pathname: base, hash: 'equipment-heading' }}
+              href={{
+                pathname: base,
+                query: query ? recoveryQuery : (values.sort ? { sort: values.sort } : undefined),
+                hash: 'equipment-heading',
+              }}
             >
-              {tMarket('all')}
+              {query ? tMarket('clearSearch') : tBuyer('clearFilters')}
             </Link>
           </Button>
           <Button asChild variant="secondary">

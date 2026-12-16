@@ -110,6 +110,12 @@
   gap: 10px;
 }
 
+.transferAction {
+  flex-shrink: 0;
+  min-height: 44px;
+  white-space: nowrap;
+}
+
 .transferCopy {
   display: flex;
   flex-direction: column;

@@ -1,0 +1,11 @@
+/* Seller-entered district and racket names can contain unbroken text. */
+.header :global(.storefront-meta-item) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.header :global(.storefront-meta-item) > span,
+.header :global(.storefront-bio) {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}

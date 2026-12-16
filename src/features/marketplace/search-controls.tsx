@@ -2,6 +2,7 @@
 
 import {
   useEffect,
+  useId,
   useRef,
   useState,
   useSyncExternalStore,
@@ -97,12 +98,16 @@ export interface SearchControlsProps {
     allCategories: string;
     sort: string;
     condition: string;
-    all: string;
+    anyCondition: string;
+    anyOffer: string;
+    allBrands: string;
+    allEgypt: string;
     offer: string;
     priceRange: string;
     min: string;
     max: string;
     priceHint: string;
+    priceRangeError: string;
     shoeSize: string;
     anySize: string;
     brand: string;
@@ -168,6 +173,19 @@ export function SearchControls({
     getRecentSearchesServerSnapshot,
   );
   const bilingualSuggestions = filterBilingualSuggestions(searchText);
+  const [triedApply, setTriedApply] = useState(false);
+  const maxPriceRef = useRef<HTMLInputElement>(null);
+  const priceErrorRef = useRef<HTMLParagraphElement>(null);
+  const priceErrorId = useId();
+  const priceRangeInvalid =
+    draft.min !== '' && draft.max !== '' && Number(draft.min) > Number(draft.max);
+  const showPriceError = triedApply && priceRangeInvalid;
+
+  useEffect(() => {
+    if (!showPriceError) return;
+    maxPriceRef.current?.focus();
+    priceErrorRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [showPriceError]);
 
   useEffect(() => {
     if (!sortOpen) return;
@@ -210,6 +228,7 @@ export function SearchControls({
   const handleOpenChange = (nextOpen: boolean) => {
     if (nextOpen) {
       setDraft({ ...initialValues, q: searchText });
+      setTriedApply(false);
     }
     setOpen(nextOpen);
   };
@@ -311,6 +330,11 @@ export function SearchControls({
   };
 
   const handleApplySheet = () => {
+    if (priceRangeInvalid) {
+      setTriedApply(true);
+      maxPriceRef.current?.focus();
+      return;
+    }
     setOpen(false);
     router.push(
       buildSearchHref(base, {
@@ -408,9 +432,9 @@ export function SearchControls({
           role="search"
           action="#equipment-heading"
           onSubmit={handleSearchSubmit}
-          className="flex flex-wrap items-center gap-0.5 rounded-2xl bg-card p-1 shadow-[0_2px_12px_-4px_rgba(14,22,41,0.08)] ring-1 ring-border/50 sm:flex-nowrap sm:gap-1.5 sm:p-1.5"
+          className="relative flex flex-wrap items-center gap-0.5 rounded-2xl bg-card p-1 shadow-[0_2px_12px_-4px_rgba(14,22,41,0.08)] ring-1 ring-border/50 sm:flex-nowrap sm:gap-1.5 sm:p-1.5"
         >
-          <div ref={searchWrapRef} className="relative flex min-w-0 basis-full items-center gap-2.5 rounded-xl bg-transparent px-2.5 sm:basis-auto sm:flex-1 sm:px-3">
+          <div ref={searchWrapRef} className="flex min-w-0 basis-full items-center gap-2.5 rounded-xl bg-transparent px-2.5 sm:relative sm:basis-auto sm:flex-1 sm:px-3">
             <Search size={18} className="shrink-0 text-muted-foreground" aria-hidden />
             <input
               id="marketplace-search-input"
@@ -658,7 +682,7 @@ export function SearchControls({
                     {labels.condition}
                   </legend>
                   <div className="flex flex-wrap gap-2">
-                    {[{ value: '', label: labels.all }, ...options.conditions].map(
+                    {[{ value: '', label: labels.anyCondition }, ...options.conditions].map(
                       (opt) => {
                         const active = draft.condition === opt.value;
                         return (
@@ -690,7 +714,7 @@ export function SearchControls({
                       {labels.offer}
                     </legend>
                     <div className="flex flex-wrap gap-2">
-                      {[{ value: '', label: labels.all }, ...options.offers].map(
+                      {[{ value: '', label: labels.anyOffer }, ...options.offers].map(
                         (opt) => {
                           const active = draft.offer === opt.value;
                           return (
@@ -742,6 +766,9 @@ export function SearchControls({
                       <input
                         type="number"
                         name="max"
+                        ref={maxPriceRef}
+                        aria-invalid={showPriceError || undefined}
+                        aria-describedby={showPriceError ? priceErrorId : undefined}
                         min={priceMin}
                         max={priceMax}
                         step="1"
@@ -753,6 +780,11 @@ export function SearchControls({
                       />
                     </label>
                   </div>
+                  {showPriceError && (
+                    <p ref={priceErrorRef} id={priceErrorId} role="alert" className="text-xs font-semibold text-status-danger">
+                      {labels.priceRangeError}
+                    </p>
+                  )}
                   <p className="text-xs leading-relaxed text-muted-foreground">
                     {labels.priceHint}
                   </p>
@@ -802,7 +834,7 @@ export function SearchControls({
                         style={{ WebkitAppearance: 'none', appearance: 'none' }}
                         className="min-h-11 w-full cursor-pointer appearance-none rounded-xl border-0 bg-secondary/65 ps-3.5 pe-9 text-sm font-medium text-foreground transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring"
                       >
-                        <option value="">{labels.all}</option>
+                        <option value="">{labels.allBrands}</option>
                         {draftBrands.map((opt) => (
                           <option key={opt.value} value={opt.value}>
                             {opt.label}
@@ -833,7 +865,7 @@ export function SearchControls({
                         style={{ WebkitAppearance: 'none', appearance: 'none' }}
                         className="min-h-11 w-full cursor-pointer appearance-none rounded-xl border-0 bg-secondary/65 ps-3.5 pe-9 text-sm font-medium text-foreground transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring"
                       >
-                        <option value="">{labels.all}</option>
+                        <option value="">{labels.allEgypt}</option>
                         {options.governorates.map((opt) => (
                           <option key={opt.value} value={opt.value}>
                             {opt.label}

@@ -1,0 +1,42 @@
+.wrap { padding-block: 1rem; }
+.panel {
+  max-inline-size: 40rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  color: var(--text);
+  background: var(--surface);
+}
+.panel summary { cursor: pointer; font-weight: 650; min-block-size: 44px; align-content: center; }
+.panel p { color: var(--muted); margin-block: 0 0.75rem; font-size: 0.875rem; }
+.panel p a { text-decoration: underline; }
+.actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  max-inline-size: 22rem;
+}
+
+/* Both choices get the same size and contrast. No default selection. */
+.actions > button {
+  min-block-size: 44px;
+  min-inline-size: 0;
+  padding-inline: 0.625rem;
+  border: 1px solid color-mix(in srgb, var(--border-strong) 58%, var(--text));
+  background: var(--surface-soft);
+  color: var(--text);
+  font-weight: 700;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.actions > button:hover,
+.actions > button[aria-pressed="true"] {
+  border-color: var(--accent);
+}
+
+.actions > button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}

@@ -1,0 +1,32 @@
+.confirmation {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  inline-size: min(100%, 560px);
+  padding: clamp(20px, 5vw, 36px);
+  margin: clamp(16px, 4vw, 32px) auto 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  inline-size: 42px;
+  block-size: 42px;
+  border-radius: var(--radius-sm);
+  background: var(--status-new-bg);
+  color: var(--status-new-text);
+}
+
+.confirmation h1 {
+  margin: 0;
+  font-size: clamp(1.35rem, 4vw, 1.75rem);
+  line-height: 1.25;
+}
+
+.confirmation p {
+  margin: 0 0 4px;
+  color: var(--muted);
+}

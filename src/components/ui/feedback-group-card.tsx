@@ -68,13 +68,9 @@ export function FeedbackGroupCard({
     return (
       <section className="profile-hub-surface" aria-label={t('hubTitle')}>
         <div className="profile-hub-strip">{t('hubTitle')}</div>
-        <div className="profile-hub-privacy-rows">
+        <div className="profile-hub-privacy-rows profile-hub-feedback-rows">
           <div className="seller-privacy-block">
-            <h3>
-              <MessageCircle size={15} aria-hidden />
-              <span>{t('title')}</span>
-            </h3>
-            <p>{t('body')}</p>
+            <p>{t('profileBody')}</p>
             <div className="feedback-group-actions">
               <Button asChild variant="secondary" className="feedback-group-btn">
                 <a
@@ -83,7 +79,7 @@ export function FeedbackGroupCard({
                   rel="noopener noreferrer"
                 >
                   <MessageCircle size={15} aria-hidden />
-                  <span>{t('cta')}</span>
+                  <span>{t('profileCta')}</span>
                 </a>
               </Button>
             </div>

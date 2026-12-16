@@ -105,7 +105,7 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
   const { listing } = lookup;
   const [seo, similarResult, sellerProfileLookup] = await Promise.all([
     resolveListingSeo(listing, locale),
-    searchPublic(searchValues({ category: listing.category, sort: 'newest', page: '1' })),
+    searchPublic(searchValues({ category: listing.category, page: '1' })),
     fetchPublicProfile(listing.seller.username, 1).catch(() => null),
   ]);
   const moreFromSellerItems =

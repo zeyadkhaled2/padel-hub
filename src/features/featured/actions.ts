@@ -70,6 +70,7 @@ export async function redeemFeaturedCreditAction(
   }
 
   revalidatePath(`/${safeLocale}/account/listings`);
+  revalidatePath(`/${safeLocale}/account`);
   return {
     ok: true,
     campaignId: parsedData.data.campaign_id,

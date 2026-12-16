@@ -2,7 +2,7 @@
 import { Button } from '@/components/ui/button';
 /* eslint-disable @next/next/no-img-element -- Owner preview photos bypass the shared optimizer. */
 
-import { useActionState, useRef, useState, useTransition } from 'react';
+import { useActionState, useEffect, useRef, useState, useTransition } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   AlertTriangle,
@@ -18,14 +18,11 @@ import {
   RotateCcw,
   Save,
   Send,
-  Share2,
   Sparkles,
   Tag,
   Trash2,
 } from 'lucide-react';
-import { FeedbackGroupCard } from '@/components/ui/feedback-group-card';
 import { PhotoForm } from '@/features/photos/photo-form';
-import { ShareProfile } from '@/features/profile/share-profile';
 import type { Profile } from '@/features/profile/types';
 import { Link } from '@/i18n/navigation';
 import {
@@ -60,6 +57,7 @@ import {
 import { formatAmount } from '@/lib/format';
 import { readFormStrings } from '@/lib/validation/shared';
 import { enableSellerVisibilityFromEditor, saveListing } from './actions';
+import styles from './submission-confirmation.module.css';
 import type {
   Listing,
   ListingDraftPatch,
@@ -81,8 +79,6 @@ const READINESS_ORDER: readonly ListingReadinessItem['key'][] = [
 
 type EditorProfileSummary = Pick<
   Profile,
-  | 'public_id'
-  | 'username'
   | 'is_public'
   | 'public_contact_consent'
   | 'whatsapp_e164'
@@ -160,11 +156,42 @@ const SUCCESS_MESSAGES = new Set([
   'statusUpdated',
 ]);
 
+function SubmissionConfirmation() {
+  const t = useTranslations('listingEditor');
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  // Focus the confirmation when the editor (including its focused submit button) unmounts.
+  useEffect(() => {
+    headingRef.current?.focus();
+  }, []);
+
+  return (
+    <section className={styles.confirmation} aria-labelledby="submission-confirmation-title">
+      <span className={styles.icon}>
+        <CheckCircle2 size={22} aria-hidden />
+      </span>
+      <h1
+        id="submission-confirmation-title"
+        ref={headingRef}
+        tabIndex={-1}
+        aria-describedby="submission-confirmation-description"
+      >
+        {t('postSubmitTitle')}
+      </h1>
+      <p id="submission-confirmation-description">{t('postSubmitBody')}</p>
+      <Button asChild variant="primary">
+        <Link href="/account/listings" prefetch={false}>
+          {t('myListings')}
+        </Link>
+      </Button>
+    </section>
+  );
+}
+
 export function ListingForm({
   initial,
   profile,
   readOnly = false,
-  hasActiveAds = false,
   activePendingCount = 0,
   decision = null,
   decisionError = false,
@@ -172,7 +199,6 @@ export function ListingForm({
   initial: Listing;
   profile: EditorProfileSummary | null;
   readOnly?: boolean;
-  hasActiveAds?: boolean;
   activePendingCount?: number;
   decision?: ListingRejectionDecision | null;
   decisionError?: boolean;
@@ -187,6 +213,7 @@ export function ListingForm({
   const listing = state.listing;
 
   const formRef = useRef<HTMLFormElement>(null);
+  const categoryTriggerRef = useRef<HTMLButtonElement>(null);
   const [inlineProfile, setInlineProfile] = useState<Profile | null>(null);
   const effectiveProfile = inlineProfile ?? profile;
 
@@ -404,9 +431,15 @@ export function ListingForm({
     syncLiveReadiness(formEl);
   }
 
-  function handleDraftCategoryChange(nextCat: EquipmentCategory) {
-    setCategoryOverride(nextCat);
+  function closeCategoryPicker() {
     setCategoryOpen(false);
+    categoryTriggerRef.current?.focus();
+  }
+
+  function handleDraftCategoryChange(nextCat: EquipmentCategory) {
+    closeCategoryPicker();
+    if (nextCat === currentCategory) return;
+    setCategoryOverride(nextCat);
     setDirty(true);
     const formEl = formRef.current;
     let nextBrand = currentBrand;
@@ -702,6 +735,10 @@ export function ListingForm({
       ((showStateMessage && isSuccess) || (consentFeedback === 'saved' && !showStateMessage)),
   );
 
+  if (state.message === 'submitted' && listing.status === 'pending') {
+    return <SubmissionConfirmation />;
+  }
+
   return (
     <section className={`editor-workspace${editable ? ' has-mobile-island' : ''}`}>
       {/* 1. Compact Header */}
@@ -721,8 +758,10 @@ export function ListingForm({
               <button
                 type="button"
                 className="editor-cat-trigger"
+                ref={categoryTriggerRef}
                 disabled={formLocked}
                 aria-expanded={categoryOpen}
+                aria-controls={categoryOpen ? "editor-category-picker" : undefined}
                 onClick={() => setCategoryOpen((prev) => !prev)}
               >
                 <span>{photos(currentCategory)}</span>
@@ -750,16 +789,21 @@ export function ListingForm({
 
         {categoryOpen && listing.status === 'draft' && editable && (
           <div
-            role="radiogroup"
+            id="editor-category-picker"
+            role="group"
             aria-label={t('draftCategoryLabel')}
             className="editor-category-drawer segmented-pills is-four"
+            onKeyDown={(event) => {
+              if (event.key !== 'Escape') return;
+              event.preventDefault();
+              closeCategoryPicker();
+            }}
           >
             {EQUIPMENT_CATEGORIES.map((cat) => (
               <button
                 key={cat}
                 type="button"
-                role="radio"
-                aria-checked={currentCategory === cat}
+                aria-pressed={currentCategory === cat}
                 disabled={formLocked}
                 className={`segmented-pill ${currentCategory === cat ? 'is-active' : ''}`}
                 onClick={() => handleDraftCategoryChange(cat)}
@@ -833,30 +877,6 @@ export function ListingForm({
           </div>
         </div>
       )}
-
-      {listing.status === 'pending' && <FeedbackGroupCard dismissible />}
-
-      {listing.status === 'pending' &&
-        hasActiveAds &&
-        effectiveProfile?.is_public &&
-        effectiveProfile.account_status === 'active' &&
-        effectiveProfile.username && (
-          <section className="feedback-group-card post-submit-share-card" aria-label={t('postSubmitShareTitle')}>
-            <div className="feedback-group-head">
-              <span className="feedback-group-icon" aria-hidden>
-                <Share2 size={18} />
-              </span>
-              <div className="feedback-group-copy">
-                <h3>{t('postSubmitShareTitle')}</h3>
-                <p>{t('postSubmitShareBody')}</p>
-              </div>
-            </div>
-            <ShareProfile
-              username={effectiveProfile.username}
-              publicId={effectiveProfile.public_id}
-            />
-          </section>
-        )}
 
       <div className="editor-workspace-grid">
         <div className="editor-main-column">

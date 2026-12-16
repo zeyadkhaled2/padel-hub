@@ -277,6 +277,36 @@
 }
 
 @media (max-width: 700px) {
+  .feedToolbar {
+    column-gap: 0.375rem;
+  }
+
+  .feedHeadingGroup {
+    flex: 1 1 auto;
+    column-gap: 0.25rem;
+    flex-wrap: nowrap;
+  }
+
+  .feedHeadingGroup :global(.feed-page-title) {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: clamp(1.0625rem, 4.8vw, 1.45rem);
+  }
+
+  .feedToolbar :global(.feed-top-controls) {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    column-gap: 0.375rem;
+  }
+
+  .feedToolbar :global(.feed-top-controls > :is(button, .category-link)) {
+    flex: none;
+    min-inline-size: 44px;
+    min-block-size: 44px;
+  }
+
   .sellerShareButton {
     padding-inline: 0;
   }
@@ -284,25 +314,27 @@
   .sellerShareLabel {
     display: none;
   }
+}
 
-  .feedHeadingGroup:has(.sellerShareButton) {
-    column-gap: 0.125rem;
+@media (max-width: 479px) {
+  /* Use an icon on narrow screens; the button still announces its destination. */
+  .feedToolbar :global(.feed-top-controls .feed-view-mobile-switch) {
+    inline-size: 44px;
+    padding-inline: 0;
+  }
+
+  .feedToolbar :global(.feed-view-mobile-switch span) {
+    display: none;
   }
 }
 
-@media (max-width: 360px) {
-  .feedToolbar:has(.sellerShareButton) {
-    column-gap: 0.5rem;
+@media (max-width: 350px) {
+  .feedToolbar,
+  .feedToolbar :global(.feed-top-controls) {
+    column-gap: 0.25rem;
   }
 
-  .feedToolbar:has(.sellerShareButton) :global(.feed-top-controls) {
-    flex: 0 0 auto;
-    flex-wrap: nowrap;
-    column-gap: 0.375rem;
-  }
-
-  /* Keep both actions on one line; the view button retains its accessible name. */
-  .feedToolbar:has(.sellerShareButton) :global(.feed-view-mobile-switch span) {
-    display: none;
+  .feedHeadingGroup :global(.feed-page-title) {
+    font-size: 1rem;
   }
 }

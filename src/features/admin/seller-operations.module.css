@@ -107,3 +107,16 @@
 @media (min-width: 1050px) {
   .operationalGrid { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
 }
+
+.profileFacts > div {
+  min-inline-size: 0;
+  border-block-start: 1px solid var(--admin-panel-border, var(--border));
+  padding-block-start: 0.55rem;
+}
+
+.profileFacts .publicFact dd { color: var(--status-new-text); }
+.profileFacts .warningFact dd { color: var(--status-warn-text); }
+
+@media (max-width: 460px) {
+  .profileFacts { grid-template-columns: minmax(0, 1fr); }
+}

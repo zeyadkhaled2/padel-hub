@@ -34,6 +34,13 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { FeedbackGroupCard } from '@/components/ui/feedback-group-card';
+import { FeatureAdButton, RedeemFeaturedSheet } from '@/features/featured/seller-featured-panel';
+import {
+  canRedeemFeatured,
+  getOpenFeaturedListingIds,
+  type OwnerFeaturedSummary,
+  type SellerFeaturedDashboard,
+} from '@/features/featured/types';
 import { ListingCardPhoto } from '@/features/marketplace/listing-card-photo';
 import { Link } from '@/i18n/navigation';
 import {
@@ -83,6 +90,9 @@ export function ProfileForm({
   adminQueueLabel,
   ownerListings = [],
   ownerListingsUnavailable = false,
+  featured = {},
+  featuredDashboard = null,
+  featuredSupportHref = null,
 }: {
   initial: Profile | null;
   isAdmin?: boolean;
@@ -92,15 +102,23 @@ export function ProfileForm({
   adminQueueLabel?: string;
   ownerListings?: ProfileAdCardItem[];
   ownerListingsUnavailable?: boolean;
+  featured?: Record<string, OwnerFeaturedSummary>;
+  featuredDashboard?: SellerFeaturedDashboard | null;
+  featuredSupportHref?: string | null;
 }) {
   const t = useTranslations('account');
   const publicText = useTranslations('publicProfile');
   const editorText = useTranslations('listingEditor');
+  const featuredText = useTranslations('featured');
   const marketText = useTranslations('market');
   const locale = useLocale();
   const [handleCopied, setHandleCopied] = useState(false);
   const [manualShareLink, setManualShareLink] = useState('');
   const handleCopyTimerRef = useRef<number | null>(null);
+  const featureTrigger = useRef<HTMLButtonElement | null>(null);
+  const listingsHeading = useRef<HTMLHeadingElement | null>(null);
+  const [redeemId, setRedeemId] = useState<string | null>(null);
+  const [featuredFeedback, setFeaturedFeedback] = useState(false);
   const [state, action, pending] = useActionState<ProfileState, FormData>(saveProfile, {
     profile: initial,
   });
@@ -123,6 +141,8 @@ export function ProfileForm({
   const [sheetTarget, setSheetTarget] = useState<ProfileEditTarget | null>(null);
   const [sheetOpenedAtSaved, setSheetOpenedAtSaved] = useState<number | undefined>(undefined);
   const [visibilitySheetMode, setVisibilitySheetMode] = useState(false);
+  const profileHub = useRef<HTMLDivElement>(null);
+  const inlineCancelTarget = useRef<ProfileEditTarget | null>(null);
 
   useEffect(() => {
     if (state.message) status.current?.focus();
@@ -155,13 +175,15 @@ export function ProfileForm({
 
   const p = state.profile;
   const isErrorMessage = Boolean(state.message && state.message !== 'saved');
-  const sheetOpen =
-    sheetTarget !== null &&
-    !(
-      state.savedAt !== undefined &&
-      sheetOpenedAtSaved !== undefined &&
-      state.savedAt !== sheetOpenedAtSaved
-    );
+  const sheetOpen = sheetTarget !== null && state.savedAt === sheetOpenedAtSaved;
+
+  useEffect(() => {
+    const target = inlineCancelTarget.current;
+    if (!sheetOpen && target) {
+      inlineCancelTarget.current = null;
+      profileHub.current?.querySelector<HTMLButtonElement>(`[data-inline-edit-target="${target}"]`)?.focus();
+    }
+  }, [sheetOpen]);
 
   function openSheet(target: ProfileEditTarget, asDrawer = false) {
     setSheetOpenedAtSaved(state.savedAt);
@@ -171,6 +193,7 @@ export function ProfileForm({
 
   function handleSheetOpenChange(nextOpen: boolean) {
     if (!nextOpen) {
+      if (!visibilitySheetMode) inlineCancelTarget.current = sheetTarget;
       setSheetTarget(null);
       setVisibilitySheetMode(false);
     }
@@ -443,9 +466,18 @@ export function ProfileForm({
     formatted: formatAmount(p.likes_count, locale),
   });
   const activeListings = ownerListings.filter((ad) => ad.status === 'active');
+  const openFeaturedIds = getOpenFeaturedListingIds(featuredDashboard, featured);
+  const canFeature = canRedeemFeatured(featuredDashboard, !canEdit);
+  const redeemListing = canFeature
+    ? activeListings.find((ad) => ad.id === redeemId && !openFeaturedIds.has(ad.id)) ?? null
+    : null;
+
+  function restoreFeatureFocus() {
+    (featureTrigger.current?.isConnected ? featureTrigger.current : listingsHeading.current)?.focus();
+  }
 
   return (
-    <div className={`profile-hub-shell ${styles.hub}`}>
+    <div ref={profileHub} className={`profile-hub-shell ${styles.hub}`}>
       {!sheetOpen && feedbackBanner}
 
       {!canEdit && (
@@ -490,8 +522,9 @@ export function ProfileForm({
               </span>
               {storefrontIsPublic ? (
                 <>
-                  <button
+                  <Button
                     type="button"
+                    variant="outline"
                     className={`profile-hub-handle-copy${handleCopied ? ' is-copied' : ''}`}
                     aria-label={handleCopied ? publicText('copiedShort') : `${publicText('copy')}: @${p.username}`}
                     onClick={() => copyProfileHandle(p.username)}
@@ -500,7 +533,7 @@ export function ProfileForm({
                     <span aria-live="polite">
                       {handleCopied ? publicText('copiedShort') : <bdi>@{p.username}</bdi>}
                     </span>
-                  </button>
+                  </Button>
                   <ShareProfile username={p.username} publicId={p.public_id} variant="icon" />
                   {manualShareLink && (
                     <label className={styles.manualCopy}>
@@ -552,7 +585,6 @@ export function ProfileForm({
               <summary className="profile-settings-summary-head">
                 <div className="profile-settings-summary-copy">
                   <strong>{t('settingsSummaryTitle')}</strong>
-                  <span>{t('privacyGuideSubtitle')}</span>
                 </div>
                 <span className="profile-settings-summary-chevron" aria-hidden>
                   <ChevronDown size={16} />
@@ -585,16 +617,19 @@ export function ProfileForm({
                           </strong>
                         </div>
                       </div>
-                      <button
+                      <Button
                         type="button"
+                        variant="outline"
+                        size="icon"
                         className="profile-hub-row-pen-btn"
                         disabled={!canEdit}
                         aria-label={`${t('editAction')} ${t('display_name')}`}
                         title={t('editAction')}
+                        data-inline-edit-target="display_name"
                         onClick={() => openSheet('display_name')}
                       >
                         <Pencil size={13} strokeWidth={2.25} aria-hidden />
-                      </button>
+                      </Button>
                     </>
                   )}
                 </div>
@@ -643,16 +678,19 @@ export function ProfileForm({
                           </strong>
                         </div>
                       </div>
-                      <button
+                      <Button
                         type="button"
+                        variant="outline"
+                        size="icon"
                         className="profile-hub-row-pen-btn"
                         disabled={!canEdit}
                         aria-label={`${t('editAction')} ${t('rowLocation')}`}
                         title={t('editAction')}
+                        data-inline-edit-target="location"
                         onClick={() => openSheet('location')}
                       >
                         <Pencil size={13} strokeWidth={2.25} aria-hidden />
-                      </button>
+                      </Button>
                     </>
                   )}
                 </div>
@@ -684,16 +722,19 @@ export function ProfileForm({
                           </strong>
                         </div>
                       </div>
-                      <button
+                      <Button
                         type="button"
+                        variant="outline"
+                        size="icon"
                         className="profile-hub-row-pen-btn"
                         disabled={!canEdit}
                         aria-label={`${t(p.favorite_racket ? 'editAction' : 'addAction')} ${t('favorite_racket')}`}
                         title={t(p.favorite_racket ? 'editAction' : 'addAction')}
+                        data-inline-edit-target="favorite_racket"
                         onClick={() => openSheet('favorite_racket')}
                       >
                         <Pencil size={13} strokeWidth={2.25} aria-hidden />
-                      </button>
+                      </Button>
                     </>
                   )}
                 </div>
@@ -721,16 +762,19 @@ export function ProfileForm({
                           </strong>
                         </div>
                       </div>
-                      <button
+                      <Button
                         type="button"
+                        variant="outline"
+                        size="icon"
                         className="profile-hub-row-pen-btn"
                         disabled={!canEdit}
                         aria-label={`${t(p.bio ? 'editAction' : 'addAction')} ${t('bio')}`}
                         title={t(p.bio ? 'editAction' : 'addAction')}
+                        data-inline-edit-target="bio"
                         onClick={() => openSheet('bio')}
                       >
                         <Pencil size={13} strokeWidth={2.25} aria-hidden />
-                      </button>
+                      </Button>
                     </>
                   )}
                 </div>
@@ -761,18 +805,19 @@ export function ProfileForm({
                         </div>
                       </div>
                       <div className="profile-hub-row-end">
-                        <span className={`seller-pill ${p.is_public ? 'is-ready' : 'is-muted'}`}>
-                          {t(p.is_public ? 'statusLive' : 'statusPrivate')}
-                        </span>
-                        <button
+                        <Button
                           type="button"
+                          variant="outline"
+                          size="icon"
                           className="profile-hub-row-pen-btn"
+                          disabled={!canEdit}
                           aria-label={`${t('editAction')} ${t('rowVisibility')}`}
                           title={t('editAction')}
+                          data-inline-edit-target="visibility"
                           onClick={() => openSheet('visibility')}
                         >
                           <Pencil size={13} strokeWidth={2.25} aria-hidden />
-                        </button>
+                        </Button>
                       </div>
                     </>
                   )}
@@ -813,16 +858,19 @@ export function ProfileForm({
                               : 'statusOff',
                           )}
                         </span>
-                        <button
+                        <Button
                           type="button"
+                          variant="outline"
+                          size="icon"
                           className="profile-hub-row-pen-btn"
                           disabled={!canEdit}
                           aria-label={`${t(p.whatsapp_e164 ? 'editAction' : 'addAction')} ${t('contactTitle')}`}
                           title={t(p.whatsapp_e164 ? 'editAction' : 'addAction')}
+                          data-inline-edit-target="whatsapp"
                           onClick={() => openSheet('whatsapp')}
                         >
                           <Pencil size={13} strokeWidth={2.25} aria-hidden />
-                        </button>
+                        </Button>
                       </div>
                     </>
                   )}
@@ -832,17 +880,20 @@ export function ProfileForm({
 
             <section className="profile-inline-ads-section" aria-labelledby="profile-listings-heading">
               <div className="profile-inline-ads-head">
-                <h2 id="profile-listings-heading">
+                <h2 id="profile-listings-heading" ref={listingsHeading} tabIndex={-1}>
                   {t('activeListingsTitle')}
                   {activeListings.length > 0 && (
                     <span className={styles.count}>{formatAmount(activeListings.length, locale)}</span>
                   )}
                 </h2>
-                <Button asChild variant="secondary" className={styles.manage}>
+                <Button asChild variant="outline" className={styles.manage}>
                   <Link href="/account/listings">{listingsLabel ?? t('manageAllAds')}</Link>
                 </Button>
               </div>
 
+              <div role="status" aria-live="polite" className={featuredFeedback ? 'seller-feedback-banner is-success' : 'sr-only'}>
+                {featuredFeedback && featuredText('redeemSuccess')}
+              </div>
               {ownerListingsUnavailable ? (
                 <p role="status" className="profile-inline-ads-empty">{t('activeListingsUnavailable')}</p>
               ) : activeListings.length > 0 ? (
@@ -855,6 +906,12 @@ export function ProfileForm({
                         : ad.priceEgp !== null
                           ? marketText('price', { amount: formatAmount(ad.priceEgp, locale) })
                           : editorText('dashboardPriceUnset');
+                    const activeBoost = openFeaturedIds.has(ad.id);
+                    const boostSummary = featured[ad.id];
+                    const campaign = featuredDashboard?.campaigns.find(({ listing_id }) => listing_id === ad.id);
+                    const boostLabel = boostSummary && boostSummary.tone !== 'muted'
+                      ? boostSummary.statusLabel
+                      : featuredText(campaign?.state === 'running' ? 'statusRunning' : 'metricPaused');
                     return (
                       <article key={ad.id} className="profile-dubizzle-ad-card">
                         <div className="profile-dubizzle-ad-visual">
@@ -883,19 +940,30 @@ export function ProfileForm({
                               <bdi>{adTitle}</bdi>
                             </Link>
                           </h3>
-                          <div className="profile-dubizzle-ad-foot">
-                            <span className="profile-dubizzle-ad-cat">
-                              {marketText(ad.category)}
+                          <span className="profile-dubizzle-ad-cat">{marketText(ad.category)}</span>
+                        </div>
+                        <div className={styles.adActions}>
+                          {canFeature && !activeBoost && (
+                            <FeatureAdButton listingId={ad.id}
+                              className={styles.adAction}
+                              onClick={(event) => {
+                                featureTrigger.current = event.currentTarget;
+                                setFeaturedFeedback(false);
+                                setRedeemId(ad.id);
+                              }}
+                            />
+                          )}
+                          {activeBoost && (
+                            <span data-profile-featured-status={ad.id} className={styles.adStatus}>
+                              {boostLabel}
                             </span>
-                            <Link
-                              href={`/account/listings/${ad.id}`}
-                              prefetch={false}
-                              className="profile-inline-ad-edit"
-                            >
-                              <Pencil size={12} aria-hidden />
+                          )}
+                          <Button asChild variant="outline" className={styles.adAction}>
+                            <Link href={`/account/listings/${ad.id}`} prefetch={false}>
+                              <Pencil size={15} aria-hidden />
                               <span>{t('editAction')}</span>
                             </Link>
-                          </div>
+                          </Button>
                         </div>
                       </article>
                     );
@@ -910,8 +978,8 @@ export function ProfileForm({
           </div>
 
           <aside className={styles.side} aria-label={t('tabPrivacy')}>
-            <section className="profile-hub-surface profile-hub-privacy-info" aria-label={t('privacyGuideTitle')}>
-              <div className="profile-hub-strip">{t('privacyGuideTitle')}</div>
+            <details className={styles.privacyGuide}>
+              <summary className={styles.privacySummary}>{t('privacyGuideTitle')}</summary>
               <div className="profile-hub-privacy-rows">
                 <div className="seller-privacy-block">
                   <h3>
@@ -928,7 +996,7 @@ export function ProfileForm({
                   <p>{t('privacyPrivateBody')}</p>
                 </div>
               </div>
-            </section>
+            </details>
 
             <FeedbackGroupCard variant="surface" />
 
@@ -945,6 +1013,18 @@ export function ProfileForm({
           </aside>
         </div>
       </div>
+
+      {featuredDashboard && redeemListing && (
+        <RedeemFeaturedSheet
+          key={redeemListing.id}
+          listing={redeemListing}
+          dashboard={featuredDashboard}
+          supportHref={featuredSupportHref}
+          onClose={() => setRedeemId(null)}
+          restoreFocus={restoreFeatureFocus}
+          onSuccess={() => setFeaturedFeedback(true)}
+        />
+      )}
 
       <ProfileEditSheet
         open={sheetOpen && visibilitySheetMode}

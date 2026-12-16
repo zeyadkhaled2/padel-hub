@@ -65,7 +65,6 @@ export async function AuthPage({
 
           <div className="auth-brand-body">
             <h2>{t('authBrandHeadline')}</h2>
-            <p className="auth-brand-subtitle">{t('authBrandSubtitle')}</p>
 
             <ul className="auth-brand-benefits">
               {benefits.map((label) => (
@@ -102,7 +101,7 @@ export async function AuthPage({
           </div>
           <header className="auth-header">
             <h1>{t(mode)}</h1>
-            <p className="auth-intro">{t(mode === 'signin' ? 'signInIntro' : 'signUpIntro')}</p>
+            {mode === 'signup' && <p className="auth-intro">{t('signUpIntro')}</p>}
           </header>
           {config ? (
             <AuthForm

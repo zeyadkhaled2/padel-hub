@@ -33,6 +33,7 @@
 
 .hub :global(.profile-hub-identity) {
   align-items: flex-start;
+  min-inline-size: 0;
   text-align: start;
 }
 
@@ -42,6 +43,8 @@
 }
 
 .hub :global(.profile-hub-meta) {
+  inline-size: 100%;
+  min-inline-size: 0;
   column-gap: 8px;
   row-gap: 4px;
 }
@@ -67,6 +70,29 @@
 .hub :global(.profile-hub-qr-icon-btn),
 .hub :global(.profile-hub-row-pen-btn) {
   min-block-size: 44px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface-soft);
+  color: var(--text);
+}
+
+.hub :global(.profile-hub-handle-copy) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding-inline: 10px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.hub :global(.profile-hub-handle-copy > span) {
+  min-inline-size: 0;
+}
+
+.hub :global(.profile-hub-handle-copy:focus-visible),
+.hub :global(.profile-hub-qr-icon-btn:focus-visible),
+.hub :global(.profile-hub-row-pen-btn:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 
 .hub :global(.profile-hub-qr-icon-btn),
@@ -171,12 +197,57 @@
 }
 
 .hub :global(.profile-dubizzle-ad-card) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
   border: 1px solid var(--border);
 }
 
-.hub :global(.profile-inline-ad-edit) {
-  min-block-size: 36px;
+.adActions {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 1fr) minmax(72px, auto);
+  align-items: center;
+  gap: 8px;
+  padding-block-start: 8px;
+  border-block-start: 1px solid var(--border);
 }
+
+.adActions > :only-child {
+  grid-column: 2;
+}
+
+.adAction {
+  min-inline-size: 0;
+  min-block-size: 44px;
+  white-space: normal;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.adStatus {
+  min-inline-size: 0;
+  color: var(--accent);
+  font-size: 0.8125rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.privacyGuide {
+  min-inline-size: 0;
+  padding: 4px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.privacySummary {
+  cursor: pointer;
+  min-block-size: 44px;
+  align-content: center;
+  font-weight: 650;
+}
+
 
 .hub :global(.profile-inline-ads-empty) {
   padding: 14px 16px;
@@ -184,8 +255,9 @@
   text-align: start;
 }
 
-.side :global(.profile-hub-privacy-rows) {
+.privacyGuide :global(.profile-hub-privacy-rows) {
   grid-template-columns: minmax(0, 1fr);
+  padding-inline: 0;
 }
 
 .side :global(.account-deletion-card) {
