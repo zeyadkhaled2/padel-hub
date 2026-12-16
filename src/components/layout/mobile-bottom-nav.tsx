@@ -68,10 +68,43 @@ export function MobileBottomNav({ accountTab }: MobileBottomNavProps) {
     tab: PendingTab;
     fromPath: string;
   } | null>(null);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
   const timerRef = useRef<number | null>(null);
 
   useEffect(() => {
+    const isTextEntry = (target: EventTarget | null) => {
+      if (!(target instanceof HTMLElement)) return false;
+      const tag = target.tagName;
+      if (tag === 'TEXTAREA' || tag === 'SELECT') return true;
+      if (tag === 'INPUT') {
+        const type = (target as HTMLInputElement).type;
+        return !['checkbox', 'radio', 'file', 'hidden', 'submit', 'button', 'reset'].includes(type);
+      }
+      return target.isContentEditable;
+    };
+
+    const updateKeyboardState = () => {
+      const vv = window.visualViewport;
+      const viewportShrunk = vv ? vv.height < window.innerHeight * 0.75 : false;
+      const focusedText = isTextEntry(document.activeElement);
+      setKeyboardOpen(viewportShrunk || focusedText);
+    };
+
+    const handleFocusIn = (event: FocusEvent) => {
+      if (isTextEntry(event.target)) setKeyboardOpen(true);
+    };
+    const handleFocusOut = () => {
+      window.setTimeout(updateKeyboardState, 80);
+    };
+
+    document.addEventListener('focusin', handleFocusIn);
+    document.addEventListener('focusout', handleFocusOut);
+    window.visualViewport?.addEventListener('resize', updateKeyboardState);
+
     return () => {
+      document.removeEventListener('focusin', handleFocusIn);
+      document.removeEventListener('focusout', handleFocusOut);
+      window.visualViewport?.removeEventListener('resize', updateKeyboardState);
       if (timerRef.current !== null) {
         window.clearTimeout(timerRef.current);
       }
@@ -139,6 +172,8 @@ export function MobileBottomNav({ accountTab }: MobileBottomNavProps) {
       className="mobile-bottom-nav"
       aria-label={t('bottomNavLabel')}
       data-pending-tab={pendingTab ?? undefined}
+      data-keyboard-open={keyboardOpen ? 'true' : undefined}
+      hidden={keyboardOpen || undefined}
       onClickCapture={handleNavClickCapture}
     >
       <Link

@@ -958,7 +958,6 @@ export function PhotoForm({
                     setReplace(null);
                     fileInput.current?.click();
                   }}
-                  aria-label={t('addSlotLabel', { number: slotNumber })}
                   className="photo-empty-slot is-interactive"
                 >
                   <span className="photo-empty-slot-icon" aria-hidden="true">

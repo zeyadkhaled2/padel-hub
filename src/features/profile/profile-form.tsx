@@ -493,7 +493,7 @@ export function ProfileForm({
                   <button
                     type="button"
                     className={`profile-hub-handle-copy${handleCopied ? ' is-copied' : ''}`}
-                    aria-label={publicText('copy')}
+                    aria-label={handleCopied ? publicText('copiedShort') : `${publicText('copy')}: @${p.username}`}
                     onClick={() => copyProfileHandle(p.username)}
                   >
                     {handleCopied ? <Check size={15} aria-hidden /> : <Link2 size={15} aria-hidden />}

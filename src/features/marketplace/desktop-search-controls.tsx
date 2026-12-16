@@ -413,7 +413,7 @@ export function DesktopSearchControls({
                     type="button"
                     aria-haspopup="listbox"
                     aria-expanded={sortOpen}
-                    aria-label={labels.sort}
+                    aria-label={`${labels.sort}: ${activeSortLabel}`}
                     onClick={() => setSortOpen((prev) => !prev)}
                     className="inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-xl bg-transparent px-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-secondary/70 focus-visible:outline-2 focus-visible:outline-ring sm:min-h-11"
                   >

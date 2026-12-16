@@ -12,6 +12,7 @@ import { Heart, LayoutGrid, ListRestart, Rows3 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { readSavedPosts, setPostSaved, type SavedState } from './saved-posts';
 import { Link, useRouter } from '@/i18n/navigation';
+import { CompareTray } from './compare-tray';
 import { FeaturedRow } from './featured-row';
 import { FeedPostCard } from './feed-post-card';
 import { FeedLeftSidebar, FeedSavedSidebar, SavedPostsSheet } from './feed-sidebars';
@@ -307,6 +308,8 @@ export function MarketplaceFeedShell({
         onOpenChange={setSavedSheetOpen}
         savedPosts={savedPosts} busy={busy} onRemove={(id) => changeSaved(id, false)}
       />
+
+      <CompareTray />
     </>
   );
 }

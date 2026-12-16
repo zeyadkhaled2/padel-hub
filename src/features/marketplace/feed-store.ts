@@ -24,6 +24,12 @@ export interface FeedPostItem {
   sellerBadgeLabel: string | null;
   sellerAvatarPreset?: string | null;
   whatsappHref: string;
+  brandModel?: string | null;
+  shapeLabel?: string | null;
+  weightLabel?: string | null;
+  yearLabel?: string | null;
+  shoeSizeLabel?: string | null;
+  swapPreference?: string | null;
 }
 
 export interface SavedPostPreview {

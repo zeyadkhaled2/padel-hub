@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- Authorization-checked equipment photos bypass the shared image optimizer. */
 'use client';
 
+import { CompareToggleButton } from './compare-toggle-button';
 import { WhatsAppContactLink } from './whatsapp-contact-link';
 import {
   useCallback,
@@ -96,6 +97,29 @@ export function FeedPostCard({ item, isSaved, busy, onSave, priority = false }: 
   function stepPhoto(delta: number) {
     if (count <= 1) return;
     setActiveIndex((prev) => (prev + delta + count) % count);
+  }
+
+  function handleGalleryKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (count <= 1) return;
+    const isRtl =
+      typeof document !== 'undefined' && document.documentElement.dir === 'rtl';
+    if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      event.stopPropagation();
+      stepPhoto(isRtl ? -1 : 1);
+    } else if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      event.stopPropagation();
+      stepPhoto(isRtl ? 1 : -1);
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      event.stopPropagation();
+      setActiveIndex(0);
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      event.stopPropagation();
+      setActiveIndex(count - 1);
+    }
   }
 
   function handleCardClick(event: MouseEvent<HTMLElement>) {
@@ -245,6 +269,7 @@ export function FeedPostCard({ item, isSaved, busy, onSave, priority = false }: 
       {src && (
         <div
           className="feed-post-gallery"
+          onKeyDown={count > 1 ? handleGalleryKeyDown : undefined}
           onTouchStart={count > 1 ? handleTouchStart : undefined}
           onTouchEnd={count > 1 ? handleTouchEnd : undefined}
           onTouchCancel={count > 1 ? () => { touchStartRef.current = null; } : undefined}
@@ -329,7 +354,9 @@ export function FeedPostCard({ item, isSaved, busy, onSave, priority = false }: 
                       event.stopPropagation();
                       setActiveIndex(index);
                     }}
-                  />
+                  >
+                    <span className="feed-post-dot-visual" aria-hidden="true" />
+                  </button>
                 ))}
               </div>
             </>
@@ -362,8 +389,33 @@ export function FeedPostCard({ item, isSaved, busy, onSave, priority = false }: 
               <span>{item.openToSwapLabel}</span>
             </span>
           )}
+          <CompareToggleButton
+            item={{
+              id: item.id,
+              title: item.title,
+              priceLabel: item.priceLabel,
+              conditionLabel: item.conditionLabel,
+              locationLabel: item.locationLabel,
+              offerLabel: item.openToSwapLabel ?? '',
+              brandModel: item.brandModel ?? null,
+              shapeLabel: item.shapeLabel ?? null,
+              weightLabel: item.weightLabel ?? null,
+              yearLabel: item.yearLabel ?? null,
+              shoeSizeLabel: item.shoeSizeLabel ?? null,
+              swapPreference: item.swapPreference ?? null,
+              mediaId: item.mediaIds[0] ?? null,
+              whatsappHref: item.whatsappHref,
+            }}
+          />
         </div>
       </div>
+
+      {(item.offerType === 'swap' || item.offerType === 'both') && item.swapPreference && (
+        <p className="feed-post-swap-note" title={item.swapPreference}>
+          <ArrowLeftRight size={13} className="shrink-0" aria-hidden />
+          <span className="truncate"><bdi>{tFeed('swapWants', { preference: item.swapPreference })}</bdi></span>
+        </p>
+      )}
 
       {/* D. Primary Action */}
       <WhatsAppContactLink

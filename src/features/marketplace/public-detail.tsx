@@ -18,6 +18,7 @@ import {
 import { Link } from '@/i18n/navigation';
 import { SellerAvatar } from '@/components/ui/seller-avatar';
 import { ViewTracker } from '@/features/analytics/view-tracker';
+import { fetchPublicProfile } from '@/features/profile/server';
 import { ReportForm } from '@/features/reports/forms';
 import { formatBrandLabel } from '@/lib/domain/equipment';
 import { formatAmount } from '@/lib/format';
@@ -29,6 +30,7 @@ import { PublicCard } from './public-card';
 import { publicListing, searchPublic, searchValues } from './public-data';
 import { getPublicRacketSpecRows } from './search';
 import { ShareListingButton } from './share-listing-button';
+import { WhatsAppStarters } from './whatsapp-starters';
 import type { PublicListing } from './types';
 import styles from './public-detail.module.css';
 
@@ -101,10 +103,17 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
   if (lookup.status === 'not_found') notFound();
 
   const { listing } = lookup;
-  const [seo, similarResult] = await Promise.all([
+  const [seo, similarResult, sellerProfileLookup] = await Promise.all([
     resolveListingSeo(listing, locale),
     searchPublic(searchValues({ category: listing.category, sort: 'newest', page: '1' })),
+    fetchPublicProfile(listing.seller.username, 1).catch(() => null),
   ]);
+  const moreFromSellerItems =
+    sellerProfileLookup?.status === 'ok'
+      ? sellerProfileLookup.profile.items
+          .filter((item) => item.id !== listing.id)
+          .slice(0, 3)
+      : [];
   const similarItems =
     similarResult.status === 'ok'
       ? similarResult.items
@@ -211,25 +220,28 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
 
         <aside className="detail-buy-box-col">
           <section className="detail-summary detail-buy-box">
-            <div className="detail-badges">
-              {isActive ? (
-                <span className={`condition is-${listing.condition}`}>
-                  {e(listing.condition)}
-                </span>
-              ) : (
-                <>
-                  <span className={`condition detail-status-pill is-status-${listing.status}`}>
-                    {e(listing.status)}
-                  </span>
-                  <span className={`detail-condition-pill is-${listing.condition}`}>
+            <div className="detail-passport-head">
+              <span className="detail-passport-badge">{t('equipmentPassport')}</span>
+              <div className="detail-badges">
+                {isActive ? (
+                  <span className={`condition is-${listing.condition}`}>
                     {e(listing.condition)}
                   </span>
-                </>
-              )}
-              <span className="card-meta-tag">{market(listing.category)}</span>
-              <span className={`detail-offer-pill is-offer-${listing.offer_type}`}>
-                {e(listing.offer_type)}
-              </span>
+                ) : (
+                  <>
+                    <span className={`condition detail-status-pill is-status-${listing.status}`}>
+                      {e(listing.status)}
+                    </span>
+                    <span className={`detail-condition-pill is-${listing.condition}`}>
+                      {e(listing.condition)}
+                    </span>
+                  </>
+                )}
+                <span className="card-meta-tag">{market(listing.category)}</span>
+                <span className={`detail-offer-pill is-offer-${listing.offer_type}`}>
+                  {e(listing.offer_type)}
+                </span>
+              </div>
             </div>
 
             <h1>
@@ -305,7 +317,9 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
                   className="avatar"
                 />
                 <div className="detail-seller-info">
-                  <span className="detail-seller-eyebrow">{t('seller')}</span>
+                  <span className="detail-seller-eyebrow">
+                    {listing.seller.account_type === 'business' ? t('sellerAccountBusiness') : t('seller')}
+                  </span>
                   <strong className="detail-seller-name">
                     <bdi>{listing.seller.display_name}</bdi>
                   </strong>
@@ -321,44 +335,6 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
                 </span>
               </Link>
             </div>
-            <div className="detail-highlights-strip">
-              <div className="detail-highlight-item">
-                <span className="detail-highlight-label">{e('condition')}</span>
-                <strong className="detail-highlight-value">{t('sellerReportedCondition', { condition: e(listing.condition) })}</strong>
-              </div>
-              <div className="detail-highlight-item">
-                <span className="detail-highlight-label">{e('brand_slug')}</span>
-                <strong className="detail-highlight-value">
-                  <bdi>{brandLabel}</bdi>
-                </strong>
-              </div>
-              {listing.category === 'shoes' ? (
-                <div className="detail-highlight-item">
-                  <span className="detail-highlight-label">{e('shoe_size_eu')}</span>
-                  <strong className="detail-highlight-value spec-tabular">
-                    {listing.shoe_size_eu}
-                  </strong>
-                </div>
-              ) : listing.category === 'rackets' && listing.racket_weight_grams ? (
-                <div className="detail-highlight-item">
-                  <span className="detail-highlight-label">{e('racket_weight_grams')}</span>
-                  <strong className="detail-highlight-value spec-tabular">
-                    {market('weightGramsShort', { weight: listing.racket_weight_grams })}
-                  </strong>
-                </div>
-              ) : (
-                <div className="detail-highlight-item">
-                  <span className="detail-highlight-label">{e('offer_type')}</span>
-                  <strong className="detail-highlight-value">{e(listing.offer_type)}</strong>
-                </div>
-              )}
-              <div className="detail-highlight-item">
-                <span className="detail-highlight-label">{t('location')}</span>
-                <strong className="detail-highlight-value">
-                  {zoneLabel ?? governorateLabel}
-                </strong>
-              </div>
-            </div>
             {isActive && (
               <div id="detail-primary-cta" className="detail-cta-wrap">
                 <Button asChild variant="whatsapp" className="detail-whatsapp-cta">
@@ -371,6 +347,11 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
                     <span>{t('whatsapp')}</span>
                   </WhatsAppContactLink>
                 </Button>
+                <WhatsAppStarters
+                  title={listing.title}
+                  isNegotiable={listing.is_negotiable && listing.price_egp !== null}
+                  supportsSwap={listing.offer_type === 'swap' || listing.offer_type === 'both'}
+                />
                 {confirmedText && (
                   <p className="detail-availability-note">
                     <CalendarCheck size={15} aria-hidden />
@@ -588,20 +569,23 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
               <h2 id="safety-heading">{t('safetyHeading')}</h2>
             </div>
             {isActive && (
-              <ul className="detail-safety-list">
-                <li>
-                  <CheckCircle2 size={15} aria-hidden />
-                  <span>{t('safetyTip1')}</span>
-                </li>
-                <li>
-                  <CheckCircle2 size={15} aria-hidden />
-                  <span>{t('safetyTip2')}</span>
-                </li>
-                <li>
-                  <CheckCircle2 size={15} aria-hidden />
-                  <span>{t('safetyTip3')}</span>
-                </li>
-              </ul>
+              <details className="detail-safety-details">
+                <summary>{t('safetyToggleLabel')}</summary>
+                <ul className="detail-safety-list">
+                  <li>
+                    <CheckCircle2 size={15} aria-hidden />
+                    <span>{t('safetyTip1')}</span>
+                  </li>
+                  <li>
+                    <CheckCircle2 size={15} aria-hidden />
+                    <span>{t('safetyTip2')}</span>
+                  </li>
+                  <li>
+                    <CheckCircle2 size={15} aria-hidden />
+                    <span>{t('safetyTip3')}</span>
+                  </li>
+                </ul>
+              </details>
             )}
             <p className={`detail-safety-disclaimer${isActive ? '' : ' is-standalone'}`}>
               {t('safety')}
@@ -614,6 +598,26 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
           </div>
         </div>
       </div>
+
+      {moreFromSellerItems.length > 0 && (
+        <section className="detail-similar-section" aria-labelledby="more-from-seller-heading">
+          <div className="detail-similar-head">
+            <h2 id="more-from-seller-heading">{t('moreFromSeller', { seller: listing.seller.display_name })}</h2>
+            <Link
+              href={`/@${listing.seller.username}`}
+              prefetch={false}
+              className="profile-inline-ads-manage"
+            >
+              {t('viewAllFromSeller')}
+            </Link>
+          </div>
+          <div className="listing-grid">
+            {moreFromSellerItems.map((item) => (
+              <PublicCard key={item.id} listing={item} />
+            ))}
+          </div>
+        </section>
+      )}
 
       {similarItems.length > 0 && (
         <section className="detail-similar-section" aria-labelledby="similar-heading">

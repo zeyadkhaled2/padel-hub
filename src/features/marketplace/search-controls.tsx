@@ -1,15 +1,34 @@
 'use client';
 
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type FormEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from 'react';
 import {
   ArrowUpDown,
   Check,
   ChevronDown,
+  Clock,
   Search,
   SlidersHorizontal,
+  Sparkles,
   X,
 } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
 import { useRouter } from '@/i18n/navigation';
+import {
+  clearRecentSearches,
+  filterBilingualSuggestions,
+  getRecentSearchesServerSnapshot,
+  getRecentSearchesSnapshot,
+  removeRecentSearch,
+  saveRecentSearch,
+  subscribeRecentSearches,
+} from './search-autocomplete';
 import { Button } from '@/components/ui/button';
 import {
   Sheet,
@@ -133,11 +152,22 @@ export function SearchControls({
   labels,
 }: SearchControlsProps) {
   const router = useRouter();
+  const locale = useLocale();
+  const tFeed = useTranslations('feed');
   const [open, setOpen] = useState(false);
   const [sortOpen, setSortOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [activeSuggestionIdx, setActiveSuggestionIdx] = useState(-1);
   const sortRef = useRef<HTMLDivElement>(null);
+  const searchWrapRef = useRef<HTMLDivElement>(null);
   const [searchText, setSearchText] = useState(initialValues.q);
   const [draft, setDraft] = useState<FilterState>(initialValues);
+  const recentSearches = useSyncExternalStore(
+    subscribeRecentSearches,
+    getRecentSearchesSnapshot,
+    getRecentSearchesServerSnapshot,
+  );
+  const bilingualSuggestions = filterBilingualSuggestions(searchText);
 
   useEffect(() => {
     if (!sortOpen) return;
@@ -157,6 +187,21 @@ export function SearchControls({
     };
   }, [sortOpen]);
 
+  useEffect(() => {
+    if (!searchOpen) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      if (
+        searchWrapRef.current &&
+        !searchWrapRef.current.contains(event.target as Node)
+      ) {
+        setSearchOpen(false);
+        setActiveSuggestionIdx(-1);
+      }
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    return () => document.removeEventListener('pointerdown', handlePointerDown);
+  }, [searchOpen]);
+
   const activeSortLabel =
     options.sorts.find((opt) => opt.value === initialValues.sort)?.label ??
     options.sorts[0]?.label ??
@@ -169,12 +214,65 @@ export function SearchControls({
     setOpen(nextOpen);
   };
 
+  const submitQueryText = (rawText: string) => {
+    const trimmed = rawText.trim();
+    if (trimmed) saveRecentSearch(trimmed);
+    setSearchText(trimmed);
+    setSearchOpen(false);
+    setActiveSuggestionIdx(-1);
+    router.push(
+      buildSearchHref(base, {
+        ...initialValues,
+        q: trimmed,
+      }),
+    );
+  };
+
   const handleSearchSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    submitQueryText(searchText);
+  };
+
+  const selectableQueries = [
+    ...(!searchText.trim() ? recentSearches : []),
+    ...bilingualSuggestions.map((s) => s.query),
+  ];
+
+  const handleSearchKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (!searchOpen && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+      setSearchOpen(true);
+      return;
+    }
+    if (!searchOpen) return;
+    if (event.key === 'Escape') {
+      setSearchOpen(false);
+      setActiveSuggestionIdx(-1);
+      return;
+    }
+    if (event.key === 'ArrowDown' && selectableQueries.length > 0) {
+      event.preventDefault();
+      setActiveSuggestionIdx((prev) => (prev + 1) % selectableQueries.length);
+    } else if (event.key === 'ArrowUp' && selectableQueries.length > 0) {
+      event.preventDefault();
+      setActiveSuggestionIdx((prev) =>
+        prev <= 0 ? selectableQueries.length - 1 : prev - 1,
+      );
+    } else if (event.key === 'Enter' && activeSuggestionIdx >= 0 && selectableQueries[activeSuggestionIdx]) {
+      event.preventDefault();
+      submitQueryText(selectableQueries[activeSuggestionIdx]);
+    }
+  };
+
+  const handleCategoryChip = (catValue: string) => {
+    const nextCat = initialValues.category === catValue ? '' : catValue;
+    const offerStillValid = nextCat === '' || nextCat === 'rackets';
     router.push(
       buildSearchHref(base, {
         ...initialValues,
         q: searchText.trim(),
+        category: nextCat,
+        size: nextCat === 'shoes' ? initialValues.size : '',
+        offer: offerStillValid ? initialValues.offer : '',
       }),
     );
   };
@@ -312,14 +410,25 @@ export function SearchControls({
           onSubmit={handleSearchSubmit}
           className="flex flex-wrap items-center gap-0.5 rounded-2xl bg-card p-1 shadow-[0_2px_12px_-4px_rgba(14,22,41,0.08)] ring-1 ring-border/50 sm:flex-nowrap sm:gap-1.5 sm:p-1.5"
         >
-          <div className="flex min-w-0 basis-full items-center gap-2.5 rounded-xl bg-transparent px-2.5 sm:basis-auto sm:flex-1 sm:px-3">
+          <div ref={searchWrapRef} className="relative flex min-w-0 basis-full items-center gap-2.5 rounded-xl bg-transparent px-2.5 sm:basis-auto sm:flex-1 sm:px-3">
             <Search size={18} className="shrink-0 text-muted-foreground" aria-hidden />
             <input
               id="marketplace-search-input"
               name="q"
               value={searchText}
-              onChange={(event) => setSearchText(event.target.value)}
+              onChange={(event) => {
+                setSearchText(event.target.value);
+                setSearchOpen(true);
+                setActiveSuggestionIdx(-1);
+              }}
+              onFocus={() => setSearchOpen(true)}
+              onKeyDown={handleSearchKeyDown}
               enterKeyHint="search"
+              autoComplete="off"
+              role="combobox"
+              aria-autocomplete="list"
+              aria-expanded={searchOpen}
+              aria-controls="marketplace-search-suggestions"
               maxLength={maxQueryLength}
               aria-label={labels.search}
               placeholder={labels.placeholder}
@@ -335,6 +444,80 @@ export function SearchControls({
                 <X size={15} aria-hidden />
               </button>
             )}
+
+            {searchOpen && (recentSearches.length > 0 || bilingualSuggestions.length > 0) && (
+              <div
+                id="marketplace-search-suggestions"
+                role="listbox"
+                aria-label={tFeed('searchSuggestionsLabel')}
+                className="search-autocomplete-popover"
+              >
+                {!searchText.trim() && recentSearches.length > 0 && (
+                  <div className="search-autocomplete-group">
+                    <div className="search-autocomplete-head">
+                      <span>{tFeed('recentSearches')}</span>
+                      <button
+                        type="button"
+                        className="search-autocomplete-clear"
+                        onClick={() => clearRecentSearches()}
+                      >
+                        {tFeed('clearRecent')}
+                      </button>
+                    </div>
+                    {recentSearches.map((term, idx) => (
+                      <div key={term} className="search-autocomplete-row">
+                        <button
+                          type="button"
+                          role="option"
+                          aria-selected={activeSuggestionIdx === idx}
+                          className={`search-autocomplete-opt${activeSuggestionIdx === idx ? ' is-active' : ''}`}
+                          onClick={() => submitQueryText(term)}
+                        >
+                          <Clock size={14} className="shrink-0 text-muted-foreground" aria-hidden />
+                          <span className="truncate"><bdi>{term}</bdi></span>
+                        </button>
+                        <button
+                          type="button"
+                          className="search-autocomplete-remove"
+                          aria-label={tFeed('removeRecentItem', { term })}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            removeRecentSearch(term);
+                          }}
+                        >
+                          <X size={13} aria-hidden />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {bilingualSuggestions.length > 0 && (
+                  <div className="search-autocomplete-group">
+                    <div className="search-autocomplete-head">
+                      <span>{tFeed('popularSearches')}</span>
+                    </div>
+                    {bilingualSuggestions.map((item, sIdx) => {
+                      const flatIdx = (!searchText.trim() ? recentSearches.length : 0) + sIdx;
+                      const label = locale === 'ar' ? item.labelAr : item.labelEn;
+                      return (
+                        <button
+                          key={item.query}
+                          type="button"
+                          role="option"
+                          aria-selected={activeSuggestionIdx === flatIdx}
+                          className={`search-autocomplete-opt${activeSuggestionIdx === flatIdx ? ' is-active' : ''}`}
+                          onClick={() => submitQueryText(item.query)}
+                        >
+                          <Sparkles size={14} className="shrink-0 text-primary" aria-hidden />
+                          <span className="truncate"><bdi>{label}</bdi></span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           <span
@@ -348,7 +531,7 @@ export function SearchControls({
                 type="button"
                 aria-haspopup="listbox"
                 aria-expanded={sortOpen}
-                aria-label={labels.sort}
+                aria-label={`${labels.sort}: ${activeSortLabel}`}
                 onClick={() => setSortOpen((prev) => !prev)}
                 className="inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-xl bg-transparent px-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-secondary/70 focus-visible:outline-2 focus-visible:outline-ring sm:min-h-11"
               >
@@ -716,6 +899,47 @@ export function SearchControls({
           </SheetFooter>
         </SheetContent>
       </Sheet>
+
+      {hasLiveFilters && (
+        <div
+          className="category-chip-bar"
+          role="group"
+          aria-label={tFeed('categoriesHeading')}
+        >
+          <button
+            type="button"
+            aria-pressed={initialValues.category === ''}
+            onClick={() => handleCategoryChip('')}
+            className={`category-chip-pill${initialValues.category === '' ? ' is-active' : ''}`}
+          >
+            <span>{tFeed('allGear')}</span>
+          </button>
+          {options.categories.map((cat) => {
+            const imgMap: Record<string, string> = {
+              rackets: '/images/category-preview/racket.webp',
+              balls: '/images/category-preview/balls.webp',
+              shoes: '/images/category-preview/shoes.webp',
+              accessories: '/images/category-preview/bags.webp',
+            };
+            const active = initialValues.category === cat.value;
+            return (
+              <button
+                key={cat.value}
+                type="button"
+                aria-pressed={active}
+                onClick={() => handleCategoryChip(cat.value)}
+                className={`category-chip-pill${active ? ' is-active' : ''}`}
+              >
+                {imgMap[cat.value] && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={imgMap[cat.value]} alt="" width={22} height={22} className="category-chip-thumb" />
+                )}
+                <span>{cat.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {hasLiveFilters && quickPills.length > 0 && (
         <div

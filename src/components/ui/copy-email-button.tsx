@@ -77,7 +77,7 @@ export function CopyEmailButton({
     <Button variant="secondary" className={`copy-email-btn${compact ? ' is-compact' : ''}${copied ? ' is-copied' : ''}`}
       type="button"
       onClick={handleCopy}
-      aria-label={ariaLabel}
+      aria-label={copied ? copiedLabel : ariaLabel.includes(label) ? ariaLabel : `${label} — ${ariaLabel}`}
       aria-live="polite"
     >
       {copied ? <Check size={compact ? 14 : 16} aria-hidden="true" /> : <Copy size={compact ? 14 : 16} aria-hidden="true" />}

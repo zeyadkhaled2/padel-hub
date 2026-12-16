@@ -135,9 +135,9 @@ export async function NeedsAttentionPanel({
       <CardContent className="px-4 pb-4 sm:px-5 sm:pb-5">
         {allClear && <Alert variant="success" className="mb-3">{t('allClear')}</Alert>}
         <ul className="m-0 grid list-none grid-cols-1 gap-2 p-0 min-[800px]:grid-cols-3">
-          {work.map(({ label, description, count, href, link, Icon, tone }) => (
+          {work.map(({ label, description, count, href, Icon, tone }) => (
             <li key={href} className="min-w-0">
-              <Link href={href} aria-label={`${link}: ${count.toLocaleString(locale)}`} className="group grid h-full min-h-14 grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2.5 rounded-xl border border-border/60 bg-background p-2.5 transition-colors hover:border-primary/45 hover:bg-secondary/35 focus-visible:outline-2 focus-visible:outline-ring">
+              <Link href={href} className="group grid h-full min-h-14 grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2.5 rounded-xl border border-border/60 bg-background p-2.5 transition-colors hover:border-primary/45 hover:bg-secondary/35 focus-visible:outline-2 focus-visible:outline-ring">
                 <span aria-hidden="true" className={cn('grid size-8 place-items-center rounded-lg', count ? tone : 'bg-secondary text-muted-foreground')}>
                   <Icon size={16} />
                 </span>
@@ -145,7 +145,7 @@ export async function NeedsAttentionPanel({
                   <span className="block text-sm font-semibold text-foreground group-hover:text-primary">{label}</span>
                   <span className="block text-xs leading-relaxed text-muted-foreground">{description}</span>
                 </span>
-                <strong aria-hidden="true" className="pt-0.5 text-lg leading-tight tabular-nums">{count.toLocaleString(locale)}</strong>
+                <strong className="pt-0.5 text-lg leading-tight tabular-nums">{count.toLocaleString(locale)}</strong>
               </Link>
             </li>
           ))}

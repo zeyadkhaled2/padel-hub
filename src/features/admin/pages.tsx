@@ -224,12 +224,12 @@ export async function AdminPage({
           <Link
             href="/"
             className="inline-flex min-h-11 items-center gap-2.5"
-            aria-label={t('backToMarketplace')}
           >
             <BrandLogo variant="horizontal" size="sm" decorative />
             <Badge variant="info" className="text-[11px]">
               {t('adminBadge')}
             </Badge>
+            <span className="sr-only">{t('backToMarketplace')}</span>
           </Link>
           <div className="flex flex-wrap items-center gap-3">
             <Suspense fallback={null}>
@@ -469,7 +469,7 @@ export async function AdminReviewPage({
                     ? cn(detailStyles.wideFact, 'border-s-2 border-s-status-warn bg-status-warn-bg rounded-lg ps-3')
                     : key === 'description' ? detailStyles.wideFact : undefined;
                   const dtClass = cn('mb-1 text-xs font-semibold', isDisclosure ? 'text-status-warn' : 'text-muted-foreground');
-                  const ddClass = cn('m-0 whitespace-pre-wrap text-sm [overflow-wrap:anywhere]', key === 'price_egp' && 'text-base font-bold tabular-nums');
+                  const ddClass = cn('m-0 whitespace-pre-wrap text-sm text-foreground [overflow-wrap:anywhere]', key === 'price_egp' && 'text-base font-bold tabular-nums');
                   return (
                     <div key={key} className={cn('min-w-0 border-b border-border/45 py-2.5', tileClass)}>
                       <dt className={dtClass}>{e.has(key) ? e(key) : t(key)}</dt>

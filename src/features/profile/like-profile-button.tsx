@@ -50,14 +50,15 @@ export function LikeProfileButton({
     return (
       <div className="profile-like-wrap">
         <Button asChild variant="secondary" className="profile-like-btn">
-          <Link
-            href="/auth/signin"
-            aria-label={t('likeSignInAria', { username, count: formattedCount })}
-          >
+          <Link href="/auth/signin">
             <Heart size={16} aria-hidden />
             <span>{t('likeAction')}</span>
             <span className="profile-like-count-badge" dir="ltr">
               {formattedCount}
+            </span>
+            <span className="sr-only">
+              {' '}
+              — {t('likeSignInAria', { username, count: formattedCount })}
             </span>
           </Link>
         </Button>

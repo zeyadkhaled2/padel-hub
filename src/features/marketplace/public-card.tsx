@@ -1,8 +1,9 @@
 import { getLocale, getTranslations } from 'next-intl/server';
-import { MapPin } from 'lucide-react';
+import { ArrowLeftRight, MapPin } from 'lucide-react';
 import { SellerAvatar } from '@/components/ui/seller-avatar';
 import { Link } from '@/i18n/navigation';
 import { formatAmount, formatRelativeTime, isPublishedWithinHours } from '@/lib/format';
+import { CompareToggleButton } from './compare-toggle-button';
 import { ListingCardPhoto } from './listing-card-photo';
 import type { PublicListing } from './public-data';
 
@@ -13,11 +14,12 @@ export async function PublicCard({
   listing: PublicListing;
   showUsedCondition?: boolean;
 }) {
-  const [t, b, e, a, locale] = await Promise.all([
+  const [t, b, e, a, f, locale] = await Promise.all([
     getTranslations('market'),
     getTranslations('buyer'),
     getTranslations('listingEditor'),
     getTranslations('account'),
+    getTranslations('feed'),
     getLocale(),
   ]);
 
@@ -72,6 +74,28 @@ export async function PublicCard({
           {listing.is_negotiable && listing.price_egp !== null ? (
             <span className="card-negotiable-tag">{t('negotiable')}</span>
           ) : null}
+          <CompareToggleButton
+            className="ms-auto"
+            item={{
+              id: listing.id,
+              title: listing.title,
+              priceLabel:
+                listing.price_egp === null
+                  ? e('swap')
+                  : t('price', { amount: formatAmount(listing.price_egp, locale) }),
+              conditionLabel: e(listing.condition),
+              locationLabel,
+              offerLabel: e(listing.offer_type),
+              brandModel: [listing.brand_custom ?? listing.brand_slug, listing.model].filter(Boolean).join(' ') || null,
+              shapeLabel: listing.racket_shape ? e(`shapes.${listing.racket_shape}`) : null,
+              weightLabel: listing.racket_weight_grams ? `${listing.racket_weight_grams} g` : null,
+              yearLabel: listing.racket_year ? String(listing.racket_year) : null,
+              shoeSizeLabel: listing.shoe_size_eu ? `EU ${listing.shoe_size_eu}` : null,
+              swapPreference: listing.swap_preference ?? null,
+              mediaId: listing.media_ids[0] ?? null,
+              whatsappHref: `/api/contact/${listing.id}?locale=${locale}`,
+            }}
+          />
         </div>
 
         <h3>
@@ -80,12 +104,18 @@ export async function PublicCard({
           </Link>
         </h3>
 
+        {(listing.offer_type === 'swap' || listing.offer_type === 'both') && listing.swap_preference ? (
+          <p className="card-swap-note" title={listing.swap_preference}>
+            <ArrowLeftRight size={12} className="shrink-0" aria-hidden />
+            <span className="truncate"><bdi>{f('swapWants', { preference: listing.swap_preference })}</bdi></span>
+          </p>
+        ) : null}
+
         <div className="card-footer">
           <Link
             href={`/@${listing.seller.username}`}
             prefetch={false}
             className="card-seller-chip"
-            aria-label={listing.seller.display_name}
             title={listing.seller.display_name}
           >
             <SellerAvatar

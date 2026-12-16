@@ -68,11 +68,12 @@ export async function PublicProfilePage({
   if (!parsedPage.ok) notFound();
   const { page } = parsedPage;
 
-  const [locale, t, a, market] = await Promise.all([
+  const [locale, t, a, market, buyer] = await Promise.all([
     getLocale(),
     getTranslations('publicProfile'),
     getTranslations('account'),
     getTranslations('market'),
+    getTranslations('buyer'),
   ]);
   const lookup = await fetchPublicProfile(username, page);
 
@@ -138,6 +139,11 @@ export async function PublicProfilePage({
             <div className="storefront-eyebrow-row">
               <span className="storefront-handle">
                 <bdi>@{profile.username}</bdi>
+              </span>
+              <span className="storefront-account-pill">
+                {profile.account_type === 'business'
+                  ? buyer('sellerAccountBusiness')
+                  : buyer('sellerAccountPersonal')}
               </span>
             </div>
 
@@ -210,7 +216,7 @@ export async function PublicProfilePage({
         </div>
 
         {profile.items.length ? (
-          <div className="listing-grid">
+          <div className="listing-grid" data-count={profile.items.length}>
             {profile.items.map((listing) => (
               <PublicCard key={listing.id} listing={listing} />
             ))}

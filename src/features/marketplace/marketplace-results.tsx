@@ -124,6 +124,12 @@ export async function MarketplaceResults({ values }: { values: MarketplaceSearch
               listing.seller.account_type === 'business' ? tAccount('business') : null,
             sellerAvatarPreset: listing.seller.avatar_preset ?? null,
             whatsappHref: `/api/contact/${listing.id}?locale=${locale}`,
+            brandModel: [listing.brand_custom ?? listing.brand_slug, listing.model].filter(Boolean).join(' ') || null,
+            shapeLabel: listing.racket_shape ? tEditor(`shapes.${listing.racket_shape}`) : null,
+            weightLabel: listing.racket_weight_grams ? `${listing.racket_weight_grams} g` : null,
+            yearLabel: listing.racket_year ? String(listing.racket_year) : null,
+            shoeSizeLabel: listing.shoe_size_eu ? `EU ${listing.shoe_size_eu}` : null,
+            swapPreference: listing.swap_preference ?? null,
           };
         })
       : [];

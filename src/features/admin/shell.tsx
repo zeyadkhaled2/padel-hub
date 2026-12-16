@@ -127,12 +127,12 @@ export async function AdminShell({
             <Link
               href="/admin"
               className="inline-flex min-h-11 items-center gap-2.5"
-              aria-label={t('workspaceLabel')}
             >
               <BrandLogo variant="horizontal" size="sm" decorative />
               <Badge variant="info" className="text-[11px]">
                 {t('adminBadge')}
               </Badge>
+              <span className="sr-only">{t('workspaceLabel')}</span>
             </Link>
             <div className="flex items-center gap-1.5 lg:hidden">
               <Suspense fallback={null}><Preferences /></Suspense>

@@ -253,6 +253,9 @@ export function ProductGallery({ listingId, title, mediaIds }: ProductGalleryPro
         <div
           ref={trackRef}
           className="gallery-track"
+          tabIndex={total > 1 ? 0 : undefined}
+          role={total > 1 ? 'region' : undefined}
+          aria-label={total > 1 ? t('gallery') : undefined}
           onScroll={handleTrackScroll}
         >
           {mediaIds.map((mediaId, index) => {
@@ -453,6 +456,7 @@ export function ProductGallery({ listingId, title, mediaIds }: ProductGalleryPro
               className={`gallery-lightbox-stage${zoomed ? ' is-zoomed' : ''}`}
               onTouchStart={handleLightboxTouchStart}
               onTouchEnd={handleLightboxTouchEnd}
+              onDoubleClick={() => setZoomed((current) => !current)}
             >
               {activeSrc && (
                 <img
