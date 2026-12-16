@@ -9,6 +9,7 @@ import { Link } from '@/i18n/navigation';
 import { uuidSchema } from '@/lib/validation/shared';
 import { verifiedClient } from '@/server/supabase/server';
 import { ListingForm } from './listing-form';
+import styles from './editor-page.module.css';
 import {
   fetchOwnerListing,
   fetchOwnerListingDecision,
@@ -66,7 +67,7 @@ export default async function EditorPage({
     listing.status === 'rejected' ? await fetchOwnerListingDecision(client, id) : null;
 
   return (
-    <main id="main" className="container seller-page editor-page">
+    <main id="main" className={`container seller-page editor-page ${styles.editorPage}`}>
       {readOnly && <MutationNotice error={deletion.error} />}
       <ListingForm
         initial={listing}

@@ -1,0 +1,10 @@
+@media (max-width: 700px) {
+  /* The footer reserves clearance for the fixed action bar at the end of the page. */
+  .editorPage:has(> :global(.editor-workspace.has-mobile-island)) {
+    padding-block-end: 16px;
+  }
+
+  .editorPage > :global(.editor-workspace.has-mobile-island) {
+    padding-block-end: 0;
+  }
+}
