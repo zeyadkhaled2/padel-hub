@@ -316,8 +316,8 @@
   }
 }
 
-@media (max-width: 479px) {
-  .feedToolbar {
+@media (max-width: 600px) {
+  .feedToolbar:global(.feed-top-bar) {
     flex-wrap: wrap;
     row-gap: 0.5rem;
   }
@@ -336,6 +336,9 @@
     margin-inline-end: auto;
   }
 
+}
+
+@media (max-width: 479px) {
   /* Use an icon on narrow screens; the button still announces its destination. */
   .feedToolbar :global(.feed-top-controls .feed-view-mobile-switch) {
     inline-size: 44px;
