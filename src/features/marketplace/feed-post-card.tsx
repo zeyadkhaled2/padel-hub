@@ -295,6 +295,7 @@ export function FeedPostCard({ item, isSaved, busy, onSave, priority = false }: 
             width={800}
             height={600}
             loading={priority ? 'eager' : 'lazy'}
+            fetchPriority={priority ? 'high' : 'auto'}
             decoding="async"
             draggable={false}
             className={`feed-post-img${isBroken ? ' is-broken' : isLoaded ? ' is-loaded' : ' is-loading'}`}

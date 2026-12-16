@@ -187,8 +187,19 @@ function SubmissionConfirmation() {
 
   return (
     <section className={styles.confirmation} aria-labelledby="submission-confirmation-title">
-      <span className={styles.icon}>
-        <CheckCircle2 size={22} aria-hidden />
+      <span className={styles.icon} aria-hidden="true">
+        <span className={styles.ballShadow} />
+        <svg
+          width="28"
+          height="28"
+          viewBox="0 0 32 32"
+          fill="none"
+          className={styles.ballBounce}
+        >
+          <circle cx="16" cy="15" r="11" fill="currentColor" fillOpacity="0.18" stroke="currentColor" strokeWidth="2" />
+          <path d="M9.5 9.8c2.6 2.6 2.6 7.8 0 10.4M22.5 9.8c-2.6 2.6-2.6 7.8 0 10.4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+          <path d="M12.2 15.3l2.6 2.6 5.2-5.4" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
       </span>
       <h1
         id="submission-confirmation-title"

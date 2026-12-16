@@ -25,6 +25,7 @@ export function CompareTray() {
     getCompareServerSnapshot,
   );
   const [open, setOpen] = useState(false);
+  const [highlightDiffs, setHighlightDiffs] = useState(true);
 
   if (items.length === 0) return null;
 
@@ -97,15 +98,27 @@ export function CompareTray() {
                 {t('compareSubtitle')}
               </DialogPrimitive.Description>
             </div>
-            <DialogPrimitive.Close asChild>
-              <button
-                type="button"
-                className="compare-dialog-close"
-                aria-label={t('compareClose')}
-              >
-                <X size={18} aria-hidden />
-              </button>
-            </DialogPrimitive.Close>
+            <div className="compare-dialog-header-actions">
+              {items.length > 1 && (
+                <button
+                  type="button"
+                  className={`compare-diff-toggle ${highlightDiffs ? 'is-active' : ''}`}
+                  aria-pressed={highlightDiffs}
+                  onClick={() => setHighlightDiffs((prev) => !prev)}
+                >
+                  {t('compareHighlightDiffs')}
+                </button>
+              )}
+              <DialogPrimitive.Close asChild>
+                <button
+                  type="button"
+                  className="compare-dialog-close"
+                  aria-label={t('compareClose')}
+                >
+                  <X size={18} aria-hidden />
+                </button>
+              </DialogPrimitive.Close>
+            </div>
           </div>
 
           <div className="compare-table-wrap">
@@ -147,8 +160,12 @@ export function CompareTray() {
                 {rows.map((row) => {
                   const values = items.map((item) => row.getValue(item));
                   if (values.every((v) => !v)) return null;
+                  const isDiff =
+                    highlightDiffs &&
+                    items.length > 1 &&
+                    new Set(values.map((v) => v ?? '')).size > 1;
                   return (
-                    <tr key={row.label}>
+                    <tr key={row.label} className={isDiff ? 'is-diff' : undefined}>
                       <th scope="row">{row.label}</th>
                       {values.map((val, idx) => (
                         <td key={`${row.label}-${items[idx].id}`}>

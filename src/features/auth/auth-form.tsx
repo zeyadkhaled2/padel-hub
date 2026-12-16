@@ -29,6 +29,8 @@ export function AuthForm({
   } | null>(null);
   const [cooldownSeconds, setCooldownSeconds] = useState(0);
   const [showPassword, setShowPassword] = useState(false);
+  const [inlineEmailErr, setInlineEmailErr] = useState<string | null>(null);
+  const [inlinePasswordErr, setInlinePasswordErr] = useState<string | null>(null);
   const pendingKey = mode === 'signin' ? 'signingIn' : 'creatingAccount';
   const showBanner = Boolean(bannerNotice && !state.message && !state.errors);
   const canResendConfirmation = Boolean(
@@ -81,12 +83,21 @@ export function AuthForm({
             required
             maxLength={254}
             defaultValue={state.email}
-            aria-invalid={!!state.errors?.email || state.message === 'emailAlreadyRegistered'}
-            aria-describedby={state.errors?.email ? 'email-error' : state.message === 'emailAlreadyRegistered' ? 'auth-feedback' : undefined}
+            onBlur={(event) => {
+              const v = event.currentTarget.value.trim();
+              setInlineEmailErr(v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? 'inlineEmailInvalid' : null);
+            }}
+            onChange={(event) => {
+              if (inlineEmailErr && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(event.currentTarget.value.trim())) {
+                setInlineEmailErr(null);
+              }
+            }}
+            aria-invalid={!!state.errors?.email || !!inlineEmailErr || state.message === 'emailAlreadyRegistered'}
+            aria-describedby={state.errors?.email || inlineEmailErr ? 'email-error' : state.message === 'emailAlreadyRegistered' ? 'auth-feedback' : undefined}
           />
-          {state.errors?.email && (
+          {(state.errors?.email || inlineEmailErr) && (
             <p id="email-error" className="field-error">
-              {t(state.errors.email)}
+              {t(state.errors?.email ?? inlineEmailErr!)}
             </p>
           )}
         </div>
@@ -108,9 +119,19 @@ export function AuthForm({
               required
               minLength={mode === 'signup' ? 8 : 1}
               maxLength={128}
-              aria-invalid={!!state.errors?.password}
+              onBlur={(event) => {
+                if (mode !== 'signup') return;
+                const v = event.currentTarget.value;
+                setInlinePasswordErr(v.length > 0 && v.length < 8 ? 'inlinePasswordShort' : null);
+              }}
+              onChange={(event) => {
+                if (inlinePasswordErr && event.currentTarget.value.length >= 8) {
+                  setInlinePasswordErr(null);
+                }
+              }}
+              aria-invalid={!!state.errors?.password || !!inlinePasswordErr}
               aria-describedby={
-                state.errors?.password || mode === 'signup' ? 'password-hint' : undefined
+                state.errors?.password || inlinePasswordErr || mode === 'signup' ? 'password-hint' : undefined
               }
             />
             <button
@@ -123,12 +144,12 @@ export function AuthForm({
               {showPassword ? <EyeOff size={18} aria-hidden /> : <Eye size={18} aria-hidden />}
             </button>
           </div>
-          {(mode === 'signup' || state.errors?.password) && (
+          {(mode === 'signup' || state.errors?.password || inlinePasswordErr) && (
             <p
               id="password-hint"
-              className={state.errors?.password ? 'field-error' : 'field-hint auth-field-hint'}
+              className={state.errors?.password || inlinePasswordErr ? 'field-error' : 'field-hint auth-field-hint'}
             >
-              {t(state.errors?.password ?? 'passwordHint')}
+              {t(state.errors?.password ?? inlinePasswordErr ?? 'passwordHint')}
             </p>
           )}
         </div>

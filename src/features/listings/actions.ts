@@ -2,16 +2,18 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { getTranslations } from 'next-intl/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { localeValue } from '@/features/auth/types';
 import { fetchMyProfileBundle } from '@/features/profile/server';
 import { parseProfileBundle } from '@/features/profile/validation';
-import { isListingEditable } from '@/lib/domain/equipment';
+import { LISTING_TEXT_LIMITS, isListingEditable } from '@/lib/domain/equipment';
 import { classifyRpcError } from '@/lib/errors/domain';
 import { getSiteOrigin } from '@/lib/seo';
 import {
   normalizeEgyptWhatsappInput,
   readFormStrings,
+  uuidSchema,
   whatsappE164Schema,
 } from '@/lib/validation/shared';
 import { scheduleAdminTelegramAlert } from '@/server/notifications/telegram';
@@ -376,4 +378,72 @@ export async function autosaveListingDraft(
     return { ok: false, reason: mapListingRpcError(saved.error, 'save') };
   }
   return { ok: true, listing: saved.listing };
+}
+
+export async function duplicateListingAsDraft(
+  locale: string,
+  sourceId: string,
+): Promise<
+  | { ok: true; newListingId: string }
+  | { ok: false; message: ListingEditorMessage }
+> {
+  const safeLocale = localeValue(locale);
+  const client = await verifiedClient();
+  if (!client) return { ok: false, message: 'session' };
+
+  if (!uuidSchema.safeParse(sourceId).success) {
+    return { ok: false, message: 'invalid' };
+  }
+
+  const current = await fetchOwnerListing(client, sourceId);
+  if (current.error || !current.listing) {
+    return { ok: false, message: 'unavailable' };
+  }
+
+  const source = current.listing;
+  const baseTitle = (source.title ?? '').trim();
+  const t = await getTranslations({ locale: safeLocale, namespace: 'listingEditor' });
+  const safeSuffix = t('duplicateSuffix');
+  const nextTitle = baseTitle
+    ? `${baseTitle.slice(0, Math.max(1, LISTING_TEXT_LIMITS.title - safeSuffix.length - 1))} ${safeSuffix}`
+    : '';
+
+  const values: Record<string, string> = {
+    category: source.category,
+    title: nextTitle,
+    brand_slug: source.brand_slug ?? '',
+    brand_custom: source.brand_custom ?? '',
+    model: source.model ?? '',
+    description: source.description ?? '',
+    governorate_slug: source.governorate_slug ?? '',
+    zone_slug: source.zone_slug ?? '',
+    district_text: source.district_text ?? '',
+    condition: source.condition ?? '',
+    condition_disclosure: source.condition_disclosure ?? '',
+    offer_type: source.offer_type ?? '',
+    price_egp: source.price_egp !== null ? String(source.price_egp) : '',
+    is_negotiable: source.is_negotiable ? 'on' : '',
+    has_original_receipt: source.has_original_receipt ? 'on' : '',
+    has_original_cover: source.has_original_cover ? 'on' : '',
+    meetup_inspect_ok: source.meetup_inspect_ok ? 'on' : '',
+    swap_preference: source.swap_preference ?? '',
+    racket_damage_repair_disclosure: source.racket_damage_repair_disclosure ?? '',
+    racket_year: source.racket_year !== null ? String(source.racket_year) : '',
+    racket_shape: source.racket_shape ?? '',
+    racket_weight_grams: source.racket_weight_grams !== null ? String(source.racket_weight_grams) : '',
+    shoe_size_eu: source.shoe_size_eu !== null ? String(source.shoe_size_eu) : '',
+    balls_quantity_packaging: source.balls_quantity_packaging ?? '',
+    balls_availability_note: source.balls_availability_note ?? '',
+  };
+
+  const built = buildListingDraftPatch(source.category, values, { allowCategoryChange: false });
+  if (!built.ok) return { ok: false, message: built.error };
+  const created = await createOwnerListingDraft(client, source.category);
+  if (!created.ok) {
+    return { ok: false, message: mapListingRpcError(created.error, 'transition') };
+  }
+  const saved = await saveOwnerListingDraft(client, created.listing.id, created.listing.version, built.patch);
+  revalidatePath(`/${safeLocale}/account/listings`);
+  if (!saved.ok) return { ok: false, message: 'copyIncomplete' };
+  return { ok: true, newListingId: created.listing.id };
 }

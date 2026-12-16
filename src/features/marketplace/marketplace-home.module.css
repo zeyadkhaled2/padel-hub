@@ -317,6 +317,25 @@
 }
 
 @media (max-width: 479px) {
+  .feedToolbar {
+    flex-wrap: wrap;
+    row-gap: 0.5rem;
+  }
+
+  .feedToolbar .feedHeadingGroup {
+    flex-basis: 100%;
+  }
+
+  .feedToolbar :global(.feed-top-controls) {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    row-gap: 0.375rem;
+  }
+
+  .feedToolbar :global(.finder-trigger-btn) {
+    margin-inline-end: auto;
+  }
+
   /* Use an icon on narrow screens; the button still announces its destination. */
   .feedToolbar :global(.feed-top-controls .feed-view-mobile-switch) {
     inline-size: 44px;

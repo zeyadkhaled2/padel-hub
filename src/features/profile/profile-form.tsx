@@ -16,6 +16,7 @@ import {
   CheckCircle2,
   ChevronDown,
   CircleDot,
+  Eye,
   FileText,
   Globe,
   Heart,
@@ -119,6 +120,7 @@ export function ProfileForm({
   const listingsHeading = useRef<HTMLHeadingElement | null>(null);
   const [redeemId, setRedeemId] = useState<string | null>(null);
   const [featuredFeedback, setFeaturedFeedback] = useState(false);
+  const [buyerPreviewOpen, setBuyerPreviewOpen] = useState(false);
   const [state, action, pending] = useActionState<ProfileState, FormData>(saveProfile, {
     profile: initial,
   });
@@ -516,6 +518,9 @@ export function ProfileForm({
               </span>
             </div>
             <div className="profile-hub-meta">
+              <span className="profile-account-type-pill">
+                {t(p.account_type === 'business' ? 'accountTypeShop' : 'accountTypePlayer')}
+              </span>
               <span className={styles.visibility}>
                 {storefrontIsPublic ? <Globe size={14} aria-hidden /> : <Lock size={14} aria-hidden />}
                 {t(storefrontIsPublic ? 'rowVisibility' : 'privateSelected')}
@@ -557,6 +562,25 @@ export function ProfileForm({
                 </Link>
               </Button>
             )}
+            {storefrontIsPublic ? (
+              <Button asChild variant="secondary" className="profile-hub-rail-btn">
+                <Link href={`/@${p.username}`} prefetch={false}>
+                  <Eye size={16} aria-hidden />
+                  <span>{t('viewAsBuyer')}</span>
+                </Link>
+              </Button>
+            ) : (
+              <Button
+                variant="secondary"
+                type="button"
+                className="profile-hub-rail-btn"
+                aria-expanded={buyerPreviewOpen}
+                onClick={() => setBuyerPreviewOpen((prev) => !prev)}
+              >
+                <Eye size={16} aria-hidden />
+                <span>{t('viewAsBuyer')}</span>
+              </Button>
+            )}
             {canEdit && !storefrontIsPublic && (
               <Button
                 variant="secondary"
@@ -578,6 +602,31 @@ export function ProfileForm({
             )}
           </div>
         </section>
+
+        {!storefrontIsPublic && buyerPreviewOpen && (
+          <section className="seller-card profile-buyer-private-preview" aria-live="polite">
+            <div className="detail-panel-head">
+              <span className="detail-panel-icon" aria-hidden>
+                <Lock size={18} />
+              </span>
+              <div>
+                <h3>{t('viewAsBuyerPrivateTitle')}</h3>
+                <p className="detail-panel-subtitle">{t('viewAsBuyerPrivateBody')}</p>
+              </div>
+            </div>
+            {canEdit && (
+              <Button
+                type="button"
+                variant="primary"
+                className="seller-compact-btn"
+                onClick={() => openSheet('visibility', true)}
+              >
+                <Globe size={15} aria-hidden />
+                <span>{t('enablePublicAction')}</span>
+              </Button>
+            )}
+          </section>
+        )}
 
         <div className={styles.workspace}>
           <div className={styles.primary}>

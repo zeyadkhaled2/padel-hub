@@ -13,6 +13,7 @@ export interface FeedPostItem {
   offerType: 'sale' | 'swap' | 'both';
   openToSwapLabel: string | null;
   priceLabel: string;
+  priceEgp?: number | null;
   isNegotiable: boolean;
   negotiableLabel: string;
   locationLabel: string;
@@ -25,6 +26,8 @@ export interface FeedPostItem {
   sellerAvatarPreset?: string | null;
   whatsappHref: string;
   brandModel?: string | null;
+  racketShape?: string | null;
+  racketWeightGrams?: number | null;
   shapeLabel?: string | null;
   weightLabel?: string | null;
   yearLabel?: string | null;

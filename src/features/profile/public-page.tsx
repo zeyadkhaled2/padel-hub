@@ -2,7 +2,8 @@ import { Button } from '@/components/ui/button';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
-import { ArrowLeft, CircleDot, Link2, MapPin, PackageOpen, Pencil } from 'lucide-react';
+import { ArrowLeft, CircleDot, Link2, MapPin, Pencil } from 'lucide-react';
+import { PadelEmptyMark } from '@/components/ui/padel-empty-mark';
 import { SellerAvatar } from '@/components/ui/seller-avatar';
 import { MarketplaceScrollRestore } from '@/features/marketplace/marketplace-scroll-restore';
 import { PublicCard } from '@/features/marketplace/public-card';
@@ -14,6 +15,8 @@ import { parsePageParam, parseProfileHandle } from '@/lib/validation/shared';
 import { LikeProfileButton } from './like-profile-button';
 import { fetchPublicProfile } from './server';
 import { ShareProfile } from './share-profile';
+import { StorefrontCatalog } from './storefront-catalog';
+import { formatBrandLabel } from '@/lib/domain/equipment';
 import type { PublicProfile } from './types';
 import styles from './public-page.module.css';
 
@@ -113,7 +116,9 @@ export async function PublicProfilePage({
         </Link>
       </div>
 
-      <header className={`storefront-header is-compact ${styles.header}`}>
+      <header
+        className={`storefront-header is-compact ${profile.account_type === 'business' ? 'is-business ' : ''}${styles.header}`}
+      >
         <div className="storefront-identity">
           <div className="storefront-avatar-wrap">
             <SellerAvatar
@@ -146,6 +151,9 @@ export async function PublicProfilePage({
                   ? buyer('sellerAccountBusiness')
                   : buyer('sellerAccountPersonal')}
               </span>
+              {profile.account_type === 'business' && (
+                <span className="storefront-business-tag">{t('businessStorefrontEyebrow')}</span>
+              )}
             </div>
 
             <h1>
@@ -217,16 +225,24 @@ export async function PublicProfilePage({
         </div>
 
         {profile.items.length ? (
-          <div className="listing-grid" data-count={profile.items.length}>
-            {profile.items.map((listing) => (
+          <StorefrontCatalog
+            isBusiness={profile.account_type === 'business'}
+            items={profile.items.map((listing) => ({
+              id: listing.id,
+              category: listing.category,
+              title: listing.title,
+              model: listing.model,
+              brand: listing.brand_custom || formatBrandLabel(listing.brand_slug),
+              priceEgp: listing.price_egp,
+              publishedAt: listing.published_at ?? null,
+            }))}
+            cards={profile.items.map((listing) => (
               <PublicCard key={listing.id} listing={listing} />
             ))}
-          </div>
+          />
         ) : (
           <div className="empty-state storefront-empty">
-            <span className="storefront-empty-icon" aria-hidden>
-              <PackageOpen size={24} />
-            </span>
+            <PadelEmptyMark />
             <h3>{t('empty')}</h3>
             <Button asChild variant="secondary">
               <Link href="/">

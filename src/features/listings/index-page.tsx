@@ -350,11 +350,15 @@ export default async function ListingIndex({
           supportHref={supportHref}
           hasProfile={profile !== null}
           profileReadyForPublic={profileReadyForPublic}
+          accountType={profile?.account_type ?? 'individual'}
+          activePendingCount={activePendingCount}
+          listingLimit={listingLimit}
+          analyticsSlot={
+            !listingsResult.error && listingsResult.items.length > 0 ? (
+              <AnalyticsSummary compact />
+            ) : null
+          }
         />
-      )}
-
-      {!listingsResult.error && listingsResult.items.length > 0 && (
-        <AnalyticsSummary compact />
       )}
     </main>
   );

@@ -1,7 +1,7 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
-import { useActionState } from 'react';
+import { useActionState, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { requestPasswordReset } from './actions';
@@ -14,6 +14,7 @@ export function ForgotPasswordForm() {
     requestPasswordReset.bind(null, locale),
     {},
   );
+  const [inlineEmailErr, setInlineEmailErr] = useState<string | null>(null);
 
   return (
     <>
@@ -29,12 +30,21 @@ export function ForgotPasswordForm() {
             required
             maxLength={254}
             defaultValue={state.email}
-            aria-invalid={!!state.errors?.email}
-            aria-describedby={state.errors?.email ? 'reset-email-error' : undefined}
+            onBlur={(event) => {
+              const v = event.currentTarget.value.trim();
+              setInlineEmailErr(v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? 'inlineEmailInvalid' : null);
+            }}
+            onChange={(event) => {
+              if (inlineEmailErr && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(event.currentTarget.value.trim())) {
+                setInlineEmailErr(null);
+              }
+            }}
+            aria-invalid={!!state.errors?.email || !!inlineEmailErr}
+            aria-describedby={state.errors?.email || inlineEmailErr ? 'reset-email-error' : undefined}
           />
-          {state.errors?.email && (
+          {(state.errors?.email || inlineEmailErr) && (
             <p id="reset-email-error" className="field-error">
-              {t(state.errors.email)}
+              {t(state.errors?.email ?? inlineEmailErr!)}
             </p>
           )}
         </div>

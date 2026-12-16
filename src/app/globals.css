@@ -14612,8 +14612,8 @@ nav a:hover,
 
 .compare-dialog-content {
   position: fixed;
-  inset-block-start: 50%;
-  inset-inline-start: 50%;
+  top: 50%;
+  left: 50%;
   transform: translate(-50%, -50%);
   z-index: 61;
   width: min(920px, calc(100vw - 24px));
@@ -14628,9 +14628,10 @@ nav a:hover,
 
 .compare-dialog-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px 12px;
   margin-block-end: 14px;
 }
 
@@ -15237,4 +15238,827 @@ nav a:hover,
     padding-block-end: 156px;
     scroll-padding-block-end: 164px;
   }
+}
+
+/* ==========================================================================
+   Phase 5: Account Hub, View as Buyer & Mobile Clearance
+   ========================================================================== */
+
+.profile-account-type-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.profile-buyer-private-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+@media (max-width: 700px) {
+  .profile-hub-page {
+    padding-block-end: 96px;
+  }
+}
+
+/* ==========================================================================
+   Phase 6: Smart Shopping, Recently Viewed, Find My Racket & Compare Diffs
+   ========================================================================== */
+
+.recently-viewed-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.recently-viewed-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.recently-viewed-title-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.recently-viewed-title-row h2 {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.recently-viewed-clear {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.recently-viewed-clear:hover,
+.recently-viewed-clear:focus-visible {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+.recently-viewed-rail {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-block-end: 2px;
+  scroll-snap-type: x proximity;
+}
+
+.recently-viewed-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  min-width: 184px;
+  max-width: 232px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  color: var(--text);
+  text-decoration: none;
+  scroll-snap-align: start;
+}
+
+.recently-viewed-card:hover,
+.recently-viewed-card:focus-visible {
+  border-color: var(--accent);
+}
+
+.recently-viewed-thumb {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+  background: var(--surface);
+}
+
+.recently-viewed-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+
+.recently-viewed-name {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.recently-viewed-price {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.finder-trigger-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.finder-trigger-btn:hover,
+.finder-trigger-btn:focus-visible {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.finder-dialog-content {
+  max-width: 640px;
+  max-height: min(88dvh, 760px);
+  overflow-y: auto;
+}
+
+.finder-questions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-block: 10px 14px;
+}
+
+.finder-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.finder-group-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.finder-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.finder-pill {
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.finder-pill.is-active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.finder-results {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+
+.finder-results-heading {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.finder-insufficient-note,
+.finder-empty-note {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.finder-match-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.finder-match-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+
+.finder-match-thumb {
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+  background: var(--surface);
+}
+
+.finder-match-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.finder-match-title {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.finder-match-title:hover {
+  text-decoration: underline;
+}
+
+.finder-match-meta {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.finder-match-meta strong {
+  color: var(--text);
+}
+
+.finder-match-reasons {
+  margin: 2px 0 0;
+  font-size: 0.76rem;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.finder-match-actions {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.finder-wa-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--whatsapp, #25d366);
+  color: #0b1f13;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.finder-wa-btn:hover,
+.finder-wa-btn:focus-visible {
+  filter: brightness(0.95);
+}
+
+.compare-dialog-header-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+.compare-diff-toggle {
+  min-height: 36px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.compare-diff-toggle.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.compare-table tr.is-diff {
+  background: var(--accent-soft);
+}
+
+.compare-table tr.is-diff th {
+  border-inline-start: 3px solid var(--accent);
+}
+
+.detail-status-actions,
+.empty-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.empty-state-hint {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--muted);
+  max-width: 44ch;
+}
+
+.btn-inline-recovery {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.btn-inline-recovery:hover,
+.btn-inline-recovery:focus-visible {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+@media (max-width: 520px) {
+  .finder-match-card {
+    flex-wrap: wrap;
+  }
+
+  .finder-match-actions {
+    width: 100%;
+    display: flex;
+    justify-content: flex-end;
+  }
+}
+
+/* ==========================================================================
+   Phase 7: Business Shop Storefront, Shop Overview, Inventory Controls
+   ========================================================================== */
+
+.storefront-header.is-business {
+  border-top: 3px solid var(--accent);
+}
+
+.storefront-business-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.storefront-catalog {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.storefront-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.storefront-category-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.storefront-cat-pill {
+  min-height: 38px;
+  padding: 5px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.storefront-cat-pill.is-active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.storefront-search-sort {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 280px;
+  justify-content: flex-end;
+}
+
+.storefront-search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 190px;
+  min-width: 170px;
+}
+
+.storefront-search-icon {
+  position: absolute;
+  inset-inline-start: 11px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.storefront-search-input {
+  width: 100%;
+  min-height: 40px;
+  padding-block: 6px;
+  padding-inline-start: 34px;
+  padding-inline-end: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 0.88rem;
+}
+
+.storefront-sort-select,
+.seller-inventory-select {
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.shop-overview-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.shop-overview-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.shop-overview-head h2 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.shop-overview-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.shop-stat-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  text-align: start;
+  cursor: pointer;
+}
+
+.shop-stat-tile.is-static {
+  cursor: default;
+}
+
+.shop-stat-tile:not(.is-static):hover,
+.shop-stat-tile:not(.is-static):focus-visible {
+  border-color: var(--accent);
+}
+
+.shop-stat-tile.is-attention {
+  border-color: var(--status-danger-border, var(--border));
+}
+
+.shop-stat-tile.is-warn {
+  border-color: var(--status-warn-border, var(--border));
+}
+
+.shop-stat-label {
+  font-size: 0.76rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.shop-stat-value {
+  font-size: 1.05rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.seller-inventory-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.seller-inventory-controls .seller-inventory-search {
+  flex: 1 1 220px;
+}
+
+.seller-older-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-inline-start: 3px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 0.84rem;
+}
+
+.seller-older-check-row {
+  margin-top: 6px;
+}
+
+.seller-older-confirm-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 4px 10px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.seller-older-confirm-btn:hover,
+.seller-older-confirm-btn:focus-visible {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.seller-older-confirmed-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--status-new-bg);
+  color: var(--status-new-text);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+@media (max-width: 720px) {
+  .shop-overview-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .storefront-search-sort {
+    width: 100%;
+    justify-content: stretch;
+  }
+
+  .storefront-sort-select,
+  .seller-inventory-select {
+    flex: 1 1 140px;
+  }
+}
+
+/* ==========================================================================
+   Phase 8: Brand Personality, Tactile Microinteractions & Reduced Motion
+   ========================================================================== */
+
+.padel-empty-mark {
+  display: block;
+  margin-inline: auto;
+  color: var(--muted);
+}
+
+@keyframes raketna-heart-pop {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.24);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes raketna-dialog-enter {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% + 6px)) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes raketna-overlay-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.feed-post-heart-btn.is-saved svg,
+.profile-like-btn.is-liked svg {
+  animation: raketna-heart-pop 280ms cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+
+.compare-toggle-btn,
+.finder-pill,
+.storefront-cat-pill,
+.quick-filter-pill,
+.seller-filter-pill,
+.feed-post-icon-btn,
+.compare-diff-toggle {
+  transition:
+    transform 120ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+.compare-toggle-btn:active,
+.finder-pill:active,
+.storefront-cat-pill:active,
+.quick-filter-pill:active,
+.seller-filter-pill:active,
+.feed-post-icon-btn:active,
+.compare-diff-toggle:active {
+  transform: scale(0.97);
+}
+
+.compare-dialog-overlay[data-state='open'] {
+  animation: raketna-overlay-enter 160ms ease-out;
+}
+
+.compare-dialog-content[data-state='open'] {
+  animation: raketna-dialog-enter 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.gallery-thumb {
+  transition:
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 150ms ease,
+    opacity 150ms ease;
+}
+
+.gallery-thumb:hover {
+  transform: translateY(-1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .feed-post-heart-btn.is-saved svg,
+  .profile-like-btn.is-liked svg,
+  .compare-dialog-overlay[data-state='open'],
+  .compare-dialog-content[data-state='open'] {
+    animation: none;
+  }
+
+  .compare-toggle-btn,
+  .finder-pill,
+  .storefront-cat-pill,
+  .quick-filter-pill,
+  .seller-filter-pill,
+  .feed-post-icon-btn,
+  .compare-diff-toggle,
+  .gallery-thumb {
+    transition: none;
+  }
+
+  .compare-toggle-btn:active,
+  .finder-pill:active,
+  .storefront-cat-pill:active,
+  .quick-filter-pill:active,
+  .seller-filter-pill:active,
+  .feed-post-icon-btn:active,
+  .compare-diff-toggle:active,
+  .gallery-thumb:hover {
+    transform: none;
+  }
+}
+
+/* ==========================================================================
+   Phase 9: Focus Consistency, Radius Alignment & Rendering Polish
+   ========================================================================== */
+
+body {
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+.recently-viewed-strip,
+.storefront-toolbar,
+.shop-overview-panel {
+  border-radius: var(--radius-panel);
+}
+
+.recently-viewed-card,
+.finder-match-card {
+  border-radius: var(--radius-control);
+}
+
+.finder-trigger-btn:focus-visible,
+.finder-pill:focus-visible,
+.storefront-cat-pill:focus-visible,
+.shop-stat-tile:focus-visible,
+.seller-older-confirm-btn:focus-visible,
+.compare-diff-toggle:focus-visible,
+.recently-viewed-clear:focus-visible,
+.btn-inline-recovery:focus-visible,
+.storefront-search-input:focus-visible,
+.storefront-sort-select:focus-visible,
+.seller-inventory-select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }

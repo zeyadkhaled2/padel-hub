@@ -11,13 +11,74 @@
 }
 
 .icon {
+  position: relative;
   display: grid;
   place-items: center;
-  inline-size: 42px;
-  block-size: 42px;
-  border-radius: var(--radius-sm);
+  inline-size: 54px;
+  block-size: 54px;
+  border-radius: var(--radius-md);
   background: var(--status-new-bg);
   color: var(--status-new-text);
+}
+
+.ballBounce {
+  transform-origin: center bottom;
+  animation: padel-ball-bounce 620ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+}
+
+.ballShadow {
+  position: absolute;
+  bottom: 8px;
+  inline-size: 22px;
+  block-size: 4px;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.2;
+  animation: padel-ball-shadow 620ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+}
+
+@keyframes padel-ball-bounce {
+  0% {
+    opacity: 0;
+    transform: translateY(-16px) scale(0.88);
+  }
+  45% {
+    opacity: 1;
+    transform: translateY(3px) scale(1.04, 0.94);
+  }
+  72% {
+    transform: translateY(-4px) scale(0.98, 1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes padel-ball-shadow {
+  0% {
+    opacity: 0.08;
+    transform: scaleX(0.65);
+  }
+  45% {
+    opacity: 0.28;
+    transform: scaleX(1.15);
+  }
+  72% {
+    opacity: 0.14;
+    transform: scaleX(0.85);
+  }
+  100% {
+    opacity: 0.2;
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ballBounce,
+  .ballShadow {
+    animation: none;
+  }
 }
 
 .confirmation h1 {

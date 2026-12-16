@@ -3,7 +3,10 @@ import createNextIntlPlugin from 'next-intl/plugin';
 
 const config: NextConfig = {
   // The locale segment owns our root layout; unmatched routes need their own shell.
-  experimental: { globalNotFound: true },
+  experimental: {
+    globalNotFound: true,
+    optimizePackageImports: ['lucide-react'],
+  },
   poweredByHeader: false,
   // Only fixed repository artwork may enter the shared image optimizer cache.
   // Seller photos use authorization-checked, no-store delivery endpoints.
@@ -45,6 +48,18 @@ const config: NextConfig = {
         source: '/avatars/v1/:path*',
         headers: [
           { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
+        ],
+      },
+      {
+        source: '/images/category-preview/:path*',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' },
+        ],
+      },
+      {
+        source: '/brand/:path*',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' },
         ],
       },
     ];

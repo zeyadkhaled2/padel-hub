@@ -28,6 +28,7 @@ import { MobileContactBar } from './mobile-contact-bar';
 import { ProductGallery } from './product-gallery';
 import { PublicCard } from './public-card';
 import { publicListing, searchPublic, searchValues } from './public-data';
+import { RecentlyViewedTracker } from './recently-viewed-tracker';
 import { getPublicRacketSpecRows } from './search';
 import { ShareListingButton } from './share-listing-button';
 import { WhatsAppStarters } from './whatsapp-starters';
@@ -91,11 +92,19 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
       <main id="main" className="container detail-page">
         <div className="empty-state">
           <p role="alert">{t('unavailable')}</p>
-          <Button asChild variant="secondary">
-            <Link href="/">
-              {market('back')}
-            </Link>
-          </Button>
+          <p className="empty-state-hint">{t('unavailableHint')}</p>
+          <div className="empty-state-actions">
+            <Button asChild variant="primary">
+              <Link href="/">
+                {market('back')}
+              </Link>
+            </Button>
+            <Button asChild variant="secondary">
+              <Link href="/?category=rackets#equipment-heading">
+                {t('browseRackets')}
+              </Link>
+            </Button>
+          </div>
         </div>
       </main>
     );
@@ -186,6 +195,16 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(seo.jsonLd) }}
       />
       <ViewTracker id={id} />
+      {isActive && (
+        <RecentlyViewedTracker
+          item={{
+            id,
+            title: listing.title,
+            priceEgp: listing.price_egp,
+            mediaId: listing.media_ids[0] ?? null,
+          }}
+        />
+      )}
 
       <div className="detail-breadcrumb">
         <DetailBackLink fallbackHref="/" label={market('back')} listingId={id} />
@@ -300,6 +319,14 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
                 <div>
                   <p className="detail-status-title">{t(statusHeadingKey)}</p>
                   <p className="detail-status-copy">{t('noContact')}</p>
+                  <div className="detail-status-actions">
+                    <Link
+                      href={`/?category=${listing.category}#equipment-heading`}
+                      className="btn-inline-recovery"
+                    >
+                      {t('browseSimilarCategory', { category: market(listing.category) })}
+                    </Link>
+                  </div>
                 </div>
               </div>
             )}

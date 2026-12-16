@@ -2,7 +2,7 @@
 import { Button } from '@/components/ui/button';
 /* eslint-disable @next/next/no-img-element -- Owner listing thumbnails bypass the shared image optimizer. */
 
-import { useMemo, useRef, useState, useTransition } from 'react';
+import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import {
@@ -47,6 +47,7 @@ import {
   isListingRelistable,
   isListingWithdrawable,
   meetsListingPhotoRules,
+  type EquipmentCategory,
   type ListingStatus,
 } from '@/lib/domain/equipment';
 import { formatAmount } from '@/lib/format';
@@ -67,7 +68,7 @@ import {
   type SellerFeaturedDashboard,
   type SellerFeaturedTransfer,
 } from '@/features/featured/types';
-import { runDashboardListingAction } from './actions';
+import { duplicateListingAsDraft, runDashboardListingAction } from './actions';
 import type { ListingEditorMessage, OwnerListingSummary } from './types';
 import styles from './seller-listings-board.module.css';
 
@@ -79,6 +80,16 @@ type StatusFilter =
   | 'draft'
   | 'completed'
   | 'archived';
+
+type SortMode = 'priority' | 'newest' | 'price_asc' | 'price_desc';
+
+const OLDER_ACTIVE_MS = 14 * 86400000;
+
+function isOlderActiveListing(item: OwnerListingSummary): boolean {
+  if (item.status !== 'active' || !item.updated_at) return false;
+  const ts = Date.parse(item.updated_at);
+  return Number.isFinite(ts) && Date.now() - ts >= OLDER_ACTIVE_MS;
+}
 
 const PUBLIC_PREVIEW_STATUSES: readonly ListingStatus[] = ['active', 'reserved', 'sold', 'traded'];
 
@@ -97,6 +108,10 @@ export function SellerListingsBoard({
   supportHref = null,
   hasProfile,
   profileReadyForPublic,
+  accountType = 'individual',
+  activePendingCount = 0,
+  listingLimit = 5,
+  analyticsSlot = null,
 }: {
   readOnly?: boolean;
   initialItems: OwnerListingSummary[];
@@ -105,6 +120,10 @@ export function SellerListingsBoard({
   supportHref?: string | null;
   hasProfile: boolean;
   profileReadyForPublic: boolean;
+  accountType?: 'individual' | 'business';
+  activePendingCount?: number;
+  listingLimit?: number;
+  analyticsSlot?: ReactNode;
 }) {
   const t = useTranslations('listingEditor');
   const featuredT = useTranslations('featured');
@@ -116,6 +135,22 @@ export function SellerListingsBoard({
 
   const [items, setItems] = useState<OwnerListingSummary[]>(initialItems);
   const [filter, setFilter] = useState<StatusFilter>('all');
+  const [categoryFilter, setCategoryFilter] = useState<'' | EquipmentCategory>('');
+  const [sortMode, setSortMode] = useState<SortMode>('priority');
+  const [olderQueueOnly, setOlderQueueOnly] = useState(false);
+  const [confirmedAvailableIds, setConfirmedAvailableIds] = useState<Set<string>>(() => new Set());
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      try {
+        const checked = initialItems.filter((item) => isOlderActiveListing(item) &&
+          sessionStorage.getItem('raketna:available:' + item.id) === item.updated_at);
+        setConfirmedAvailableIds(new Set(checked.map((item) => item.id)));
+      } catch {
+        // Storage may be disabled. Keep this page's checks in memory.
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [initialItems]);
   const [searchQuery, setSearchQuery] = useState('');
   const [completedOpen, setCompletedOpen] = useState(false);
   const [busyListingId, setBusyListingId] = useState<string | null>(null);
@@ -186,25 +221,56 @@ export function SellerListingsBoard({
     return map;
   }, [items]);
 
+  const olderActiveCount = useMemo(
+    () => items.filter((item) => isOlderActiveListing(item) && !confirmedAvailableIds.has(item.id)).length,
+    [items, confirmedAvailableIds],
+  );
+
+  const presentCategories = useMemo(() => {
+    const set = new Set<EquipmentCategory>();
+    for (const item of items) set.add(item.category);
+    return Array.from(set);
+  }, [items]);
+
   const filteredItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return items.filter((item) => {
-      if (!matchesStatusFilter(item.status, filter)) return false;
+      if (olderQueueOnly && (!isOlderActiveListing(item) || confirmedAvailableIds.has(item.id))) return false;
+      if (!olderQueueOnly && !matchesStatusFilter(item.status, filter)) return false;
+      if (categoryFilter && item.category !== categoryFilter) return false;
       if (!q) return true;
       const title = (item.title ?? '').toLowerCase();
       const cat = t(item.category).toLowerCase();
       return title.includes(q) || cat.includes(q);
     });
-  }, [items, filter, searchQuery, t]);
+  }, [items, filter, categoryFilter, olderQueueOnly, confirmedAvailableIds, searchQuery, t]);
   const completedItems = useMemo(
     () =>
-      filter === 'all'
+      filter === 'all' && !olderQueueOnly
         ? filteredItems.filter((item) => item.status === 'sold' || item.status === 'traded')
         : [],
-    [filteredItems, filter],
+    [filteredItems, filter, olderQueueOnly],
   );
   const visibleItems = useMemo(() => {
-    if (filter !== 'all') return filteredItems;
+    const base =
+      filter === 'all' && !olderQueueOnly
+        ? filteredItems.filter((item) => item.status !== 'sold' && item.status !== 'traded')
+        : filteredItems.slice();
+
+    if (sortMode === 'newest') {
+      return base.slice().sort((a, b) => {
+        const ta = a.updated_at ? Date.parse(a.updated_at) : 0;
+        const tb = b.updated_at ? Date.parse(b.updated_at) : 0;
+        return tb - ta;
+      });
+    }
+    if (sortMode === 'price_asc') {
+      return base.slice().sort((a, b) => (a.price_egp ?? Number.POSITIVE_INFINITY) - (b.price_egp ?? Number.POSITIVE_INFINITY));
+    }
+    if (sortMode === 'price_desc') {
+      return base.slice().sort((a, b) => (b.price_egp ?? -1) - (a.price_egp ?? -1));
+    }
+    if (filter !== 'all' || olderQueueOnly) return base;
     const priority: Record<ListingStatus, number> = {
       rejected: 0,
       draft: 1,
@@ -216,11 +282,8 @@ export function SellerListingsBoard({
       archived: 7,
       removed: 8,
     };
-    return filteredItems
-      .filter((item) => item.status !== 'sold' && item.status !== 'traded')
-      .slice()
-      .sort((a, b) => (priority[a.status] ?? 9) - (priority[b.status] ?? 9));
-  }, [filteredItems, filter]);
+    return base.slice().sort((a, b) => (priority[a.status] ?? 9) - (priority[b.status] ?? 9));
+  }, [filteredItems, filter, olderQueueOnly, sortMode]);
 
   const openFeaturedListingIds = useMemo(
     () => getOpenFeaturedListingIds(featuredDashboard, featured),
@@ -260,6 +323,27 @@ export function SellerListingsBoard({
         !openFeaturedListingIds.has(entry.id),
     );
   }, [activeTransfer, items, openFeaturedListingIds]);
+
+  function handleDuplicateAsDraft(item: OwnerListingSummary) {
+    if (readOnly || busyListingId) return;
+    setBusyListingId(item.id);
+    setFeedback(null);
+    startTransition(async () => {
+      try {
+        const result = await duplicateListingAsDraft(locale, item.id);
+        if (result.ok) {
+          closeActionMenu();
+          router.push(`/${locale}/account/listings/${result.newListingId}`);
+        } else {
+          setFeedback({ kind: 'error', message: result.message });
+        }
+      } catch {
+        setFeedback({ kind: 'error', message: 'unavailable' });
+      } finally {
+        setBusyListingId(null);
+      }
+    });
+  }
 
   function triggerLifecycleAction(
     item: OwnerListingSummary,
@@ -499,6 +583,34 @@ export function SellerListingsBoard({
                           <bdi>{displayTitle}</bdi>
                         </Link>
                       </h3>
+
+                      {isOlderActiveListing(item) && (
+                        <div className="seller-older-check-row">
+                          {confirmedAvailableIds.has(item.id) ? (
+                            <span className="seller-older-confirmed-pill">
+                              <Check size={13} aria-hidden />
+                              <span>{t('confirmedAvailableBadge')}</span>
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              className="seller-older-confirm-btn"
+                              onClick={() => {
+                                try {
+                                  sessionStorage.setItem('raketna:available:' + item.id, item.updated_at ?? '');
+                                } catch {
+                                  // Keep working when storage is unavailable.
+                                }
+                                if (olderQueueOnly && olderActiveCount === 1) setOlderQueueOnly(false);
+                                setConfirmedAvailableIds((prev) => new Set(prev).add(item.id));
+                              }}
+                            >
+                              <CheckCircle2 size={13} aria-hidden />
+                              <span>{t('confirmAvailableAction')}</span>
+                            </button>
+                          )}
+                        </div>
+                      )}
 
                       {featured[item.id] && (
                         <div
@@ -850,37 +962,143 @@ export function SellerListingsBoard({
         </div>
       ) : (
         <>
-          {items.length >= 4 && (
-            <div className="seller-inventory-search">
-              <label htmlFor="seller-inventory-search-input" className="sr-only">
-                {t('searchInventoryLabel')}
+          {accountType === 'business' && (
+            <section className="shop-overview-panel" aria-labelledby="shop-overview-heading">
+              <div className="shop-overview-head">
+                <h2 id="shop-overview-heading">{t('shopOverviewHeading')}</h2>
+                {analyticsSlot}
+              </div>
+              <div className="shop-overview-stats">
+                <button
+                  type="button"
+                  className="shop-stat-tile"
+                  onClick={() => {
+                    setOlderQueueOnly(false);
+                    setFilter('active');
+                  }}
+                >
+                  <span className="shop-stat-label">{t('shopOverviewActive')}</span>
+                  <strong className="shop-stat-value">{counts.active.toLocaleString(locale)}</strong>
+                </button>
+                <button
+                  type="button"
+                  className={`shop-stat-tile${counts.rejected + counts.draft > 0 ? ' is-attention' : ''}`}
+                  onClick={() => {
+                    setOlderQueueOnly(false);
+                    setFilter(counts.rejected > 0 ? 'rejected' : 'draft');
+                  }}
+                >
+                  <span className="shop-stat-label">{t('shopOverviewAttention')}</span>
+                  <strong className="shop-stat-value">
+                    {(counts.rejected + counts.draft).toLocaleString(locale)}
+                  </strong>
+                </button>
+                <button
+                  type="button"
+                  className={`shop-stat-tile${olderActiveCount > 0 ? ' is-warn' : ''}`}
+                  onClick={() => setOlderQueueOnly((prev) => !prev)}
+                >
+                  <span className="shop-stat-label">{t('shopOverviewOlder')}</span>
+                  <strong className="shop-stat-value">{olderActiveCount.toLocaleString(locale)}</strong>
+                </button>
+                <div className="shop-stat-tile is-static">
+                  <span className="shop-stat-label">{t('shopOverviewCapacity')}</span>
+                  <strong className="shop-stat-value" dir="ltr">
+                    {activePendingCount.toLocaleString(locale)} / {listingLimit.toLocaleString(locale)}
+                  </strong>
+                </div>
+              </div>
+            </section>
+          )}
+
+          {(items.length >= 3 || accountType === 'business') && (
+            <div className="seller-inventory-controls">
+              <div className="seller-inventory-search">
+                <label htmlFor="seller-inventory-search-input" className="sr-only">
+                  {t('searchInventoryLabel')}
+                </label>
+                <input
+                  id="seller-inventory-search-input"
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={t('searchInventoryPlaceholder')}
+                  className="seller-inventory-search-input"
+                />
+              </div>
+              {presentCategories.length > 1 && (
+                <>
+                  <label htmlFor="seller-category-filter" className="sr-only">
+                    {t('categoryFilterAll')}
+                  </label>
+                  <select
+                    id="seller-category-filter"
+                    value={categoryFilter}
+                    onChange={(e) => setCategoryFilter(e.target.value as '' | EquipmentCategory)}
+                    className="seller-inventory-select"
+                  >
+                    <option value="">{t('categoryFilterAll')}</option>
+                    {presentCategories.map((cat) => (
+                      <option key={cat} value={cat}>
+                        {market(cat)}
+                      </option>
+                    ))}
+                  </select>
+                </>
+              )}
+              <label htmlFor="seller-sort-select" className="sr-only">
+                {t('sortLabel')}
               </label>
-              <input
-                id="seller-inventory-search-input"
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={t('searchInventoryPlaceholder')}
-                className="seller-inventory-search-input"
-              />
+              <select
+                id="seller-sort-select"
+                value={sortMode}
+                onChange={(e) => setSortMode(e.target.value as SortMode)}
+                className="seller-inventory-select"
+              >
+                <option value="priority">{t('sortPriority')}</option>
+                <option value="newest">{t('sortNewest')}</option>
+                <option value="price_asc">{t('sortPriceAsc')}</option>
+                <option value="price_desc">{t('sortPriceDesc')}</option>
+              </select>
             </div>
           )}
 
-          {/* Filter bar (only shown when there are multiple non-zero status groups) */}
-          {(filterTabs.length > 2 || filter !== 'all') && (
+          {/* Filter bar (only shown when there are multiple non-zero status groups or older queue) */}
+          {(filterTabs.length > 2 || filter !== 'all' || olderActiveCount > 0 || olderQueueOnly) && (
             <div className="seller-filter-bar" role="group" aria-label={t('dashboardFilterLabel')}>
               {filterTabs.map((tab) => (
                 <button
                   key={tab.id}
                   type="button"
-                  className={`category-link seller-filter-pill${filter === tab.id ? ' selected' : ''}`}
-                  aria-pressed={filter === tab.id}
-                  onClick={() => setFilter(tab.id)}
+                  className={`category-link seller-filter-pill${filter === tab.id && !olderQueueOnly ? ' selected' : ''}`}
+                  aria-pressed={filter === tab.id && !olderQueueOnly}
+                  onClick={() => {
+                    setOlderQueueOnly(false);
+                    setFilter(tab.id);
+                  }}
                 >
                   <span>{tab.label}</span>
                   <span className="seller-pill-count">{tab.count.toLocaleString(locale)}</span>
                 </button>
               ))}
+              {(olderActiveCount > 0 || olderQueueOnly) && (
+                <button
+                  type="button"
+                  className={`category-link seller-filter-pill${olderQueueOnly ? ' selected' : ''}`}
+                  aria-pressed={olderQueueOnly}
+                  onClick={() => setOlderQueueOnly((prev) => !prev)}
+                >
+                  <Clock size={13} aria-hidden />
+                  <span>{t('olderQueueToggle', { count: olderActiveCount })}</span>
+                </button>
+              )}
+            </div>
+          )}
+
+          {olderQueueOnly && (
+            <div className="seller-older-banner" role="status">
+              <Clock size={16} aria-hidden />
+              <span>{t('olderQueueBanner')}</span>
             </div>
           )}
 
@@ -1065,6 +1283,18 @@ export function SellerListingsBoard({
                       </Link>
                     )}
 
+                    {!readOnly && (
+                      <button
+                        type="button"
+                        className="seller-sheet-action-row"
+                        disabled={menuBusy}
+                        onClick={() => handleDuplicateAsDraft(menuItem)}
+                      >
+                        <Copy size={18} aria-hidden />
+                        <span>{t('duplicateAsDraft')}</span>
+                      </button>
+                    )}
+
                     {canMarkListingSold(menuItem.status, menuItem.offer_type) && (
                       <button
                         type="button"
@@ -1219,6 +1449,7 @@ export function SellerListingsBoard({
           }}
         />
       )}
+      {accountType !== 'business' && analyticsSlot}
     </div>
   );
 }

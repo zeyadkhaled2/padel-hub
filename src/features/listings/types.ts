@@ -131,6 +131,7 @@ export type ListingRejectionDecision = {
 };
 
 export type ListingEditorMessage =
+  | 'copyIncomplete'
   | 'saved'
   | 'submitted'
   | 'withdrawn'

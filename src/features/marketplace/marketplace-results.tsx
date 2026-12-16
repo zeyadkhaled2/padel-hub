@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { MessageCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { PadelEmptyMark } from '@/components/ui/padel-empty-mark';
 import {
   Pagination,
   PaginationContent,
@@ -116,6 +117,7 @@ export async function MarketplaceResults({ values }: { values: MarketplaceSearch
             offerType: listing.offer_type,
             openToSwapLabel,
             priceLabel,
+            priceEgp: listing.price_egp,
             isNegotiable: listing.is_negotiable,
             negotiableLabel: tMarket('negotiable'),
             locationLabel,
@@ -129,6 +131,8 @@ export async function MarketplaceResults({ values }: { values: MarketplaceSearch
             sellerAvatarPreset: listing.seller.avatar_preset ?? null,
             whatsappHref: `/api/contact/${listing.id}?locale=${locale}`,
             brandModel: [listing.brand_custom ?? listing.brand_slug, listing.model].filter(Boolean).join(' ') || null,
+            racketShape: listing.racket_shape ?? null,
+            racketWeightGrams: listing.racket_weight_grams ?? null,
             shapeLabel: listing.racket_shape ? tEditor(`shapes.${listing.racket_shape}`) : null,
             weightLabel: listing.racket_weight_grams ? `${listing.racket_weight_grams} g` : null,
             yearLabel: listing.racket_year ? String(listing.racket_year) : null,
@@ -154,6 +158,7 @@ export async function MarketplaceResults({ values }: { values: MarketplaceSearch
       </p>
     ) : !hasActiveFilter ? (
       <div className="empty-state">
+        <PadelEmptyMark />
         <h3>{tBuyer('emptyNoFilter')}</h3>
         <p>{tBuyer('emptyNoFilterHint')}</p>
         <Button asChild variant="primary">
@@ -164,6 +169,7 @@ export async function MarketplaceResults({ values }: { values: MarketplaceSearch
       </div>
     ) : (
       <div className="empty-state">
+        <PadelEmptyMark />
         <h3>{query ? tBuyer('emptyQueryTitle', { query }) : tBuyer('emptyFiltersTitle')}</h3>
         <p>{query ? tBuyer('emptyQueryHint') : tBuyer('emptyFiltersHint')}</p>
         <div className="flex flex-wrap items-center justify-center gap-2.5">
@@ -198,6 +204,16 @@ export async function MarketplaceResults({ values }: { values: MarketplaceSearch
               <span>{tBuyer('requestGearCta')}</span>
             </a>
           </Button>
+          {category !== 'rackets' && (
+            <Button asChild variant="secondary">
+              <Link
+                prefetch={false}
+                href={{ pathname: base, query: { category: 'rackets' }, hash: 'equipment-heading' }}
+              >
+                {tBuyer('browseRackets')}
+              </Link>
+            </Button>
+          )}
         </div>
       </div>
     );

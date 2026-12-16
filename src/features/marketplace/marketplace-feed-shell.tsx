@@ -16,6 +16,8 @@ import { CompareTray } from './compare-tray';
 import { FeaturedRow } from './featured-row';
 import { FeedPostCard } from './feed-post-card';
 import { FeedLeftSidebar, FeedSavedSidebar, SavedPostsSheet } from './feed-sidebars';
+import { FindMyRacketDialog } from './find-my-racket';
+import { RecentlyViewedStrip } from './recently-viewed-strip';
 import {
   getMarketplaceViewServerSnapshot,
   getMarketplaceViewSnapshot,
@@ -193,6 +195,8 @@ export function MarketplaceFeedShell({
             </span>
           )}
 
+          <FindMyRacketDialog items={feedItems} />
+
           <button
             type="button"
             className={`feed-saved-mobile-btn${savedPosts.length > 0 ? ' has-saved' : ''}`}
@@ -267,6 +271,7 @@ export function MarketplaceFeedShell({
 
           <div className="feed-center-column">
             {topToolbar}
+            <RecentlyViewedStrip />
             {featured}
 
             {feedItems.length > 0 ? (
@@ -297,6 +302,7 @@ export function MarketplaceFeedShell({
       ) : (
         <div className="grid-workspace" data-marketplace-view="grid">
           {topToolbar}
+          <RecentlyViewedStrip />
           {featured}
           {feedItems.length > 0 ? gridSlot : emptyOrErrorSlot}
           {paginationSlot}
