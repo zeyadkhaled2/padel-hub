@@ -2140,7 +2140,7 @@
     "title": "Flat monthly plans. Zero cuts on your gear sales.",
     "subtitle": "Start free as a player, or try Starter or Pro free for 30 days — no card needed and 0% commission on every deal.",
     "gatewayNoticeTitle": "Need help picking a plan?",
-    "gatewayNoticeBody": "Message us directly on WhatsApp or <email>support@raketna.com</email> — we're real padel folks in Cairo, happy to answer questions and set up your 30-day trial personally while online card & wallet checkout rolls out.",
+    "gatewayNoticeBody": "Ask about the 30-day free trial on WhatsApp or email <email>support@raketna.com</email>. Our team will confirm eligibility and your end date before activating it. Online checkout is not available yet.",
     "whatsappCta": "Message us on WhatsApp",
     "trialBadge": "30-day free trial",
     "startsAt": "Starts at",
@@ -2219,7 +2219,7 @@
       "featuredBody": "Approved ads rotate through up to three Featured spots on the homepage and in their category, depending on how many listings match.",
       "trialPill": "30-day trial · No card",
       "trialTitle": "What happens when you request a trial?",
-      "trialBody": "Tap WhatsApp to message us with your <handle>@username</handle> — we raise your ad limit to 40 or 100 manually. No card required, and if you don't continue after 30 days, all live ads and photos stay safe."
+      "trialBody": "Message us on WhatsApp with your <handle>@username</handle>. If eligible, we will manually raise your ad limit to 40 on Starter or 100 on Pro for 30 days from activation. No card is needed, and there is no automatic charge. Ending your trial does not delete your live ads or photos."
     },
     "addons": {
       "heading": "Add-ons",
@@ -2248,8 +2248,8 @@
       "subtitle": "Clear boundaries that protect both players and shops.",
       "item1Title": "0% deal commission",
       "item1Body": "Raketna never takes a cut from gear sales or handles buyer-to-seller payments.",
-      "item2Title": "Encrypted EGP checkout",
-      "item2Body": "When online billing launches, card and mobile-wallet payments will run through a licensed Egyptian PCI-DSS gateway. No payment is taken during your 14-day trial.",
+      "item2Title": "30-day free trial",
+      "item2Body": "Starter and Pro trials last 30 days from manual activation. No card is required and there is no automatic charge when the trial ends. Online checkout is not available yet.",
       "item3Title": "Cancel anytime, keep your ads",
       "item3Body": "Cancellation never deletes uploaded photos or live ads, with 7–14 day error refunds.",
       "customNote": "Running a larger club, academy, or custom setup? Message us anytime and we'll tailor a plan around your gear.",
