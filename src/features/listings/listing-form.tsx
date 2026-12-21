@@ -177,7 +177,7 @@ function scrollAndFocus(targetId: string, focusId?: string, focusSelector?: stri
   }
 }
 
-function SubmissionConfirmation() {
+function SubmissionConfirmation({ live }: { live: boolean }) {
   const t = useTranslations('listingEditor');
   const headingRef = useRef<HTMLHeadingElement>(null);
 
@@ -208,9 +208,9 @@ function SubmissionConfirmation() {
         tabIndex={-1}
         aria-describedby="submission-confirmation-description"
       >
-        {t('postSubmitTitle')}
+        {t(live ? 'postLiveTitle' : 'postSubmitTitle')}
       </h1>
-      <p id="submission-confirmation-description">{t('postSubmitBody')}</p>
+      <p id="submission-confirmation-description">{t(live ? 'postLiveBody' : 'postSubmitBody')}</p>
       <Button asChild variant="primary">
         <Link href="/account/listings" prefetch={false}>
           {t('myListings')}
@@ -1186,8 +1186,8 @@ export function ListingForm({
       ((showStateMessage && isSuccess) || (consentFeedback === 'saved' && !showStateMessage)),
   );
 
-  if (state.message === 'submitted' && listing.status === 'pending') {
-    return <SubmissionConfirmation />;
+  if (state.message === 'submitted' && (listing.status === 'pending' || listing.status === 'active')) {
+    return <SubmissionConfirmation live={listing.status === 'active'} />;
   }
 
   return (

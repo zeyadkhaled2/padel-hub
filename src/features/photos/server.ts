@@ -32,14 +32,15 @@ export async function storePhotoVariants(
   }
 }
 
-async function defaultDownloadVerifiedVariant(
+export async function defaultDownloadVerifiedVariant(
   supabaseUrl: string,
   serviceKey: string,
   manifest: PhotoManifest,
   variant: PhotoVariant,
+  fetchObject: typeof fetch = fetch,
 ): Promise<Buffer | null> {
   const selected = manifest[variant];
-  const object = await fetch(
+  const object = await fetchObject(
     `${supabaseUrl}/storage/v1/object/authenticated/${PHOTO_LIMITS.bucket}/${selected.key}`,
     {
       headers: {

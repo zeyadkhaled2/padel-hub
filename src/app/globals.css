@@ -167,79 +167,12 @@
   --ui-violet-text: #c4b5fd;
 }
 
-/* Scoped Electric Cobalt & Deep Navy shadcn tokens for /admin */
+/* Inherit the same live theme tokens for admin pages and their portals. */
 .admin-root {
-  --canvas: #f4f7fb;
-  --surface: #ffffff;
-  --surface-soft: #edf3fc;
-  --surface-elevated: #ffffff;
-  --text: #14234b;
-  --muted: #556684;
-  --border: #e3ebf5;
-  --border-strong: #c7d5e8;
-  --accent: #2455d6;
-  --accent-hover: #1b43b0;
-  --accent-soft: #eaf1ff;
-  --accent-text: #ffffff;
-  --brand-ink: #14234b;
-  --focus: #2455d6;
-  --status-new-bg: #e7f6ef;
-  --status-new-text: #0f5c3f;
-  --status-used-bg: #eef3fa;
-  --status-used-text: #445674;
-  --status-warn-bg: #fef5e2;
-  --status-warn-text: #854d0e;
-  --status-danger-bg: #fdeceb;
-  --status-danger-text: #a4261f;
-  --ui-muted: #edf2f9;
-  --ui-accent: #eaf1ff;
-  --ui-accent-foreground: #2455d6;
-  --ui-destructive: #a4261f;
-  --ui-input: #c7d5e8;
-  --chart-1: #14234b;
-  --chart-2: #2e90fa;
-  --chart-track: #edf2f9;
-  --ui-violet-bg: #f1edff;
-  --ui-violet-text: #5b3cc4;
   background: var(--canvas);
   color: var(--text);
   caret-color: var(--focus);
   min-height: 100dvh;
-}
-
-[data-theme="dark"] .admin-root {
-  --canvas: #0c1220;
-  --surface: #131c2e;
-  --surface-soft: #1b2740;
-  --surface-elevated: #172136;
-  --text: #f3f6ff;
-  --muted: #98a8c7;
-  --border: rgba(148, 176, 255, 0.14);
-  --border-strong: rgba(148, 176, 255, 0.25);
-  --accent: #5592ff;
-  --accent-hover: #74a6ff;
-  --accent-soft: rgba(85, 146, 255, 0.16);
-  --accent-text: #071124;
-  --brand-ink: #f3f6ff;
-  --focus: #8eb0ff;
-  --status-new-bg: rgba(52, 211, 153, 0.16);
-  --status-new-text: #6ee7b7;
-  --status-used-bg: #1b2740;
-  --status-used-text: #c7d4ec;
-  --status-warn-bg: rgba(251, 191, 36, 0.16);
-  --status-warn-text: #fcd34d;
-  --status-danger-bg: rgba(248, 113, 113, 0.16);
-  --status-danger-text: #fca5a5;
-  --ui-muted: #1b2740;
-  --ui-accent: rgba(85, 146, 255, 0.16);
-  --ui-accent-foreground: #8eb0ff;
-  --ui-destructive: #c53b31;
-  --ui-input: rgba(148, 176, 255, 0.25);
-  --chart-1: #8eb0ff;
-  --chart-2: #38bdf8;
-  --chart-track: rgba(148, 176, 255, 0.1);
-  --ui-violet-bg: rgba(167, 139, 250, 0.18);
-  --ui-violet-text: #c4b5fd;
 }
 
 /* ==========================================================================

@@ -82,7 +82,7 @@ export type PhotoHandlerDeps = {
   getAuthConfig: () => { origin: string } | null;
   getServiceConfig: () => { url: string; key: string } | null;
   getServiceClient: (timeoutMs: number) => SupabaseClient | null;
-  getVerifiedUserClient: () => Promise<VerifiedSessionLike | null>;
+  getVerifiedUserClient: (request: Request) => Promise<VerifiedSessionLike | null>;
   loadOwnerListing: (
     userClient: SupabaseClient,
     listingId: string,
@@ -333,7 +333,7 @@ export function createPhotoHandlers(deps: PhotoHandlerDeps) {
       return errorResponse('unavailable', 503);
     }
 
-    const verified = await deps.getVerifiedUserClient();
+    const verified = await deps.getVerifiedUserClient(request);
     if (!verified) {
       emitUpload({ outcome: 'rejected', failureCategory: 'auth', httpStatus: 401 });
       return errorResponse('signin', 401);
@@ -542,7 +542,7 @@ export function createPhotoHandlers(deps: PhotoHandlerDeps) {
     const adminClient = deps.getServiceClient(PHOTO_LIMITS.storageTimeoutMs);
     if (!adminClient) return errorResponse('unavailable', 503);
 
-    const verified = await deps.getVerifiedUserClient();
+    const verified = await deps.getVerifiedUserClient(request);
     if (!verified) return errorResponse('signin', 401);
 
     const draft = await deps.loadOwnerListing(verified.client, parsed.listingId);
@@ -662,7 +662,7 @@ export function createPhotoHandlers(deps: PhotoHandlerDeps) {
       // ALWAYS private, no-store, NEVER ETag/304.
       if (reviewListing) {
         authChecked = true;
-        const verified = await deps.getVerifiedUserClient();
+        const verified = await deps.getVerifiedUserClient(request);
         const userClient = verified?.client ?? null;
 
         authRpcCount++;
@@ -844,7 +844,7 @@ export function createPhotoHandlers(deps: PhotoHandlerDeps) {
       // Path 3: Authenticated owner-only delivery (no ?listing= OR denied ?listing= with session cookie).
       // Enforce full verified account session boundary (blocks unfinished recovery sessions).
       authChecked = true;
-      const verified = await deps.getVerifiedUserClient();
+      const verified = await deps.getVerifiedUserClient(request);
       const viewerId = verified?.user.id ?? null;
       if (!viewerId) {
         emitDelivery('denied', 404, false, 0);
