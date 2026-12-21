@@ -51,6 +51,9 @@ test.describe('Marketplace Feed experience', () => {
     const expectView = async (view: 'feed' | 'grid') => {
       const other = view === 'feed' ? 'grid' : 'feed';
       await expect(page.locator(`[data-marketplace-view="${view}"]`)).toBeVisible();
+      const toolbar = page.locator('.feed-top-bar');
+      await expect(toolbar.locator('#equipment-heading')).toHaveClass(/\bsr-only\b/);
+      await expect(toolbar.locator('.feed-top-heading')).toHaveCount(0);
       if (isMobile) {
         await expect(mobileButton).toBeVisible();
         await expect(mobileButton).toHaveAttribute('data-view-target', other);

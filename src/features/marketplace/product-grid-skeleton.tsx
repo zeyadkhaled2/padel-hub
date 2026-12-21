@@ -8,10 +8,8 @@ interface ProductGridSkeletonProps {
 export function ProductGridSkeleton({ heading, loadingLabel }: ProductGridSkeletonProps) {
   return (
     <section className="market-section" aria-labelledby="equipment-heading">
-      <div className="section-heading">
-        <div>
-          <h1 id="equipment-heading" className="feed-page-title">{heading}</h1>
-        </div>
+      <div className="section-heading relative">
+        <h1 id="equipment-heading" className="sr-only top-0 start-0">{heading}</h1>
         <p className="result-count" role="status">{loadingLabel}</p>
       </div>
       <div className="product-grid-loading" role="group" aria-busy="true" aria-label={loadingLabel}>

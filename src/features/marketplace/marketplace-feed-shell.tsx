@@ -42,7 +42,6 @@ interface MarketplaceFeedShellProps {
   gridSlot: ReactNode;
   emptyOrErrorSlot: ReactNode;
   paginationSlot: ReactNode;
-  storefrontShareSlot?: ReactNode;
 }
 
 export function MarketplaceFeedShell({
@@ -58,7 +57,6 @@ export function MarketplaceFeedShell({
   gridSlot,
   emptyOrErrorSlot,
   paginationSlot,
-  storefrontShareSlot,
 }: MarketplaceFeedShellProps) {
   const tFeed = useTranslations('feed');
   const tMarket = useTranslations('market');
@@ -167,12 +165,9 @@ export function MarketplaceFeedShell({
   const topToolbar = (
     <>
       <div className={`section-heading feed-top-bar ${styles.feedToolbar}`}>
-        <div className={`feed-top-heading ${styles.feedHeadingGroup}`}>
-          <h1 id="equipment-heading" className="feed-page-title">
-            {view === 'feed' ? tFeed('heading') : tMarket('browseHeading')}
-          </h1>
-          {storefrontShareSlot}
-        </div>
+        <h1 id="equipment-heading" className="sr-only top-0 start-0">
+          {view === 'feed' ? tFeed('heading') : tMarket('browseHeading')}
+        </h1>
 
         <div className="section-heading-meta feed-top-controls">
           {newestRelative && (
