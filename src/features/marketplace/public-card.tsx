@@ -1,18 +1,24 @@
-import { getLocale, getTranslations } from 'next-intl/server';
-import { ArrowLeftRight, MapPin } from 'lucide-react';
+import { getLocale, getNow, getTranslations } from 'next-intl/server';
+import { ArrowLeftRight } from 'lucide-react';
 import { SellerAvatar } from '@/components/ui/seller-avatar';
 import { Link } from '@/i18n/navigation';
-import { formatAmount, formatRelativeTime, isPublishedWithinHours } from '@/lib/format';
+import { formatAmount, formatRelativeTime, isPublishedTodayInCairo } from '@/lib/format';
 import { CompareToggleButton } from './compare-toggle-button';
+import { GridSaveButton } from './grid-save-button';
+import { ListingPlaceTime } from './listing-place-time';
 import { ListingCardPhoto } from './listing-card-photo';
 import type { PublicListing } from './public-data';
 
 export async function PublicCard({
   listing,
   showUsedCondition = false,
+  showSave = false,
+  referenceTime,
 }: {
   listing: PublicListing;
   showUsedCondition?: boolean;
+  showSave?: boolean;
+  referenceTime?: number;
 }) {
   const [t, b, e, a, f, locale] = await Promise.all([
     getTranslations('market'),
@@ -23,8 +29,9 @@ export async function PublicCard({
     getLocale(),
   ]);
 
-  const relativePosted = formatRelativeTime(listing.published_at, locale);
-  const isToday = isPublishedWithinHours(listing.published_at, 24);
+  const publicationReference = referenceTime ?? (await getNow()).getTime();
+  const isToday = isPublishedTodayInCairo(listing.published_at, publicationReference);
+  const relativePosted = isToday ? formatRelativeTime(listing.published_at, locale, publicationReference) : null;
 
   const showSwapBadge = listing.offer_type === 'swap';
   const showConditionBadge = listing.condition === 'new' || showUsedCondition;
@@ -36,7 +43,7 @@ export async function PublicCard({
 
   return (
     <article id={`listing-${listing.id}`} data-listing-id={listing.id} className="listing-card">
-      <div className="listing-visual public-photo">
+      <div className={`listing-visual public-photo${showSave ? ' has-grid-save' : ''}`}>
         {(showConditionBadge || showSwapBadge) && (
           <div className="card-photo-badges">
             {showConditionBadge && (
@@ -47,14 +54,10 @@ export async function PublicCard({
             {showSwapBadge && <span className="card-overlay-pill is-offer-swap">{e('swap')}</span>}
           </div>
         )}
-        {isToday ? (
-          <span
-            className="card-photo-fresh-badge"
-            title={relativePosted ? b('postedAgo', { time: relativePosted }) : undefined}
-          >
-            <span className="card-new-today-dot" aria-hidden="true" />
-            <span>{b('today')}</span>
-          </span>
+        {showSave ? (
+          <div className="card-photo-action-rail">
+            <GridSaveButton listingId={listing.id} />
+          </div>
         ) : null}
         <ListingCardPhoto
           listingId={listing.id}
@@ -104,6 +107,13 @@ export async function PublicCard({
           </Link>
         </h3>
 
+        {showUsedCondition && listing.offer_type === 'both' && !listing.swap_preference ? (
+          <p className="card-swap-note">
+            <ArrowLeftRight size={12} className="shrink-0" aria-hidden />
+            <span>{f('openToSwap')}</span>
+          </p>
+        ) : null}
+
         {(listing.offer_type === 'swap' || listing.offer_type === 'both') && listing.swap_preference ? (
           <p className="card-swap-note" title={listing.swap_preference}>
             <ArrowLeftRight size={12} className="shrink-0" aria-hidden />
@@ -111,7 +121,7 @@ export async function PublicCard({
           </p>
         ) : null}
 
-        <div className="card-footer">
+        <div className={`card-footer${isToday ? ' has-publication-time' : ''}`}>
           <Link
             href={`/@${listing.seller.username}`}
             prefetch={false}
@@ -129,10 +139,14 @@ export async function PublicCard({
             </span>
           </Link>
 
-          <p className="location">
-            <MapPin size={13} aria-hidden />
-            <span className="card-location-text">{locationLabel}</span>
-          </p>
+          <ListingPlaceTime
+            locationLabel={locationLabel}
+            timeLabel={isToday ? b('today') : null}
+            today={isToday}
+            tooltip={relativePosted ? b('postedAgo', { time: relativePosted }) : undefined}
+            className="location"
+            showPin
+          />
         </div>
       </div>
     </article>

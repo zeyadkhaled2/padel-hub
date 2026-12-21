@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { startTransition, useState } from 'react';
 import { AlertTriangle, ChevronDown } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
@@ -166,7 +166,15 @@ function ProfileEditSheetBody({
 
   return (
     <form
-      action={formAction}
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (pending) return;
+        const submitter = (event.nativeEvent as SubmitEvent).submitter;
+        const formData = new FormData(event.currentTarget, submitter);
+        startTransition(() => {
+          formAction(formData);
+        });
+      }}
       className={inline ? 'profile-inline-editor-form' : 'profile-sheet-form'}
       onKeyDown={inline ? (event) => {
         if (event.key !== 'Escape' || pending || event.defaultPrevented) return;

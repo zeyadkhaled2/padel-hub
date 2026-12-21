@@ -19,9 +19,10 @@ export interface CompareEquipmentItem {
 
 const COMPARE_KEY = 'raketna_compare_items';
 const MAX_COMPARE = 3;
+const EMPTY_ITEMS: readonly CompareEquipmentItem[] = [];
 const listeners = new Set<() => void>();
 let cachedRaw: string | null = null;
-let cachedItems: readonly CompareEquipmentItem[] = [];
+let cachedItems = EMPTY_ITEMS;
 
 export function getCompareSnapshot(): readonly CompareEquipmentItem[] {
   if (typeof window === 'undefined') return cachedItems;
@@ -30,7 +31,7 @@ export function getCompareSnapshot(): readonly CompareEquipmentItem[] {
     if (raw === cachedRaw) return cachedItems;
     cachedRaw = raw;
     if (!raw) {
-      cachedItems = [];
+      cachedItems = EMPTY_ITEMS;
       return cachedItems;
     }
     const parsed = JSON.parse(raw);
@@ -42,7 +43,7 @@ export function getCompareSnapshot(): readonly CompareEquipmentItem[] {
 }
 
 export function getCompareServerSnapshot(): readonly CompareEquipmentItem[] {
-  return [];
+  return EMPTY_ITEMS;
 }
 
 export function subscribeCompare(listener: () => void): () => void {
@@ -84,7 +85,7 @@ export function clearCompareItems() {
   try {
     window.sessionStorage.removeItem(COMPARE_KEY);
     cachedRaw = null;
-    cachedItems = [];
+    cachedItems = EMPTY_ITEMS;
     for (const listener of listeners) listener();
   } catch {
     // Ignore storage errors.

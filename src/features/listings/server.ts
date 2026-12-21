@@ -72,6 +72,23 @@ export async function createOwnerListingDraft(
   return { ok: true, listing };
 }
 
+export async function startOwnerListingDraftRequest(
+  client: SupabaseClient,
+  category: EquipmentCategory,
+  requestId: string,
+  allowCreate: boolean,
+): Promise<{ ok: true; listing: Listing | null } | { ok: false; error: RpcErrorLike }> {
+  const { data, error } = await client.rpc('create_listing_draft_idempotent', {
+    p_category: category,
+    p_request_id: requestId,
+    p_allow_create: allowCreate,
+  });
+  if (error) return { ok: false, error };
+  if (data === null && !allowCreate) return { ok: true, listing: null };
+  const listing = parseOwnerListing(data);
+  return listing ? { ok: true, listing } : { ok: false, error: null };
+}
+
 export async function saveOwnerListingDraft(
   client: SupabaseClient,
   listingId: string,

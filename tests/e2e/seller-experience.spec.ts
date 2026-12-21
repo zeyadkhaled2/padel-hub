@@ -1,3 +1,4 @@
+import { localFixtureDb, setFixtureTheme, localFixtureAppOrigin, localFixtureQrUrl } from './fixture-env';
 import { test, expect, type Page } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 import { execFileSync } from 'node:child_process';
@@ -10,7 +11,7 @@ test.use({ trace: 'off', screenshot: 'off', video: 'off' });
 function localDbSql(sql: string) {
   execFileSync(
     'docker',
-    ['exec', '-i', 'supabase_db_padelhub-local', 'psql', '-X', '-v', 'ON_ERROR_STOP=1', '-U', 'postgres', '-d', 'postgres'],
+    ['exec', '-i', localFixtureDb(), 'psql', '-X', '-v', 'ON_ERROR_STOP=1', '-U', 'postgres', '-d', 'postgres'],
     { input: sql, stdio: ['pipe', 'pipe', 'pipe'] },
   );
 }
@@ -104,7 +105,135 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
   test.skip(process.env.PADELHUB_AUTH_E2E !== '1', 'Requires local Supabase Auth and Storage');
   test.setTimeout(180_000);
 
-  test('seller dashboard, 3-4 photo rules across all 4 categories, photo manager, rejection resubmission, profile sharing, and responsive EN/AR/Light/Dark check', async ({
+  test('seller can submit one to four photos, recommends three or four, and rejects zero or five', async ({ page }) => {
+    test.setTimeout(120_000);
+    const url = new URL(process.env.PADELHUB_SUPABASE_URL!);
+    if (url.protocol !== 'http:' || !['127.0.0.1', 'localhost'].includes(url.hostname) || !url.port) {
+      throw new Error('Dedicated local Auth and Storage required');
+    }
+    const opts = { auth: { persistSession: false, autoRefreshToken: false } };
+    const service = createClient(url.origin, process.env.PADELHUB_SUPABASE_SERVICE_ROLE_KEY!, opts);
+    const seller = createClient(url.origin, process.env.PADELHUB_SUPABASE_PUBLISHABLE_KEY!, opts);
+    const suffix = crypto.randomUUID().replaceAll('-', '').slice(0, 10);
+    const email = 'uic-seller-' + suffix + '@example.test';
+    const password = 'Local-Seller-UI-C-951!' + suffix;
+    const user = await service.auth.admin.createUser({ email, password, email_confirm: true });
+    expect(user.error).toBeNull();
+    expect((await seller.auth.signInWithPassword({ email, password })).error).toBeNull();
+    const rpc = async (name: string, args: Record<string, unknown> = {}) => {
+      const result = await seller.rpc(name, args);
+      if (result.error) throw new Error(name + ': ' + result.error.code + ' ' + result.error.message);
+      return result.data;
+    };
+    await signIn(page, email, password);
+    await page.getByLabel('Username', { exact: true }).fill('proof_' + suffix);
+    await page.getByLabel('Display name').fill('Synthetic photo proof');
+    await page.getByLabel('Governorate').selectOption('cairo');
+    await page.getByRole('button', { name: 'Create profile', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'My ads', exact: true })).toBeVisible();
+    const profile = await rpc('get_my_profile_bundle');
+    const publicProfile = await rpc('update_seller_profile', {
+      p_expected_version: profile.version,
+      p_patch: { display_name: profile.display_name, governorate_slug: profile.governorate_slug,
+        account_type: profile.account_type, is_public: true },
+    });
+    await rpc('update_my_contact', { p_expected_profile_version: publicProfile.version,
+      p_expected_contact_version: publicProfile.contact_version, p_whatsapp_e164: '+201012340099',
+      p_public_contact_consent: true });
+    const photos = await Promise.all(['#14533c', '#2a6f54', '#3d5a80', '#c85a32', '#6b705c'].map(makePhoto));
+    const heic = await readFile('tests/fixtures/real-hevc-sample.heic');
+    const cases = [
+      { category: 'rackets', brand: 'babolat', model: 'Technical Viper', count: 1, extra: {} },
+      { category: 'balls', brand: 'head', model: 'Padel Pro', count: 2, extra: { balls_quantity_packaging: '3 sealed cans' } },
+      { category: 'shoes', brand: 'adidas', model: 'Barricade', count: 3, extra: { shoe_size_eu: 42.5 } },
+      { category: 'accessories', brand: 'babolat', model: 'Thermo bag', count: 4, extra: {} },
+    ];
+    for (const item of cases) {
+      const draft = await rpc('create_listing_draft', { p_category: item.category });
+      const path = '/api/listings/' + draft.id + '/photos';
+      const details = await rpc('update_listing_draft', { p_listing_id: draft.id, p_expected_version: draft.version,
+        p_patch: { title: 'Photo contract ' + item.category + ' ' + suffix, brand_slug: item.brand, model: item.model,
+          description: 'Local synthetic proof with a complete ad. No real buyer contact is initiated.',
+          governorate_slug: 'cairo', condition: 'new', price_egp: 3200, offer_type: 'sale', ...item.extra } });
+      let version: number = details.version;
+      if (item.category === 'rackets') {
+        // Validate the persistence boundary independently of the editor's input limits.
+        const before = await rpc('get_my_listing', { p_listing_id: draft.id });
+        for (const patch of [{ racket_weight_grams: 299 }, { racket_year: 2009 }]) {
+          const invalid = await seller.rpc('update_listing_draft', {
+            p_listing_id: draft.id, p_expected_version: version, p_patch: patch,
+          });
+          expect(invalid.error?.code).toBe('23514');
+          expect(await rpc('get_my_listing', { p_listing_id: draft.id })).toMatchObject({
+            version, racket_weight_grams: before.racket_weight_grams, racket_year: before.racket_year,
+          });
+        }
+      }
+      const rejected = await seller.rpc('submit_listing', { p_listing_id: draft.id, p_expected_version: version });
+      expect(rejected.error?.code).toBe('23514');
+      expect((await rpc('get_my_listing', { p_listing_id: draft.id })).status).toBe('draft');
+
+      if (item.count === 1) {
+        await page.goto('/en/account/photos?listing=' + draft.id);
+        await expect(page.getByText('1 required · 4 maximum photos', { exact: true })).toBeVisible();
+        await expect(page.getByText('1–4 clear photos (3–4 recommended)', { exact: false })).toBeVisible();
+        const converted = page.waitForResponse(res => res.request().method() === 'POST' && new URL(res.url()).pathname === path);
+        await page.locator('input[type=file]').setInputFiles({ name: 'proof.heic', mimeType: 'image/heic', buffer: heic });
+        await expect(page.locator('.photo-queue-size')).toContainText('HEIC converted');
+        const upload = page.getByRole('button', { name: 'Upload photo', exact: true });
+        if (await upload.isVisible()) await upload.click();
+        const response = await converted;
+        expect(response.status()).toBe(201);
+        expect(response.request().headers()['x-client-heic-fallback']).toBe('1');
+        version = (await response.json()).version;
+        await expect(page.getByText('1 of 4 photos', { exact: true })).toBeVisible();
+        await expect(page.getByText('You can submit now or add more photos (3–4 recommended).', { exact: false })).toBeVisible();
+      } else {
+        for (let slot = 0; slot < item.count; slot++) {
+          const upload = await page.request.post(path, { headers: { Origin: localFixtureAppOrigin(),
+            'X-Listing-Version': String(version) }, data: photos[slot] });
+          expect(upload.status()).toBe(201);
+          version = (await upload.json()).version;
+        }
+      }
+      const attached = await rpc('get_my_listing', { p_listing_id: draft.id });
+      expect(attached.media_ids).toHaveLength(item.count);
+      if (item.count === 4) {
+        const extra = await page.request.post(path, { headers: { Origin: localFixtureAppOrigin(),
+          'X-Listing-Version': String(version) }, data: photos[4] });
+        expect(extra.status()).toBe(409);
+        expect((await extra.json()).error).toBe('photoLimit');
+        expect((await rpc('get_my_listing', { p_listing_id: draft.id })).media_ids).toEqual(attached.media_ids);
+      }
+      // Inspect the rendered offer step on a valid draft in every category.
+      {
+        await page.goto('/en/account/listings/' + draft.id);
+        const reviewTab = page.getByRole('tab', { name: 'Price, location & review' });
+        // A streamed desktop editor can mount its review tab after navigation resolves.
+        const nextStep = page.locator('.editor-island-actions').getByRole('button', { name: 'Continue', exact: true });
+        await expect(reviewTab.or(nextStep).first()).toBeVisible();
+        const advance = (await reviewTab.isVisible()) ? reviewTab : nextStep;
+        await expect(advance).toBeEnabled();
+        await advance.click();
+        const submit = page.locator('button[value="submit"]:visible');
+        await expect(submit).toBeEnabled();
+        const pricing = page.locator('#editor-section-pricing:visible');
+        await expect(pricing.locator('input[name="price_egp"]')).toHaveValue('3200');
+        if (item.category === 'rackets') {
+          await expect(pricing.locator('input[name="offer_type"][value="sale"]')).toBeChecked();
+          await submit.click();
+        } else {
+          await expect(pricing.locator('input[name="offer_type"]')).toHaveCount(0);
+          const pending = await rpc('submit_listing', { p_listing_id: draft.id, p_expected_version: version });
+          expect(pending.status).toBe('pending');
+        }
+      }
+      await expect.poll(async () => (await rpc('get_my_listing', { p_listing_id: draft.id })).status).toBe('pending');
+      console.log('Actual seller photo contract:', item.category, item.count, 'attached, pending review');
+    }
+  });
+
+  test('seller dashboard, 1-4 photo rules across all 4 categories, photo manager, rejection resubmission, profile sharing, and responsive EN/AR/Light/Dark check', async ({
     page,
     browser,
   }, info) => {
@@ -160,39 +289,69 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       await page.getByLabel('Display name').fill('Nadia Courtside');
       await page.getByLabel('Governorate').selectOption('cairo');
       await page.getByRole('button', { name: 'Create profile', exact: true }).click();
-      await expect(page.getByRole('heading', { name: 'Profile details' })).toBeVisible();
+      await expect(page.getByRole('status').filter({ hasText: 'Profile ready!' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'My ads', exact: true })).toBeVisible();
 
       // 2. Verify Seller Dashboard empty onboarding state & real zero counts
       await page.goto('/en/account/listings');
       await expect(page.getByRole('heading', { name: 'My ads', exact: true })).toBeVisible();
-      await expect(page.getByText('Nadia Courtside')).toBeVisible();
-      await expect(page.getByText(`@${username}`)).toBeVisible();
-      await expect(page.getByText('Personal', { exact: true }).first()).toBeVisible();
-      await expect(page.getByText('Got gear you no longer use?')).toBeVisible();
+      await expect(page.getByRole('main').getByText('Nadia Courtside', { exact: true })).toBeVisible();
+      await expect(page.getByRole('main').getByText(`@${username}`, { exact: true })).toBeVisible();
+      await expect(page.getByRole('main').getByText('Private profile', { exact: true })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Got gear you no longer use?', exact: true })).toBeVisible();
       await expect(page.getByText('WhatsApp redirects', { exact: true })).toHaveCount(0);
 
-      // 3. Seller Profile Management: summarized view -> Edit profile details (unified details + WhatsApp consent) & QR
+      // 3. Current profile settings: edit only the relevant rows, check private consent defaults.
       await page.goto('/en/account');
-      await expect(page.getByText('0 likes', { exact: true })).toBeVisible();
-      await page.getByRole('button', { name: 'Edit profile details', exact: true }).click();
-      await page.getByLabel('Account type').selectOption('business');
-      await expect(page.getByText('Business describes the account type. It does not mean verified.')).toBeVisible();
-      await page.getByLabel('Account type').selectOption('individual');
+      await expect(page.getByRole('main').getByRole('heading', { name: 'Your profile', exact: true })).toBeVisible();
+      const identity = page.locator('main .profile-hub-identity');
+      await expect(identity.locator('.profile-hub-likes')).toHaveCount(1);
+      await expect(identity.locator('.profile-hub-likes')).toHaveText('0 likes');
+      await expect(identity.locator('.profile-account-type-pill')).toHaveText('Player');
+      await expect.poll(async () => (await rpc('get_my_profile_bundle')).account_type).toBe('individual');
+      const settings = page.locator('.profile-settings-summary');
+      await settings.locator('summary').click();
+      await expect(settings.locator('.profile-hub-row').filter({ hasText: 'Username' }).getByText('Fixed', { exact: true })).toBeVisible();
+      const saveRow = page.getByRole('button', { name: 'Save profile details', exact: true });
+      await settings.getByRole('button', { name: 'Edit Location', exact: true }).click();
       await page.getByLabel('District or area (optional)').fill('New Cairo');
-      await page.getByLabel('Favourite racket (optional)').fill('Bullpadel Vertex 04');
-      await page.getByLabel('About you (optional)').fill('Regular player in New Cairo selling well-kept court gear.');
+      await saveRow.click();
+      await expect(saveRow).toHaveCount(0);
+      await expect.poll(async () => (await rpc('get_my_profile_bundle')).district_text).toBe('New Cairo');
+      await settings.getByRole('button', { name: 'Add Favourite racket (optional)', exact: true }).click();
+      await page.getByLabel('Favourite racket (optional)', { exact: true }).fill('Bullpadel Vertex 04');
+      await saveRow.click();
+      await expect(saveRow).toHaveCount(0);
+      await expect.poll(async () => (await rpc('get_my_profile_bundle')).favorite_racket).toBe('Bullpadel Vertex 04');
+      await settings.getByRole('button', { name: 'Add About you (optional)', exact: true }).click();
+      await page.getByLabel('About you (optional)', { exact: true }).fill('Regular player in New Cairo selling well-kept court gear.');
       await expect(page.getByText(/57\s*\/\s*500/)).toBeVisible();
-      await page.getByLabel('Allow my seller profile to be public').check();
-      await page.getByLabel('WhatsApp number (optional)').fill('+201012345678');
-      await page.getByLabel(/I agree to let buyers/).check();
-      await page.getByRole('button', { name: 'Save profile details', exact: true }).click();
-      await expect(page.getByRole('status')).toContainText('Saved successfully');
+      await saveRow.click();
+      await expect(saveRow).toHaveCount(0);
+      await expect.poll(async () => (await rpc('get_my_profile_bundle')).bio).toContain('Regular player');
+
+      await settings.getByRole('button', { name: 'Edit Public profile', exact: true }).click();
+      await page.getByLabel('Allow my seller profile to be public', { exact: false }).check();
+      await saveRow.click();
+      await expect(saveRow).toHaveCount(0);
+      await expect.poll(async () => (await rpc('get_my_profile_bundle')).is_public).toBe(true);
+      await settings.getByRole('button', { name: 'Add WhatsApp contact', exact: true }).click();
+      await page.getByLabel('WhatsApp number (optional)').fill('+201012340099');
+      const consent = page.getByLabel(/I agree to let buyers/);
+      if (!(await consent.isVisible())) await page.getByRole('button', { name: /WhatsApp consent/ }).click();
+      await expect(consent).not.toBeChecked();
+      await consent.check();
+      const saveContact = page.getByRole('button', { name: 'Save contact preferences', exact: true });
+      await saveContact.click();
+      await expect(saveContact).toHaveCount(0);
+      await expect.poll(async () => (await rpc('get_my_profile_bundle')).public_contact_consent).toBe(true);
 
       // Storefront sharing + QR code directly on /account
-      await expect(page.getByText('Share this seller’s profile')).toBeVisible();
-      await expect(page.getByText(`@${username}`).first()).toBeVisible();
-      await page.getByRole('button', { name: 'Show QR code', exact: true }).click();
-      const profileQr = page.getByRole('img', { name: `QR code for @${username}`, exact: true });
+      await expect(identity.getByText(`@${username}`, { exact: true })).toBeVisible();
+      await identity.getByRole('button', { name: 'Show QR code', exact: true }).click();
+      const qrDialog = page.getByRole('dialog', { name: `QR code for @${username}`, exact: true });
+      await expect(qrDialog).toBeVisible();
+      const profileQr = qrDialog.getByRole('img', { name: `QR code for @${username}`, exact: true });
       await expect(profileQr).toBeVisible();
       await expect(page.getByRole('button', { name: 'Share QR code', exact: true })).toBeVisible();
       const qrDownloadPromise = page.waitForEvent('download');
@@ -202,22 +361,26 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       const qrPng = await readFile((await qrDownload.path())!);
       const decodedQrRaw = await sharp(qrPng).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
       const qrDecoded = jsQR(new Uint8ClampedArray(decodedQrRaw.data), decodedQrRaw.info.width, decodedQrRaw.info.height);
-      expect(qrDecoded?.data).toMatch(/^http:\/\/127\.0\.0\.1:3100\/api\/profiles\/[a-f0-9-]{36}$/);
-      await page.getByRole('button', { name: 'Hide QR code', exact: true }).click();
-      await expect(profileQr).toHaveCount(0);
+      localFixtureQrUrl(qrDecoded?.data);
+      await qrDialog.getByRole('button', { name: 'Close enlarged QR code', exact: true }).click();
+      await expect(qrDialog).toBeHidden();
 
       // 4. Create Racket Draft via 1-tap Compact Rectangle '+' Launcher, test field-level validation preserving entered values, conditional fields & save incomplete draft
       await page.goto('/en/account/listings');
+      const beforeCategory = await rpc('get_my_listings');
       await page.getByRole('button', { name: 'Create racket ad', exact: true }).click();
-      await expect(page).toHaveURL(/\/en\/account\/listings\/([0-9a-f-]+)$/);
-      const racketId = page.url().split('/').pop()!;
-      createdListingIds.push(racketId);
+      await expect(page).toHaveURL(/\/en\/account\/listings\/new\?category=rackets$/);
+      await expect(page.getByLabel('Brand', { exact: true })).toBeVisible();
+      expect(await rpc('get_my_listings')).toEqual(beforeCategory);
 
       // Brand "Other" toggles custom brand input
       const brand = page.getByLabel('Brand', { exact: true });
       await brand.selectOption('other');
       await expect(brand).toHaveValue('other');
       await expect(page.getByLabel('Other brand name (only for Other)')).toBeVisible();
+      await expect(page).toHaveURL(/\/en\/account\/listings\/([0-9a-f-]+)$/);
+      const racketId = page.url().split('/').pop()!;
+      createdListingIds.push(racketId);
       // iOS can dispatch the native input before the committed change event.
       await brand.evaluate(async (element) => {
         const select = element as HTMLSelectElement;
@@ -229,15 +392,6 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       await expect(brand).toHaveValue('bullpadel');
       await expect(page.getByLabel('Other brand name (only for Other)')).toHaveCount(0);
 
-      // Offer type defaults to 'sale' and toggles price & swap preference dynamically via 1-tap radio pills
-      await expect(page.locator('input[name="offer_type"][value="sale"]')).toBeChecked();
-      await page.locator('.segmented-pill', { has: page.locator('input[name="offer_type"][value="swap"]') }).click();
-      await expect(page.getByLabel('Price in EGP (whole offer)')).toHaveCount(0);
-      await expect(page.getByLabel('What would you swap for?')).toBeVisible();
-      await page.locator('.segmented-pill', { has: page.locator('input[name="offer_type"][value="both"]') }).click();
-      await expect(page.getByLabel('Price in EGP (whole offer)')).toBeVisible();
-      await expect(page.getByLabel('What would you swap for?')).toBeVisible();
-
       // Condition = New hides wear/damage disclosures; Used reveals a single unified disclosure box
       await page.locator('.segmented-pill', { has: page.locator('input[name="condition"][value="new"]') }).click();
       await expect(page.getByLabel('Condition details and wear')).toHaveCount(0);
@@ -248,47 +402,61 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       if (await editTitleBtn.isVisible()) await editTitleBtn.click();
       await page.getByLabel('Ad title', { exact: true }).fill(racketTitle);
       await page.getByLabel('Model', { exact: true }).fill('Vertex 04 Hybrid');
-      await page.getByLabel('Description', { exact: true }).fill('Played 6 matches indoors. Sharp rough finish, clean grip.');
       await page.locator('.segmented-pill', { has: page.locator('input[name="condition"][value="used"]') }).click();
       await page.getByLabel('Condition details and wear').fill('Light court scuffs on top protector; zero cracks or repairs.');
-      await page.getByLabel('Price in EGP (whole offer)').fill('7900');
-      await page.getByLabel('What would you swap for?').fill('Open to Nox AT10 18K 2025 in clean condition.');
-      // Pickup location is pre-filled from seller profile (Cairo · New Cairo) and editable via Change
-      await expect(page.locator('.editor-location-summary')).toContainText('Cairo');
-      await page.getByRole('button', { name: 'Change', exact: true }).click();
-      await page.getByLabel('Governorate', { exact: true }).selectOption('cairo');
-      await page.getByLabel('District (optional)').fill('New Cairo');
       await expect(page.locator('.editor-optional-specs')).not.toHaveAttribute('open');
       await page.locator('.editor-optional-specs > summary').click();
+      await page.locator('.editor-optional-specs textarea[name="description"]').fill('Played 6 matches indoors. Sharp rough finish, clean grip.');
       await page.getByLabel('Model year', { exact: true }).fill('2025');
       await page.getByLabel('Weight (grams)', { exact: true }).fill('250'); // invalid (< 300)
       await page.getByLabel('Racket shape', { exact: true }).selectOption('teardrop');
 
-      await page.locator('form.account-form').evaluate((form: HTMLFormElement) => {
-        form.noValidate = true;
-      });
-      await page.getByRole('button', { name: 'Save draft', exact: true }).click();
-      await expect(page.getByLabel('Weight (grams)', { exact: true })).toHaveAttribute('aria-invalid', 'true');
-      await expect(page.getByText('Enter a whole-number weight between 300 and 420 grams, or leave blank.')).toBeVisible();
+      const weight = page.getByLabel('Weight (grams)', { exact: true });
+      await expect(weight).toHaveAttribute('min', '300');
+      expect(await weight.evaluate((input: HTMLInputElement) => input.validity.rangeUnderflow)).toBe(true);
       await expect(page.getByLabel('Weight (grams)', { exact: true })).toHaveValue('250');
       await expect(page.getByLabel('Ad title', { exact: true })).toHaveValue(racketTitle);
 
-      // Fix weight and save valid draft with 0 photos
-      await page.getByLabel('Weight (grams)', { exact: true }).fill('365');
-      await page.getByRole('button', { name: 'Save draft', exact: true }).click();
-      await expect(page.getByRole('status')).toHaveText('Draft saved.');
+      // Step one autosaves. Check the stored values and both zero-photo guards.
+      await weight.fill('365');
+      const currentRacket = () => rpc('get_my_listing', { p_listing_id: racketId });
+      await expect.poll(currentRacket).toMatchObject({
+        title: racketTitle, racket_weight_grams: 365, status: 'draft', media_ids: [],
+      });
+      const reviewTab = page.getByRole('tab', { name: 'Price, location & review' });
+      const nextStep = page.locator('.editor-island-actions').getByRole('button', { name: 'Continue', exact: true });
+      const reviewControl = async () => (await reviewTab.isVisible()) ? reviewTab : nextStep;
+      await expect(await reviewControl()).toBeDisabled();
+      const noPhotos = await sellerClient.rpc('submit_listing', {
+        p_listing_id: racketId, p_expected_version: (await currentRacket()).version,
+      });
+      expect(noPhotos.error?.code).toBe('23514');
+      expect((await currentRacket()).status).toBe('draft');
 
-      // 0 photos: clicking Submit for review is rejected by server/DB and stays in Draft
-      await expect(page.locator('.editor-photo-count')).toHaveText('0 / 4');
-      await page.getByRole('button', { name: 'Submit for review', exact: true }).click();
-      await expect(page.getByRole('status')).toContainText('Submission needs');
-      await expect(page.locator('.editor-status-pill')).toHaveText('Draft');
+      const openReview = async () => {
+        const offerPanel = page.locator('#editor-section-pricing:visible');
+        await expect(page.locator('#editor-section-details, #editor-section-pricing').first()).toBeAttached();
+        await expect(reviewTab.or(nextStep).or(offerPanel).first()).toBeVisible();
+        if (!(await offerPanel.isVisible())) {
+          await (await reviewControl()).click();
+        }
+        await expect(offerPanel).toBeVisible();
+        const submit = page.locator('button[value="submit"]:visible').first();
+        await expect(submit).toBeVisible();
+        return submit;
+      };
+      const submitForReview = async () => {
+        const submit = await openReview();
+        await expect(submit).toBeEnabled();
+        await submit.click();
+        await expect(page.getByRole('heading', { name: 'Your ad is under review', exact: true })).toBeVisible();
+      };
 
-      // 5. Photo Manager Redesign: preview before upload, 0 -> 1 -> 2 (blocked) -> 3 (submit OK) -> 4 -> 5th rejected -> replace at 4
+      // 5. Photo Manager: preview and clear, upload 1–3, then fill and replace at the 4-photo cap.
       await page.goto(`/en/account/photos?listing=${racketId}`);
       await expect(page).toHaveURL(new RegExp(`/en/account/photos\\?listing=${racketId}$`));
-      await expect(page.getByText('0 of 4 photos')).toBeVisible();
-      await expect(page.getByText('3 required · 4 maximum photos')).toBeVisible();
+      await expect(page.locator('.photo-counter-heading')).toHaveText('0 of 4 photos');
+      await expect(page.getByText('1 required · 4 maximum photos')).toBeVisible();
       await expect(page.locator('.photo-empty-slot')).toHaveCount(4);
 
       // Local preview before upload + clear selection
@@ -302,7 +470,7 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       await page.getByRole('button', { name: 'Clear', exact: true }).click();
       await expect(page.locator('.photo-local-preview')).toHaveCount(0);
 
-      // Upload 2 photos (still below 3-photo minimum)
+      // Add the first two photos; both counts are eligible. Leave this draft editable for cap checks.
       for (let i = 0; i < 2; i++) {
         await page.getByLabel('Choose equipment photo').setInputFiles({
           name: `racket-${i + 1}.jpg`,
@@ -310,19 +478,16 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
           buffer: photos[i],
         });
         await page.getByRole('button', { name: 'Upload photo', exact: true }).click();
-        await expect(page.getByRole('status')).toContainText('Photo saved to your draft');
+        await expect(page.getByRole('status').filter({ hasText: 'Photo saved to your draft' })).toBeVisible();
+        await expect(page.locator('.photo-counter-heading')).toHaveText((i + 1) + ' of 4 photos');
       }
-      await expect(page.getByText('2 of 4 photos')).toBeVisible();
+      await expect(page.locator('.photo-counter-heading')).toHaveText('2 of 4 photos');
       await expect(page.locator('.photo-grid img')).toHaveCount(2);
       await expect(page.locator('.photo-empty-slot')).toHaveCount(2);
 
-      // Navigate back to Listing Editor and verify 2 photos still cannot submit
-      await page.getByRole('link', { name: 'Ad details', exact: true }).click();
-      await expect(page).toHaveURL(new RegExp(`/en/account/listings/${racketId}$`));
-      await expect(page.locator('.editor-photo-count')).toHaveText('2 / 4');
-      await page.getByRole('button', { name: 'Submit for review', exact: true }).click();
-      await expect(page.getByRole('status')).toContainText('Submission needs');
-      await expect(page.locator('.editor-status-pill')).toHaveText('Draft');
+      const twoPhotoSnapshot = await rpc('get_my_listing', { p_listing_id: racketId });
+      expect(twoPhotoSnapshot.media_ids).toHaveLength(2);
+      expect(twoPhotoSnapshot.status).toBe('draft');
 
       // Upload 3rd photo -> submit succeeds
       await page.goto(`/en/account/photos?listing=${racketId}`);
@@ -332,14 +497,30 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
         buffer: photos[2],
       });
       await page.getByRole('button', { name: 'Upload photo', exact: true }).click();
-      await expect(page.getByRole('status')).toContainText('Photo saved to your draft');
-      await expect(page.getByText('3 of 4 photos')).toBeVisible();
+      await expect(page.getByRole('status').filter({ hasText: 'Photo saved to your draft' })).toBeVisible();
+      await expect(page.locator('.photo-counter-heading')).toHaveText('3 of 4 photos');
 
       await page.getByRole('link', { name: 'Ad details', exact: true }).click();
-      await expect(page.getByRole('button', { name: 'Submit for review', exact: true })).toBeEnabled();
-      await page.getByRole('button', { name: 'Submit for review', exact: true }).click();
-      await expect(page.getByRole('status')).toContainText('Submitted.');
-      await expect(page.locator('.editor-status-pill')).toHaveText('Waiting for approval');
+      await openReview();
+      const offer = page.locator('#editor-section-pricing:visible');
+      // Offer type defaults to 'sale' and toggles price & swap preference dynamically via 1-tap radio pills
+      await expect(offer.locator('input[name="offer_type"][value="sale"]')).toBeChecked();
+      await offer.locator('.segmented-pill', { has: page.locator('input[name="offer_type"][value="swap"]') }).click();
+      await expect(offer.getByLabel('Price in EGP (whole offer)')).toHaveCount(0);
+      await expect(offer.getByLabel('What would you swap for?')).toBeVisible();
+      await offer.locator('.segmented-pill', { has: page.locator('input[name="offer_type"][value="both"]') }).click();
+      await expect(offer.getByLabel('Price in EGP (whole offer)')).toBeVisible();
+      await expect(offer.getByLabel('What would you swap for?')).toBeVisible();
+      await offer.getByLabel('Price in EGP (whole offer)').fill('7900');
+      await offer.getByLabel('What would you swap for?').fill('Open to Nox AT10 18K 2025 in clean condition.');
+      // Pickup location is pre-filled from seller profile (Cairo · New Cairo) and editable via Change
+      await expect(offer.locator('.editor-location-summary')).toContainText('Cairo');
+      await offer.locator('.editor-location-summary').getByRole('button', { name: 'Change', exact: true }).click();
+      await offer.getByLabel('Governorate', { exact: true }).selectOption('cairo');
+      await offer.getByLabel('District (optional)').fill('New Cairo');
+      await expect.poll(currentRacket).toMatchObject({ offer_type: 'both', price_egp: 7900, district_text: 'New Cairo' });
+      await submitForReview();
+      await expect.poll(async () => (await currentRacket()).status).toBe('pending');
 
       // Return to draft via RPC to test 4th photo, 5th rejected & replacement at 4 without consuming extra slot
       const currentSubmitted = await rpc('get_my_listing', { p_listing_id: racketId });
@@ -356,7 +537,7 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       });
       await page.getByRole('button', { name: 'Upload photo', exact: true }).click();
       const fourthJson = await (await fourthRespPromise).json();
-      await expect(page.getByText('4 of 4 photos')).toBeVisible();
+      await expect(page.locator('.photo-counter-heading')).toHaveText('4 of 4 photos');
       await expect(page.locator('.photo-grid img')).toHaveCount(4);
       await expect(page.locator('.photo-empty-slot')).toHaveCount(0);
       await expect(page.getByText('All 4 photo slots are filled', { exact: false })).toBeVisible();
@@ -364,7 +545,7 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       // 5th photo via API MUST be rejected with 409 photoLimit
       const fifthResp = await page.request.post(`/api/listings/${racketId}/photos`, {
         headers: {
-          Origin: 'http://127.0.0.1:3100',
+          Origin: localFixtureAppOrigin(),
           'X-Listing-Version': String(fourthJson.version),
         },
         data: photos[4],
@@ -381,7 +562,7 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
         buffer: Buffer.from('not-an-image'),
       });
       await page.getByRole('button', { name: 'Replace photo', exact: true }).last().click();
-      await expect(page.getByRole('status')).toContainText('Use a valid, still');
+      await expect(page.getByRole('status').filter({ hasText: 'Use a valid, still' })).toBeVisible();
       await expect(page.locator('.photo-grid img').first()).toHaveAttribute('src', firstPhotoSrcBefore);
 
       await page.getByLabel('Choose equipment photo').setInputFiles({
@@ -390,19 +571,18 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
         buffer: photos[4],
       });
       await page.getByRole('button', { name: 'Replace photo', exact: true }).last().click();
-      await expect(page.getByRole('status')).toContainText('Photo saved to your draft');
+      await expect(page.getByRole('status').filter({ hasText: 'Photo saved to your draft' })).toBeVisible();
       await expect(page.locator('.photo-grid img')).toHaveCount(4);
-      await expect(page.getByText('4 of 4 photos')).toBeVisible();
+      await expect(page.locator('.photo-counter-heading')).toHaveText('4 of 4 photos');
       await expect(page.locator('.photo-grid img').first()).not.toHaveAttribute('src', firstPhotoSrcBefore);
       // Replaced original remains privately accessible to owner (never deleted)
       expect((await page.request.get(firstPhotoSrcBefore)).status()).toBe(200);
 
       // Submit 4-photo racket for admin review
       await page.getByRole('link', { name: 'Ad details', exact: true }).click();
-      await page.getByRole('button', { name: 'Submit for review', exact: true }).click();
-      await expect(page.getByRole('status')).toContainText('Submitted.');
+      await submitForReview();
 
-      // 6. Verify 0, 1, 2 (blocked), 3 (submit OK), 4 (OK), and 5 (rejected 409) across balls, shoes (EU 42.5), and bags!
+      // 6. Validate zero-photo rejection and 1–4-photo eligibility on balls, shoes and accessories.
       const categorySpecs = [
         {
           category: 'balls' as const,
@@ -465,42 +645,23 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
         const sub0 = await sellerClient.rpc('submit_listing', { p_listing_id: draft.id, p_expected_version: ver });
         expect(sub0.error?.code).toBe('23514');
 
-        // Upload photos 1 & 2 via real Next.js upload API -> submit still rejected
-        for (let p = 0; p < 2; p++) {
+        // Verify each supported photo count by submitting, then returning to draft for the next count.
+        for (let p = 0; p < 4; p++) {
           const uploadRes = await page.request.post(`/api/listings/${draft.id}/photos`, {
-            headers: { Origin: 'http://127.0.0.1:3100', 'X-Listing-Version': String(ver) },
+            headers: { Origin: localFixtureAppOrigin(), 'X-Listing-Version': String(ver) },
             data: photos[p],
           });
           expect(uploadRes.status()).toBe(201);
           ver = (await uploadRes.json()).version;
-
-          const subUnder = await sellerClient.rpc('submit_listing', { p_listing_id: draft.id, p_expected_version: ver });
-          expect(subUnder.error?.code).toBe('23514');
+          const submitted = await rpc('submit_listing', { p_listing_id: draft.id, p_expected_version: ver });
+          expect(submitted.status).toBe('pending');
+          expect(submitted.media_ids).toHaveLength(p + 1);
+          const withdrawn = await rpc('withdraw_listing', { p_listing_id: draft.id, p_expected_version: submitted.version });
+          ver = withdrawn.version;
         }
 
-        // Upload photo 3 -> submit succeeds
-        const up3 = await page.request.post(`/api/listings/${draft.id}/photos`, {
-          headers: { Origin: 'http://127.0.0.1:3100', 'X-Listing-Version': String(ver) },
-          data: photos[2],
-        });
-        expect(up3.status()).toBe(201);
-        ver = (await up3.json()).version;
-        const sub3 = await rpc('submit_listing', { p_listing_id: draft.id, p_expected_version: ver });
-        expect(sub3.status).toBe('pending');
-        ver = sub3.version;
-
-        // Withdraw, upload photo 4 -> succeeds; attempt photo 5 -> 409 photoLimit
-        const withdrawn = await rpc('withdraw_listing', { p_listing_id: draft.id, p_expected_version: ver });
-        ver = withdrawn.version;
-        const up4 = await page.request.post(`/api/listings/${draft.id}/photos`, {
-          headers: { Origin: 'http://127.0.0.1:3100', 'X-Listing-Version': String(ver) },
-          data: photos[3],
-        });
-        expect(up4.status()).toBe(201);
-        ver = (await up4.json()).version;
-
         const up5 = await page.request.post(`/api/listings/${draft.id}/photos`, {
-          headers: { Origin: 'http://127.0.0.1:3100', 'X-Listing-Version': String(ver) },
+          headers: { Origin: localFixtureAppOrigin(), 'X-Listing-Version': String(ver) },
           data: photos[4],
         });
         expect(up5.status()).toBe(409);
@@ -548,7 +709,7 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
               await page.setViewportSize({ width, height: 900 });
               for (const target of checkPages) {
                 await page.goto(`/${locale}${target.path}`);
-                await page.locator('.theme-switch input[value="' + theme + '"]').check();
+                await setFixtureTheme(page, theme);
                 expect(await page.evaluate(() => document.documentElement.dir)).toBe(locale === 'ar' ? 'rtl' : 'ltr');
                 const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
                 expect(overflow, `Overflow on ${target.key} ${width}px ${locale} ${theme}`).toBeLessThanOrEqual(0);
@@ -573,17 +734,24 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
         }
         await page.setViewportSize({ width: 1280, height: 900 });
         await page.goto('/en/account/listings');
-        await page.locator('.theme-switch input[value="light"]').check();
+        await setFixtureTheme(page, 'light');
       }
 
       // 9. Correct rejected listing -> resubmit -> approve -> verify buyer view shows all 4 photos -> dashboard lifecycle actions
       await page.goto(`/en/account/listings/${racketId}`);
       await expect(page.getByText(rejectionReason)).toBeVisible();
+      // Rejected ads still expose an explicit save, including server-side field errors.
+      await weight.fill('250');
+      await page.locator('button[value="save"]:visible').click();
+      await expect(weight).toHaveAttribute('aria-invalid', 'true');
+      await expect(page.getByText('Enter a whole-number weight between 300 and 420 grams, or leave blank.')).toBeVisible();
+      await expect(page.getByLabel('Weight (grams)', { exact: true })).toHaveValue('250');
+      expect((await currentRacket()).racket_weight_grams).toBe(365);
+      await weight.fill('365');
       await page.getByLabel('Condition details and wear').fill('Fresh overgrip installed; light scuffs on bumper edge clearly photographed.');
-      await page.getByRole('button', { name: 'Save draft', exact: true }).click();
-      await expect(page.getByRole('status')).toHaveText('Draft saved.');
-      await page.getByRole('button', { name: 'Submit for review', exact: true }).click();
-      await expect(page.getByRole('status')).toContainText('Submitted.');
+      await page.locator('button[value="save"]:visible').click();
+      await expect(page.getByText('Draft saved.', { exact: true }).first()).toBeVisible();
+      await submitForReview();
 
       approveSyntheticSellerTestListing(racketId);
 
@@ -597,7 +765,7 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       );
 
       // Anonymous buyer sees approved listing with 4-photo gallery
-      const buyerCtx = await browser.newContext({ baseURL: 'http://127.0.0.1:3100' });
+      const buyerCtx = await browser.newContext({ baseURL: localFixtureAppOrigin() });
       const buyerPage = await buyerCtx.newPage();
       await buyerPage.goto(`/en/equipment/${racketId}`);
       await expect(buyerPage.getByRole('heading', { level: 1 })).toHaveText(racketTitle);
@@ -608,31 +776,31 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       // Lifecycle actions directly from Seller Dashboard: Mark as traded -> Repost for approval -> Archive ad
       await racketCard.getByRole('button', { name: 'More actions', exact: true }).click();
       await page.getByRole('button', { name: 'Mark as traded', exact: true }).click();
-      await expect(page.getByRole('status')).toContainText('Ad status updated.');
+      await expect(page.getByRole('status').filter({ hasText: 'Ad marked as traded.' })).toBeVisible();
       await expect(racketCard.getByText('Traded', { exact: true })).toBeVisible();
 
       await racketCard.getByRole('button', { name: 'Repost for approval', exact: true }).click();
-      await expect(page.getByRole('status')).toContainText('Submitted.');
+      await expect(page.getByRole('status').filter({ hasText: 'Submitted. Your ad stays private until it is approved.' })).toBeVisible();
       await expect(racketCard.getByText('Waiting for approval', { exact: true })).toBeVisible();
 
       await racketCard.getByRole('button', { name: 'More actions', exact: true }).click();
       await page.getByRole('button', { name: 'Archive ad', exact: true }).click();
-      await expect(page.getByRole('status')).toContainText('Ad status updated.');
+      await expect(page.getByRole('status').filter({ hasText: 'Ad status updated.' })).toBeVisible();
       await expect(racketCard.getByText('Archived', { exact: true })).toBeVisible();
 
       // 10. Safe photo detachment (without deleting Storage objects) & legacy relist-to-draft escape hatches
       // 10a. Reopen the archived 4-photo racket back to draft from Seller Dashboard, detach 1 photo -> verify count drops 4 -> 3 & detached asset remains privately readable (200)
       await racketCard.getByRole('button', { name: 'More actions', exact: true }).click();
       await page.getByRole('button', { name: 'Return to draft to edit', exact: true }).click();
-      await expect(page.getByRole('status')).toContainText('Returned to draft.');
+      await expect(page.getByRole('status').filter({ hasText: 'Returned to draft.' })).toBeVisible();
       await expect(racketCard.getByText('Draft', { exact: true })).toBeVisible();
 
       await page.goto(`/en/account/photos?listing=${racketId}`);
-      await expect(page.getByText('4 of 4 photos')).toBeVisible();
+      await expect(page.locator('.photo-counter-heading')).toHaveText('4 of 4 photos');
       const fourthImgSrc = (await page.locator('.photo-grid img').nth(3).getAttribute('src'))!;
-      await page.getByRole('button', { name: 'Remove photo 4 from draft', exact: true }).click();
-      await expect(page.getByRole('status')).toContainText('Photo removed from this draft.');
-      await expect(page.getByText('3 of 4 photos')).toBeVisible();
+      await page.getByRole('button', { name: /Remove photo 4 from draft$/ }).click();
+      await expect(page.getByRole('status').filter({ hasText: 'Photo removed from this draft.' })).toBeVisible();
+      await expect(page.locator('.photo-counter-heading')).toHaveText('3 of 4 photos');
       await expect(page.locator('.photo-grid img')).toHaveCount(3);
       await expect(page.locator('.photo-empty-slot')).toHaveCount(1);
       // Underlying Storage object MUST remain preserved privately (HTTP 200 to owner, never deleted!)
@@ -640,7 +808,7 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
 
       // 10b. Legacy 5-photo draft: simulate pre-migration 5th attached photo, verify warning + detach down to 4 + submit succeeds!
       const bagsId = createdListingIds[3];
-      const extraMediaId = new URL(fourthImgSrc, 'http://127.0.0.1:3100').pathname.split('/').pop()!;
+      const extraMediaId = new URL(fourthImgSrc, localFixtureAppOrigin()).pathname.split('/').pop()!;
       localDbSql(`
         insert into public.listing_media(listing_id, owner_id, media_id, sort_order)
         select '${bagsId}', seller_id, '${extraMediaId}', 4
@@ -648,16 +816,15 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
         where id = '${bagsId}';
       `);
       await page.goto(`/en/account/photos?listing=${bagsId}`);
-      await expect(page.getByText('5 of 4 photos')).toBeVisible();
+      await expect(page.locator('.photo-counter-heading')).toHaveText('5 of 4 photos');
       await expect(page.getByText(/Remove 1 photo from this draft/)).toBeVisible();
-      await page.getByRole('button', { name: 'Remove photo 5 from draft', exact: true }).click();
-      await expect(page.getByRole('status')).toContainText('Photo removed from this draft.');
-      await expect(page.getByText('4 of 4 photos')).toBeVisible();
+      await page.getByRole('button', { name: /Remove photo 5 from draft$/ }).click();
+      await expect(page.getByRole('status').filter({ hasText: 'Photo removed from this draft.' })).toBeVisible();
+      await expect(page.locator('.photo-counter-heading')).toHaveText('4 of 4 photos');
       await page.getByRole('link', { name: 'Ad details', exact: true }).click();
-      await page.getByRole('button', { name: 'Submit for review', exact: true }).click();
-      await expect(page.getByRole('status')).toContainText('Submitted.');
+      await submitForReview();
 
-      // 10c. Legacy 2-photo archived balls listing: verify dashboard shows photo-requirement notice + primary Return to draft CTA, reopen, add 3rd photo & submit!
+      // Two photos are valid for reposting. Reopen through More actions to add a third.
       const ballsId = createdListingIds[1];
       localDbSql(`
         begin;
@@ -667,22 +834,22 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       `);
       await page.goto('/en/account/listings');
       const ballsCard = page.locator('.seller-listing-card', { hasText: `Head Padel Pro S+ ${suffix}` });
-      await expect(ballsCard.getByText(/currently has 2 photos/)).toBeVisible();
-      await expect(ballsCard.getByRole('button', { name: 'Repost for approval', exact: true })).toHaveCount(0);
-      await ballsCard.getByRole('button', { name: 'Return to draft to edit', exact: true }).click();
-      await expect(page.getByRole('status')).toContainText('Returned to draft.');
+      await expect(ballsCard.getByText(/currently has 2 photos/)).toHaveCount(0);
+      await expect(ballsCard.getByRole('button', { name: 'Repost for approval', exact: true })).toBeEnabled();
+      await ballsCard.getByRole('button', { name: 'More actions', exact: true }).click();
+      await page.getByRole('button', { name: 'Return to draft to edit', exact: true }).click();
+      await expect(page.getByRole('status').filter({ hasText: 'Returned to draft.' })).toBeVisible();
       await page.goto(`/en/account/photos?listing=${ballsId}`);
-      await expect(page.getByText('2 of 4 photos')).toBeVisible();
+      await expect(page.locator('.photo-counter-heading')).toHaveText('2 of 4 photos');
       await page.getByLabel('Choose equipment photo').setInputFiles({
         name: 'balls-3rd.jpg',
         mimeType: 'image/jpeg',
         buffer: photos[2],
       });
       await page.getByRole('button', { name: 'Upload photo', exact: true }).click();
-      await expect(page.getByText('3 of 4 photos')).toBeVisible();
+      await expect(page.locator('.photo-counter-heading')).toHaveText('3 of 4 photos');
       await page.getByRole('link', { name: 'Ad details', exact: true }).click();
-      await page.getByRole('button', { name: 'Submit for review', exact: true }).click();
-      await expect(page.getByRole('status')).toContainText('Submitted.');
+      await submitForReview();
 
       expect(pageErrors).toEqual([]);
     } finally {

@@ -3,7 +3,7 @@
 
 import { useMemo, useState } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { Compass, X } from 'lucide-react';
+import { Check, Compass, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
@@ -16,6 +16,7 @@ import {
   type FinderStyle,
 } from './racket-finder-logic';
 import { WhatsAppContactLink } from './whatsapp-contact-link';
+import styles from './comparison-finder.module.css';
 
 export {
   matchRacketsForFinder,
@@ -98,9 +99,10 @@ export function FindMyRacketDialog({ items }: { items: FeedPostItem[] }) {
                     key={val}
                     type="button"
                     aria-pressed={experience === val}
-                    className={`finder-pill${experience === val ? ' is-active' : ''}`}
+                    className={`finder-pill ${styles.finderPill}`}
                     onClick={() => setExperience(val)}
                   >
+                    {experience === val && <Check size={14} aria-hidden />}
                     {label}
                   </button>
                 ))}
@@ -121,9 +123,10 @@ export function FindMyRacketDialog({ items }: { items: FeedPostItem[] }) {
                     key={val}
                     type="button"
                     aria-pressed={style === val}
-                    className={`finder-pill${style === val ? ' is-active' : ''}`}
+                    className={`finder-pill ${styles.finderPill}`}
                     onClick={() => setStyle(val)}
                   >
+                    {style === val && <Check size={14} aria-hidden />}
                     {label}
                   </button>
                 ))}
@@ -145,9 +148,10 @@ export function FindMyRacketDialog({ items }: { items: FeedPostItem[] }) {
                     key={val}
                     type="button"
                     aria-pressed={budget === val}
-                    className={`finder-pill${budget === val ? ' is-active' : ''}`}
+                    className={`finder-pill ${styles.finderPill}`}
                     onClick={() => setBudget(val)}
                   >
+                    {budget === val && <Check size={14} aria-hidden />}
                     {label}
                   </button>
                 ))}
@@ -163,7 +167,18 @@ export function FindMyRacketDialog({ items }: { items: FeedPostItem[] }) {
               <p className="finder-insufficient-note">{t('finderInsufficientNote')}</p>
             )}
             {matches.length === 0 ? (
-              <p className="finder-empty-note">{t('finderEmpty')}</p>
+              <div className={styles.finderEmpty}>
+                <p className="finder-empty-note">{t('finderEmpty')}</p>
+                <Button asChild variant="secondary" size="sm">
+                  <Link
+                    href={{ pathname: '/', query: { category: 'rackets' }, hash: 'equipment-heading' }}
+                    prefetch={false}
+                    onClick={() => setOpen(false)}
+                  >
+                    {t('finderBrowseRackets')}
+                  </Link>
+                </Button>
+              </div>
             ) : (
               <ul className="finder-match-list">
                 {matches.map(({ item, budgetMatched, shapeMatched, weightMatched, missingSpecs }) => {

@@ -2,9 +2,10 @@
 
 const RECENT_KEY = 'raketna_recent_searches';
 const MAX_RECENT = 5;
+const EMPTY_RECENT: readonly string[] = [];
 const listeners = new Set<() => void>();
 let cachedRaw: string | null = null;
-let cachedList: readonly string[] = [];
+let cachedList: readonly string[] = EMPTY_RECENT;
 
 export interface BilingualSuggestion {
   query: string;
@@ -44,7 +45,7 @@ export function getRecentSearchesSnapshot(): readonly string[] {
 }
 
 export function getRecentSearchesServerSnapshot(): readonly string[] {
-  return [];
+  return EMPTY_RECENT;
 }
 
 export function subscribeRecentSearches(listener: () => void): () => void {

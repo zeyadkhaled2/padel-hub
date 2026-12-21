@@ -1,6 +1,8 @@
 'use client';
 
-export type MarketplaceView = 'feed' | 'grid';
+import { DEFAULT_MARKETPLACE_VIEW, MARKETPLACE_VIEW_KEY, marketplaceViewCookie, parseMarketplaceView, type MarketplaceView } from './view-preference';
+
+export type { MarketplaceView } from './view-preference';
 
 export interface FeedPostItem {
   id: string;
@@ -18,6 +20,7 @@ export interface FeedPostItem {
   negotiableLabel: string;
   locationLabel: string;
   relativeTime: string | null;
+  todayLabel?: string | null;
   mediaIds: string[];
   sellerDisplayName: string;
   sellerUsername: string;
@@ -43,12 +46,10 @@ export interface SavedPostPreview {
   mediaId: string | null;
 }
 
-const VIEW_STORAGE_KEY = 'raketna_marketplace_view';
-
 const viewListeners = new Set<() => void>();
 
 let cachedViewRaw: string | null | undefined;
-let cachedView: MarketplaceView = 'feed';
+let cachedView: MarketplaceView = DEFAULT_MARKETPLACE_VIEW;
 
 function emitView() {
   for (const listener of viewListeners) listener();
@@ -57,7 +58,7 @@ function emitView() {
 export function subscribeMarketplaceView(listener: () => void): () => void {
   viewListeners.add(listener);
   const handleStorage = (event: StorageEvent) => {
-    if (event.key === VIEW_STORAGE_KEY) {
+    if (event.key === MARKETPLACE_VIEW_KEY || event.key === null) {
       cachedViewRaw = undefined;
       listener();
     }
@@ -73,31 +74,33 @@ export function subscribeMarketplaceView(listener: () => void): () => void {
   };
 }
 
-export function getMarketplaceViewSnapshot(): MarketplaceView {
-  if (typeof window === 'undefined') return 'feed';
+export function getMarketplaceViewSnapshot(initialView: MarketplaceView): MarketplaceView {
+  if (typeof window === 'undefined') return initialView;
   try {
-    const raw = window.localStorage.getItem(VIEW_STORAGE_KEY);
-    if (raw === cachedViewRaw) return cachedView;
+    const raw = window.localStorage.getItem(MARKETPLACE_VIEW_KEY);
+    if (raw === cachedViewRaw && raw !== null) return cachedView;
     cachedViewRaw = raw;
-    cachedView = raw === 'grid' ? 'grid' : 'feed';
+    cachedView = parseMarketplaceView(raw) ?? initialView;
     return cachedView;
   } catch {
-    return cachedView;
+    return cachedViewRaw === undefined ? initialView : cachedView;
   }
-}
-
-export function getMarketplaceViewServerSnapshot(): MarketplaceView {
-  return 'feed';
 }
 
 export function setMarketplaceView(next: MarketplaceView) {
   cachedView = next;
   cachedViewRaw = next;
   if (typeof window !== 'undefined') {
+    delete document.documentElement.dataset.marketplaceViewBoot;
     try {
-      window.localStorage.setItem(VIEW_STORAGE_KEY, next);
+      window.localStorage.setItem(MARKETPLACE_VIEW_KEY, next);
     } catch {
       // Ignore storage quota/privacy errors.
+    }
+    try {
+      document.cookie = marketplaceViewCookie(next, window.location.protocol === 'https:');
+    } catch {
+      // The current session can still switch layouts when cookies are blocked.
     }
   }
   emitView();

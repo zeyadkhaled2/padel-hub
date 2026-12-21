@@ -1,5 +1,28 @@
 # PadelHub progress
 
+## 2026-12-21 — Website release candidate
+
+**Hold for connected verification.** The local candidate supersedes 93f4da5. No hosted writes, deployment, billing, moderation or iOS changes were made in this pass.
+
+- Preserved the profile form edits and associated browser tests. Form submission captures the submitter and each save is associated with the editor session. Admin tests open disclosures and scope feedback. Buyer tests check the share control against its current styling. Seller and account tests follow the active wizard step and wait for saves.
+- Added connected assertions for rejected weight 299 and year 2009 with the database version and stored values unchanged. The four-category fixture now opens the pricing panel on a populated draft before inspecting offer controls. The account test no longer infers swap eligibility from a hidden panel.
+- npm run check exited 0 (lint, typecheck, production build). npm run test:unit exited 0 with 141 passed, 0 failed, 0 skipped. git diff --check passed.
+- Public Playwright ran on the production build using one Chromium worker and zero retries. A temporary runner managed Next separately using the repository config without its webServer hook. 44 passed, 0 failed, 20 connected tests excluded by the existing gate. Playwright exited 0 and the server stopped. The lazy draft fixture passed 5/5. A temporary synthetic profile probe passed repeated display name saves and reloads at 390 and 1440 px after waiting for a single mounted heading, matching the account test.
+- The local Docker engine denied access. Loopback services respond but the disposable fixture identity and credentials could not be established. No connected tests were executed in this pass. The last full result available for review was 9 passed and 11 failed on an earlier revision. All 11 need re-verification, including desktop and mobile account, admin sellers, moderation, buyer and seller flows and desktop media. No claim of resolution based on synthetic checks.
+- Production catalog inspected read-only. 48 recorded versions versus 52 locally. The submit and moderation functions contain the 1–4 photo guards, both search functions have p_zone and the submission function contains quota code 54000. These are functional indicators for three older migration gaps. Do not replay those files solely on history differences. The new draft function and request table are both absent.
+- Next run all 20 connected cases on this revision using the verified disposable local stack, Auth, Storage and captured mail. Use node scripts/local-app.mjs test --workers=1 --retries=0 with the repository's local setup and a clean environment. Verify failures with traces. After passing and obtaining owner approval, apply only 20261220131254_idempotent_seller_listing_drafts.sql after checking for drift. Verify authenticated draft creation and repeat-request behavior before deploying the website. Smoke test posting, saving, moderation and contact. Roll back the website to its prior deployment if necessary and preserve the additive database objects and draft records.
+
+## 2026-12-20 — Connected web review on 5f98e42
+
+**Release decision** — Hold for a connected rerun. This local follow-up changes only tests and documentation. Production, staging, migrations, deployment order, manual approval, billing and iOS are unchanged.
+
+- The latest completed connected log supersedes the partial handoff. 9 of 20 passed. Recovery, deletion with and without a profile, the focused photo contract on both viewports and mobile media passed in that run.
+- Updated checks for eight failures with identifiable control or expectation mismatches. These cover account disclosures twice, desktop seller tables and report confirmation, desktop buyer color and mobile contact target, desktop Arabic media removal and the mobile seller wizard. The desktop seller and both mobile admin timeouts still need traces. None of the 11 failures has been confirmed resolved against a database.
+- Corrected the seller journey to exercise autosave, zero-photo rejection, valid two-photo repost eligibility, both wizard steps and invalid weight retention. Scoped the lazy-draft file input to the active editor. No test skips or increased timeouts.
+- Local results include 141/141 unit tests and a passing npm run check. After the last seller selector adjustments, targeted ESLint and full tsc --noEmit passed again. Public Playwright logged 44 passes and 20 connected cases excluded by the existing environment gate with one worker and zero retries. The runner did not return a final teardown status. The public tests and app code were unchanged during the test repairs.
+- Local browser fixtures passed all five lazy-draft scenarios, eight Today combinations and responsive Feed checks at 360, 390, 768 and 1440 px. A temporary Chromium probe exercised the two revised seller steps with synthetic media and a simulated backend. It does not establish Storage or database behavior.
+- Docker Desktop denied engine access here. Next run the full 20-case suite on the combined revision using disposable Supabase, Auth, Storage and captured mail. Inspect remaining timeouts with traces, confirm the complete public run exits cleanly and obtain independent sign-off before release.
+
 ## Growth Loops: Similar Gear, WhatsApp Group Post Copy, Request Gear CTA & Budget Chips — 2026-12-15
 
 - **More gear like this on `/equipment/[id]` (`src/features/marketplace/public-detail.tsx`, `src/app/globals.css`, `messages/{en,ar}.json`)**:

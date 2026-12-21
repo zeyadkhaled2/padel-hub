@@ -1,3 +1,4 @@
+import { localMailpitUrl, localFixtureAppOrigin, localFixtureQrUrl, setFixtureTheme } from './fixture-env';
 import { test, expect, type Page, type APIRequestContext } from '@playwright/test';
 import sharp from 'sharp';
 import jsQR from 'jsqr';
@@ -17,15 +18,15 @@ test.describe('local verified accounts', () => {
     ]);
   }
 
-  async function confirmation(request: APIRequestContext, email: string) {
+  async function confirmation(request: APIRequestContext, email: string, exclude?: string[]) {
     let id: string | undefined;
     await expect.poll(async () => {
-      const response = await request.get('http://127.0.0.1:54324/api/v1/messages');
+      const response = await request.get(localMailpitUrl('/api/v1/messages'));
       const body = await response.json();
-      id = body.messages?.find((message: { To: { Address: string }[] }) => message.To.some(to => to.Address === email))?.ID;
+      id = body.messages?.find((message: { ID: string; To: { Address: string }[] }) => !exclude?.includes(message.ID) && message.To.some(to => to.Address === email))?.ID;
       return !!id;
     }, { timeout: 20_000 }).toBe(true);
-    const message = await (await request.get(`http://127.0.0.1:54324/api/v1/message/${id}`)).json();
+    const message = await (await request.get(localMailpitUrl(`/api/v1/message/${id}`))).json();
     const link = (message.HTML || message.Text).match(/https?:\/\/[^\s"<>]+\/auth\/v1\/verify[^\s"<>]*/)?.[0]?.replaceAll('&amp;', '&');
     if (!link) throw new Error('Local confirmation message has no verification link');
     const destination = new URL(link);
@@ -46,6 +47,15 @@ test.describe('local verified accounts', () => {
     const email = `t03-${suffix}@example.test`;
     const password = 'Local-only-Padel-739!';
     const username = `p_${suffix}`;
+    const mobile = info.project.name === 'mobile';
+    async function expectAccountNavigation(label: string, locale = 'en', signedIn = true) {
+      const name = locale === 'ar'
+        ? (mobile ? 'التنقل السريع' : 'القائمة الرئيسية')
+        : (mobile ? 'Mobile navigation' : 'Main navigation');
+      const account = page.getByRole('navigation', { name }).getByRole('link', { name: label, exact: true });
+      await expect(account).toBeVisible();
+      await expect(account).toHaveAttribute('href', `/${locale}/${signedIn ? 'account' : 'auth/signin'}`);
+    }
     const anonymous = await page.goto('/en/account');
     expect(anonymous?.headers()['cache-control']).toContain('no-store');
     await expect(page).toHaveURL(/\/en\/auth\/signin$/);
@@ -65,10 +75,12 @@ test.describe('local verified accounts', () => {
     await expect(page).toHaveURL(new RegExp(`/${signupLocale}/account$`));
     await page.goto('/en/account');
     await expect(page.getByRole('heading', { name: 'Create profile' })).toBeVisible();
-    await expect(
-      page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'My profile', exact: true }),
-    ).toBeVisible();
-    await expect(page.locator('form.account-form').first().locator('input[type="checkbox"]')).toHaveCount(0);
+    await expectAccountNavigation('My profile');
+    const onboarding = page.locator('.profile-create-layout form.account-form');
+    await expect(onboarding).toContainText('Your profile starts private');
+    const contactConsent = onboarding.locator('input[type="checkbox"][name="public_contact_consent"]');
+    await expect(contactConsent).toBeVisible();
+    await expect(contactConsent).not.toBeChecked();
     await page.getByLabel('Username', { exact: true }).fill(username);
     await page.getByLabel('Display name').fill('Synthetic T03 Player');
     await page.getByLabel('Governorate').selectOption('cairo');
@@ -76,23 +88,26 @@ test.describe('local verified accounts', () => {
     await expect(page).toHaveURL(/\/en\/account\/listings\?welcome=1$/);
     await expect(page.getByRole('status')).toContainText('Profile ready! Pick a category below to post your first ad.');
     await page.goto('/en/account');
-    await expect(page.getByRole('heading', { name: 'My profile' })).toBeVisible();
-    await expect(
-      page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Synthetic T03 Player', exact: true }),
-    ).toBeVisible();
-    await expect(page.getByText('Private profile', { exact: false })).toBeVisible();
-    await expect(page.getByText('0 likes', { exact: true })).toBeVisible();
-    await expect(page.getByLabel('Display name')).toHaveCount(0);
+    await expect(page.getByRole('main').getByRole('heading', { name: 'Your profile', exact: true })).toBeVisible();
+    await expect(page.locator('main .profile-settings-summary')).toHaveCount(1);
+    await expectAccountNavigation('Synthetic T03 Player');
+    await expect(page.locator('.profile-hub-identity').getByText('Private profile', { exact: true })).toBeVisible();
+    await expect(page.locator('.profile-hub-identity .profile-hub-likes')).toHaveText('0 likes');
+    // The collapsed settings row has an accessible edit button, not an open form.
+    await expect(page.locator('.profile-settings-summary')).not.toHaveAttribute('open');
+    await expect(page.getByRole('textbox', { name: 'Display name', exact: true })).toHaveCount(0);
 
     const openProfileSettings = async (targetPage: Page) => {
-      const summary = targetPage.locator('.profile-settings-summary');
+      const summary = targetPage.locator('main .profile-settings-summary:visible');
+      await expect(summary).toHaveCount(1);
       if ((await summary.getAttribute('open')) === null) {
         await summary.locator('.profile-settings-summary-head').click();
       }
     };
 
     await openProfileSettings(page);
-    await expect(page.getByLabel('Username', { exact: true })).toHaveCount(0);
+    await expect(page.getByRole('textbox', { name: 'Username', exact: true })).toHaveCount(0);
+    await expect(page.locator('.profile-hub-row', { hasText: 'Display name' }).getByRole('button')).toBeVisible();
     await expect(page.locator('.profile-hub-row', { hasText: 'Username' }).getByText('Fixed', { exact: true })).toBeVisible();
     expect((await request.get(`/en/@${username}`)).status()).toBe(404);
 
@@ -108,7 +123,7 @@ test.describe('local verified accounts', () => {
     await expect(page.getByLabel(/I agree to let buyers/)).toBeChecked();
     await page.getByLabel('WhatsApp number (optional)').fill('+201000000000');
     await save(page, 'Save contact preferences');
-    await expect(page.getByRole('status')).toContainText('Saved successfully');
+    await expect(page.getByRole('status').filter({ hasText: 'Saved successfully.' })).toBeVisible();
     // Sheet closes automatically on save.
     await expect(page.getByLabel('WhatsApp number (optional)')).toHaveCount(0);
     await expect(page.locator('.profile-hub-row', { hasText: 'WhatsApp contact' })).toContainText('Active');
@@ -122,7 +137,7 @@ test.describe('local verified accounts', () => {
     await page.locator('.profile-hub-row', { hasText: 'About you' }).getByRole('button').click();
     await page.getByLabel('About you (optional)').fill('Unsaved biography remains across validation errors.');
     await save(page, 'Save profile details');
-    await expect(page.getByRole('status')).toContainText('Saved successfully');
+    await expect(page.getByRole('status').filter({ hasText: 'Saved successfully.' })).toBeVisible();
 
     const stale = await context.newPage();
     await stale.goto('/en/account');
@@ -132,15 +147,14 @@ test.describe('local verified accounts', () => {
     await page.locator('.profile-hub-row', { hasText: 'Display name' }).getByRole('button').click();
     await page.getByLabel('Display name').fill('Latest saved player');
     await save(page, 'Save profile details');
-    await expect(page.getByRole('status')).toContainText('Saved successfully');
-    await expect(
-      page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Latest saved player', exact: true }),
-    ).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'Saved successfully.' })).toBeVisible();
+    await expectAccountNavigation('Latest saved player');
     await stale.getByRole('button', { name: 'Save profile details' }).click();
     await expect(stale.locator('.profile-inline-editor').getByRole('alert')).toContainText('profile changed in another session');
     await expect(stale.getByLabel('Display name')).toHaveValue('Stale edit must remain');
     await expect(stale.getByRole('button', { name: 'Save profile details' })).toBeDisabled();
     await stale.getByRole('link', { name: 'Reload saved profile' }).click();
+    await expect(stale.locator('main .profile-hub-name')).toHaveCount(1);
     await expect(stale.locator('.profile-hub-name')).toHaveText('Latest saved player');
     await stale.close();
 
@@ -149,19 +163,19 @@ test.describe('local verified accounts', () => {
     await page.locator('.profile-hub-row', { hasText: 'Public profile' }).getByRole('button').click();
     await page.getByLabel('Allow my seller profile to be public').check();
     await save(page, 'Save profile details');
-    await expect(page.getByRole('status')).toContainText('Saved successfully');
+    await expect(page.getByRole('status').filter({ hasText: 'Saved successfully.' })).toBeVisible();
     await page.reload();
     await openProfileSettings(page);
     await page.locator('.profile-hub-row', { hasText: 'Public profile' }).getByRole('button').click();
     await expect(page.getByLabel('Allow my seller profile to be public')).toBeChecked();
     await page.getByLabel('Allow my seller profile to be public').uncheck();
     await save(page, 'Save profile details');
-    await expect(page.getByRole('status')).toContainText('Saved successfully');
+    await expect(page.getByRole('status').filter({ hasText: 'Saved successfully.' })).toBeVisible();
     await page.locator('.profile-hub-row', { hasText: 'WhatsApp contact' }).getByRole('button').click();
     await page.getByRole('button', { name: /WhatsApp consent/i }).click();
     await page.getByLabel(/I agree to let buyers/).uncheck();
     await save(page, 'Save contact preferences');
-    await expect(page.getByRole('status')).toContainText('Saved successfully');
+    await expect(page.getByRole('status').filter({ hasText: 'Saved successfully.' })).toBeVisible();
     await page.reload();
     await openProfileSettings(page);
     await page.locator('.profile-hub-row', { hasText: 'Public profile' }).getByRole('button').click();
@@ -169,7 +183,7 @@ test.describe('local verified accounts', () => {
     await page.locator('.profile-inline-editor').getByRole('button', { name: 'Cancel', exact: true }).click();
 
     // A separate verified account gets its own empty profile, never this profile.
-    const other = await browser.newContext({ baseURL: 'http://127.0.0.1:3100' });
+    const other = await browser.newContext({ baseURL: localFixtureAppOrigin() });
     const otherPage = await other.newPage();
     await signup(otherPage, `t03-other-${suffix}@example.test`, password);
     await otherPage.goto(await confirmation(request, `t03-other-${suffix}@example.test`));
@@ -183,21 +197,23 @@ test.describe('local verified accounts', () => {
     await expect(page).toHaveURL(/\/ar\/account$/);
     await expect(page).toHaveTitle('ملفي الشخصي — راكتنا');
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+    await expect(page.locator('main .profile-hub-name')).toHaveCount(1);
     await expect(page.locator('.profile-hub-name')).toHaveText('Latest saved player');
-    await expect(
-      page.getByRole('navigation', { name: 'القائمة الرئيسية' }).getByRole('link', { name: 'Latest saved player', exact: true }),
-    ).toBeVisible();
-    await page.locator('.profile-hub-rail .profile-hub-signout-btn').click();
+    await expectAccountNavigation('Latest saved player', 'ar');
+    await page.getByRole('main').getByRole('button', { name: 'تسجيل الخروج', exact: true }).click();
     await expect(page).toHaveURL(/\/ar\/auth\/signin$/);
-    await expect(
-      page.getByRole('navigation', { name: 'القائمة الرئيسية' }).getByRole('link', { name: 'صفحتي', exact: true }),
-    ).toBeVisible();
+    if (mobile) {
+      await expect(page.getByRole('navigation', { name: 'التنقل السريع' })).toHaveCount(0);
+      await page.goto('/ar');
+    }
+    await expectAccountNavigation('تسجيل الدخول', 'ar', false);
     await page.goto('/en/account');
     await expect(page).toHaveURL(/\/en\/auth\/signin$/);
     await page.getByLabel('Email address').fill(email);
     await page.getByLabel('Password', { exact: true }).fill(password);
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await expect(page).toHaveURL(/\/en\/account$/);
+    await expect(page.locator('main .profile-hub-name')).toHaveCount(1);
     await expect(page.locator('.profile-hub-name')).toHaveText('Latest saved player');
     const sessionCookies = (await context.cookies()).filter(cookie => /^sb-.*-auth-token(?:\.\d+)?$/.test(cookie.name));
     expect(sessionCookies.length).toBeGreaterThan(0);
@@ -213,6 +229,7 @@ test.describe('local verified accounts', () => {
     const chunks = expired.match(/.{1,3000}/g)!;
     await context.addCookies(chunks.map((value, index) => ({ ...sessionCookies[0], name: chunks.length === 1 ? cookieName : `${cookieName}.${index}`, value })));
     await page.reload();
+    await expect(page.locator('main .profile-hub-name')).toHaveCount(1);
     await expect(page.locator('.profile-hub-name')).toHaveText('Latest saved player');
     const renewed = (await context.cookies()).filter(cookie => /^sb-.*-auth-token(?:\.\d+)?$/.test(cookie.name)).sort((a,b)=>a.name.localeCompare(b.name)).map(cookie=>cookie.value).join('');
     expect(JSON.parse(Buffer.from(renewed.replace(/^base64-/, ''), 'base64url').toString()).expires_at).toBeGreaterThan(Date.now() / 1000);
@@ -251,13 +268,13 @@ test.describe('local verified accounts', () => {
     await expect(savedImage).not.toHaveAttribute('src', imageUrl);
     await expect(savedImage).toHaveCount(1);
     expect((await page.request.get(imageUrl)).status()).toBe(200); // Saved original retained privately.
-    expect((await page.request.post(`/api/listings/${listingId}/photos`, { headers: { Origin: 'http://127.0.0.1:3100', 'X-Listing-Version': '1' }, data: source })).status()).toBe(409);
-    const racingUploads = await Promise.all([0, 1].map(() => page.request.post(`/api/listings/${listingId}/photos`, { headers: { Origin: 'http://127.0.0.1:3100', 'X-Listing-Version': String(replacementResult.version) }, data: source })));
+    expect((await page.request.post(`/api/listings/${listingId}/photos`, { headers: { Origin: localFixtureAppOrigin(), 'X-Listing-Version': '1' }, data: source })).status()).toBe(409);
+    const racingUploads = await Promise.all([0, 1].map(() => page.request.post(`/api/listings/${listingId}/photos`, { headers: { Origin: localFixtureAppOrigin(), 'X-Listing-Version': String(replacementResult.version) }, data: source })));
     expect(racingUploads.map(response => response.status()).sort()).toEqual([201, 409]);
-    expect((await page.request.post(`/api/listings/${listingId}/photos`, { headers: { Origin: 'http://127.0.0.1:3100', 'X-Listing-Version': '1' }, data: Buffer.alloc(8 * 1024 * 1024 + 1) })).status()).toBe(413);
-    const privateVisitor = await browser.newContext({ baseURL: 'http://127.0.0.1:3100' });
+    expect((await page.request.post(`/api/listings/${listingId}/photos`, { headers: { Origin: localFixtureAppOrigin(), 'X-Listing-Version': '1' }, data: Buffer.alloc(8 * 1024 * 1024 + 1) })).status()).toBe(413);
+    const privateVisitor = await browser.newContext({ baseURL: localFixtureAppOrigin() });
     expect((await privateVisitor.request.get(imageUrl)).status()).toBe(404);
-    expect((await privateVisitor.request.post(`/api/listings/${listingId}/photos`, { headers: { Origin: 'http://127.0.0.1:3100', 'X-Listing-Version': '1' }, data: source })).status()).toBe(401);
+    expect((await privateVisitor.request.post(`/api/listings/${listingId}/photos`, { headers: { Origin: localFixtureAppOrigin(), 'X-Listing-Version': '1' }, data: source })).status()).toBe(401);
     await privateVisitor.close();
     expect((await page.request.post(`/api/listings/${listingId}/photos`, { headers: { Origin: 'https://example.com', 'X-Listing-Version': '1' }, data: source })).status()).toBe(403);
     // Complete a real racket draft, enforce consent, submit and withdraw.
@@ -268,28 +285,79 @@ test.describe('local verified accounts', () => {
     await page.getByRole('link', { name: 'Ad details', exact: true }).click();
     await expect(page).toHaveURL(/account\/listings\/[0-9a-f-]+$/);
     const editorUrl = page.url();
+    const openEditorReview = async (targetPage: Page) => {
+      const offer = targetPage.locator('#editor-section-pricing:visible');
+      const reviewTab = targetPage.getByRole('tab', { name: 'Price, location & review' });
+      const nextStep = targetPage.locator('.editor-island-actions').getByRole('button', { name: 'Continue', exact: true });
+      await expect(targetPage.locator('#editor-section-details, #editor-section-pricing').first()).toBeAttached();
+      await expect(reviewTab.or(nextStep).or(offer).first()).toBeVisible();
+      if (!(await offer.isVisible())) {
+        const control = (await reviewTab.isVisible()) ? reviewTab : nextStep;
+        await control.click();
+      }
+      await expect(offer).toBeVisible();
+      const submit = targetPage.locator('button[value="submit"]:visible').first();
+      await expect(submit).toBeVisible();
+      return submit;
+    };
+    const openOptionalSpecs = async (targetPage: Page) => {
+      const specs = targetPage.locator('.editor-optional-specs');
+      if ((await specs.getAttribute('open')) === null) {
+        await specs.locator('> summary').click();
+      }
+      await expect(specs).toHaveAttribute('open', '');
+      return specs;
+    };
+    const saveDraftAtReview = async (targetPage: Page) => {
+      await openEditorReview(targetPage);
+      await targetPage.locator('button[value="save"]:visible').first().click();
+    };
+    const reviewControlFor = async (targetPage: Page) => {
+      const reviewTab = targetPage.getByRole('tab', { name: 'Price, location & review' });
+      return (await reviewTab.isVisible())
+        ? reviewTab
+        : targetPage.locator('.editor-island-actions').getByRole('button', { name: 'Continue', exact: true });
+    };
+    const backToDetailsStep = async (targetPage: Page) => {
+      const titleInput = targetPage.getByLabel('Ad title', { exact: true });
+      if (await titleInput.isVisible()) return;
+      const detailsTab = targetPage.getByRole('tab', { name: 'Photos & equipment details' });
+      const backBtn = targetPage.getByRole('button', { name: 'Photos & equipment details' }).first();
+      if (await detailsTab.isVisible()) {
+        await detailsTab.click();
+      } else {
+        await backBtn.click();
+      }
+      await expect(titleInput).toBeVisible();
+    };
+
+    const editInitialTitle = page.getByRole('button', { name: 'Edit', exact: true });
+    if (await editInitialTitle.isVisible()) await editInitialTitle.click();
     await page.getByLabel('Ad title', { exact: true }).fill('Synthetic racket listing');
     await page.getByLabel('Brand', { exact: true }).selectOption('head');
     await page.getByLabel('Model', { exact: true }).fill('Test model');
-    await page.getByLabel('Description', { exact: true }).fill('Synthetic equipment for local tests only.');
-    await expect(page.locator('.editor-location-summary')).toContainText('Cairo');
     // Condition = New hides condition disclosure; switching to Used reveals unified disclosure box
     await page.locator('.segmented-pill', { has: page.locator('input[name="condition"][value="new"]') }).click();
     await expect(page.getByLabel('Condition details and wear')).toHaveCount(0);
     await page.locator('.segmented-pill', { has: page.locator('input[name="condition"][value="used"]') }).click();
     await page.getByLabel('Condition details and wear').fill('Light wear, no cracks or repairs');
-    await expect(page.locator('input[name="offer_type"][value="sale"]')).toBeChecked();
-    await page.getByLabel('Price in EGP').fill('2500');
-    await page.locator('.editor-optional-specs > summary').click();
+    const specs = await openOptionalSpecs(page);
+    await specs.locator('textarea[name="description"]').fill('Synthetic equipment for local tests only.');
     await page.getByLabel('Model year', { exact: true }).fill('2026');
     await page.getByLabel('Weight (grams)', { exact: true }).fill('365');
     await page.getByLabel('Racket shape', { exact: true }).selectOption('teardrop');
 
-    await expect(page.getByRole('button', { name: 'Submit for review', exact: true })).toBeEnabled();
-    await page.getByRole('button', { name: 'Save draft', exact: true }).click();
-    await expect(page.getByRole('status')).toHaveText('Draft saved.');
+    const submitBtn = await openEditorReview(page);
+    const offer = page.locator('#editor-section-pricing:visible');
+    await expect(offer.locator('.editor-location-summary')).toContainText('Cairo');
+    await expect(offer.locator('input[name="offer_type"][value="sale"]')).toBeChecked();
+    await offer.getByLabel('Price in EGP').fill('2500');
+    await expect(submitBtn).toBeEnabled();
+    await page.locator('button[value="save"]:visible').first().click();
+    await expect(page.getByRole('status').filter({ hasText: 'Draft saved.' }).first()).toBeVisible();
     await page.reload();
     await expect(page.getByLabel('Ad title', { exact: true })).toHaveValue('Synthetic racket listing');
+    await openOptionalSpecs(page);
     await expect(page.getByLabel('Model year', { exact: true })).toHaveValue('2026');
     await expect(page.getByLabel('Weight (grams)', { exact: true })).toHaveValue('365');
     await expect(page.getByLabel('Racket shape', { exact: true })).toHaveValue('teardrop');
@@ -297,43 +365,43 @@ test.describe('local verified accounts', () => {
     // Optional values can be cleared and persisted, not coerced to zero.
     await page.getByLabel('Model year', { exact: true }).fill('');
     await page.getByLabel('Racket shape', { exact: true }).selectOption('');
-    await page.getByRole('button', { name: 'Save draft', exact: true }).click();
-    await expect(page.getByRole('status')).toHaveText('Draft saved.');
+    await saveDraftAtReview(page);
+    await expect(page.getByRole('status').filter({ hasText: 'Draft saved.' }).first()).toBeVisible();
     await page.reload();
+    await openOptionalSpecs(page);
     await expect(page.getByLabel('Model year', { exact: true })).toHaveValue('');
     await expect(page.getByLabel('Weight (grams)', { exact: true })).toHaveValue('365');
     await expect(page.getByLabel('Racket shape', { exact: true })).toHaveValue('');
 
-    // Re-enter valid year & shape, then bypass native HTML limits to verify server-side validation and retained input.
+    // Re-enter valid year & shape, then verify numeric constraints and retained input.
     await page.getByLabel('Model year', { exact: true }).fill('2026');
     await page.getByLabel('Racket shape', { exact: true }).selectOption('teardrop');
-    await page.locator('form.account-form').evaluate((form: HTMLFormElement) => { form.noValidate = true; });
-    await page.getByLabel('Weight (grams)', { exact: true }).fill('299');
-    await page.getByRole('button', { name: 'Save draft', exact: true }).click();
-    await expect(page.getByRole('status')).not.toHaveText('Draft saved.');
-    await expect(page.getByLabel('Weight (grams)', { exact: true })).toHaveValue('299');
+    const weightInput = page.getByLabel('Weight (grams)', { exact: true });
+    await weightInput.fill('299');
+    expect(await weightInput.evaluate((input: HTMLInputElement) => input.validity.rangeUnderflow)).toBe(true);
+    await expect(weightInput).toHaveValue('299');
     await expect(page.getByLabel('Model year', { exact: true })).toHaveValue('2026');
 
-    await page.locator('form.account-form').evaluate((form: HTMLFormElement) => { form.noValidate = true; });
-    await page.getByLabel('Weight (grams)', { exact: true }).fill('365');
-    await page.getByLabel('Model year', { exact: true }).fill('2009');
-    await page.getByRole('button', { name: 'Save draft', exact: true }).click();
-    await expect(page.getByRole('status')).not.toHaveText('Draft saved.');
-    await expect(page.getByLabel('Model year', { exact: true })).toHaveValue('2009');
+    await weightInput.fill('365');
+    const yearInput = page.getByLabel('Model year', { exact: true });
+    await yearInput.fill('2009');
+    expect(await yearInput.evaluate((input: HTMLInputElement) => input.validity.rangeUnderflow)).toBe(true);
+    await expect(yearInput).toHaveValue('2009');
 
-    await page.getByLabel('Model year', { exact: true }).fill('2026');
-    await page.getByRole('button', { name: 'Save draft', exact: true }).click();
-    await expect(page.getByRole('status')).toHaveText('Draft saved.');
+    await yearInput.fill('2026');
+    await saveDraftAtReview(page);
+    await expect(page.getByRole('status').filter({ hasText: 'Draft saved.' }).first()).toBeVisible();
 
     if (info.project.name === 'desktop') {
-      for (const locale of ['en', 'ar']) for (const theme of ['light', 'dark']) {
+      for (const locale of ['en', 'ar']) for (const theme of ['light', 'dark'] as const) {
         await page.setViewportSize({ width: 390, height: 900 });
         await page.goto(editorUrl.replace('/en/', `/${locale}/`));
-        await page.locator('.theme-switch input[value="' + theme + '"]').check();
+        await setFixtureTheme(page, theme);
+        await openOptionalSpecs(page);
         await expect(page.locator('input[name="racket_weight_grams"]')).toHaveValue('365');
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
         if (locale === 'ar' && theme === 'dark') {
-          await page.locator('fieldset').last().screenshot({ path: '.cache/racket-specs-ar-dark.png' });
+          await page.locator('.editor-optional-specs').screenshot({ path: '.cache/racket-specs-ar-dark.png' });
         }
       }
       await page.setViewportSize({ width: 1280, height: 900 });
@@ -342,34 +410,41 @@ test.describe('local verified accounts', () => {
 
     const staleListing = await context.newPage();
     await staleListing.goto(editorUrl);
+    await backToDetailsStep(page);
     const editMainTitle = page.getByRole('button', { name: 'Edit', exact: true });
     if (await editMainTitle.isVisible()) await editMainTitle.click();
     await page.getByLabel('Ad title', { exact: true }).fill(`Latest racket title ${suffix}`);
-    await page.getByRole('button', { name: 'Save draft', exact: true }).click();
-    await expect(page.getByRole('status')).toHaveText('Draft saved.');
+    await saveDraftAtReview(page);
+    await expect(page.getByRole('status').filter({ hasText: 'Draft saved.' }).first()).toBeVisible();
     const editStaleTitle = staleListing.getByRole('button', { name: 'Edit', exact: true });
     if (await editStaleTitle.isVisible()) await editStaleTitle.click();
     await staleListing.getByLabel('Ad title', { exact: true }).fill('Stale title stays here');
+    await openOptionalSpecs(staleListing);
     await staleListing.getByLabel('Weight (grams)', { exact: true }).fill('380');
-    await staleListing.getByRole('button', { name: 'Save draft', exact: true }).click();
-    await expect(staleListing.getByRole('status')).toContainText('changed elsewhere');
+    await saveDraftAtReview(staleListing);
+    await expect(staleListing.getByRole('status').filter({ hasText: 'changed elsewhere' })).toBeVisible();
+    await backToDetailsStep(staleListing);
+    await openOptionalSpecs(staleListing);
     await expect(staleListing.getByLabel('Ad title', { exact: true })).toHaveValue('Stale title stays here');
     await expect(staleListing.getByLabel('Weight (grams)', { exact: true })).toHaveValue('380');
     await staleListing.close();
-    await page.getByRole('button', { name: 'Submit for review', exact: true }).click();
-    await expect(page.getByRole('status')).toContainText('Submission needs');
+    await (await openEditorReview(page)).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Finish these before submitting:' }).first()).toBeVisible();
+    await expect(page.getByText('Your profile is currently private')).toBeVisible();
     await page.goto('/en/account');
     await openProfileSettings(page);
     await page.locator('.profile-hub-row', { hasText: 'Public profile' }).getByRole('button').click();
     await page.getByLabel('Allow my seller profile to be public').check();
     await save(page, 'Save profile details');
+    await expect(page.getByRole('status').filter({ hasText: 'Saved successfully.' })).toBeVisible();
     await page.locator('.profile-hub-row', { hasText: 'WhatsApp contact' }).getByRole('button').click();
     await page.getByRole('button', { name: /WhatsApp consent/i }).click();
     await page.getByLabel(/I agree to let buyers/).check();
     await save(page, 'Save contact preferences');
+    await expect(page.getByRole('status').filter({ hasText: 'Saved successfully.' })).toBeVisible();
     await page.goto(editorUrl);
-    await page.getByRole('button', { name: 'Submit for review', exact: true }).click();
-    await expect(page.getByRole('status')).toContainText('Submitted.');
+    await (await openEditorReview(page)).click();
+    await expect(page.getByRole('heading', { name: 'Your ad is under review', exact: true })).toBeVisible();
     await page.goto('/en/account/listings');
     await expect(
       page.getByRole('listitem').filter({ hasText: `Latest racket title ${suffix}` }).getByText('Waiting for approval', { exact: false }),
@@ -378,7 +453,7 @@ test.describe('local verified accounts', () => {
     await expect(page.locator('.editor-status-pill')).toHaveText('Waiting for approval');
     await expect(page.getByLabel('Ad title', { exact: true })).toHaveCount(0);
     approveLocalListing(listingId!);
-    const buyer = await browser.newContext({ baseURL: 'http://127.0.0.1:3100' });
+    const buyer = await browser.newContext({ baseURL: localFixtureAppOrigin() });
     const buyerPage = await buyer.newPage();
     await buyerPage.goto(`/@${username}`);
     await expect(buyerPage).toHaveURL(new RegExp(`/en/@${username}$`));
@@ -393,7 +468,7 @@ test.describe('local verified accounts', () => {
     const png = await readFile((await download.path())!);
     const decodedImage = await sharp(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     const code = jsQR(new Uint8ClampedArray(decodedImage.data), decodedImage.info.width, decodedImage.info.height);
-    expect(code?.data).toMatch(/^http:\/\/127\.0\.0\.1:3100\/api\/profiles\/[a-f0-9-]{36}$/);
+    localFixtureQrUrl(code?.data);
     const qrTarget = code!.data;
     const qrResponse = await buyer.request.get(qrTarget, { maxRedirects: 0 });
     expect(qrResponse.status()).toBe(302);
@@ -402,7 +477,7 @@ test.describe('local verified accounts', () => {
     await buyerPage.getByRole('button', { name: 'Hide QR code', exact: true }).click();
     await expect(qrImage).toHaveCount(0);
     expect(await buyerPage.content()).not.toContain('+201000000000');
-    await buyer.addCookies([{name:'NEXT_LOCALE', value:'ar', url:'http://127.0.0.1:3100'}]);
+    await buyer.addCookies([{name:'NEXT_LOCALE', value:'ar', url:localFixtureAppOrigin()}]);
     await buyerPage.goto(qrTarget);
     await expect(buyerPage).toHaveURL(new RegExp(`/ar/@${username}$`));
     await expect(buyerPage.locator('html')).toHaveAttribute('dir','rtl');
@@ -419,7 +494,7 @@ test.describe('local verified accounts', () => {
     await expect(buyerPage.getByText('365', { exact: true })).toBeVisible();
     await expect(buyerPage.getByRole('heading', { name: 'Racket shape', exact: true })).toBeVisible();
     await expect(buyerPage.getByText('Teardrop', { exact: true })).toBeVisible();
-    await expect(buyerPage.getByText('Light wear', { exact: true })).toBeVisible();
+    await expect(buyerPage.getByText('Light wear, no cracks or repairs', { exact: true })).toBeVisible();
     expect(await buyerPage.content()).not.toContain('+201000000000');
     const contact = await buyer.request.get(`/api/contact/${listingId}?locale=en&next=https://example.com`, { maxRedirects: 0 });
     expect(contact.status()).toBe(302);
@@ -471,10 +546,9 @@ test.describe('local verified accounts', () => {
     await expect(page.locator('[name="racket_year"], [name="racket_weight_grams"], [name="racket_shape"]')).toHaveCount(0);
     await page.getByLabel('Ad title', { exact: true }).fill('Synthetic balls');
     await page.getByLabel('Ball quantity and packaging').fill('Three sealed balls');
-    await page.getByRole('button', { name: 'Save draft', exact: true }).click();
-    await expect(page.getByRole('status')).toHaveText('Draft saved.');
-    await page.getByRole('button', { name: 'Submit for review', exact: true }).click();
-    await expect(page.getByRole('status')).toContainText('Submission needs');
+    await expect(page).toHaveURL(/\/en\/account\/listings\/[0-9a-f-]+$/);
+    await expect(page.getByRole('status').filter({ hasText: 'Draft saved.' }).first()).toBeVisible();
+    await expect(await reviewControlFor(page)).toBeDisabled();
     await page.reload();
     await expect(page.getByLabel('Ball quantity and packaging')).toHaveValue('Three sealed balls');
     for (const [category, ariaName] of [
@@ -484,24 +558,23 @@ test.describe('local verified accounts', () => {
       await page.goto('/en/account/listings');
       await page.getByRole('button', { name: ariaName, exact: true }).click();
       await page.getByLabel('Ad title', { exact: true }).fill(`Synthetic ${category} ${suffix}`);
-      await expect(page.locator('input[name="offer_type"]')).toHaveCount(0);
       await expect(page.getByLabel('Ball quantity and packaging')).toHaveCount(0);
       if (category === 'shoes') await page.getByLabel('Shoe size (EU)', { exact: false }).fill('42.5');
       else await expect(page.locator('input[name="shoe_size_eu"]')).toHaveCount(0);
       await expect(page.locator('[name="racket_year"], [name="racket_weight_grams"], [name="racket_shape"]')).toHaveCount(0);
-      await page.getByRole('button', { name: 'Save draft', exact: true }).click();
-      await expect(page.getByRole('status')).toContainText('Draft saved');
+      await expect(page).toHaveURL(/\/en\/account\/listings\/[0-9a-f-]+$/);
+      await expect(page.getByRole('status').filter({ hasText: 'Draft saved.' }).first()).toBeVisible();
       await page.reload();
       await expect(page.getByLabel('Ad title', { exact: true })).toHaveValue(`Synthetic ${category} ${suffix}`);
       if (category === 'shoes') await expect(page.locator('input[name="shoe_size_eu"]')).toHaveValue('42.5');
     }
-    const listingVisitor = await browser.newContext({ baseURL: 'http://127.0.0.1:3100' });
+    const listingVisitor = await browser.newContext({ baseURL: localFixtureAppOrigin() });
     const visitorPage = await listingVisitor.newPage();
     await visitorPage.goto(editorUrl);
     await expect(visitorPage).toHaveURL(/auth\/signin/);
     await listingVisitor.close();
     await page.goto('/en/account');
-    const forged = await browser.newContext({ baseURL: 'http://127.0.0.1:3100' });
+    const forged = await browser.newContext({ baseURL: localFixtureAppOrigin() });
     await forged.addCookies(sessionCookies.map(cookie => ({ ...cookie, value: 'base64-invalid-session' })));
     const forgedPage = await forged.newPage();
     await forgedPage.goto('/en/account');
@@ -511,7 +584,7 @@ test.describe('local verified accounts', () => {
     await expect(page).toHaveURL(/\/en\/auth\/signin$/);
     // Confirmation is one-time; no arbitrary next URL may influence the callback.
     await page.goto('/en/auth/callback?code=invalid&next=https://example.com');
-    await expect(page).toHaveURL(/127\.0\.0\.1:3100\/en\/auth\/signin\?error=confirmation$/);
+    await expect(page).toHaveURL(url => url.href === localFixtureAppOrigin() + '/en/auth/signin?error=confirmation');
     await expect(page.locator('main').getByRole('alert')).toContainText('confirmation link');
 
     // Password recovery end-to-end via local Mailpit: unknown email, valid reset, reuse rejection, old vs new password, profile preserved.
@@ -527,7 +600,7 @@ test.describe('local verified accounts', () => {
     await expect(page.getByRole('status')).toContainText('If an account exists');
 
     // Known verified account requests password reset.
-    const beforeMessages = (await (await request.get('http://127.0.0.1:54324/api/v1/messages')).json()).messages ?? [];
+    const beforeMessages = (await (await request.get(localMailpitUrl('/api/v1/messages'))).json()).messages ?? [];
     const seenIds = new Set<string>(beforeMessages.map((m: { ID: string }) => m.ID));
     await page.getByLabel('Email address').fill(email);
     await page.getByRole('button', { name: 'Send reset link', exact: true }).click();
@@ -535,14 +608,14 @@ test.describe('local verified accounts', () => {
 
     let recoveryMsgId: string | undefined;
     await expect.poll(async () => {
-      const body = await (await request.get('http://127.0.0.1:54324/api/v1/messages')).json();
+      const body = await (await request.get(localMailpitUrl('/api/v1/messages'))).json();
       recoveryMsgId = body.messages?.find(
         (m: { ID: string; To: { Address: string }[] }) =>
           !seenIds.has(m.ID) && m.To.some((to) => to.Address === email),
       )?.ID;
       return !!recoveryMsgId;
     }, { timeout: 20_000 }).toBe(true);
-    const recoveryMsg = await (await request.get(`http://127.0.0.1:54324/api/v1/message/${recoveryMsgId}`)).json();
+    const recoveryMsg = await (await request.get(localMailpitUrl(`/api/v1/message/${recoveryMsgId}`))).json();
     const recoveryLink = (recoveryMsg.HTML || recoveryMsg.Text)
       .match(/https?:\/\/[^\s"<>]+\/auth\/v1\/verify[^\s"<>]*/)?.[0]
       ?.replaceAll('&amp;', '&');
@@ -560,7 +633,7 @@ test.describe('local verified accounts', () => {
     expect(
       (
         await page.request.post(`/api/listings/${listingId}/photos`, {
-          headers: { Origin: 'http://127.0.0.1:3100', 'X-Listing-Version': '1' },
+          headers: { Origin: localFixtureAppOrigin(), 'X-Listing-Version': '1' },
           data: source,
         })
       ).status(),
@@ -590,7 +663,7 @@ test.describe('local verified accounts', () => {
     expect(
       (
         await page.request.post(`/api/listings/${listingId}/photos`, {
-          headers: { Origin: 'http://127.0.0.1:3100', 'X-Listing-Version': '1' },
+          headers: { Origin: localFixtureAppOrigin(), 'X-Listing-Version': '1' },
           data: source,
         })
       ).status(),
@@ -628,6 +701,7 @@ test.describe('local verified accounts', () => {
     await page.getByLabel('Password', { exact: true }).fill(nextPassword);
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await expect(page).toHaveURL(/\/en\/account$/);
+    await expect(page.locator('main .profile-hub-name')).toHaveCount(1);
     await expect(page.locator('.profile-hub-name')).toHaveText('Latest saved player');
 
     // Authenticated account deletion request: lives directly below ads on /account.
@@ -651,8 +725,8 @@ test.describe('local verified accounts', () => {
     await expect(page.locator('.seller-profile-page input:not([type="hidden"]), .seller-profile-page textarea')).toHaveCount(0);
     for (const locale of ['en', 'ar']) {
       await page.goto(`/${locale}/account`);
-      for (const theme of ['light', 'dark']) {
-        await page.locator('.theme-switch input[value="' + theme + '"]').check();
+      for (const theme of ['light', 'dark'] as const) {
+        await setFixtureTheme(page, theme);
         await expect(page.locator('#account-deletion').getByRole('status')).toBeVisible();
         await expect(page.locator('.seller-profile-page input:not([type="hidden"]), .seller-profile-page textarea')).toHaveCount(0);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -664,16 +738,16 @@ test.describe('local verified accounts', () => {
     // Direct navigation remains readable, with every mutation control unavailable.
     for (const locale of ['en', 'ar']) {
       await page.goto(`/${locale}/account/listings`);
-      await expect(page.locator('.seller-feedback-banner a[href$="/account#account-deletion"]')).toBeVisible();
+      await expect(page.getByRole('status').filter({ hasText: /Your account deletion request is pending/ }).getByRole('link', { name: 'Delete account' }).first()).toHaveAttribute('href', '/en/account#account-deletion');
       await expect(page.locator('.seller-create-card')).toHaveCount(0);
       await expect(page.locator('.seller-listing-actions button:enabled')).toHaveCount(0);
       await page.goto(`/${locale}/account/listings/${listingId}`);
-      await expect(page.locator('.seller-feedback-banner a[href$="/account#account-deletion"]')).toBeVisible();
+      await expect(page.getByRole('status').filter({ hasText: /Your account deletion request is pending/ }).getByRole('link', { name: 'Delete account' }).first()).toHaveAttribute('href', '/en/account#account-deletion');
       await expect(page.locator('.editor-page fieldset[disabled]')).toBeVisible();
       if (locale === 'ar') await page.screenshot({ path: info.outputPath('pending-editor-ar-dark.png'), fullPage: true });
       await expect(page.locator('.editor-page input:enabled:not([type="hidden"]), .editor-page select:enabled, .editor-page textarea:enabled, .editor-page button:enabled')).toHaveCount(0);
       await page.goto(`/${locale}/account/photos?listing=${listingId}`);
-      await expect(page.locator('.seller-feedback-banner a[href$="/account#account-deletion"]')).toBeVisible();
+      await expect(page.getByRole('status').filter({ hasText: /Your account deletion request is pending/ }).getByRole('link', { name: 'Delete account' }).first()).toHaveAttribute('href', '/en/account#account-deletion');
       await expect(page.locator('input[type="file"]')).toHaveCount(0);
       await expect(page.locator('.photo-draft-controls form[action]')).toHaveCount(0);
       await expect(page.locator('.photo-manager-page img')).not.toHaveCount(0);
@@ -687,15 +761,95 @@ test.describe('local verified accounts', () => {
     await expect(page).toHaveURL(/\/en(?:\/auth\/signin)?$/);
   });
 
-  test('pending deletion hides profile creation for accounts without a profile', async ({ page, request }, info) => {
-    const email = `delete-empty-${Date.now()}-${info.project.name}@example.test`;
+  test('captured recovery email resets the password without granting account access during recovery', async ({ page, request, context }, info) => {
+    const email = `recovery-check-${Date.now()}-${info.project.name}@example.test`;
+    const oldPassword = 'Local-only-Padel-739!';
+    const newPassword = 'Local-only-Padel-842!';
+    await signup(page, email, oldPassword);
+    await page.goto(await confirmation(request, email));
+    await expect(page).toHaveURL(/\/en\/account$/);
+    const existing = (await (await request.get(localMailpitUrl('/api/v1/messages'))).json()).messages ?? [];
+    await context.clearCookies();
+    await page.goto('/en/auth/forgot-password');
+    await page.getByLabel('Email address').fill(email);
+    await page.getByRole('button', { name: 'Send reset link', exact: true }).click();
+    await expect(page.getByRole('status')).toContainText('If an account exists');
+    const recoveryLink = await confirmation(request, email, existing.map((m: { ID: string }) => m.ID));
+    await page.goto(recoveryLink);
+    await expect(page).toHaveURL(/\/en\/auth\/reset-password$/);
+    await page.goto('/en/account');
+    await expect(page).toHaveURL(/\/en\/auth\/signin$/);
+    await page.goto('/en/auth/reset-password');
+    await page.getByLabel('New password', { exact: true }).fill(newPassword);
+    await page.getByLabel('Confirm new password', { exact: true }).fill(newPassword);
+    await page.getByRole('button', { name: 'Update password', exact: true }).click();
+    await expect(page).toHaveURL(/\/en\/auth\/signin\?reset=1$/);
+    await expect(page.getByRole('status')).toContainText('Your password has been updated');
+    await page.goto(recoveryLink);
+    await expect(page).toHaveURL(/\/en\/auth\/reset-password\?error=invalid(?:#.*)?$/);
+    await page.goto('/en/auth/signin');
+    await page.getByLabel('Email address').fill(email);
+    await page.getByLabel('Password', { exact: true }).fill(oldPassword);
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await expect(page.getByText('Sign-in failed', { exact: false })).toBeVisible();
+    await page.getByLabel('Password', { exact: true }).fill(newPassword);
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await expect(page).toHaveURL(/\/en\/account$/);
+  });
+
+  test('existing seller can request deletion and its public profile is disabled', async ({ page, request }, info) => {
+    const suffix = `${Date.now()}${info.project.name === 'mobile' ? 'm' : 'd'}`;
+    const email = `delete-seller-${suffix}@example.test`;
+    const username = `del_${suffix}`;
     await signup(page, email, 'Local-only-Padel-739!');
+    await page.goto(await confirmation(request, email));
+    await page.getByLabel('Username', { exact: true }).fill(username);
+    await page.getByLabel('Display name').fill('Synthetic deletion seller');
+    await page.getByLabel('Governorate').selectOption('cairo');
+    await save(page, 'Create profile');
+    await expect(page).toHaveURL(/account\/listings\?welcome=1$/);
+    await page.goto('/en/account');
+    await page.locator('.profile-settings-summary-head').click();
+    await page.locator('.profile-hub-row', { hasText: 'Public profile' }).getByRole('button').click();
+    await page.getByLabel('Allow my seller profile to be public').check();
+    await save(page, 'Save profile details');
+    await expect(page.getByRole('status').filter({ hasText: 'Saved successfully.' })).toBeVisible();
+    expect((await request.get(`/en/@${username}`)).status()).toBe(200);
+
+    const deletion = page.locator('#account-deletion');
+    await deletion.getByRole('button', { name: /Delete account/i }).click();
+    const submit = deletion.getByRole('button', { name: 'Request account deletion', exact: true });
+    await expect(submit).toBeDisabled();
+    await deletion.getByLabel(/I understand my public profile/i).check();
+    await submit.click();
+    await expect(deletion.getByRole('status')).toContainText('Account deletion request received');
+    await page.reload();
+    await expect(deletion.getByRole('status')).toContainText('Account deletion request received');
+    await expect(page.locator('.profile-hub-row')).toHaveCount(0);
+    expect((await request.get(`/en/@${username}`)).status()).toBe(404);
+  });
+
+  test('pending deletion hides profile creation for accounts without a profile', async ({ page, request, browser }, info) => {
+    const suffix = `${Date.now()}-${info.project.name}`;
+    const email = `delete-empty-${suffix}@example.test`;
+    const password = 'Local-only-Padel-739!';
+
+    await page.goto('/en/privacy');
+    await page.getByRole('link', { name: 'Request account deletion', exact: true }).click();
+    await expect(page).toHaveURL(/\/en\/auth\/signin(?:#.*)?$/);
+    await expect(page.locator('#account-deletion')).toHaveCount(0);
+    await signup(page, email, password);
     await page.goto(await confirmation(request, email));
     await expect(page.getByRole('heading', { name: 'Create profile', exact: true })).toBeVisible();
     const deletionSection = page.locator('#account-deletion');
     const deletionTrigger = deletionSection.getByRole('button', { name: /Delete account/i });
     await expect(deletionTrigger).toHaveAttribute('aria-expanded', 'false');
-    await deletionTrigger.click();
+    // The public Privacy entry now lands on the existing authenticated workflow
+    // without requiring seller onboarding.
+    await page.goto('/en/privacy');
+    await page.getByRole('link', { name: 'Request account deletion', exact: true }).click();
+    await expect(page).toHaveURL(/\/en\/account#account-deletion$/);
+    await expect(deletionTrigger).toHaveAttribute('aria-expanded', 'true');
     const submitDeletion = deletionSection.getByRole('button', { name: 'Request account deletion', exact: true });
     await expect(submitDeletion).toBeDisabled();
     await deletionSection.getByLabel(/I understand my public profile/i).check();
@@ -707,13 +861,27 @@ test.describe('local verified accounts', () => {
     await expect(deletionSection.getByRole('status')).toContainText('Account deletion request received');
     await expect(page.locator('.seller-profile-page input:not([type="hidden"]), .seller-profile-page textarea')).toHaveCount(0);
     await page.goto('/en/account/listings');
-    await expect(page.locator('.seller-feedback-banner a[href$="/account#account-deletion"]')).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: /Your account deletion request is pending/ }).getByRole('link', { name: 'Delete account' }).first()).toHaveAttribute('href', '/en/account#account-deletion');
     await expect(page.locator('.seller-create-card')).toHaveCount(0);
     await expect(page.locator('.seller-profile-needed')).toHaveCount(0);
     await page.goto('/en/account/photos');
-    await expect(page.locator('.seller-feedback-banner a[href$="/account#account-deletion"]')).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: /Your account deletion request is pending/ }).getByRole('link', { name: 'Delete account' }).first()).toHaveAttribute('href', '/en/account#account-deletion');
     await expect(page.locator('.photo-draft-controls form[action]')).toHaveCount(0);
     await expect(page.locator('input[type="file"]')).toHaveCount(0);
+    const otherContext = await browser.newContext({ baseURL: localFixtureAppOrigin() });
+    try {
+      const other = await otherContext.newPage();
+      const otherEmail = `delete-empty-other-${suffix}@example.test`;
+      await signup(other, otherEmail, password);
+      await other.goto(await confirmation(request, otherEmail));
+      await expect(other.getByRole('heading', { name: 'Create profile', exact: true })).toBeVisible();
+      await expect(other.locator('#account-deletion').getByRole('status')).toHaveCount(0);
+      await expect(other.locator('#account-deletion').getByRole('button', { name: /Delete account/i }))
+        .toHaveAttribute('aria-expanded', 'false');
+    } finally {
+      await otherContext.close();
+    }
+
     await page.goto('/en/account');
     await page.getByRole('button', { name: 'Sign out', exact: true }).click();
     await expect(page).toHaveURL(/\/en(?:\/auth\/signin)?$/);

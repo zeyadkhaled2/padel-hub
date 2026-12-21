@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- Authorization-checked equipment photos bypass the shared image optimizer. */
 'use client';
 
+import { ListingPlaceTime } from './listing-place-time';
 import { CompareToggleButton } from './compare-toggle-button';
 import { WhatsAppContactLink } from './whatsapp-contact-link';
 import {
@@ -229,13 +230,12 @@ export function FeedPostCard({ item, isSaved, busy, onSave, priority = false }: 
               )}
             </div>
             <p className="feed-post-meta">
-              <span>{item.locationLabel}</span>
-              {item.relativeTime && (
-                <>
-                  <span aria-hidden="true"> · </span>
-                  <span>{item.relativeTime}</span>
-                </>
-              )}
+              <ListingPlaceTime
+                locationLabel={item.locationLabel}
+                timeLabel={item.todayLabel ?? item.relativeTime}
+                today={Boolean(item.todayLabel)}
+                tooltip={item.todayLabel ? item.relativeTime ?? undefined : undefined}
+              />
             </p>
           </div>
         </Link>

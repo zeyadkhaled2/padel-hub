@@ -72,6 +72,8 @@ import {
   suggestUsernameFromDisplayName,
 } from './validation';
 
+type LocalProfileState = ProfileState & { savedSessionId?: number };
+
 export type ProfileAdCardItem = {
   id: string;
   title: string | null;
@@ -121,9 +123,28 @@ export function ProfileForm({
   const [redeemId, setRedeemId] = useState<string | null>(null);
   const [featuredFeedback, setFeaturedFeedback] = useState(false);
   const [buyerPreviewOpen, setBuyerPreviewOpen] = useState(false);
-  const [state, action, pending] = useActionState<ProfileState, FormData>(saveProfile, {
-    profile: initial,
-  });
+  const activeSessionIdRef = useRef(0);
+  const [sheetSessionId, setSheetSessionId] = useState(0);
+  const [sheetTarget, setSheetTarget] = useState<ProfileEditTarget | null>(null);
+  const [visibilitySheetMode, setVisibilitySheetMode] = useState(false);
+  const profileHub = useRef<HTMLDivElement>(null);
+  const inlineCancelTarget = useRef<ProfileEditTarget | null>(null);
+  const [state, action, pending] = useActionState<LocalProfileState, FormData>(
+    async (previous, formData) => {
+      const submittedId = activeSessionIdRef.current;
+      const intent = String(formData.get('intent') ?? '');
+      const next = await saveProfile(previous, formData);
+      if (
+        next.message === 'saved' &&
+        submittedId > 0 &&
+        (intent === 'details' || intent === 'contact')
+      ) {
+        return { ...next, savedSessionId: submittedId };
+      }
+      return { ...next, savedSessionId: previous.savedSessionId };
+    },
+    { profile: initial },
+  );
   const [draft, setDraft] = useState<Partial<Record<ProfileFormField, string>>>({});
   const [usernameTouched, setUsernameTouched] = useState(false);
   const change = (name: ProfileFormField, value: string) => {
@@ -139,12 +160,6 @@ export function ProfileForm({
     });
   };
   const status = useRef<HTMLDivElement>(null);
-
-  const [sheetTarget, setSheetTarget] = useState<ProfileEditTarget | null>(null);
-  const [sheetOpenedAtSaved, setSheetOpenedAtSaved] = useState<number | undefined>(undefined);
-  const [visibilitySheetMode, setVisibilitySheetMode] = useState(false);
-  const profileHub = useRef<HTMLDivElement>(null);
-  const inlineCancelTarget = useRef<ProfileEditTarget | null>(null);
 
   useEffect(() => {
     if (state.message) status.current?.focus();
@@ -177,7 +192,9 @@ export function ProfileForm({
 
   const p = state.profile;
   const isErrorMessage = Boolean(state.message && state.message !== 'saved');
-  const sheetOpen = sheetTarget !== null && state.savedAt === sheetOpenedAtSaved;
+  const sheetOpen =
+    sheetTarget !== null &&
+    (sheetSessionId === 0 || state.savedSessionId !== sheetSessionId);
 
   useEffect(() => {
     const target = inlineCancelTarget.current;
@@ -188,13 +205,16 @@ export function ProfileForm({
   }, [sheetOpen]);
 
   function openSheet(target: ProfileEditTarget, asDrawer = false) {
-    setSheetOpenedAtSaved(state.savedAt);
+    const nextId = activeSessionIdRef.current + 1;
+    activeSessionIdRef.current = nextId;
+    setSheetSessionId(nextId);
     setVisibilitySheetMode(asDrawer);
     setSheetTarget(target);
   }
 
   function handleSheetOpenChange(nextOpen: boolean) {
     if (!nextOpen) {
+      activeSessionIdRef.current += 1;
       if (!visibilitySheetMode) inlineCancelTarget.current = sheetTarget;
       setSheetTarget(null);
       setVisibilitySheetMode(false);

@@ -18,7 +18,8 @@ import {
 } from '@/lib/validation/shared';
 import { scheduleAdminTelegramAlert } from '@/server/notifications/telegram';
 import { formatPendingListingAlert } from '@/server/notifications/telegram-format';
-import { verifiedClient } from '@/server/supabase/server';
+import { verifiedClient, verifiedUserClient } from '@/server/supabase/server';
+import { newDraftHasDetails, type DraftCreationAttempt } from './new-draft';
 import type {
   DashboardActionResult,
   InlineSellerVisibilityResult,
@@ -42,6 +43,7 @@ import {
   deleteOwnerListing,
   fetchOwnerListing,
   saveOwnerListingDraft,
+  startOwnerListingDraftRequest,
   submitOrWithdrawOwnerListing,
 } from './server';
 
@@ -70,9 +72,45 @@ export async function createListing(locale: string, form: FormData) {
   const category = parseCreateListingCategory(form.get('category'));
   if (!category) return;
 
-  const created = await createOwnerListingDraft(client, category);
-  if (!created.ok) redirect(`/${safeLocale}/account/listings?error=createFailed`);
-  redirect(`/${safeLocale}/account/listings/${created.listing.id}`);
+  redirect(`/${safeLocale}/account/listings/new?category=${category}`);
+}
+
+export async function startListingDraft(
+  expectedOwner: string,
+  mode: 'details' | 'photo',
+  form: FormData,
+  attempt: DraftCreationAttempt,
+  replaying: boolean,
+): Promise<{ ok: true; listing: Listing | null } | { ok: false; reason: ListingEditorMessage; ambiguous?: boolean }> {
+  const requestId = uuidSchema.safeParse(attempt?.id);
+  const creationCategory = parseCreateListingCategory(attempt?.category ?? null);
+  if (!requestId.success || !creationCategory || typeof replaying !== 'boolean' ||
+      !uuidSchema.safeParse(expectedOwner).success || (mode !== 'details' && mode !== 'photo')) {
+    return { ok: false, reason: 'invalid' };
+  }
+  const verified = await verifiedUserClient();
+  if (!verified || verified.user.id !== expectedOwner) return { ok: false, reason: 'session' };
+  const values = readFormStrings(form);
+  const category = parseCreateListingCategory(form.get('category'));
+  if (!category) return { ok: false, reason: 'invalid' };
+
+  let allowCreate = mode === 'photo';
+  if (mode === 'details') {
+    const built = buildListingDraftPatch(category, values);
+    if (!built.ok && !replaying) return { ok: false, reason: 'invalid' };
+    if (built.ok) {
+      const { profile, error } = await fetchMyProfileBundle(verified.client);
+      if (error || !profile) return { ok: false, reason: 'unavailable' };
+      allowCreate = newDraftHasDetails(category, built.patch, profile);
+    }
+    // No empty draft on category selection. An unsettled identity may still be looked up.
+    if (!allowCreate && !replaying) return { ok: true, listing: null };
+  }
+
+  const created = await startOwnerListingDraftRequest(verified.client, creationCategory, requestId.data, allowCreate);
+  return created.ok
+    ? { ok: true, listing: created.listing }
+    : { ok: false, reason: mapListingRpcError(created.error, 'save'), ambiguous: classifyRpcError(created.error) === 'unavailable' };
 }
 
 async function handleDraftSave(
@@ -112,7 +150,10 @@ export async function saveListing(
   if (!client) return fail('session');
 
   const header = parseListingActionHeader(values);
-  if (!header.ok) return fail('invalid');
+  if (!header.ok) {
+    const category = !values.id ? parseCreateListingCategory(form.get('category')) : null;
+    return fail('invalid', category ? getListingFieldErrors(category, values) : undefined);
+  }
 
   // Previous client state is display-only; identity, category and version come from the database.
   const current = await fetchOwnerListing(client, header.id);

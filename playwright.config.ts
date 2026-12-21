@@ -1,8 +1,11 @@
 import { defineConfig, devices } from '@playwright/test';
+import { localFixtureAppOrigin } from './tests/e2e/fixture-env';
 
-const baseURL = process.env.CI || process.env.PADELHUB_AUTH_E2E === '1'
-  ? 'http://127.0.0.1:3100'
-  : 'http://localhost:3100';
+const connected = process.env.PADELHUB_AUTH_E2E === '1';
+const baseURL = connected
+  ? localFixtureAppOrigin()
+  : (process.env.CI ? 'http://127.0.0.1:3100' : 'http://localhost:3100');
+const { hostname, port } = new URL(baseURL);
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -27,8 +30,8 @@ export default defineConfig({
     // CI already built the app in `npm run check`. Avoid concurrent dev compilation
     // and Fast Refresh manifest writes while browser workers navigate between routes.
     command: process.env.CI
-      ? 'npm run start -- --hostname 127.0.0.1 --port 3100'
-      : 'npm run dev -- --port 3100',
+      ? `node scripts/sync-heic-assets.mjs && npm run start -- --hostname ${hostname} --port ${port}`
+      : `npm run dev -- --hostname ${hostname} --port ${port}`,
     url: `${baseURL}/en`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

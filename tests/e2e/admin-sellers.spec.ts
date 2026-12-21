@@ -1,3 +1,4 @@
+import { localFixtureDb, localFixtureAppOrigin, setFixtureTheme } from './fixture-env';
 import { test, expect } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 import { createHash, createHmac, randomUUID } from 'node:crypto';
@@ -11,7 +12,7 @@ test.skip(process.env.PADELHUB_AUTH_E2E !== '1', 'Local Auth and Storage require
 function operator(sql: string) {
   execFileSync(
     'docker',
-    ['exec', '-i', 'supabase_db_padelhub-local', 'psql', '-X', '-v', 'ON_ERROR_STOP=1', '-U', 'postgres', '-d', 'postgres'],
+    ['exec', '-i', localFixtureDb(), 'psql', '-X', '-v', 'ON_ERROR_STOP=1', '-U', 'postgres', '-d', 'postgres'],
     { input: sql, stdio: ['pipe', 'pipe', 'pipe'] },
   );
 }
@@ -141,9 +142,9 @@ test('Admin C seller management, allowances, moderation revocation, audit labels
 
   operator(`insert into private.admin_roles(user_id,role) select id,'admin' from auth.users where id='${actorId}' and email='${adminEmail}';`);
 
-  const sellerContext = await browser.newContext({ baseURL: 'http://127.0.0.1:3100' });
+  const sellerContext = await browser.newContext({ baseURL: localFixtureAppOrigin() });
   const sellerPage = await sellerContext.newPage();
-  const anonContext = await browser.newContext({ baseURL: 'http://127.0.0.1:3100' });
+  const anonContext = await browser.newContext({ baseURL: localFixtureAppOrigin() });
   const login = async (p: typeof page, address: string) => {
     await p.goto('/en/auth/signin');
     await p.getByLabel('Email address').fill(address);
@@ -199,7 +200,11 @@ test('Admin C seller management, allowances, moderation revocation, audit labels
     // 2. Sellers list workspace: search, combined filters, invalid filters, no-results, no sensitive leaks.
     await page.goto('/en/admin/sellers');
     await expect(page.getByRole('heading', { name: 'Seller management', exact: true })).toBeVisible();
-    await expect(page.getByTitle(/not total registered authentication accounts/)).toBeVisible();
+    const profileCounts = page.getByRole('navigation', { name: 'Seller profile counts' });
+    await expect(profileCounts).toBeVisible();
+    await expect(profileCounts.getByRole('link', { name: /^Active profiles \d/ })).toBeVisible();
+    await expect(profileCounts.getByRole('link', { name: /^Hidden profiles \d/ })).toBeVisible();
+    await expect(profileCounts.getByRole('link', { name: /^Suspended profiles \d/ })).toBeVisible();
 
     const listHtml = await page.content();
     expect(listHtml).not.toContain('+201000000221');
@@ -242,7 +247,7 @@ test('Admin C seller management, allowances, moderation revocation, audit labels
       page.on('pageerror', (error) => errors.push(error.message));
       for (const width of [320, 390, 768, 1440]) {
         for (const locale of ['en', 'ar']) {
-          for (const theme of ['light', 'dark']) {
+          for (const theme of ['light', 'dark'] as const) {
             await page.setViewportSize({ width, height: 900 });
             for (const view of ['sellers', 'detail'] as const) {
               await page.goto(
@@ -250,10 +255,17 @@ test('Admin C seller management, allowances, moderation revocation, audit labels
                   ? `/${locale}/admin/sellers?q=${suffix}`
                   : `/${locale}/admin/sellers/${coachPublicId}`,
               );
-              await expect(
-                page.locator(view === 'sellers' ? '.sellers-table:visible' : '.seller-profile-dl').first(),
-              ).toBeVisible();
-              await page.locator('.theme-switch input[value="' + theme + '"]').check();
+              if (view === 'sellers') {
+                const visibleTable = page.locator('.sellers-table:visible');
+                await expect(visibleTable).toHaveCount(1);
+                await expect(visibleTable).toContainText('@' + coachUsername);
+              } else {
+                const facts = page.locator('.seller-profile-dl');
+                const disclosure = page.locator('details').filter({ has: facts });
+                await disclosure.locator('summary').click();
+                await expect(facts).toBeVisible();
+              }
+              await setFixtureTheme(page, theme);
               expect(await page.getByRole('main').innerText()).not.toContain('profile.');
               expect(await page.evaluate(() => document.documentElement.dir)).toBe(locale === 'ar' ? 'rtl' : 'ltr');
               const overflow = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, inner: innerWidth }));
@@ -273,17 +285,31 @@ test('Admin C seller management, allowances, moderation revocation, audit labels
     }
 
     // 4. Account-type change, stale profile conflict, and allowance management
+    const openSellerDisclosure = async (targetPage: typeof page, title: string) => {
+      const details = targetPage.locator('details').filter({
+        has: targetPage.locator('summary', { hasText: title }),
+      });
+      await expect(details).toHaveCount(1);
+      if ((await details.getAttribute('open')) === null) {
+        await details.locator('summary').click();
+      }
+      await expect(details).toHaveAttribute('open', '');
+      return details;
+    };
+
     await page.goto(`/en/admin/sellers/${coachPublicId}`);
     const staleTab = await page.context().newPage();
     await staleTab.goto(`/en/admin/sellers/${coachPublicId}`);
 
     // Upgrade coach from Personal -> Business
+    await openSellerDisclosure(page, 'Account settings & moderation');
     const typeSection = page.locator('section').filter({ hasText: 'Account type management' });
     await typeSection.getByLabel('Administrative reason (required)').fill('Onboarded pilot padel academy');
     await typeSection.getByRole('button', { name: 'Change to Business' }).click();
-    await expect(page.getByRole('status')).toContainText('Seller account type updated');
+    await expect(page.getByRole('status').filter({ hasText: 'Seller account type updated' })).toBeVisible();
 
     // Stale tab attempting update gets conflict alert and disabled button
+    await openSellerDisclosure(staleTab, 'Account settings & moderation');
     const staleTypeSection = staleTab.locator('section').filter({ hasText: 'Account type management' });
     await staleTypeSection.getByLabel('Administrative reason (required)').fill('Stale concurrent update');
     await staleTypeSection.getByRole('button', { name: 'Change to Business' }).click();
@@ -292,38 +318,43 @@ test('Admin C seller management, allowances, moderation revocation, audit labels
     await staleTab.close();
 
     // Allowance management on coach (usage=1): rejecting 0 (below usage=1), setting custom 12, resetting to default 20
+    await openSellerDisclosure(page, 'Account settings & moderation');
     const allowanceSection = page.locator('section').filter({ hasText: 'Per-seller ad allowance' });
     await allowanceSection.getByLabel('Custom active + pending allowance').fill('0');
     await allowanceSection.getByLabel('Administrative reason (required)').fill('Try below active usage');
     await allowanceSection.getByRole('button', { name: 'Save custom allowance' }).click();
     await expect(allowanceSection.getByRole('alert')).toContainText('exceed the resulting allowance');
 
+    await openSellerDisclosure(page, 'Account settings & moderation');
     await allowanceSection.getByLabel('Custom active + pending allowance').fill('12');
     await allowanceSection.getByLabel('Administrative reason (required)').fill('Pilot custom allowance');
     await allowanceSection.getByRole('button', { name: 'Save custom allowance' }).click();
-    await expect(page.getByRole('status')).toContainText('Custom ad allowance saved');
+    await expect(page.getByRole('status').filter({ hasText: 'Custom ad allowance saved' })).toBeVisible();
 
+    await openSellerDisclosure(page, 'Account settings & moderation');
     await allowanceSection.getByLabel('Administrative reason (required)').fill('Return to business default');
     await allowanceSection.getByRole('button', { name: /Reset to default/ }).click();
-    await expect(page.getByRole('status')).toContainText('reset to the account-type default');
+    await expect(page.getByRole('status').filter({ hasText: 'reset to the account-type default' })).toBeVisible();
 
     // Zero allowance allowed on zero-usage seller (and auth user_id never leaked)
     await page.goto(`/en/admin/sellers/${zeroPublicId}`);
     expect(await page.content()).not.toContain(zeroId);
+    await openSellerDisclosure(page, 'Account settings & moderation');
     const zeroAllowanceSection = page.locator('section').filter({ hasText: 'Per-seller ad allowance' });
     await zeroAllowanceSection.getByLabel('Custom active + pending allowance').fill('0');
     await zeroAllowanceSection.getByLabel('Administrative reason (required)').fill('Zero quota while onboarding');
     await zeroAllowanceSection.getByRole('button', { name: 'Save custom allowance' }).click();
-    await expect(page.getByRole('status')).toContainText('Custom ad allowance saved');
+    await expect(page.getByRole('status').filter({ hasText: 'Custom ad allowance saved' })).toBeVisible();
 
     // 5. Moderation: hide coach -> verify ALL 5 public surfaces revoked -> escalate to suspended -> verify retention & audit
     await page.goto(`/en/admin/sellers/${coachPublicId}`);
+    await openSellerDisclosure(page, 'Account settings & moderation');
     const modSection = page.locator('section').filter({ hasText: 'Seller account moderation' });
     await modSection.getByLabel('Hide seller account').check();
     await modSection.getByLabel('Moderation reason (required)').fill('Synthetic pilot hide verification');
     await modSection.getByRole('checkbox').check();
     await modSection.getByRole('button', { name: 'Apply moderation status' }).click();
-    await expect(page.getByRole('status')).toContainText('Seller account hidden');
+    await expect(page.getByRole('status').filter({ hasText: 'Seller account hidden' })).toBeVisible();
 
     // Verify immediate revocation across public profile, QR, listing detail, WhatsApp contact, and ETag media!
     expect((await anonContext.request.get(`/en/@${coachUsername}`)).status()).toBe(404);
@@ -337,11 +368,13 @@ test('Admin C seller management, allowances, moderation revocation, audit labels
     expect(mediaAfterHide.headers()['cache-control']).toContain('no-store');
 
     // Escalate hidden -> suspended
+    await openSellerDisclosure(page, 'Account settings & moderation');
     const modSectionAfterHide = page.locator('section').filter({ hasText: 'Seller account moderation' });
     await modSectionAfterHide.getByLabel('Moderation reason (required)').fill('Synthetic escalation to suspended');
     await modSectionAfterHide.getByRole('checkbox').check();
     await modSectionAfterHide.getByRole('button', { name: 'Escalate to suspended' }).click();
-    await expect(page.getByRole('status')).toContainText('Seller account suspended');
+    await expect(page.getByRole('status').filter({ hasText: 'Seller account suspended' })).toBeVisible();
+    await openSellerDisclosure(page, 'Account settings & moderation');
     await expect(page.getByText('This seller account is suspended.')).toBeVisible();
 
     // Saved listing status and historical photos retained (owner private access & admin photo inspection still work)
@@ -351,7 +384,7 @@ test('Admin C seller management, allowances, moderation revocation, audit labels
     expect((await page.request.get(`/api/admin/listings/${listingId}/photos/${coverAsset}`)).status()).toBe(200);
 
     // Verify audit activity labels on Seller Detail and Admin A Overview (EN + AR)
-    const sellerActivity = page.getByRole('region', { name: 'Recent moderation activity' });
+    const sellerActivity = await openSellerDisclosure(page, 'Recent moderation activity');
     await expect(sellerActivity).toContainText('Suspended seller account');
     await expect(sellerActivity).toContainText('Hid seller account');
     await expect(sellerActivity).toContainText('Updated seller account type');

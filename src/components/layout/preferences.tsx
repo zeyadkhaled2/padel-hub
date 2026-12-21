@@ -1,10 +1,19 @@
 'use client';
 
-import { useLocale } from 'next-intl';
+import { Moon, Sun } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
+import { useTheme } from 'next-themes';
+import { useSyncExternalStore } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { usePathname } from '@/i18n/navigation';
 
+const noSubscribe = () => () => {};
+
 export function Preferences() {
+  const t = useTranslations('shell');
+  const { resolvedTheme, setTheme } = useTheme();
+  const mounted = useSyncExternalStore(noSubscribe, () => true, () => false);
+  const isLight = mounted && resolvedTheme === 'light';
   const locale = useLocale();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -15,7 +24,17 @@ export function Preferences() {
 
   return (
     <div className="preferences">
-      {/* Dark-only launch: light theme switcher is intentionally omitted until light polish ships. */}
+      <button
+        type="button"
+        className="language theme-switch"
+        aria-label={t('light')}
+        aria-pressed={mounted ? isLight : undefined}
+        title={t('theme')}
+        onClick={() => setTheme(isLight ? 'dark' : 'light')}
+      >
+        <Sun size={17} className="theme-switch-light-icon" aria-hidden />
+        <Moon size={17} className="theme-switch-dark-icon" aria-hidden />
+      </button>
       <a className="language" href={languageHref} lang={otherLocale} hrefLang={otherLocale} dir="auto" translate="no">
         {locale === 'en' ? 'العربية' : 'English'}
       </a>

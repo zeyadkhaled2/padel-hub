@@ -190,9 +190,7 @@ export async function ProfilePage({ locale }: { locale: string }) {
       ) : null}
 
       {isPendingDeletion && <MutationNotice showLink={false} />}
-      {(profile || isPendingDeletion) && (
-        <AccountDeletionCard initial={deletion.request} loadError={deletion.error} />
-      )}
+      <AccountDeletionCard initial={deletion.request} loadError={deletion.error} />
     </main>
   );
 }

@@ -56,6 +56,7 @@ export function PhotoForm({
   readOnly = false,
   clearBannerToken = 0,
   onListingSync,
+  ensureListing,
 }: {
   listing: {
     id: string;
@@ -67,6 +68,7 @@ export function PhotoForm({
   readOnly?: boolean;
   clearBannerToken?: number;
   onListingSync?: (next: { version: number; media_ids: string[] }) => void;
+  ensureListing?: () => Promise<{ id: string; version: number; media_ids: string[] } | null>;
 }) {
   const t = useTranslations('photos');
   const locale = useLocale();
@@ -324,6 +326,14 @@ export function PhotoForm({
     const scheduler = getPreparationScheduler();
     return createUploadQueueController({
       listingId: listing.id,
+      ensureListing: ensureListing ? async () => {
+        const target = await ensureListing();
+        if (!target) return null;
+        if (target.version >= latestSnapshotRef.current.version) {
+          latestSnapshotRef.current = { version: target.version, media_ids: target.media_ids };
+        }
+        return target.id;
+      } : undefined,
       maxPhotos,
       isMounted: () => mountedRef.current,
       getSnapshot: () => latestSnapshotRef.current,
@@ -797,7 +807,8 @@ export function PhotoForm({
                           </p>
                         )}
                         <div className="photo-slot-actions">
-                          {replacingItem.status === 'failed' && replacingItem.canRetry && (
+                          {((replacingItem.status === 'failed' && replacingItem.canRetry) ||
+                            (replacingItem.status === 'ready' && replacingItem.lastSentVersion !== null)) && (
                             <Button variant="secondary" className="photo-slot-action"
                               type="button"
                               disabled={busy || Boolean(retryBlock?.blocked)}
@@ -917,7 +928,8 @@ export function PhotoForm({
                       </span>
                     )}
                     <div className="photo-slot-actions">
-                      {item.status === 'failed' && item.canRetry && (
+                      {((item.status === 'failed' && item.canRetry) ||
+                        (item.status === 'ready' && item.lastSentVersion !== null)) && (
                         <Button variant="secondary" className="photo-slot-action"
                           type="button"
                           disabled={busy || retryBlock.blocked}

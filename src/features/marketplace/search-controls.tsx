@@ -371,57 +371,9 @@ export function SearchControls({
     options.brandsByCategory[''] ??
     [];
 
-  const toggleQuickFilter = (key: 'condition' | 'offer' | 'sort', value: string) => {
-    const nextValue = initialValues[key] === value ? '' : value;
-    router.push(
-      buildSearchHref(base, {
-        ...initialValues,
-        q: searchText.trim(),
-        [key]: nextValue,
-      }),
-    );
-  };
-
-  const toggleBudgetQuickFilter = (minVal: string, maxVal: string) => {
-    const isActive = initialValues.min === minVal && initialValues.max === maxVal;
-    router.push(
-      buildSearchHref(base, {
-        ...initialValues,
-        q: searchText.trim(),
-        min: isActive ? '' : minVal,
-        max: isActive ? '' : maxVal,
-      }),
-    );
-  };
-
   const budgetPills = [
     { id: 'under-3k', min: '', max: '3000', label: labels.budgetUnder3k },
     { id: '3k-6k', min: '3000', max: '6000', label: labels.budget3kTo6k },
-  ];
-
-  const allowOfferQuickFilters =
-    initialValues.category === '' ||
-    initialValues.category === 'rackets' ||
-    Boolean(initialValues.offer);
-  const swapOption = options.offers.find((opt) => opt.value === 'swap');
-  const saleOption = options.offers.find((opt) => opt.value === 'sale');
-  const lowSortOption = options.sorts.find((opt) => opt.value === 'low');
-
-  const quickPills: { key: 'condition' | 'offer' | 'sort'; value: string; label: string }[] = [
-    ...options.conditions.map((opt) => ({
-      key: 'condition' as const,
-      value: opt.value,
-      label: opt.label,
-    })),
-    ...(allowOfferQuickFilters && swapOption
-      ? [{ key: 'offer' as const, value: swapOption.value, label: swapOption.label }]
-      : []),
-    ...(allowOfferQuickFilters && saleOption
-      ? [{ key: 'offer' as const, value: saleOption.value, label: saleOption.label }]
-      : []),
-    ...(lowSortOption
-      ? [{ key: 'sort' as const, value: lowSortOption.value, label: lowSortOption.label }]
-      : []),
   ];
 
   return (
@@ -432,9 +384,9 @@ export function SearchControls({
           role="search"
           action="#equipment-heading"
           onSubmit={handleSearchSubmit}
-          className="relative flex flex-wrap items-center gap-0.5 rounded-2xl bg-card p-1 shadow-[0_2px_12px_-4px_rgba(14,22,41,0.08)] ring-1 ring-border/50 sm:flex-nowrap sm:gap-1.5 sm:p-1.5"
+          className="relative flex items-center gap-0.5 rounded-2xl bg-card p-1 shadow-[0_2px_12px_-4px_rgba(14,22,41,0.08)] ring-1 ring-border/50 sm:flex-nowrap sm:gap-1.5 sm:p-1.5"
         >
-          <div ref={searchWrapRef} className="flex min-w-0 basis-full items-center gap-2.5 rounded-xl bg-transparent px-2.5 sm:relative sm:basis-auto sm:flex-1 sm:px-3">
+          <div ref={searchWrapRef} className="flex min-w-0 flex-1 items-center gap-2 rounded-xl bg-transparent px-2 sm:relative sm:px-3">
             <Search size={18} className="shrink-0 text-muted-foreground" aria-hidden />
             <input
               id="marketplace-search-input"
@@ -549,8 +501,8 @@ export function SearchControls({
             className="hidden h-6 w-px shrink-0 bg-border/60 sm:block"
           />
 
-          <div className="flex w-full items-center justify-between gap-1 sm:w-auto sm:justify-end sm:gap-1.5">
-            <div ref={sortRef} className="relative min-w-0 shrink">
+          <div className="flex shrink-0 items-center justify-end gap-1 sm:gap-1.5">
+            <div ref={sortRef} className="relative hidden min-w-0 shrink sm:block">
               <button
                 type="button"
                 aria-haspopup="listbox"
@@ -615,10 +567,11 @@ export function SearchControls({
               <Button
                 type="button"
                 variant="ghost"
-                className="min-h-9 shrink-0 px-2.5 py-1.5 sm:min-h-11 sm:px-3.5 sm:py-2.5"
+                aria-label={activeFilterCount ? `${labels.filtersShort}, ${labels.activeFiltersSr}` : labels.filtersShort}
+                className="min-h-11 min-w-11 shrink-0 px-2.5 py-1.5 sm:px-3.5 sm:py-2.5"
               >
                 <SlidersHorizontal size={16} aria-hidden />
-                <span>{labels.filtersShort}</span>
+                <span className="hidden sm:inline">{labels.filtersShort}</span>
                 {activeFilterCount > 0 ? (
                   <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-primary/12 px-1.5 py-0.5 text-xs font-bold text-primary tabular-nums">
                     <span aria-hidden>{activeFilterCount}</span>
@@ -633,7 +586,7 @@ export function SearchControls({
               variant="default"
               aria-label={labels.searchButton}
               title={labels.searchButton}
-              className="min-h-9 min-w-10 shrink-0 px-3 py-1.5 sm:min-h-11 sm:min-w-11 sm:px-4 sm:py-2.5"
+              className="min-h-11 min-w-11 shrink-0 px-2.5 py-1.5 sm:px-4 sm:py-2.5"
             >
               <Search size={17} aria-hidden />
             </Button>
@@ -745,6 +698,31 @@ export function SearchControls({
                   <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
                     {labels.priceRange}
                   </p>
+                  <div className="flex flex-wrap gap-2" role="group" aria-label={labels.quickFilters}>
+                    {budgetPills.map((pill) => {
+                      const active = draft.min === pill.min && draft.max === pill.max;
+                      return (
+                        <button
+                          key={pill.id}
+                          type="button"
+                          aria-pressed={active}
+                          className={cn(
+                            'inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold',
+                            active ? 'bg-primary text-primary-foreground' : 'bg-secondary text-foreground',
+                          )}
+                          onClick={() =>
+                            setDraft((prev) => ({
+                              ...prev,
+                              min: active ? '' : pill.min,
+                              max: active ? '' : pill.max,
+                            }))
+                          }
+                        >
+                          {pill.label}
+                        </button>
+                      );
+                    })}
+                  </div>
                   <div className="grid grid-cols-2 gap-3">
                     <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
                       <span>{labels.min}</span>
@@ -947,12 +925,6 @@ export function SearchControls({
             <span>{tFeed('allGear')}</span>
           </button>
           {options.categories.map((cat) => {
-            const imgMap: Record<string, string> = {
-              rackets: '/images/category-preview/racket.webp',
-              balls: '/images/category-preview/balls.webp',
-              shoes: '/images/category-preview/shoes.webp',
-              accessories: '/images/category-preview/bags.webp',
-            };
             const active = initialValues.category === cat.value;
             return (
               <button
@@ -962,48 +934,7 @@ export function SearchControls({
                 onClick={() => handleCategoryChip(cat.value)}
                 className={`category-chip-pill${active ? ' is-active' : ''}`}
               >
-                {imgMap[cat.value] && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={imgMap[cat.value]} alt="" width={22} height={22} className="category-chip-thumb" />
-                )}
                 <span>{cat.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {hasLiveFilters && quickPills.length > 0 && (
-        <div
-          className="quick-filter-rail"
-          role="group"
-          aria-label={labels.quickFilters}
-        >
-          {quickPills.map((pill) => {
-            const active = initialValues[pill.key] === pill.value;
-            return (
-              <button
-                key={`${pill.key}-${pill.value}`}
-                type="button"
-                aria-pressed={active}
-                onClick={() => toggleQuickFilter(pill.key, pill.value)}
-                className={`quick-filter-pill${active ? ' is-active' : ''}`}
-              >
-                {pill.label}
-              </button>
-            );
-          })}
-          {budgetPills.map((pill) => {
-            const active = initialValues.min === pill.min && initialValues.max === pill.max;
-            return (
-              <button
-                key={pill.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => toggleBudgetQuickFilter(pill.min, pill.max)}
-                className={`quick-filter-pill${active ? ' is-active' : ''}`}
-              >
-                {pill.label}
               </button>
             );
           })}

@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { cookies } from 'next/headers';
 import { IosInterestPrompt } from '@/features/ios-interest/prompt';
 import { surveyConfig } from '@/features/ios-interest/server';
 import { getTranslations } from 'next-intl/server';
@@ -9,14 +10,15 @@ import { ProductGridSkeleton } from './product-grid-skeleton';
 import { searchValues, type Query } from './public-data';
 import { SearchPanel } from './search-panel';
 import styles from './marketplace-home.module.css';
+import { DEFAULT_MARKETPLACE_VIEW, MARKETPLACE_VIEW_KEY, marketplaceViewBootstrap, parseMarketplaceView } from './view-preference';
 
 export async function MarketplacePage({
   searchParams,
 }: {
   searchParams: Promise<Query>;
 }) {
-  const tFeed = await getTranslations('feed');
-  const tMarket = await getTranslations('market');
+  const [tMarket, cookieJar] = await Promise.all([getTranslations('market'), cookies()]);
+  const initialView = parseMarketplaceView(cookieJar.get(MARKETPLACE_VIEW_KEY)?.value) ?? DEFAULT_MARKETPLACE_VIEW;
 
   const survey = surveyConfig();
   const params = await searchParams;
@@ -25,6 +27,7 @@ export async function MarketplacePage({
 
   return (
     <main id="main" className={`container ${styles.home}`}>
+      <script dangerouslySetInnerHTML={{ __html: marketplaceViewBootstrap(initialView) }} />
       <SearchPanel
         query={query}
         category={category}
@@ -39,13 +42,14 @@ export async function MarketplacePage({
       <Suspense
         key={JSON.stringify(values)}
         fallback={
-          <ProductGridSkeleton
-            heading={tFeed('heading')}
-            loadingLabel={tMarket('loading')}
-          />
+          initialView === 'grid' ? (
+            <div data-marketplace-grid-loading>
+              <ProductGridSkeleton heading={tMarket('browseHeading')} loadingLabel={tMarket('loading')} />
+            </div>
+          ) : <p className="result-count" role="status">{tMarket('loading')}</p>
         }
       >
-        <MarketplaceResults values={values} />
+        <MarketplaceResults values={values} initialView={initialView} />
       </Suspense>
 
       <HowItWorksSection />

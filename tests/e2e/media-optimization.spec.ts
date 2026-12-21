@@ -1,3 +1,4 @@
+import { localFixtureDb, setFixtureTheme, localFixtureAppOrigin } from './fixture-env';
 import { test, expect, type Page } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 import { execFileSync } from 'node:child_process';
@@ -13,7 +14,7 @@ function localDbSql(sql: string) {
     [
       'exec',
       '-i',
-      'supabase_db_padelhub-local',
+      localFixtureDb(),
       'psql',
       '-X',
       '-v',
@@ -183,6 +184,15 @@ test.describe('Media Optimization V1 — Client Prep, HEIC, Queue, Idempotency &
       .webp({ quality: 82 })
       .toBuffer();
     const realHeic = await readFile(join(process.cwd(), 'tests', 'fixtures', 'real-hevc-sample.heic'));
+    expect(realHeic.toString('ascii', 4, 12), 'fixture must be real HEVC-in-HEIF, not a renamed JPEG/AVIF').toBe('ftypheic');
+    // Check the serving worktree, not just the build worktree. Playwright's API
+    // request is separate from the browser, so it does not prime the page cache
+    // or interfere with the lazy-load assertion below.
+    const servedHeicModule = await page.request.head('/vendor/libheif/libheif-bundle.mjs');
+    expect(
+      servedHeicModule.status(),
+      'Missing standalone decoder in the serving checkout; run node scripts/sync-heic-assets.mjs there before starting Next.',
+    ).toBe(200);
 
     const benchmarkRecords: Array<Record<string, unknown>> = [];
 
@@ -236,12 +246,12 @@ test.describe('Media Optimization V1 — Client Prep, HEIC, Queue, Idempotency &
       });
 
       await page.goto(`/en/account/photos?listing=${draft1.id}`);
-      await expect(page.getByText('0 of 4 photos')).toBeVisible();
+      await expect(page.locator('.photo-counter-heading')).toHaveText('0 of 4 photos');
 
       // Verify >4,000,000 byte direct API bypass is still rejected by server with 413!
       const directOversize = await page.request.post(`/api/listings/${draft1.id}/photos`, {
         headers: {
-          Origin: 'http://127.0.0.1:3100',
+          Origin: localFixtureAppOrigin(),
           'X-Listing-Version': '2',
           'Content-Type': 'image/jpeg',
         },
@@ -252,7 +262,7 @@ test.describe('Media Optimization V1 — Client Prep, HEIC, Queue, Idempotency &
       // Verify raw HEIC sent directly to server endpoint is rejected with 400 (never processed by Sharp)!
       const directHeic = await page.request.post(`/api/listings/${draft1.id}/photos`, {
         headers: {
-          Origin: 'http://127.0.0.1:3100',
+          Origin: localFixtureAppOrigin(),
           'X-Listing-Version': '2',
           'Content-Type': 'image/heic',
         },
@@ -351,9 +361,6 @@ test.describe('Media Optimization V1 — Client Prep, HEIC, Queue, Idempotency &
       expect(heicModuleResponses.length).toBe(0);
 
       // 1D. Upload REAL HEVC-encoded .heic file -> triggers lazy standalone WASM fallback in Chromium!
-      const heicReqPromise = page.waitForRequest(
-        (req) => req.method() === 'POST' && req.url().includes(`/api/listings/${draft1.id}/photos`),
-      );
       await page.getByLabel('Choose equipment photo').setInputFiles({
         name: 'IMG_4021.HEIC',
         mimeType: '', // Real mobile browsers often report empty MIME for HEIC!
@@ -361,10 +368,8 @@ test.describe('Media Optimization V1 — Client Prep, HEIC, Queue, Idempotency &
       });
       await expect(page.locator('.photo-queue-badge.is-ready')).toBeVisible({ timeout: 30_000 });
       await expect(page.locator('.photo-queue-size')).toContainText('HEIC converted');
-      const heicPreviewWidth = await page
-        .locator('.photo-queue-thumb img')
-        .evaluate((img: HTMLImageElement) => img.naturalWidth);
-      expect(heicPreviewWidth).toBe(320);
+      await expect.poll(() => page.locator('.photo-queue-thumb img')
+        .evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(320);
       expect(heicModuleResponses.length).toBeGreaterThanOrEqual(1);
       expect(heicModuleResponses[0]).toBe(200);
 
@@ -380,8 +385,12 @@ test.describe('Media Optimization V1 — Client Prep, HEIC, Queue, Idempotency &
         expect(body).toMatch(/LGPL|GNU LESSER GENERAL PUBLIC LICENSE/i);
       }
 
-      await page.getByRole('button', { name: 'Upload photo', exact: true }).click();
-      const heicReq = await heicReqPromise;
+      const [heicReq] = await Promise.all([
+        page.waitForRequest(
+          (req) => req.method() === 'POST' && req.url().includes(`/api/listings/${draft1.id}/photos`),
+        ),
+        page.getByRole('button', { name: 'Upload photo', exact: true }).click(),
+      ]);
       expect(heicReq.headers()['x-client-heic-fallback']).toBe('1');
       expect(heicReq.headers()['x-client-source-format']).toBe('heic');
       expect(heicReq.headers()['content-type']).toMatch(/^image\/(webp|jpeg)$/);
@@ -399,7 +408,7 @@ test.describe('Media Optimization V1 — Client Prep, HEIC, Queue, Idempotency &
       approveSyntheticMediaListing(draft1.id);
 
       const firstMediaId = latestDraft1.media_ids[0] as string;
-      const anonCtx = await browser.newContext({ baseURL: 'http://127.0.0.1:3100' });
+      const anonCtx = await browser.newContext({ baseURL: localFixtureAppOrigin() });
 
       // Approved public GET: 200, Cache-Control: private, no-cache, quoted SHA-256 ETag!
       const pubCard = await anonCtx.request.get(
@@ -460,7 +469,7 @@ test.describe('Media Optimization V1 — Client Prep, HEIC, Queue, Idempotency &
       createdListings.push(draft2.id);
 
       await page.goto(`/en/account/photos?listing=${draft2.id}`);
-      await expect(page.getByText('0 of 4 photos')).toBeVisible();
+      await expect(page.locator('.photo-counter-heading')).toHaveText('0 of 4 photos');
 
       // 2A. Select 4 photos simultaneously (48 MP + passthrough WebP + 2 JPEGs):
       //     Intercept 2nd upload to fail (network abort), 3rd upload to simulate AMBIGUOUS response
@@ -606,7 +615,7 @@ test.describe('Media Optimization V1 — Client Prep, HEIC, Queue, Idempotency &
       createdListings.push(draft3.id);
 
       await page.goto(`/en/account/photos?listing=${draft3.id}`);
-      await expect(page.getByText('0 of 4 photos')).toBeVisible();
+      await expect(page.locator('.photo-counter-heading')).toHaveText('0 of 4 photos');
 
       // 3A. Select two large photos simultaneously (48 MP + >4.5 MB), immediately cancel one during
       //     serial preparation, and confirm the remaining large photo prepares & uploads cleanly!
@@ -889,12 +898,14 @@ test.describe('Media Optimization V1 — Client Prep, HEIC, Queue, Idempotency &
         expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 
         await page.goto(`/ar/account/photos?listing=${draft1.id}`);
-        await page.locator('.theme-switch input[value="dark"]').check();
+        await setFixtureTheme(page, 'dark');
         expect(await page.evaluate(() => document.documentElement.dir)).toBe('rtl');
 
         // Detach 1 photo to have 3/4 + open slot, then select a photo to inspect Arabic dark mobile queue UI
-        await page.getByRole('button', { name: 'إزالة الصورة رقم 4 من المسودة', exact: true }).click();
-        await expect(page.getByText('3 من 4 صور')).toBeVisible({ timeout: 15_000 });
+        const fourthPhoto = page.locator('.photo-grid .photo-detach-btn').nth(3);
+        await expect(fourthPhoto).toHaveAccessibleName(/إزالة الصورة رقم 4 من المسودة$/);
+        await fourthPhoto.click();
+        await expect(page.locator('.photo-counter-heading')).toHaveText('3 من 4 صور', { timeout: 15_000 });
         await page.getByLabel('اختيار صور المعدات').setInputFiles({
           name: 'IMG_AR_TEST.HEIC',
           mimeType: '',

@@ -8,7 +8,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     <NextThemesProvider
       attribute="data-theme"
       defaultTheme="dark"
-      forcedTheme="dark"
       enableSystem={false}
     >
       {children}

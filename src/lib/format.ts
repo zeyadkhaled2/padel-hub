@@ -47,17 +47,21 @@ export function formatRelativeTime(
   return formatRelativeHoursAgo(Math.floor(absSeconds / 3600), locale);
 }
 
-/**
- * Returns true when an ISO timestamp falls within the given trailing hour window.
- */
-export function isPublishedWithinHours(
+const cairoCalendarDate = new Intl.DateTimeFormat('en-CA', {
+  calendar: 'gregory',
+  timeZone: 'Africa/Cairo',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+/** Today means the publication date in Cairo, not the previous 24 hours. */
+export function isPublishedTodayInCairo(
   isoDate: string | null | undefined,
-  hours: number,
   nowMs: number = Date.now(),
 ): boolean {
-  if (!isoDate || hours <= 0) return false;
-  const parsed = Date.parse(isoDate);
-  if (!Number.isFinite(parsed)) return false;
-  const ageMs = nowMs - parsed;
-  return ageMs >= 0 && ageMs <= hours * 60 * 60 * 1000;
+  if (!isoDate || !Number.isFinite(nowMs)) return false;
+  const publishedMs = Date.parse(isoDate);
+  return Number.isFinite(publishedMs) && publishedMs <= nowMs
+    && cairoCalendarDate.format(publishedMs) === cairoCalendarDate.format(nowMs);
 }

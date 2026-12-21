@@ -7,7 +7,27 @@ const SCREENSHOT_DIR =
   join(process.cwd(), '.cache', 'feed-screenshots');
 
 test.describe('Marketplace Feed experience', () => {
-  test('defaults to Feed, persists Feed/Grid selection, preserves filters, and has zero overflow or hydration errors', async ({
+  test('starts dark and preserves the explicit theme across reload and locale changes', async ({
+    page,
+  }) => {
+    await page.goto('/en');
+    const html = page.locator('html');
+    const theme = page.locator('.theme-switch');
+    await expect(html).toHaveAttribute('data-theme', 'dark');
+    await expect(theme).toHaveAttribute('aria-pressed', 'false');
+    await theme.click();
+    await expect(html).toHaveAttribute('data-theme', 'light');
+    await expect(theme).toHaveAttribute('aria-pressed', 'true');
+    await page.reload();
+    await expect(html).toHaveAttribute('data-theme', 'light');
+    await page.goto('/ar');
+    await expect(html).toHaveAttribute('data-theme', 'light');
+    await expect(theme).toHaveAccessibleName('فاتح');
+    await theme.click();
+    await expect(html).toHaveAttribute('data-theme', 'dark');
+  });
+
+  test('defaults to Grid, persists Feed/Grid selection, preserves filters, and has zero overflow or hydration errors', async ({
     page,
   }, info) => {
     const errors: string[] = [];
@@ -44,18 +64,20 @@ test.describe('Marketplace Feed experience', () => {
       }
     };
 
-    await expectView('feed');
-    if (isMobile) {
-      await expect(mobileButton).toHaveText('Grid');
-      await selectView('grid').press('Enter');
-      await expect(mobileButton).toBeFocused();
-      await expect(mobileButton).toHaveText('Feed');
-    } else {
-      await selectView('grid').click();
-    }
     await expectView('grid');
+    if (isMobile) {
+      await expect(mobileButton).toHaveText('Feed');
+      await selectView('feed').press('Enter');
+      await expect(mobileButton).toBeFocused();
+      await expect(mobileButton).toHaveText('Grid');
+    } else {
+      await selectView('feed').click();
+    }
+    await expectView('feed');
 
     await page.reload();
+    await expectView('feed');
+    await selectView('grid').click();
     await expectView('grid');
 
     // Layout changes must not replace the current search or filters.
@@ -86,9 +108,12 @@ test.describe('Marketplace Feed experience', () => {
         ? [
             { width: 1440, height: 900 },
             { width: 768, height: 1024 },
+            { width: 1024, height: 900 },
           ]
         : [
+            { width: 375, height: 812 },
             { width: 390, height: 844 },
+            { width: 430, height: 932 },
             { width: 320, height: 800 },
           ];
 

@@ -60,21 +60,26 @@ test('search panel, category showcase filtering, and category-aware filters work
   await expect(shoeDialog).toBeVisible();
   await expect(shoeDialog.locator('select[name="size"]')).toBeVisible();
   await expect(shoeDialog.getByRole('button', { name: 'Sale', exact: true })).toHaveCount(0);
+  await expect(shoeDialog.getByRole('button', { name: 'Swap', exact: true })).toHaveCount(0);
   await shoeDialog.getByRole('button', { name: 'Close filters', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  // Quick-filter chips hide Swap/Sale on closed-offer categories and toggle condition filters in one tap.
-  const shoeRail = page.getByRole('group', { name: 'Quick filters' });
-  await expect(shoeRail.getByRole('button', { name: 'Swap', exact: true })).toHaveCount(0);
-  await expect(shoeRail.getByRole('button', { name: 'Sale', exact: true })).toHaveCount(0);
-
+  // Condition lives in the consolidated filter sheet, and the applied state survives reload.
   await page.goto('/en');
-  const rail = page.getByRole('group', { name: 'Quick filters' });
-  const newPill = rail.getByRole('button', { name: 'New', exact: true });
-  await newPill.click();
+  const filters = page.locator('.search-panel').getByRole('button', { name: /Filters/ });
+  await filters.click();
+  const conditionDialog = page.getByRole('dialog');
+  const newCondition = conditionDialog.getByRole('button', { name: 'New', exact: true });
+  await expect(newCondition).toHaveAttribute('aria-pressed', 'false');
+  await newCondition.click();
+  await expect(newCondition).toHaveAttribute('aria-pressed', 'true');
+  await conditionDialog.getByRole('button', { name: 'Apply filters', exact: true }).click();
   await expect(page).toHaveURL(/\/en\?condition=new#equipment-heading$/);
-  await expect(rail.getByRole('button', { name: 'New', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  await rail.getByRole('button', { name: 'New', exact: true }).click();
+  await page.reload();
+  await filters.click();
+  await expect(newCondition).toHaveAttribute('aria-pressed', 'true');
+  await conditionDialog.getByRole('button', { name: 'Any condition', exact: true }).click();
+  await conditionDialog.getByRole('button', { name: 'Apply filters', exact: true }).click();
   await expect(page).toHaveURL(/\/en#equipment-heading$/);
 
   if (info.project.name === 'mobile') {
@@ -122,7 +127,8 @@ test('header, bottom navigation, and filter reset work cleanly', async ({ page }
       page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'My profile', exact: true }),
     ).toHaveCount(0);
   }
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Feed');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Browse padel gear');
+  await expect(page.locator('[data-marketplace-view="grid"]')).toBeVisible();
   await page.goto('/en?category=shoes');
   await expect(page.locator('.section-heading-meta').getByRole('link', { name: 'All equipment' })).toBeVisible();
   await page.locator('.section-heading-meta').getByRole('link', { name: 'All equipment' }).click();
@@ -134,12 +140,19 @@ test('dark theme persists and locale switch preserves filters without overflow',
   page,
 }) => {
   await page.goto('/en?category=balls&sort=low');
-  await expect(page.locator('.theme-switch')).toHaveCount(0);
+  await expect(page.locator('.theme-switch')).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.locator('.theme-switch').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.locator('.theme-switch').click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.getByRole('link', { name: 'العربية' }).click();
   await expect(page).toHaveURL(/\/ar\?.*category=balls/);
+  expect(new URL(page.url()).searchParams.get('sort')).toBe('low');
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   expect(
@@ -193,65 +206,29 @@ test('filters sheet preserves search and sort across category changes', async ({
   expect(new URL(page.url()).searchParams.get('sort')).toBe('low');
 });
 
-test.skip('mobile category showcase renders a stable 2x2 touch grid without vanishing surfaces on scroll or tap', async ({
-  page,
-}, info) => {
-  if (info.project.name !== 'mobile') return;
-
-  for (const locale of ['en', 'ar'] as const) {
-    await page.goto(`/${locale}`);
-    const showcase = page.locator('section[aria-labelledby="shop-by-category-heading"]');
-    const cards = showcase.locator('a');
-    await expect(cards).toHaveCount(4);
-
-    // Scroll into view with normal motion enabled: cards must sit in a compact 2x2 grid with visible surfaces.
-    await showcase.scrollIntoViewIfNeeded();
-    await page.waitForTimeout(250);
-
-    const metrics = await cards.evaluateAll((elements) =>
-      elements.map((el) => {
-        const rect = el.getBoundingClientRect();
-        const surface = el.firstElementChild as HTMLElement | null;
-        return {
-          top: Math.round(rect.top),
-          left: Math.round(rect.left),
-          width: Math.round(rect.width),
-          height: Math.round(rect.height),
-          hasActive: el.hasAttribute('data-active'),
-          hasReveal: el.hasAttribute('data-reveal'),
-          surfaceOpacity: surface ? getComputedStyle(surface).opacity : '0',
-        };
-      }),
-    );
-
-    // Row 1 (cards 0 & 1) and Row 2 (cards 2 & 3) share vertical alignment and fit within one screen.
-    expect(Math.abs(metrics[0].top - metrics[1].top)).toBeLessThanOrEqual(2);
-    expect(Math.abs(metrics[2].top - metrics[3].top)).toBeLessThanOrEqual(2);
-    expect(metrics[2].top).toBeGreaterThan(metrics[0].top + metrics[0].height);
-    expect(metrics[3].top + metrics[3].height - metrics[0].top).toBeLessThanOrEqual(420);
-    for (const card of metrics) {
-      expect(card.hasActive).toBe(false);
-      expect(card.hasReveal).toBe(false);
-      expect(card.surfaceOpacity).toBe('1');
-    }
-
-    // Real touch tap selects the card without hiding its surface or leaving sticky hover state.
-    await cards.first().tap();
-    await expect(page).toHaveURL(new RegExp(`/${locale}/demo\\?category=rackets#equipment-heading$`));
-    await expect(cards.first()).toHaveAttribute('aria-current', 'true');
-    const tappedState = await cards.first().evaluate((el) => {
-      const surface = el.firstElementChild as HTMLElement | null;
-      return {
-        hasActive: el.hasAttribute('data-active'),
-        hasSelected: el.hasAttribute('data-selected'),
-        surfaceOpacity: surface ? getComputedStyle(surface).opacity : '0',
-      };
-    });
-    expect(tappedState).toEqual({
-      hasActive: false,
-      hasSelected: true,
-      surfaceOpacity: '1',
-    });
+test('compact category filters stay reachable and preserve direction at 320px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  for (const [locale, direction, filters, rackets, apply] of [
+    ['en', 'ltr', 'Filters', 'Rackets', 'Apply filters'],
+    ['ar', 'rtl', 'الفلاتر', 'راكتات', 'تطبيق الفلاتر'],
+  ] as const) {
+    await page.goto('/' + locale);
+    const shell = page.locator('.search-panel');
+    const trigger = shell.getByRole('button', { name: filters, exact: true });
+    await expect(trigger).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('dir', direction);
+    await page.evaluate(() => window.scrollTo(0, 250));
+    await trigger.click();
+    const dialog = page.getByRole('dialog');
+    const category = dialog.getByRole('button', { name: rackets, exact: true });
+    await expect(category).toBeVisible();
+    await category.click();
+    await expect(category).toHaveAttribute('aria-pressed', 'true');
+    await dialog.getByRole('button', { name: apply, exact: true }).click();
+    await expect(page).toHaveURL(new RegExp('/' + locale + '\\?category=rackets#equipment-heading$'));
+    await expect(dialog).toHaveCount(0);
+    await expect(page.locator('[data-marketplace-view="grid"]')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
   }
 });
 

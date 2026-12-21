@@ -16,6 +16,9 @@ const env = { ...process.env, PADELHUB_SUPABASE_URL: status.API_URL,
 const mode = process.argv[2] || 'serve';
 if (mode === 'setup') { console.log('Local private photo bucket ready.'); }
 else {
+  if (mode !== 'test') {
+    execFileSync(process.execPath, ['scripts/sync-heic-assets.mjs'], { stdio: 'inherit' });
+  }
   const args = mode === 'test' ? ['node_modules/@playwright/test/cli.js', 'test', ...process.argv.slice(3)] : ['node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', '3100'];
   const child = spawn(process.execPath, args, { env, stdio: 'inherit', windowsHide: true });
   child.on('exit', code => process.exit(code ?? 1));

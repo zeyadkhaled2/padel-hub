@@ -7,7 +7,9 @@ import { MutationNotice } from '@/features/profile/mutation-notice';
 import { fetchMyAccountDeletionRequest, fetchMyProfileBundle } from '@/features/profile/server';
 import { Link } from '@/i18n/navigation';
 import { uuidSchema } from '@/lib/validation/shared';
-import { verifiedClient } from '@/server/supabase/server';
+import { verifiedUserClient } from '@/server/supabase/server';
+import { blankListing } from './new-draft';
+import { parseCreateListingCategory } from './validation';
 import { ListingForm } from './listing-form';
 import styles from './editor-page.module.css';
 import {
@@ -18,18 +20,23 @@ import {
 
 export default async function EditorPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string; id: string }>;
+  searchParams: Promise<{ category?: string | string[] }>;
 }) {
   const { locale, id } = await params;
-  if (!uuidSchema.safeParse(id).success) notFound();
+  const rawCategory = id === 'new' ? (await searchParams).category : undefined;
+  const category = parseCreateListingCategory(typeof rawCategory === 'string' ? rawCategory : null);
+  if (!category && !uuidSchema.safeParse(id).success) notFound();
 
-  const client = await verifiedClient();
-  if (!client) redirect(`/${localeValue(locale)}/auth/signin`);
+  const verified = await verifiedUserClient();
+  if (!verified) redirect(`/${localeValue(locale)}/auth/signin`);
+  const { client, user } = verified;
 
   const [t, listingResult, listingsResult, profileBundle, deletion] = await Promise.all([
     getTranslations('listingEditor'),
-    fetchOwnerListing(client, id),
+    category ? { listing: blankListing(category), error: false } : fetchOwnerListing(client, id),
     fetchOwnerListings(client),
     fetchMyProfileBundle(client),
     fetchMyAccountDeletionRequest(client),
@@ -57,6 +64,7 @@ export default async function EditorPage({
   if (!listing) notFound();
 
   const readOnly = deletion.error || deletion.request?.status === 'pending';
+  if (category && !profileBundle.profile && !readOnly) redirect(`/${localeValue(locale)}/account`);
   const activePendingCount = listingsResult.error
     ? 0
     : listingsResult.items.filter(
@@ -71,6 +79,7 @@ export default async function EditorPage({
       {readOnly && <MutationNotice error={deletion.error} />}
       <ListingForm
         initial={listing}
+        draftOwner={user.id}
         profile={profileBundle.profile}
         readOnly={readOnly}
         activePendingCount={activePendingCount}

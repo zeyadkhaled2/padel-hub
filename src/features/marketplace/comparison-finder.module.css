@@ -1,0 +1,148 @@
+.tray :global(.compare-tray-count) {
+  white-space: nowrap;
+}
+
+.tray :global(.compare-tray-chip-remove) {
+  min-inline-size: 24px;
+  min-block-size: 24px;
+}
+
+.scrollHint {
+  display: none;
+}
+
+.tableScroll {
+  scroll-padding-inline-start: 12px;
+}
+
+.finderPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.finderPill[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
+:global([data-theme='dark']) .finderPill[aria-pressed='true'] {
+  color: #0b0b0d;
+}
+
+.finderEmpty {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
+@media (max-width: 700px) {
+  .tray:global(.compare-tray) {
+    inset-inline: 12px;
+    max-inline-size: 420px;
+    flex-wrap: nowrap;
+    gap: 4px;
+    padding: 4px 6px;
+    border-color: var(--border-strong);
+    border-radius: 14px;
+  }
+
+  .trayChips:global(.compare-tray-chips) {
+    display: none;
+  }
+
+  .tray :global(.compare-tray-actions) {
+    gap: 2px;
+  }
+
+  .tray :global(.compare-tray-actions) button {
+    min-block-size: 44px;
+    padding-inline: 8px;
+  }
+
+  :global(body:has(.mobile-bottom-nav[data-keyboard-open='true'])) .tray {
+    display: none;
+  }
+
+  :global(body:has(.mobile-bottom-nav:not([data-keyboard-open='true']))):has(.tray) :global(.site-footer) {
+    padding-block-end: calc(146px + env(safe-area-inset-bottom));
+  }
+
+  :global(body:has(.mobile-bottom-nav:not([data-keyboard-open='true']))):has(.tray) :global(main :is(a, button, input, select, textarea, summary)) {
+    scroll-margin-block-end: calc(142px + env(safe-area-inset-bottom));
+  }
+
+  .comparison:global(.compare-dialog-content) {
+    padding: 12px;
+  }
+
+  .comparison :global(.compare-dialog-close),
+  .comparison :global(.compare-item-remove),
+  .comparison :global(.compare-diff-toggle),
+  .itemActions :global(.button) {
+    min-block-size: 44px;
+  }
+
+  .comparison :global(.compare-item-remove),
+  .comparison :global(.compare-dialog-close) {
+    min-inline-size: 44px;
+  }
+
+  .scrollHint {
+    display: block;
+    margin-block: 0 6px;
+    color: var(--muted);
+    font-size: 0.8125rem;
+  }
+
+  .tableScroll {
+    scroll-padding-inline-start: 92px;
+  }
+
+  .tableScroll :global(.compare-table) {
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.8125rem;
+  }
+
+  .tableScroll :global(.compare-table) :is(th, td) {
+    min-inline-size: 116px;
+    padding: 8px;
+    overflow-wrap: anywhere;
+  }
+
+  .tableScroll :global(.compare-table) tr > th:first-child {
+    position: sticky;
+    inset-inline-start: 0;
+    z-index: 1;
+    min-inline-size: 84px;
+    max-inline-size: 84px;
+    background: var(--surface);
+    border-inline-end: 1px solid var(--border);
+  }
+
+  .tableScroll :global(.compare-table tr.is-diff) > th:first-child {
+    background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  }
+
+  .tableScroll :global(.compare-item-head) {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .tableScroll :global(.compare-item-title) {
+    flex: 1 0 100%;
+  }
+
+  .itemActions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .itemActions :global(.button) {
+    line-height: 1.2;
+    white-space: normal;
+  }
+}

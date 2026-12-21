@@ -15,6 +15,7 @@ import {
   subscribeCompare,
 } from './compare-store';
 import { WhatsAppContactLink } from './whatsapp-contact-link';
+import styles from './comparison-finder.module.css';
 
 export function CompareTray() {
   const t = useTranslations('feed');
@@ -28,6 +29,11 @@ export function CompareTray() {
   const [highlightDiffs, setHighlightDiffs] = useState(true);
 
   if (items.length === 0) return null;
+
+  function handleRemove(id: string) {
+    if (items.length === 1) setOpen(false);
+    removeCompareItem(id);
+  }
 
   const rows: { label: string; getValue: (item: (typeof items)[number]) => string | null }[] = [
     { label: t('comparePrice'), getValue: (item) => item.priceLabel },
@@ -44,11 +50,11 @@ export function CompareTray() {
 
   return (
     <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
-      <aside className="compare-tray" aria-label={t('compareTitle')}>
+      <aside className={`compare-tray ${styles.tray}`} aria-label={t('compareTitle')}>
         <div className="compare-tray-info">
           <Scale size={16} aria-hidden className="shrink-0 text-primary" />
           <span className="compare-tray-count">{t('compareCount', { count: items.length })}</span>
-          <div className="compare-tray-chips">
+          <div className={`compare-tray-chips ${styles.trayChips}`}>
             {items.map((item) => (
               <span key={item.id} className="compare-tray-chip">
                 <bdi className="truncate max-w-28">{item.title}</bdi>
@@ -56,7 +62,7 @@ export function CompareTray() {
                   type="button"
                   className="compare-tray-chip-remove"
                   aria-label={t('compareAdded', { title: item.title })}
-                  onClick={() => removeCompareItem(item.id)}
+                  onClick={() => handleRemove(item.id)}
                 >
                   <X size={12} aria-hidden />
                 </button>
@@ -88,7 +94,7 @@ export function CompareTray() {
 
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="compare-dialog-overlay" />
-        <DialogPrimitive.Content className="compare-dialog-content">
+        <DialogPrimitive.Content className={`compare-dialog-content ${styles.comparison}`}>
           <div className="compare-dialog-header">
             <div>
               <DialogPrimitive.Title className="compare-dialog-title">
@@ -121,7 +127,13 @@ export function CompareTray() {
             </div>
           </div>
 
-          <div className="compare-table-wrap">
+          <p className={styles.scrollHint}>{t('compareScrollHint')}</p>
+          <div
+            className={`compare-table-wrap ${styles.tableScroll}`}
+            role="region"
+            aria-label={t('compareTitle')}
+            tabIndex={0}
+          >
             <table className="compare-table">
               <thead>
                 <tr>
@@ -133,6 +145,8 @@ export function CompareTray() {
                           <img
                             src={`/api/media/${item.mediaId}?listing=${item.id}&variant=thumb`}
                             alt=""
+                            loading="lazy"
+                            decoding="async"
                             className="compare-item-thumb"
                           />
                         )}
@@ -147,7 +161,7 @@ export function CompareTray() {
                           type="button"
                           className="compare-item-remove"
                           aria-label={t('compareAdded', { title: item.title })}
-                          onClick={() => removeCompareItem(item.id)}
+                          onClick={() => handleRemove(item.id)}
                         >
                           <Trash2 size={14} aria-hidden />
                         </button>
@@ -179,7 +193,7 @@ export function CompareTray() {
                   <th scope="row" />
                   {items.map((item) => (
                     <td key={`actions-${item.id}`}>
-                      <div className="compare-item-ctas">
+                      <div className={`compare-item-ctas ${styles.itemActions}`}>
                         <WhatsAppContactLink
                           listingId={item.id}
                           href={item.whatsappHref}

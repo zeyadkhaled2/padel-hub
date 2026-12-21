@@ -1,3 +1,4 @@
+import { localFixtureDb, setFixtureTheme, localFixtureAppOrigin, localFixtureQrUrl } from './fixture-env';
 import { test, expect, type Page } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 import { createHash, randomUUID } from 'node:crypto';
@@ -24,7 +25,7 @@ function approveSyntheticBuyerTestListing(id: string) {
   }
   execFileSync(
     'docker',
-    ['exec', '-i', 'supabase_db_padelhub-local', 'psql', '-X', '-v', 'ON_ERROR_STOP=1', '-U', 'postgres', '-d', 'postgres'],
+    ['exec', '-i', localFixtureDb(), 'psql', '-X', '-v', 'ON_ERROR_STOP=1', '-U', 'postgres', '-d', 'postgres'],
     {
       stdio: ['pipe', 'pipe', 'pipe'],
       encoding: 'utf8',
@@ -360,13 +361,13 @@ test.describe('live buyer experience (UI-B)', () => {
         `Bullpadel Vertex 04 Comfort ${suffix}`,
       );
       await expect(page.locator('.gallery-counter')).toHaveText('1 / 3');
-      const mainImg = page.locator('.gallery-main-image');
+      const mainImg = page.locator('.gallery-slide[aria-hidden=false] .gallery-main-image');
       await expect
         .poll(() => mainImg.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))
         .toBe(true);
 
       // Next button & thumbnail selection
-      await page.getByRole('button', { name: 'Next photo' }).click();
+      await page.locator('.product-gallery .gallery-stage').getByRole('button', { name: 'Next photo', exact: true }).click();
       await expect(page.locator('.gallery-counter')).toHaveText('2 / 3');
       const thumb3 = page.getByRole('button', { name: 'View photo 3 of 3' });
       await thumb3.click();
@@ -391,8 +392,8 @@ test.describe('live buyer experience (UI-B)', () => {
       await expect(page.getByText('365', { exact: true })).toBeVisible();
       await expect(page.getByRole('heading', { name: 'Racket shape', exact: true })).toBeVisible();
       await expect(page.getByText('Diamond', { exact: true })).toBeVisible();
-      await expect(page.getByText('Negotiable')).toBeVisible();
-      await expect(page.getByRole('link', { name: 'Contact on WhatsApp' })).toHaveAttribute(
+      await expect(page.locator('.detail-price-card').getByText('Negotiable', { exact: true })).toBeVisible();
+      await expect(page.locator('#detail-primary-cta').getByRole('link', { name: 'Contact on WhatsApp', exact: true })).toHaveAttribute(
         'href',
         `/api/contact/${usedRacket.id}?locale=en`,
       );
@@ -414,6 +415,7 @@ test.describe('live buyer experience (UI-B)', () => {
 
       // Mobile sticky contact bar check on mobile project
       if (info.project.name === 'mobile') {
+        await page.locator('#detail-primary-cta').getByRole('link', { name: 'Contact on WhatsApp', exact: true }).scrollIntoViewIfNeeded();
         await expect(page.locator('.mobile-contact-bar')).toHaveCount(0);
         await page.locator('.detail-safety-panel').scrollIntoViewIfNeeded();
         await expect(page.locator('.mobile-contact-bar')).toBeVisible();
@@ -436,14 +438,16 @@ test.describe('live buyer experience (UI-B)', () => {
       await expect(
         page.getByText('Looking to swap for Bullpadel Hack 03 or Head Speed Motion in similar condition.'),
       ).toBeVisible();
-      await expect(page.getByRole('link', { name: 'Contact on WhatsApp' })).toBeVisible();
+      const swapContact = page.locator('#detail-primary-cta').getByRole('link', { name: 'Contact on WhatsApp', exact: true });
+      await expect(swapContact).toBeVisible();
+      await expect(swapContact).toHaveAttribute('href', '/api/contact/' + swapRacket.id + '?locale=en');
 
       // --- D. Sold Listing State (Disabled Contact & No Availability Confirmation Prompt) ---
       // Populate a historical last_confirmed_available_at on the sold fixture to verify inactive
       // listings never display "Availability last confirmed" or "Ask the seller to confirm...".
       execFileSync(
         'docker',
-        ['exec', '-i', 'supabase_db_padelhub-local', 'psql', '-X', '-v', 'ON_ERROR_STOP=1', '-U', 'postgres', '-d', 'postgres'],
+        ['exec', '-i', localFixtureDb(), 'psql', '-X', '-v', 'ON_ERROR_STOP=1', '-U', 'postgres', '-d', 'postgres'],
         {
           stdio: ['pipe', 'pipe', 'pipe'],
           input: `update public.listings set last_confirmed_available_at = now() where id = '${soldRacket.id}';`,
@@ -491,7 +495,7 @@ test.describe('live buyer experience (UI-B)', () => {
         decoded.info.width,
         decoded.info.height,
       );
-      expect(qrCode?.data).toMatch(/^http:\/\/127\.0\.0\.1:3100\/api\/profiles\/[a-f0-9-]{36}$/);
+      localFixtureQrUrl(qrCode?.data);
       await page.getByRole('button', { name: 'Hide QR code', exact: true }).click();
       await expect(qrImg).toHaveCount(0);
 
@@ -499,9 +503,9 @@ test.describe('live buyer experience (UI-B)', () => {
       await page.goto(`/ar/equipment/${usedRacket.id}`);
       await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
       await expect(page.locator('.gallery-counter')).toHaveText('1 / 3');
-      await page.getByRole('button', { name: 'الصورة التالية' }).click();
+      await page.locator('.product-gallery .gallery-stage').getByRole('button', { name: 'الصورة التالية', exact: true }).click();
       await expect(page.locator('.gallery-counter')).toHaveText('2 / 3');
-      await page.getByRole('button', { name: 'عرض الصورة 2 من 3' }).focus();
+      await page.locator('.product-gallery .gallery-thumbs').getByRole('button', { name: 'عرض الصورة 2 من 3', exact: true }).focus();
       await page.keyboard.press('ArrowLeft');
       await expect(page.locator('.gallery-counter')).toHaveText('3 / 3');
       await page.keyboard.press('ArrowRight');
@@ -510,10 +514,9 @@ test.describe('live buyer experience (UI-B)', () => {
       // --- F. Empty Business Seller Storefront ---
       await page.goto(`/en/@${bizUsername}`);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('Courtside Gear Egypt');
-      await expect(page.getByText('Business', { exact: true })).toBeVisible();
-      await expect(
-        page.getByText('Business account · describes the account type, not an identity verification.'),
-      ).toBeVisible();
+      await expect(page.locator('.storefront-account-pill')).toHaveText('Business account');
+      await expect(page.locator('.storefront-business-tag')).toHaveText('Padel shop storefront');
+      await expect(page.locator('.storefront-identity').getByText(/verified (seller|business)|identity verified/i)).toHaveCount(0);
       await expect(page.getByRole('heading', { name: 'No available ads right now.' })).toBeVisible();
       await expect(page.locator('.listing-card')).toHaveCount(0);
 
@@ -535,12 +538,12 @@ test.describe('live buyer experience (UI-B)', () => {
       await page.getByLabel('Reason').selectOption('misleading');
       await page.getByLabel('Details (optional)').fill('Checking unauthenticated draft retention');
       await page.getByRole('button', { name: 'Send report', exact: true }).click();
-      await expect(page.getByRole('status')).toContainText('Please sign in with a verified account first.');
+      await expect(dialog.getByRole('status')).toContainText('Please sign in with a verified account first.');
       await expect(page.getByLabel('Details (optional)')).toHaveValue('Checking unauthenticated draft retention');
       await page.getByRole('button', { name: 'Cancel', exact: true }).click();
 
       // Verified user submits report cleanly + captures screenshots in desktop project
-      const reporterCtx = await browser.newContext({ baseURL: 'http://127.0.0.1:3100' });
+      const reporterCtx = await browser.newContext({ baseURL: localFixtureAppOrigin() });
       const reporterPage = await reporterCtx.newPage();
       await reporterPage.goto('/en/auth/signin');
       await reporterPage.getByLabel('Email address').fill(reporterEmail);
@@ -557,13 +560,13 @@ test.describe('live buyer experience (UI-B)', () => {
       });
       await reporterPage.getByLabel('Details (optional)').fill('x'.repeat(1005));
       await reporterPage.getByRole('button', { name: 'Send report', exact: true }).click();
-      await expect(reporterPage.getByRole('status')).toContainText('Keep report details within 1000 characters.');
+      await expect(reporterPage.locator('dialog.report-dialog').getByRole('status')).toContainText('Keep report details within 1000 characters.');
       await expect(reporterPage.getByLabel('Details (optional)')).toHaveValue('x'.repeat(1005));
 
       // Valid submission succeeds cleanly
       await reporterPage.getByLabel('Details (optional)').fill(`UI-B verified report ${suffix}`);
       await reporterPage.getByRole('button', { name: 'Send report', exact: true }).click();
-      await expect(reporterPage.getByRole('status')).toContainText(
+      await expect(reporterPage.locator('dialog.report-dialog').getByRole('status')).toContainText(
         'Report received for review. Thank you for helping keep ads useful.',
       );
       await expect(reporterPage.getByRole('button', { name: 'Send report', exact: true })).toBeDisabled();
@@ -600,7 +603,7 @@ test.describe('live buyer experience (UI-B)', () => {
         // 1. Product details — English desktop light (1440px)
         await page.setViewportSize({ width: 1440, height: 960 });
         await page.goto(`/en/equipment/${usedRacket.id}`);
-        await page.locator('.theme-switch input[value="light"]').check();
+        await setFixtureTheme(page, 'light');
         await expect.poll(() =>
           page.locator('.detail-whatsapp-cta').evaluate((el) => getComputedStyle(el).color),
         ).toBe('rgb(255, 255, 255)');
@@ -608,21 +611,21 @@ test.describe('live buyer experience (UI-B)', () => {
         await page.screenshot({ path: join(shotsDir, '1-product-detail-en-desktop-light.png'), fullPage: true });
 
         // 2. Product details — English desktop dark (1440px)
-        await page.locator('.theme-switch input[value="dark"]').check();
+        await setFixtureTheme(page, 'dark');
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
         await expect.poll(() =>
           page.locator('.detail-whatsapp-cta').evaluate((el) => getComputedStyle(el).color),
-        ).toBe('rgb(8, 28, 20)');
+        ).toBe('rgb(255, 255, 255)');
         await expect.poll(() =>
           page.locator('.detail-whatsapp-cta').evaluate((el) => getComputedStyle(el).backgroundColor),
-        ).toBe('rgb(78, 201, 155)');
+        ).toBe('rgb(20, 101, 71)');
         await waitForImages(page);
         await page.screenshot({ path: join(shotsDir, '2-product-detail-en-desktop-dark.png'), fullPage: true });
 
         // 3. Product details — Arabic mobile RTL (390px, light)
         await page.setViewportSize({ width: 390, height: 844 });
         await page.goto(`/ar/equipment/${usedRacket.id}`);
-        await page.locator('.theme-switch input[value="light"]').check();
+        await setFixtureTheme(page, 'light');
         await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
         await expect.poll(() =>
           page.locator('.detail-whatsapp-cta').evaluate((el) => getComputedStyle(el).color),
@@ -632,7 +635,7 @@ test.describe('live buyer experience (UI-B)', () => {
 
         // 4. Product details — English mobile (390px, light)
         await page.goto(`/en/equipment/${usedRacket.id}`);
-        await page.locator('.theme-switch input[value="light"]').check();
+        await setFixtureTheme(page, 'light');
         await expect.poll(() =>
           page.locator('.detail-whatsapp-cta').evaluate((el) => getComputedStyle(el).color),
         ).toBe('rgb(255, 255, 255)');
@@ -644,27 +647,36 @@ test.describe('live buyer experience (UI-B)', () => {
         await page.goto(`/en/@${sellerUsername}`);
         await expect.poll(() =>
           page.locator('.share-action-btn').first().evaluate((el) => getComputedStyle(el).backgroundColor),
-        ).toBe('rgb(255, 255, 255)');
+        ).toBe('rgba(0, 0, 0, 0)');
+        await expect.poll(() =>
+          page.locator('.share-action-btn').first().evaluate((el) => getComputedStyle(el).color),
+        ).toBe('rgb(20, 35, 75)');
         await waitForImages(page);
         await page.screenshot({ path: join(shotsDir, '5-seller-storefront-desktop.png'), fullPage: true });
 
         // 7. QR sharing interface (1440px, dark mode to verify white quiet zone contrast!)
-        await page.locator('.theme-switch input[value="dark"]').check();
+        await setFixtureTheme(page, 'dark');
         await page.getByRole('button', { name: 'Show QR code', exact: true }).click();
-        await expect(page.locator('.profile-qr img')).toBeVisible();
+        await expect(page.locator('.profile-qr-frame img')).toBeVisible();
         await expect.poll(() =>
           page.locator('.profile-qr-share').evaluate((el) => getComputedStyle(el).color),
-        ).toBe('rgb(16, 27, 53)');
+        ).toBe('rgb(255, 255, 255)');
+        await expect.poll(() =>
+          page.locator('.profile-qr-share').evaluate((el) => getComputedStyle(el).backgroundColor),
+        ).toBe('rgb(37, 99, 235)');
         await waitForImages(page);
         await page.screenshot({ path: join(shotsDir, '7-qr-sharing-interface.png'), fullPage: true });
 
         // 6. Seller storefront — mobile (390px, light)
         await page.setViewportSize({ width: 390, height: 844 });
         await page.goto(`/en/@${sellerUsername}`);
-        await page.locator('.theme-switch input[value="light"]').check();
+        await setFixtureTheme(page, 'light');
         await expect.poll(() =>
           page.locator('.share-action-btn').first().evaluate((el) => getComputedStyle(el).backgroundColor),
-        ).toBe('rgb(255, 255, 255)');
+        ).toBe('rgba(0, 0, 0, 0)');
+        await expect.poll(() =>
+          page.locator('.share-action-btn').first().evaluate((el) => getComputedStyle(el).color),
+        ).toBe('rgb(20, 35, 75)');
         await waitForImages(page);
         await page.screenshot({ path: join(shotsDir, '6-seller-storefront-mobile.png'), fullPage: true });
 

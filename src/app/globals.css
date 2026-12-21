@@ -656,6 +656,22 @@ nav a:hover,
   color: var(--accent);
 }
 
+.language.theme-switch {
+  inline-size: 44px;
+  min-block-size: 44px;
+  padding: 0;
+  cursor: pointer;
+}
+
+html[data-theme="dark"] .theme-switch .theme-switch-light-icon,
+html[data-theme="light"] .theme-switch .theme-switch-dark-icon {
+  display: none;
+}
+
+html[data-theme="light"] .language.theme-switch {
+  color: var(--accent);
+}
+
 /* ==========================================================================
    Hero Section — Restrained Courtside Retail Editorial Banner
    ========================================================================== */
@@ -1689,25 +1705,47 @@ nav a:hover,
   pointer-events: none;
 }
 
-.card-photo-fresh-badge {
+.has-grid-save .card-photo-badges {
+  max-inline-size: calc(100% - 64px);
+}
+
+.card-photo-action-rail {
   position: absolute;
-  inset-block-start: 10px;
-  inset-inline-end: 10px;
-  z-index: 3;
+  inset-block-start: 8px;
+  inset-inline-end: 8px;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
   pointer-events: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 8px;
+}
+
+.grid-card-save-btn {
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-pill);
-  background: rgba(14, 22, 41, 0.78);
-  color: var(--success);
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1.3;
-  backdrop-filter: blur(6px);
-  pointer-events: none;
-  white-space: nowrap;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.grid-card-save-btn:is(:hover, [aria-pressed='true']) {
+  color: var(--accent);
+}
+
+.grid-card-save-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.grid-card-save-btn:disabled {
+  cursor: wait;
 }
 
 .card-meta-line {
@@ -1798,14 +1836,6 @@ nav a:hover,
   font-weight: 700;
   line-height: 1.35;
   white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.card-new-today-dot {
-  inline-size: 6px;
-  block-size: 6px;
-  border-radius: 50%;
-  background: var(--success);
   flex-shrink: 0;
 }
 
@@ -2056,10 +2086,29 @@ nav a:hover,
   white-space: nowrap;
 }
 
-.card-location-text {
+.listing-place-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  color: var(--muted);
+  vertical-align: top;
+  white-space: nowrap;
+}
+
+.listing-place-time-label {
+  min-inline-size: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
+}
+
+.listing-place-time > :is(svg, .listing-place-time-separator, .listing-place-time-value) {
+  flex: none;
+}
+
+.card-footer.has-publication-time {
+  flex-wrap: wrap;
 }
 
 .location {
@@ -3033,14 +3082,6 @@ nav a:hover,
     gap: 4px;
   }
 
-  .card-photo-fresh-badge {
-    inset-block-start: 8px;
-    inset-inline-end: 8px;
-    padding: 2px 6px;
-    font-size: 10px;
-    gap: 4px;
-  }
-
   .card-meta-line {
     font-size: 10.5px;
   }
@@ -3069,11 +3110,6 @@ nav a:hover,
     padding: 1.5px 6px;
     font-size: 10px;
     gap: 4px;
-  }
-
-  .card-new-today-dot {
-    inline-size: 5px;
-    block-size: 5px;
   }
 
   .card-topline {
@@ -3144,6 +3180,27 @@ nav a:hover,
     font-size: 11px;
     max-width: 50%;
     flex-shrink: 0;
+  }
+
+  .card-footer.has-publication-time {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .card-footer.has-publication-time :is(.card-seller-chip, .location) {
+    max-inline-size: 100%;
+  }
+
+  .card-footer.has-publication-time .location {
+    align-items: baseline;
+  }
+
+  .card-footer.has-publication-time .location .listing-place-time-label {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    overflow: visible;
+    text-overflow: clip;
   }
 
   .card-footer .seller-link {
@@ -13393,16 +13450,6 @@ nav a:hover,
     background: var(--surface);
     color: var(--text);
     border-color: var(--border);
-  }
-
-  .storefront-v2 .listing-card .card-photo-fresh-badge {
-    background: var(--canvas);
-    color: var(--accent);
-  }
-
-  .storefront-v2 .listing-card .card-photo-fresh-badge .card-new-today-dot {
-    background: var(--accent);
-    box-shadow: none;
   }
 }
 

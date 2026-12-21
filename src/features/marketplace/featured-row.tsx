@@ -4,6 +4,7 @@ import { Heart, MessageCircle, Star } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import type { FeedPostItem } from './feed-store';
+import { ListingPlaceTime } from './listing-place-time';
 import { ListingCardPhoto } from './listing-card-photo';
 import { WhatsAppContactLink } from './whatsapp-contact-link';
 import styles from './featured-row.module.css';
@@ -40,7 +41,9 @@ export function FeaturedRow({ items, savedIds, busy, onSave }: {
               <Link className={`listing-card-link ${styles.link}`} href={href} prefetch={false}>
                 <strong dir="auto">{item.priceLabel}</strong>
                 <b dir="auto" title={item.title}>{item.title}</b>
-                <small>{item.locationLabel}</small>
+                <small>
+                  <ListingPlaceTime locationLabel={item.locationLabel} timeLabel={item.todayLabel} today={Boolean(item.todayLabel)} />
+                </small>
               </Link>
               <div className={styles.actions}>
                 <button type="button" disabled={busy} aria-pressed={saved}

@@ -14,12 +14,12 @@ import { readSavedPosts, setPostSaved, type SavedState } from './saved-posts';
 import { Link, useRouter } from '@/i18n/navigation';
 import { CompareTray } from './compare-tray';
 import { FeaturedRow } from './featured-row';
+import { GridSaveContext } from './grid-save-button';
 import { FeedPostCard } from './feed-post-card';
 import { FeedLeftSidebar, FeedSavedSidebar, SavedPostsSheet } from './feed-sidebars';
 import { FindMyRacketDialog } from './find-my-racket';
 import { RecentlyViewedStrip } from './recently-viewed-strip';
 import {
-  getMarketplaceViewServerSnapshot,
   getMarketplaceViewSnapshot,
   setMarketplaceView,
   subscribeMarketplaceView,
@@ -31,6 +31,7 @@ import styles from './marketplace-home.module.css';
 
 interface MarketplaceFeedShellProps {
   initialSaved: SavedState;
+  initialView: MarketplaceView;
   values: MarketplaceSearchValues;
   feedItems: FeedPostItem[];
   featuredCount: number;
@@ -46,6 +47,7 @@ interface MarketplaceFeedShellProps {
 
 export function MarketplaceFeedShell({
   initialSaved,
+  initialView,
   values,
   feedItems,
   featuredCount,
@@ -64,8 +66,8 @@ export function MarketplaceFeedShell({
 
   const view = useSyncExternalStore(
     subscribeMarketplaceView,
-    getMarketplaceViewSnapshot,
-    getMarketplaceViewServerSnapshot,
+    () => getMarketplaceViewSnapshot(initialView),
+    () => initialView,
   );
 
   const router = useRouter();
@@ -78,6 +80,12 @@ export function MarketplaceFeedShell({
   const restoreSwitcherFocus = useRef(false);
   const nextView: MarketplaceView = view === 'feed' ? 'grid' : 'feed';
   const NextViewIcon = nextView === 'grid' ? LayoutGrid : Rows3;
+
+  useEffect(() => {
+    if (view === getMarketplaceViewSnapshot(initialView)) {
+      delete document.documentElement.dataset.marketplaceViewBoot;
+    }
+  }, [view, initialView]);
 
   useEffect(() => {
     if (!restoreSwitcherFocus.current) return;
@@ -161,7 +169,7 @@ export function MarketplaceFeedShell({
       <div className={`section-heading feed-top-bar ${styles.feedToolbar}`}>
         <div className={`feed-top-heading ${styles.feedHeadingGroup}`}>
           <h1 id="equipment-heading" className="feed-page-title">
-            {tFeed('heading')}
+            {view === 'feed' ? tFeed('heading') : tMarket('browseHeading')}
           </h1>
           {storefrontShareSlot}
         </div>
@@ -301,11 +309,22 @@ export function MarketplaceFeedShell({
         </div>
       ) : (
         <div className="grid-workspace" data-marketplace-view="grid">
-          {topToolbar}
-          <RecentlyViewedStrip />
-          {featured}
-          {feedItems.length > 0 ? gridSlot : emptyOrErrorSlot}
-          {paginationSlot}
+          <FeedLeftSidebar values={values} />
+          <div className={styles.gridResults}>
+            {topToolbar}
+            <RecentlyViewedStrip />
+            {featured}
+            {feedItems.length > 0 ? (
+              <GridSaveContext.Provider value={{
+                savedIds,
+                busy,
+                toggle: (id) => changeSaved(id, !savedIds.has(id)),
+              }}>
+                {gridSlot}
+              </GridSaveContext.Provider>
+            ) : emptyOrErrorSlot}
+            {paginationSlot}
+          </div>
         </div>
       )}
 

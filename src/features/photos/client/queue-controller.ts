@@ -129,6 +129,7 @@ export type ReconcileResultLike =
 
 export type UploadQueueControllerDeps = {
   listingId: string;
+  ensureListing?: () => Promise<string | null>;
   maxPhotos: number;
   maxAutoTransientRetries?: number;
   transientRetryBackoffMs?: number;
@@ -368,7 +369,27 @@ export function createUploadQueueController(deps: UploadQueueControllerDeps) {
       return 'item_failed';
     }
 
+    let listingId = deps.listingId;
+    if (!listingId && deps.ensureListing) {
+      try {
+        listingId = await deps.ensureListing() ?? '';
+      } catch {
+        listingId = '';
+      }
+      if (!deps.isMounted()) return 'cancelled';
+      item = getItem(localId);
+      if (!item || item.status === 'cancelled') return 'cancelled';
+    }
+    if (!listingId) {
+      deps.updateQueue(prev => prev.map(entry => entry.localId === localId
+        ? { ...entry, status: 'failed', progress: 0, errorCode: 'unavailable', canRetry: true }
+        : entry));
+      deps.setBanner({ kind: 'error', key: 'unavailable' });
+      return 'pause_network';
+    }
+
     const prepared = item.prepared;
+    if (!prepared) return 'item_failed';
     const uploadKey = item.uploadKey;
     const targetReplaceId = item.replaceTargetId ?? fallbackReplaceId;
 
@@ -400,7 +421,7 @@ export function createUploadQueueController(deps: UploadQueueControllerDeps) {
       // Step 1: If a prior upload attempt for this item was interrupted or cancelled in-flight,
       // reconcile the upload receipt & authoritative listing state BEFORE sending another POST.
       if (item.needsReconcile) {
-        const preRec = await deps.reconcile(deps.listingId, uploadKey, itemController.signal);
+        const preRec = await deps.reconcile(listingId, uploadKey, itemController.signal);
         if (wasAbortedThisRun() || (!preRec.ok && preRec.aborted)) {
           markItemCancelledPreservingPrepared(localId, true);
           return 'cancelled';
@@ -537,7 +558,7 @@ export function createUploadQueueController(deps: UploadQueueControllerDeps) {
         );
 
         const result = await deps.sendUpload({
-          listingId: deps.listingId,
+          listingId,
           expectedVersion: sentVersion,
           uploadKey,
           replacePhotoId: targetReplaceId,
@@ -639,7 +660,7 @@ export function createUploadQueueController(deps: UploadQueueControllerDeps) {
         }
 
         if (result.kind === 'photo_limit') {
-          const rec = await deps.reconcile(deps.listingId, undefined, itemController.signal);
+          const rec = await deps.reconcile(listingId, undefined, itemController.signal);
           if (wasAbortedThisRun() || (!rec.ok && rec.aborted)) {
             markItemCancelledPreservingPrepared(localId, false);
             return 'cancelled';
@@ -685,7 +706,7 @@ export function createUploadQueueController(deps: UploadQueueControllerDeps) {
         }
 
         if (result.kind === 'conflict') {
-          const rec = await deps.reconcile(deps.listingId, uploadKey, itemController.signal);
+          const rec = await deps.reconcile(listingId, uploadKey, itemController.signal);
           if (wasAbortedThisRun() || (!rec.ok && rec.aborted)) {
             markItemCancelledPreservingPrepared(localId, true);
             return 'cancelled';
@@ -727,7 +748,7 @@ export function createUploadQueueController(deps: UploadQueueControllerDeps) {
         }
 
         // Ambiguous network/timeout/5xx failure: ALWAYS reconcile before retrying!
-        const rec = await deps.reconcile(deps.listingId, uploadKey, itemController.signal);
+        const rec = await deps.reconcile(listingId, uploadKey, itemController.signal);
         if (wasAbortedThisRun() || (!rec.ok && rec.aborted)) {
           markItemCancelledPreservingPrepared(localId, true);
           return 'cancelled';

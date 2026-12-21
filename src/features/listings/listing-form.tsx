@@ -56,7 +56,8 @@ import {
 } from '@/lib/domain/equipment';
 import { formatAmount } from '@/lib/format';
 import { readFormStrings } from '@/lib/validation/shared';
-import { autosaveListingDraft, enableSellerVisibilityFromEditor, saveListing } from './actions';
+import { newDraftRecoveryKey, parseNewDraftRecovery, recoverableListingValues, type DraftCreationAttempt } from './new-draft';
+import { autosaveListingDraft, enableSellerVisibilityFromEditor, saveListing, startListingDraft } from './actions';
 import styles from './submission-confirmation.module.css';
 import type {
   Listing,
@@ -66,7 +67,7 @@ import type {
   ListingRejectionDecision,
   ListingState,
 } from './types';
-import { buildListingDraftPatch, computeAutoTitle, getListingSubmissionReadiness } from './validation';
+import { buildListingDraftPatch, computeAutoTitle, getListingSubmissionReadiness, parseCreateListingCategory } from './validation';
 
 const QUICK_SHOE_SIZES = ['38', '39', '40', '41', '42', '42.5', '43', '44', '45'] as const;
 
@@ -221,6 +222,7 @@ function SubmissionConfirmation() {
 
 export function ListingForm({
   initial,
+  draftOwner,
   profile,
   readOnly = false,
   activePendingCount = 0,
@@ -228,6 +230,7 @@ export function ListingForm({
   decisionError = false,
 }: {
   initial: Listing;
+  draftOwner?: string;
   profile: EditorProfileSummary | null;
   readOnly?: boolean;
   activePendingCount?: number;
@@ -246,18 +249,50 @@ export function ListingForm({
   const [autosaveStatus, setAutosaveStatus] = useState<
     'idle' | 'dirty' | 'saving' | 'saved' | 'error' | 'conflict'
   >('idle');
+  const [startedListing, setStartedListing] = useState<Listing | null>(null);
+  const startingPromise = useRef<ReturnType<typeof startListingDraft> | null>(null);
+  const startedRef = useRef<Listing | null>(null);
+  const recoveryKey = draftOwner ? newDraftRecoveryKey(draftOwner, initial.id || initial.category) : null;
+  const recoveryStorageKey = useRef(recoveryKey);
+  const trackingRecovery = useRef(!initial.id);
+  const [recoveredValues, setRecoveredValues] = useState<Record<string, string> | null>(null);
+  const [restoredForm, setRestoredForm] = useState(false);
+  const [creationUncertain, setCreationUncertain] = useState(false);
+  const [canRecoverCreation, setCanRecoverCreation] = useState(false);
+  const uncertainRef = useRef(false);
+  const creationAttempt = useRef<DraftCreationAttempt | null>(null);
+  const protectedDraftId = useRef<string | null>(null);
+  const [advancedDraftId, setAdvancedDraftId] = useState<string | null>(null);
+  const autosaveSeqRef = useRef(0);
+  function clearDraftRecovery() {
+    const key = recoveryStorageKey.current;
+    if (!key) return;
+    try { window.sessionStorage.removeItem(key); } catch { /* Already saved on the server. */ }
+    trackingRecovery.current = !startedRef.current && !initial.id;
+    if (startedRef.current && window.location.pathname === `/${locale}/account/listings/new`) {
+      window.history.replaceState(null, '', `/${locale}/account/listings/${startedRef.current.id}`);
+    }
+  }
+
+
+  const manualSaveSeq = useRef(0);
   const [state, action, busy] = useActionState(async (previous: ListingState, form: FormData) => {
+    const seq = manualSaveSeq.current;
     const result = await saveListing(previous, form);
     if (result.message && SUCCESS_MESSAGES.has(result.message)) {
-      setDirty(false);
-      setAutosaveStatus('saved');
+      if (seq === autosaveSeqRef.current) {
+        clearDraftRecovery();
+        setRecoveredValues(null);
+        setDirty(false);
+        setAutosaveStatus('saved');
+      }
       setCategoryOpen(false);
     } else if (isListingEditable(previous.listing.status)) {
       setAutosaveStatus(result.message === 'conflict' ? 'conflict' : 'error');
     }
     return result;
   }, { listing: initial });
-  const listing = state.listing;
+  const listing = state.listing.id ? state.listing : startedListing ?? state.listing;
 
   const formRef = useRef<HTMLFormElement>(null);
   const categoryTriggerRef = useRef<HTMLButtonElement>(null);
@@ -286,7 +321,6 @@ export function ListingForm({
   const autosaveTimerRef = useRef<number | null>(null);
   const autosaveInFlightRef = useRef(false);
   const autosaveQueuedRef = useRef(false);
-  const autosaveSeqRef = useRef(0);
   const savedSeqRef = useRef(0);
   const autosavePromiseRef = useRef<Promise<void> | null>(null);
 
@@ -319,6 +353,123 @@ export function ListingForm({
   const [activeStep, setActiveStep] = useState<1 | 2>(1);
   const editable = !readOnly && isListingEditable(listing.status);
 
+  useEffect(() => {
+    if (!recoveryKey) return;
+    try {
+      const saved = parseNewDraftRecovery(window.sessionStorage.getItem(recoveryKey));
+      if (!saved) return;
+      trackingRecovery.current = true;
+      const restoredCategory = parseCreateListingCategory(saved.values.category ?? null);
+      uncertainRef.current = saved.outgoing;
+      creationAttempt.current = saved.attempt ?? null;
+      // Defer render side effects until after rehydration; no auto-save replay on mount.
+      const id = window.requestAnimationFrame(() => {
+        if (restoredCategory) setCategoryOverride(restoredCategory);
+        setRecoveredValues(saved.values);
+        setRestoredForm(true);
+        setCreationUncertain(saved.outgoing);
+        setCanRecoverCreation(Boolean(saved.attempt));
+        setDirty(Object.keys(saved.values).length > 0);
+        setAutosaveStatus(saved.outgoing ? 'conflict' : 'dirty');
+      });
+      return () => window.cancelAnimationFrame(id);
+    } catch { /* Browser storage is unavailable. */ }
+  }, [recoveryKey]);
+
+  function storeDraftRecovery(form: FormData, outgoing: boolean) {
+    const key = recoveryStorageKey.current;
+    if (!key) return;
+    window.sessionStorage.setItem(key, JSON.stringify({
+      outgoing, values: recoverableListingValues(form.entries()),
+      ...(outgoing && creationAttempt.current ? { attempt: creationAttempt.current } : {}),
+    }));
+  }
+
+  async function ensureDraft(form: FormData, mode: 'details' | 'photo') {
+    if (startedRef.current) return { ok: true as const, listing: startedRef.current };
+    if (listing.id) return { ok: true as const, listing };
+    if (!draftOwner) return { ok: false as const, reason: 'session' as const };
+    // Old pre-key snapshots cannot prove which earlier draft was created. Leave them fenced.
+    if (protectedDraftId.current || (uncertainRef.current && !creationAttempt.current)) {
+      return { ok: false as const, reason: 'conflict' as const };
+    }
+    // Autosave and first photo share one in-flight creation in this editor.
+    // A completed no-op field check never suppresses an explicitly requested upload.
+    if (startingPromise.current) {
+      const current = await startingPromise.current;
+      if (current.ok && !current.listing && mode === 'photo') return ensureDraft(form, mode);
+      return current;
+    }
+    const category = parseCreateListingCategory(form.get('category'));
+    if (!category) return { ok: false as const, reason: 'invalid' as const };
+    const replaying = uncertainRef.current;
+    try {
+      creationAttempt.current ??= { id: window.crypto.randomUUID(), category };
+      storeDraftRecovery(form, true);
+    } catch {
+      // Don't dispatch an irreversible create if the browser cannot record its attempt.
+      return { ok: false as const, reason: 'unavailable' as const };
+    }
+    const dispatchedSeq = autosaveSeqRef.current;
+    const pending = startListingDraft(draftOwner, mode, form, creationAttempt.current, replaying).then(result => {
+      if (result.ok && result.listing) {
+        // Do not adopt the newer write version or transplant stale recovered values.
+        // The current editor keeps its text; opening the exact saved draft is explicit.
+        if (replaying && result.listing.version > 1) {
+          protectedDraftId.current = result.listing.id;
+          setAdvancedDraftId(result.listing.id);
+          return { ok: false as const, reason: 'conflict' as const };
+        }
+        creationAttempt.current = null;
+        uncertainRef.current = false;
+        setCreationUncertain(false);
+        setCanRecoverCreation(false);
+        startedRef.current = result.listing;
+        effectiveVersionRef.current = result.listing.version;
+        setStartedListing(result.listing);
+        // Move the snapshot to the exact confirmed UUID before adopting its URL.
+        // An existing owner editor can then restore the fields even if the first save fails.
+        const previousKey = recoveryStorageKey.current;
+        const nextKey = newDraftRecoveryKey(draftOwner, result.listing.id);
+        recoveryStorageKey.current = nextKey;
+        let exactRecoverySaved = false;
+        try {
+          storeDraftRecovery(formRef.current ? new FormData(formRef.current) : form, false);
+          exactRecoverySaved = true;
+          if (previousKey) window.sessionStorage.removeItem(previousKey);
+        } catch {
+          if (!exactRecoverySaved) recoveryStorageKey.current = previousKey;
+        }
+        // Adopting the real URL does not unmount uncontrolled fields or upload state.
+        if (exactRecoverySaved && window.location.pathname === `/${locale}/account/listings/new`) {
+          window.history.replaceState(null, '', `/${locale}/account/listings/${result.listing.id}`);
+        }
+      } else if (!result.ok && (result.ambiguous || replaying)) {
+        uncertainRef.current = true;
+        setCreationUncertain(true);
+        setCanRecoverCreation(Boolean(creationAttempt.current));
+      } else {
+        creationAttempt.current = null;
+        uncertainRef.current = false;
+        setCreationUncertain(false);
+        setCanRecoverCreation(false);
+        // A definitive no-op resolves only this request, not any edits made while it was pending.
+        if (result.ok && dispatchedSeq === autosaveSeqRef.current) clearDraftRecovery();
+        else storeDraftRecovery(formRef.current ? new FormData(formRef.current) : form, false);
+      }
+      return result;
+    }).catch(() => {
+      uncertainRef.current = true;
+      setCreationUncertain(true);
+      setCanRecoverCreation(Boolean(creationAttempt.current));
+      return { ok: false as const, reason: 'conflict' as const };
+    }).finally(() => {
+      if (startingPromise.current === pending) startingPromise.current = null;
+    });
+    startingPromise.current = pending;
+    return pending;
+  }
+
   async function runAutosave(): Promise<void> {
     if (!editable || busy || !formRef.current) return;
     if (autosaveInFlightRef.current) {
@@ -338,14 +489,30 @@ export function ListingForm({
       try {
         const fd = new FormData(formRef.current!);
         fd.set('intent', 'save');
-        fd.set('version', String(effectiveVersionRef.current));
         fd.set('locale', locale);
+        const identity = await ensureDraft(fd, 'details');
+        if (!identity.ok) {
+          setAutosaveStatus(identity.reason === 'conflict' ? 'conflict' : 'error');
+          return;
+        }
+        if (!identity.listing) {
+          savedSeqRef.current = seq;
+          if (seq === autosaveSeqRef.current) {
+            setAutosaveStatus('idle');
+            setDirty(false);
+          } else autosaveQueuedRef.current = true;
+          return;
+        }
+        fd.set('id', identity.listing.id);
+        fd.set('version', String(effectiveVersionRef.current));
         const res = await autosaveListingDraft(fd);
         if (res.ok) {
           savedSeqRef.current = seq;
           effectiveVersionRef.current = Math.max(effectiveVersionRef.current, res.listing.version);
           setAutosaveListing(res.listing);
           if (seq === autosaveSeqRef.current) {
+            clearDraftRecovery();
+            setRecoveredValues(null);
             setAutosaveStatus('saved');
             setDirty(false);
           } else {
@@ -396,6 +563,14 @@ export function ListingForm({
       autosaveTimerRef.current = null;
       void runAutosave();
     }, 900);
+    // Capture after the event/conditional input redraw, before the debounce.
+    if (recoveryKey && trackingRecovery.current) {
+      window.requestAnimationFrame(() => {
+        if (!formRef.current || !trackingRecovery.current) return;
+        const outgoing = Boolean(!startedRef.current && !initial.id && (startingPromise.current || uncertainRef.current));
+        try { storeDraftRecovery(new FormData(formRef.current), outgoing); } catch { /* save reports failure */ }
+      });
+    }
   }
 
   useEffect(() => {
@@ -496,7 +671,7 @@ export function ListingForm({
     editable && effectiveProfile !== null && activePendingCount >= listingLimit;
   const formLocked = readOnly || busy || state.message === 'conflict';
   const value = (key: ListingFormFieldKey) =>
-    state.values?.[key] ?? readListingFieldValue(effectiveListing, key, effectiveProfile);
+    state.values?.[key] ?? recoveredValues?.[key] ?? readListingFieldValue(effectiveListing, key, effectiveProfile);
 
   const [lastAutoTitle, setLastAutoTitle] = useState<string | null>(() => {
     const initialTitle = readListingFieldValue(initial, 'title', profile).trim();
@@ -1330,6 +1505,14 @@ export function ListingForm({
                   media_ids: effectiveMediaIds,
                   title: listing.title,
                 }}
+                ensureListing={listing.id ? undefined : async () => {
+                  const form = formRef.current;
+                  if (!form) return null;
+                  const result = await ensureDraft(new FormData(form), 'photo');
+                  if (!result.ok || !result.listing) return null;
+                  const { id, version, media_ids } = result.listing;
+                  return { id, version, media_ids };
+                }}
                 onListingSync={(next) => {
                   effectiveVersionRef.current = Math.max(effectiveVersionRef.current, next.version);
                   setPhotoSync(next);
@@ -1338,6 +1521,18 @@ export function ListingForm({
             </div>
           )}
 
+          {creationUncertain && !listing.id && (
+            <div className="seller-feedback-banner is-error" role="alert">
+              <span>{t(advancedDraftId ? 'draftCreationAdvanced' : canRecoverCreation ? 'draftCreationRecoverable' : 'draftCreationUncertain')}</span>
+              {advancedDraftId && <Link href={'/account/listings/' + advancedDraftId}>{t('openSavedDraft')}</Link>}
+              {!advancedDraftId && canRecoverCreation && (
+                <Button variant="secondary" type="button" onClick={() => void runAutosave()}>
+                  {t('recoverDraft')}
+                </Button>
+              )}
+              <Link href="/account/listings">{t('myListings')}</Link>
+            </div>
+          )}
           <form
             id="listing-editor-form"
             ref={formRef}
@@ -1363,6 +1558,7 @@ export function ListingForm({
               }
             }}
             action={async (form) => {
+              const seq = autosaveSeqRef.current;
               setClearPhotoBannerToken((n) => n + 1);
               setConsentFeedback(null);
               setConfirmingDelete(false);
@@ -1373,7 +1569,28 @@ export function ListingForm({
                 autosaveTimerRef.current = null;
               }
               await autosavePromiseRef.current;
+              if (!listing.id) {
+                try {
+                  const identity = await ensureDraft(form, 'details');
+                  if (!identity.ok) {
+                    setAutosaveStatus(identity.reason === 'conflict' ? 'conflict' : 'error');
+                    // Keep the original action's field validation feedback without persisting.
+                    if (identity.reason === 'invalid') await action(form);
+                    return;
+                  }
+                  if (!identity.listing) {
+                    setAutosaveStatus('idle');
+                    setDirty(false);
+                    return;
+                  }
+                  form.set('id', identity.listing.id);
+                } catch {
+                  setAutosaveStatus('error');
+                  return;
+                }
+              }
               form.set('version', String(effectiveVersionRef.current));
+              manualSaveSeq.current = seq;
               await action(form);
             }}
             className="account-form editor-form"
@@ -1386,7 +1603,7 @@ export function ListingForm({
             <fieldset disabled={formLocked} className="listing-fields">
               {editable && (
                 <div
-                  key={state.message ?? 'idle'}
+                  key={`${state.message ?? 'idle'}:${restoredForm ? 'recovered' : 'initial'}`}
                   onChange={handleSectionsInputOrChange}
                   onInput={(event) => {
                     // Native selects emit input before change. A render here can
@@ -1599,8 +1816,8 @@ export function ListingForm({
                                 name="has_original_receipt"
                                 type="checkbox"
                                 defaultChecked={
-                                  state.values
-                                    ? state.values.has_original_receipt === 'on'
+                                  state.values || recoveredValues
+                                    ? (state.values ?? recoveredValues)?.has_original_receipt === 'on'
                                     : listing.has_original_receipt
                                 }
                               />
@@ -1611,8 +1828,8 @@ export function ListingForm({
                                 name="has_original_cover"
                                 type="checkbox"
                                 defaultChecked={
-                                  state.values
-                                    ? state.values.has_original_cover === 'on'
+                                  state.values || recoveredValues
+                                    ? (state.values ?? recoveredValues)?.has_original_cover === 'on'
                                     : listing.has_original_cover
                                 }
                               />
@@ -1625,8 +1842,8 @@ export function ListingForm({
                             name="meetup_inspect_ok"
                             type="checkbox"
                             defaultChecked={
-                              state.values
-                                ? state.values.meetup_inspect_ok === 'on'
+                              state.values || recoveredValues
+                                ? (state.values ?? recoveredValues)?.meetup_inspect_ok === 'on'
                                 : listing.meetup_inspect_ok
                             }
                           />
@@ -1817,8 +2034,8 @@ export function ListingForm({
                               name="is_negotiable"
                               type="checkbox"
                               defaultChecked={
-                                state.values
-                                  ? state.values.is_negotiable === 'on'
+                                state.values || recoveredValues
+                                  ? (state.values ?? recoveredValues)?.is_negotiable === 'on'
                                   : listing.is_negotiable
                               }
                             />
@@ -1972,7 +2189,7 @@ export function ListingForm({
                     ))}
 
                   {/* Quiet bottom danger action */}
-                  {isListingDeletable(listing.status) && !readOnly && (
+                  {listing.id && isListingDeletable(listing.status) && !readOnly && (
                     <div className="editor-danger-footer">
                       {confirmingDelete ? (
                         <div className="seller-delete-confirm-inline">
@@ -2244,7 +2461,7 @@ export function ListingForm({
                       );
                     })()}
 
-                  {isListingDeletable(listing.status) && !readOnly && (
+                  {listing.id && isListingDeletable(listing.status) && !readOnly && (
                     <div className="seller-card editor-lifecycle-card">
                       <h3>{t('delete')}</h3>
                       <p className="field-hint">{t('deleteHint')}</p>

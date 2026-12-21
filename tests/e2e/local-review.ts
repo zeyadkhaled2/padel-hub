@@ -1,10 +1,11 @@
+import { localFixtureDb } from './fixture-env';
 import { execFileSync } from 'node:child_process';
 
 // Local test fixture only. Exercises the existing approval RPC with a temporary
 // synthetic reviewer claim; this is not a production admin sign-in/MFA test.
 export function approveLocalListing(id: string) {
   if (process.env.PADELHUB_AUTH_E2E !== '1' || !/^[a-f0-9-]{36}$/.test(id)) throw new Error('Local test listing required');
-  execFileSync('docker', ['exec','-i','supabase_db_padelhub-local','psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','postgres'], {
+  execFileSync('docker', ['exec','-i',localFixtureDb(),'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','postgres'], {
     stdio: ['pipe','pipe','pipe'], encoding: 'utf8', input: `
 begin;
 do $$ begin

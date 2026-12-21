@@ -79,6 +79,8 @@ function makeQueueItem(overrides: Partial<PhotoQueueItem> = {}): PhotoQueueItem 
 }
 
 function createHarness(opts: {
+  listingId?: string;
+  ensureListing?: () => Promise<string | null>;
   initialSnapshot?: ListingPhotoSnapshot;
   initialQueue?: PhotoQueueItem[];
   initialConflict?: boolean;
@@ -112,7 +114,8 @@ function createHarness(opts: {
   const activeAbortMap = new Map<string, AbortController>();
 
   const controller = createUploadQueueController({
-    listingId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    listingId: opts.listingId ?? TEST_LISTING_ID,
+    ensureListing: opts.ensureListing,
     maxPhotos: 4,
     maxAutoTransientRetries: 1,
     transientRetryBackoffMs: 1200,
@@ -692,4 +695,75 @@ test('delayed idempotent replay cannot regress client confirmed listing version,
   assert.equal(hInconsistent.getItem('p-inc')?.status, 'failed');
   assert.equal(hInconsistent.getItem('p-inc')?.needsReconcile, true);
   assert.equal(hInconsistent.getItem('p-inc')?.canRetry, true);
+});
+
+
+test('failed preparation never requests a new draft identity', async () => {
+  let starts = 0;
+  const h = createHarness({
+    listingId: '',
+    ensureListing: async () => { starts++; return TEST_LISTING_ID; },
+    initialQueue: [makeQueueItem({ status: 'preparing', prepared: null })],
+    waitForPrepared: async () => null,
+    sendUpload: async () => { throw new Error('unexpected upload'); },
+    reconcile: async () => { throw new Error('unexpected reconcile'); },
+  });
+  await h.controller.runSequentialUploadBatch({ fallbackReplaceId: null });
+  assert.equal(starts, 0);
+});
+
+test('prepared new photo lazily obtains identity and a failed identity request is retryable', async () => {
+  let starts = 0;
+  const uploads: string[] = [];
+  const h = createHarness({
+    listingId: '',
+    initialQueue: [makeQueueItem()],
+    ensureListing: async () => { starts++; return starts === 1 ? null : TEST_LISTING_ID; },
+    sendUpload: async ({ listingId }) => {
+      uploads.push(listingId);
+      return { ok: true, id: 'm-new', version: 2, media_ids: ['m-new'], idempotent: false };
+    },
+    reconcile: async () => { throw new Error('unexpected reconcile'); },
+  });
+  await h.controller.runSequentialUploadBatch({ fallbackReplaceId: null });
+  assert.deepEqual(uploads, []);
+  assert.equal(h.getItem('local-1')?.canRetry, true);
+  const retried = await h.controller.runSequentialUploadBatch({ specificLocalId: 'local-1', fallbackReplaceId: null });
+  assert.deepEqual(uploads, [TEST_LISTING_ID]);
+  assert.equal(retried.savedInRun, 1);
+});
+
+test('two prepared photos in one batch share the draft and advance the version in order', async () => {
+  const uploads: Array<{ listingId: string; expectedVersion: number; uploadKey: string }> = [];
+  let created = false;
+  let createCount = 0;
+  const h = createHarness({
+    listingId: '',
+    ensureListing: async () => {
+      if (!created) {
+        createCount++;
+        created = true;
+      }
+      return TEST_LISTING_ID;
+    },
+    initialQueue: [
+      makeQueueItem(),
+      makeQueueItem({ localId: 'local-2', uploadKey: '22222222-2222-4222-8222-222222222222' }),
+    ],
+    sendUpload: async ({ listingId, expectedVersion, uploadKey }) => {
+      uploads.push({ listingId, expectedVersion, uploadKey });
+      const id = `m-${uploads.length}`;
+      return {
+        ok: true, id, version: expectedVersion + 1,
+        media_ids: uploads.map((_, index) => `m-${index + 1}`), idempotent: false,
+      };
+    },
+    reconcile: async () => { throw new Error('unexpected reconcile'); },
+  });
+  const result = await h.controller.runSequentialUploadBatch({ fallbackReplaceId: null });
+  assert.equal(result.savedInRun, 2);
+  assert.equal(createCount, 1);
+  assert.deepEqual(uploads.map(entry => entry.listingId), [TEST_LISTING_ID, TEST_LISTING_ID]);
+  assert.deepEqual(uploads.map(entry => entry.expectedVersion), [1, 2]);
+  assert.notEqual(uploads[0].uploadKey, uploads[1].uploadKey);
 });

@@ -4,7 +4,17 @@ import { mkdir } from 'node:fs/promises';
 import sharp from 'sharp';
 import { chromium, devices, expect } from '@playwright/test';
 
-const origin = 'http://127.0.0.1:3196';
+const appPort = Number(process.env.RAKETNA_SYNTHETIC_APP_PORT ?? '3196');
+const mockPort = appPort - 1;
+const origin = `http://127.0.0.1:${appPort}`;
+let createdDrafts = 0;
+const draftRequests = new Map();
+const attemptedDraftKeys = [];
+let acceptedSubmissions = 0;
+let failDraftUpdate = false;
+let failedDraftUpdates = 0;
+let loseNextCreateReply = false;
+let currentOwner = '33333333-3333-4333-8333-333333333333';
 const listingId = '11111111-1111-4111-8111-111111111111';
 const mediaIds = [
   '22222222-2222-4222-8222-222222222221',
@@ -130,7 +140,7 @@ const mock = http.createServer(async (req, res) => {
   if (req.url === '/auth/v1/user') {
     res.end(
       JSON.stringify({
-        id: '33333333-3333-4333-8333-333333333333',
+        id: currentOwner,
         aud: 'authenticated',
         role: 'authenticated',
         email: 'seller@example.test',
@@ -266,7 +276,20 @@ const mock = http.createServer(async (req, res) => {
     res.end(JSON.stringify({ total_views: 12, items: [] }));
     return;
   }
-  if (req.url === '/rest/v1/rpc/create_listing_draft') {
+  if (req.url === '/rest/v1/rpc/create_listing_draft' || req.url === '/rest/v1/rpc/create_listing_draft_idempotent') {
+    const key = body.p_request_id && currentOwner + ':' + body.p_request_id;
+    if (key) {
+      attemptedDraftKeys.push(key);
+      if (draftRequests.has(key)) {
+        res.end(JSON.stringify(draftRequests.get(key)));
+        return;
+      }
+      if (!body.p_allow_create) {
+        res.end('null');
+        return;
+      }
+    }
+    createdDrafts++;
     draftState = {
       ...draftState,
       category: body.p_category,
@@ -284,6 +307,13 @@ const mock = http.createServer(async (req, res) => {
       media_ids: [],
       deleted: false,
     };
+    if (key) draftRequests.set(key, { ...draftState });
+    if (loseNextCreateReply) {
+      loseNextCreateReply = false;
+      res.writeHead(503);
+      res.end(JSON.stringify({ message: 'Synthetic create response lost' }));
+      return;
+    }
     res.end(JSON.stringify(draftState));
     return;
   }
@@ -302,6 +332,12 @@ const mock = http.createServer(async (req, res) => {
     return;
   }
   if (req.url === '/rest/v1/rpc/update_listing_draft') {
+    if (failDraftUpdate) {
+      failedDraftUpdates++;
+      res.writeHead(503);
+      res.end(JSON.stringify({ message: 'Synthetic update failure' }));
+      return;
+    }
     draftState = {
       ...draftState,
       ...body.p_patch,
@@ -312,6 +348,12 @@ const mock = http.createServer(async (req, res) => {
     return;
   }
   if (req.url === '/rest/v1/rpc/submit_listing') {
+    if (draftState.version !== body.p_expected_version || !['draft', 'rejected'].includes(draftState.status)) {
+      res.writeHead(409);
+      res.end(JSON.stringify({ code: 'PT409', message: 'Synthetic stale or invalid listing transition' }));
+      return;
+    }
+    acceptedSubmissions++;
     draftState = {
       ...draftState,
       status: 'pending',
@@ -376,17 +418,17 @@ const mock = http.createServer(async (req, res) => {
   res.end('{}');
 });
 
-await new Promise((resolve) => mock.listen(3195, '127.0.0.1', resolve));
+await new Promise((resolve) => mock.listen(mockPort, '127.0.0.1', resolve));
 const app = spawn(
   process.execPath,
-  ['node_modules/next/dist/bin/next', 'start', '--port', '3196', '--hostname', '127.0.0.1'],
+  ['node_modules/next/dist/bin/next', 'start', '--port', String(appPort), '--hostname', '127.0.0.1'],
   {
     windowsHide: true,
     stdio: 'inherit',
     env: {
       ...process.env,
       PADELHUB_APP_ORIGIN: origin,
-      PADELHUB_SUPABASE_URL: 'http://127.0.0.1:3195',
+      PADELHUB_SUPABASE_URL: `http://127.0.0.1:${mockPort}`,
       PADELHUB_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_synthetic_only',
       PADELHUB_SUPABASE_SERVICE_ROLE_KEY: '',
       PADELHUB_TELEGRAM_BOT_TOKEN: '',
@@ -593,6 +635,118 @@ async function testSellerAudit(browser) {
   await page.close();
 }
 
+async function testLazyDraftOnly(browser) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const editor = `${origin}/en/account/listings/new?category=rackets`;
+  const title = page.locator('input[name="title"]:visible');
+  const setTitle = async (text) => {
+    if (!(await title.isVisible())) await page.getByRole('button', { name: 'Edit', exact: true }).click();
+    await title.fill(text);
+  };
+  const restoredTitle = (name) => page.getByRole('heading', { name, level: 1, exact: true });
+  await page.goto(`${origin}/en/auth/signin`);
+  await page.locator('[name="email"]:visible').fill('seller@example.test');
+  await page.locator('[name="password"]:visible').fill('SyntheticPassword123!');
+  await page.locator('form button.button.primary:visible').click();
+  await page.waitForURL(/\/en\/account/);
+  const open = async () => {
+    await page.goto(`${origin}/en/account/listings`);
+    const drawer = page.locator('.seller-create-disclosure:not([open]) > summary:visible').first();
+    if (await drawer.isVisible()) await drawer.click();
+    await page.getByRole('button', { name: 'Create racket ad', exact: true }).first().click();
+    await expect(page).toHaveURL(editor);
+    await expect(title).toBeVisible();
+  };
+  await open();
+  await page.reload();
+  await expect(title).toBeVisible();
+  expect(createdDrafts).toBe(0);
+  console.log('PASS category only plus refresh sends no create mutation');
+
+  const photos = await Promise.all(['#2345cd', '#a564fc'].map((background) =>
+    sharp({ create: { width: 420, height: 300, channels: 3, background } }).jpeg().toBuffer(),
+  ));
+  let photoRequests = 0;
+  await page.route('**/api/listings/*/photos', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    const id = mediaIds[photoRequests++];
+    draftState.version++;
+    draftState.media_ids = [...draftState.media_ids, id];
+    await route.fulfill({ status: 201, json: { id, version: draftState.version, media_ids: draftState.media_ids } });
+  });
+  await page.getByRole('button', { name: 'Choose equipment photos', exact: true }).setInputFiles(photos.map((buffer, i) => ({
+    name: `draft-photo-${i}.jpg`, mimeType: 'image/jpeg', buffer,
+  })));
+  await expect.poll(() => draftState.media_ids).toEqual(mediaIds.slice(0, 2));
+  await expect(page).toHaveURL(`${origin}/en/account/listings/${listingId}`);
+  expect(createdDrafts).toBe(1);
+  expect(photoRequests).toBe(2);
+  console.log('PASS two photos selected together create a single draft before upload');
+
+  await open();
+  failDraftUpdate = true;
+  await setTitle('Interrupted first save');
+  await expect(page).toHaveURL(`${origin}/en/account/listings/${listingId}`);
+  await expect.poll(() => failedDraftUpdates).toBe(1);
+  await page.reload();
+  await expect(restoredTitle('Interrupted first save')).toBeVisible();
+  expect(createdDrafts).toBe(2);
+  expect(draftState.title).toBeNull();
+  failDraftUpdate = false;
+  await setTitle('Recovered draft');
+  await expect.poll(() => draftState.title).toBe('Recovered draft');
+  await page.reload();
+  await expect(restoredTitle('Recovered draft')).toBeVisible();
+  expect(createdDrafts).toBe(2);
+  console.log('PASS confirmed identity survives failed autosave and restores the latest text');
+
+  await open();
+  loseNextCreateReply = true;
+  await setTitle('Uncertain creation recovery');
+  await expect(page.getByRole('alert').filter({ hasText: 'A draft may already be saved' })).toBeVisible();
+  await page.reload();
+  await expect(restoredTitle('Uncertain creation recovery')).toBeVisible();
+  currentOwner = '77777777-7777-4777-8777-777777777777';
+  await page.reload();
+  await expect(title).toHaveValue('');
+  await expect(page.getByText('A draft may already be saved', { exact: false })).toHaveCount(0);
+  currentOwner = '33333333-3333-4333-8333-333333333333';
+  await page.reload();
+  await expect(restoredTitle('Uncertain creation recovery')).toBeVisible();
+  const originalKey = attemptedDraftKeys.at(-1);
+  await page.getByRole('button', { name: 'Recover draft', exact: true }).click();
+  await expect(page).toHaveURL(new RegExp('/en/account/listings/' + listingId + '$'));
+  await expect.poll(() => draftState.title).toBe('Uncertain creation recovery');
+  expect(attemptedDraftKeys.at(-1)).toBe(originalKey);
+  expect(createdDrafts).toBe(3);
+  console.log('PASS committed response loss reuses the original operation and another account cannot restore its values');
+  await mkdir('.cache/express-listing-screenshots', { recursive: true });
+  await page.screenshot({ path: '.cache/express-listing-screenshots/lazy-draft-recovery.png', fullPage: true });
+  draftState = {
+    ...draftState, status: 'draft', title: 'Babolat Technical Viper',
+    brand_slug: 'babolat', model: 'Technical Viper', governorate_slug: 'cairo',
+    district_text: 'Maadi', condition: 'new', price_egp: 11800, media_ids: mediaIds,
+  };
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${origin}/en/account/listings/${listingId}`);
+  await expect(page.locator('.editor-checklist li.is-done')).toHaveCount(5);
+  const reviewStep = page.getByRole('tab', { name: 'Price, location & review' });
+  await reviewStep.click();
+  await expect(reviewStep).toHaveAttribute('aria-selected', 'true');
+  await page.locator('button[value="submit"]:visible').evaluate((button) => {
+    const form = button.form;
+    form.requestSubmit(button);
+    form.requestSubmit(button);
+  });
+  await expect.poll(() => acceptedSubmissions).toBe(1);
+  await expect.poll(() => draftState.status).toBe('pending');
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Withdraw to edit', exact: true }).first()).toBeVisible();
+  expect(acceptedSubmissions).toBe(1);
+  console.log('PASS two immediate submit requests produce one accepted transition');
+  await page.close();
+}
+
 let browser;
 try {
   await expect
@@ -618,7 +772,9 @@ try {
       ? { executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH }
       : { channel: process.env.PLAYWRIGHT_CHANNEL || 'chrome' },
   );
-  if (process.argv.includes('--submission-only')) {
+  if (process.argv.includes('--lazy-draft-only')) {
+    await testLazyDraftOnly(browser);
+  } else if (process.argv.includes('--submission-only')) {
     await testSubmissionOnly(browser);
   } else if (process.argv.includes('--seller-audit-only')) {
     await testSellerAudit(browser);
@@ -755,8 +911,11 @@ try {
   await page.locator('.theme-switch input[value="light"]').check();
   await page.screenshot({ path: '.cache/express-listing-screenshots/launcher-mobile-en-light.png', fullPage: true });
 
-  await page.getByRole('button', { name: 'Create racket listing', exact: true }).click();
-  await page.waitForURL(new RegExp(`/en/account/listings/${listingId}$`));
+  const createDrawer = page.locator('.seller-create-disclosure:not([open]) > summary:visible').first();
+  if (await createDrawer.isVisible()) await createDrawer.click();
+  await page.getByRole('button', { name: 'Create racket ad', exact: true }).first().click();
+  await expect(page).toHaveURL(/\/en\/account\/listings\/new\?category=rackets$/);
+  expect(createdDrafts).toBe(0);
 
   // Verify SINGLE unified 4-slot photo card (zero duplicate Add card, zero bottom Saved photos card, zero Equipment photos links)
   await expect(page.locator('.photo-unified-card')).toHaveCount(1);
@@ -776,6 +935,8 @@ try {
   await page.screenshot({ path: '.cache/express-listing-screenshots/editor-uploading-mobile-en.png' });
 
   await expect(page.locator('.photo-upload-toast')).toContainText('Photos uploaded (3/4) — ready to submit.');
+  await expect(page).toHaveURL(new RegExp(`/en/account/listings/${listingId}$`));
+  expect(createdDrafts).toBe(1);
   await expect(page.locator('.photo-empty-slot.is-interactive')).toHaveCount(1);
 
   // Verify pre-filled Pickup Location from profile (Cairo · Maadi · From your profile)

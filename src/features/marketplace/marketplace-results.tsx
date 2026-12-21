@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { getLocale, getTranslations } from 'next-intl/server';
+import { getLocale, getNow, getTranslations } from 'next-intl/server';
 import { MessageCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PadelEmptyMark } from '@/components/ui/padel-empty-mark';
@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/pagination';
 import { Link } from '@/i18n/navigation';
 import { MAX_PAGE, PAGE_SIZE } from '@/lib/domain/equipment';
-import { formatAmount, formatRelativeTime } from '@/lib/format';
+import { formatAmount, formatRelativeTime, isPublishedTodayInCairo } from '@/lib/format';
 import type { FeedPostItem } from './feed-store';
 import { MarketplaceFeedShell } from './marketplace-feed-shell';
 import { MarketplaceScrollRestore } from './marketplace-scroll-restore';
@@ -24,17 +24,19 @@ import { PublicCard } from './public-card';
 import { readSavedPosts } from './saved-posts';
 import { searchPublic } from './public-data';
 import type { MarketplaceSearchValues } from './types';
+import type { MarketplaceView } from './view-preference';
 
 const MIN_UNFILTERED_PUBLIC_AD_COUNT = 50;
 
-export async function MarketplaceResults({ values }: { values: MarketplaceSearchValues }) {
-  const [tBuyer, tMarket, tEditor, tAccount, tFeed, locale] = await Promise.all([
+export async function MarketplaceResults({ values, initialView }: { values: MarketplaceSearchValues; initialView: MarketplaceView }) {
+  const [tBuyer, tMarket, tEditor, tAccount, tFeed, locale, requestTime] = await Promise.all([
     getTranslations('buyer'),
     getTranslations('market'),
     getTranslations('listingEditor'),
     getTranslations('account'),
     getTranslations('feed'),
     getLocale(),
+    getNow(),
   ]);
   const { q, category } = values;
   const query = q.trim();
@@ -89,6 +91,7 @@ export async function MarketplaceResults({ values }: { values: MarketplaceSearch
     hash: 'equipment-heading',
   });
 
+  const referenceTime = requestTime.getTime();
   const feedItems: FeedPostItem[] =
     result.status === 'ok'
       ? result.items.map((listing) => {
@@ -121,7 +124,8 @@ export async function MarketplaceResults({ values }: { values: MarketplaceSearch
             isNegotiable: listing.is_negotiable,
             negotiableLabel: tMarket('negotiable'),
             locationLabel,
-            relativeTime: formatRelativeTime(listing.published_at, locale),
+            relativeTime: formatRelativeTime(listing.published_at, locale, referenceTime),
+            todayLabel: isPublishedTodayInCairo(listing.published_at, referenceTime) ? tBuyer('today') : null,
             mediaIds: listing.media_ids,
             sellerDisplayName: listing.seller.display_name,
             sellerUsername: listing.seller.username,
@@ -146,7 +150,7 @@ export async function MarketplaceResults({ values }: { values: MarketplaceSearch
     result.status === 'ok' && result.items.length > 0 ? (
       <div className="listing-grid">
         {result.items.slice(featuredCount).map((listing) => (
-          <PublicCard key={listing.id} listing={listing} showUsedCondition />
+          <PublicCard key={listing.id} listing={listing} showUsedCondition showSave referenceTime={referenceTime} />
         ))}
       </div>
     ) : null;
@@ -263,6 +267,7 @@ export async function MarketplaceResults({ values }: { values: MarketplaceSearch
       <MarketplaceScrollRestore />
       <MarketplaceFeedShell
         initialSaved={initialSaved}
+        initialView={initialView}
         values={values}
         feedItems={feedItems}
         featuredCount={featuredCount}
