@@ -146,3 +146,17 @@
     white-space: normal;
   }
 }
+
+.limitNote {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: calc(100% + 6px);
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--surface-elevated);
+  color: var(--text);
+  font-size: 0.875rem;
+  text-align: center;
+}

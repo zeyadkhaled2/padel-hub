@@ -23,6 +23,16 @@ const EMPTY_ITEMS: readonly CompareEquipmentItem[] = [];
 const listeners = new Set<() => void>();
 let cachedRaw: string | null = null;
 let cachedItems = EMPTY_ITEMS;
+let limitReached = false;
+
+export function getCompareLimitSnapshot() {
+  return limitReached;
+}
+
+function notify(limit = false) {
+  limitReached = limit;
+  for (const listener of listeners) listener();
+}
 
 export function getCompareSnapshot(): readonly CompareEquipmentItem[] {
   if (typeof window === 'undefined') return cachedItems;
@@ -58,7 +68,7 @@ function writeCompare(next: readonly CompareEquipmentItem[]) {
     window.sessionStorage.setItem(COMPARE_KEY, raw);
     cachedRaw = raw;
     cachedItems = next;
-    for (const listener of listeners) listener();
+    notify();
   } catch {
     // Ignore storage errors.
   }
@@ -71,8 +81,11 @@ export function toggleCompareItem(item: CompareEquipmentItem) {
     writeCompare(current.filter((entry) => entry.id !== item.id));
     return;
   }
-  const next = current.length >= MAX_COMPARE ? [...current.slice(1), item] : [...current, item];
-  writeCompare(next);
+  if (current.length >= MAX_COMPARE) {
+    notify(true);
+    return;
+  }
+  writeCompare([...current, item]);
 }
 
 export function removeCompareItem(id: string) {
@@ -86,7 +99,7 @@ export function clearCompareItems() {
     window.sessionStorage.removeItem(COMPARE_KEY);
     cachedRaw = null;
     cachedItems = EMPTY_ITEMS;
-    for (const listener of listeners) listener();
+    notify();
   } catch {
     // Ignore storage errors.
   }

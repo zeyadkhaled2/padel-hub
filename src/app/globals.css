@@ -11013,8 +11013,8 @@ html[data-theme="light"] .language.theme-switch {
     gap: 4px;
     padding: 6px;
     border-radius: 26px;
-    background: rgba(24, 36, 62, 0.86);
-    background: color-mix(in srgb, var(--surface-elevated) 84%, transparent);
+    background: var(--surface-elevated);
+    background: color-mix(in srgb, var(--surface-elevated) 96%, transparent);
     backdrop-filter: blur(20px) saturate(1.35);
     -webkit-backdrop-filter: blur(20px) saturate(1.35);
     border: 1px solid color-mix(in srgb, var(--border-strong) 34%, transparent);
@@ -14420,6 +14420,37 @@ html[data-theme="light"] .language.theme-switch {
   cursor: pointer;
 }
 
+@media (max-width: 700px), (max-height: 500px) {
+  .search-autocomplete-popover {
+    inset-block-start: calc(100% + 4px);
+    padding: 4px;
+    max-block-size: min(200px, 40dvh);
+    overscroll-behavior: contain;
+    box-shadow: 0 6px 18px rgb(0 0 0 / 14%);
+  }
+
+  .search-autocomplete-head {
+    padding: 0 6px 0 10px;
+    font-size: 12px;
+  }
+
+  .search-autocomplete-clear {
+    min-block-size: 36px;
+    font-size: 12px;
+  }
+
+  .search-autocomplete-remove {
+    inline-size: 44px;
+    block-size: 44px;
+  }
+
+  .search-autocomplete-opt {
+    min-block-size: 44px;
+    font-size: 14px;
+    font-weight: 500;
+  }
+}
+
 .search-autocomplete-remove:hover {
   background: var(--surface-soft);
   color: var(--text);
@@ -14480,6 +14511,12 @@ html[data-theme="light"] .language.theme-switch {
   }
 }
 
+/* The stretched card link covers the card at layer 1. */
+.listing-card .compare-toggle-btn {
+  position: relative;
+  z-index: 2;
+}
+
 .compare-toggle-btn {
   display: inline-flex;
   align-items: center;
@@ -14505,6 +14542,64 @@ html[data-theme="light"] .language.theme-switch {
   background: var(--accent-soft);
   border-color: var(--accent);
   color: var(--accent);
+}
+
+@media (max-width: 899px) {
+  .listing-card .card-price-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px;
+    grid-template-rows: auto auto;
+    align-items: center;
+    row-gap: 0;
+  }
+
+  .listing-card .price:not(:has(+ .card-negotiable-tag)) {
+    grid-row: 1 / -1;
+  }
+
+  .listing-card .card-negotiable-tag {
+    grid-column: 1;
+  }
+
+  .listing-card .compare-toggle-btn {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    inline-size: 44px;
+    block-size: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .listing-card .compare-toggle-btn svg {
+    width: 19px;
+    height: 19px;
+  }
+
+  .listing-card .compare-toggle-btn span {
+    display: none;
+  }
+
+  .listing-card .card-footer {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .listing-card .card-footer :is(.card-seller-chip, .location) {
+    max-inline-size: 100%;
+    font-size: 12px;
+  }
+
+  .listing-card .card-seller-name {
+    font-size: 12px;
+  }
+
+  .listing-card .location .listing-place-time-label {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    overflow: visible;
+    text-overflow: clip;
+  }
 }
 
 .compare-tray {

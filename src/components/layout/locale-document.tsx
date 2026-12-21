@@ -35,7 +35,7 @@ async function MobileBottomAccountTabServer() {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#0e1629',
+  themeColor: '#000000',
   colorScheme: 'dark',
 };
 

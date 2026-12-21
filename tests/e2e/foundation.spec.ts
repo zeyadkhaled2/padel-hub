@@ -441,9 +441,12 @@ test('legal policies, EGP plans, structured support, and HTTP security headers w
   const manifestJson = await manifestRes.json();
   expect(manifestJson.short_name).toBe('Raketna');
   expect(manifestJson.display).toBe('standalone');
-  expect(manifestJson.theme_color).toBe('#0e1629');
-  expect(manifestJson.background_color).toBe('#0e1629');
-  for (const iconPath of ['/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png']) {
+  expect(manifestJson.theme_color).toBe('#000000');
+  expect(manifestJson.background_color).toBe('#000000');
+  expect(manifestJson.icons.map((icon: { src: string }) => icon.src)).toEqual([
+    '/icons/icon-192.png?v=2', '/icons/icon-512.png?v=2', '/icons/icon-maskable-512.png?v=2',
+  ]);
+  for (const { src: iconPath } of manifestJson.icons) {
     const iconRes = await request.get(iconPath);
     expect(iconRes.status()).toBe(200);
     expect(iconRes.headers()['content-type']).toContain('image/png');

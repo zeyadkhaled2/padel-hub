@@ -1,13 +1,14 @@
 /* eslint-disable @next/next/no-img-element -- Authorization-checked equipment photos bypass the shared optimizer. */
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { Check, Compass, X } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
-import type { FeedPostItem } from './feed-store';
+import { formatAmount } from '@/lib/format';
+import type { FinderListing } from './finder-inventory';
 import {
   matchRacketsForFinder,
   type FinderBudget,
@@ -26,13 +27,61 @@ export {
   type FinderStyle,
 };
 
-export function FindMyRacketDialog({ items }: { items: FeedPostItem[] }) {
+export function FindMyRacketDialog() {
+  const locale = useLocale();
+  const market = useTranslations('market');
+  const editor = useTranslations('listingEditor');
+  const account = useTranslations('account');
   const t = useTranslations('feed');
   const tBuyer = useTranslations('buyer');
   const [open, setOpen] = useState(false);
   const [experience, setExperience] = useState<FinderExperience>('intermediate');
   const [style, setStyle] = useState<FinderStyle>('balanced');
   const [budget, setBudget] = useState<FinderBudget>('any');
+
+  const [inventory, setInventory] = useState<FinderListing[] | 'error' | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 12000);
+    let disposed = false;
+    async function load() {
+      try {
+        const response = await fetch('/api/racket-finder', { signal: controller.signal });
+        if (!response.ok) throw new Error('Unavailable');
+        const rows: FinderListing[] = await response.json();
+        if (!Array.isArray(rows)) throw new Error('Invalid response');
+        if (!disposed) setInventory(rows);
+      } catch {
+        if (!disposed) setInventory('error');
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+    void load();
+    return () => {
+      disposed = true;
+      clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [open]);
+
+  const items = useMemo(() => Array.isArray(inventory) ? inventory.map((ad) => ({
+    id: ad.id,
+    title: ad.title,
+    category: ad.category,
+    priceEgp: ad.price_egp,
+    priceLabel: ad.price_egp === null ? editor('swap') : market('price', { amount: formatAmount(ad.price_egp, locale) }),
+    conditionLabel: editor(ad.condition),
+    locationLabel: ad.zone_slug && ad.zone_slug !== 'other'
+      ? account(`zones.${ad.zone_slug}`) : account(`governorates.${ad.governorate_slug}`),
+    racketShape: ad.racket_shape,
+    racketWeightGrams: ad.racket_weight_grams,
+    shapeLabel: ad.racket_shape ? editor(`shapes.${ad.racket_shape}`) : null,
+    weightLabel: ad.racket_weight_grams ? `${ad.racket_weight_grams} g` : null,
+    mediaIds: ad.media_ids,
+    whatsappHref: `/api/contact/${ad.id}?locale=${locale}`,
+  })) : [], [inventory, account, editor, market, locale]);
 
   const { matches, isFallback } = useMemo(
     () => matchRacketsForFinder(items, experience, style, budget),
@@ -53,7 +102,7 @@ export function FindMyRacketDialog({ items }: { items: FeedPostItem[] }) {
         : t('finderStyleBalanced');
 
   return (
-    <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
+    <DialogPrimitive.Root open={open} onOpenChange={(next) => { if (next) setInventory(null); setOpen(next); }}>
       <DialogPrimitive.Trigger asChild>
         <button type="button" className="finder-trigger-btn">
           <Compass size={15} aria-hidden />
@@ -166,9 +215,11 @@ export function FindMyRacketDialog({ items }: { items: FeedPostItem[] }) {
             {isFallback && matches.length > 0 && (
               <p className="finder-insufficient-note">{t('finderInsufficientNote')}</p>
             )}
-            {matches.length === 0 ? (
+            {inventory === null ? (
+              <p role="status">{t('finderLoading')}</p>
+            ) : matches.length === 0 ? (
               <div className={styles.finderEmpty}>
-                <p className="finder-empty-note">{t('finderEmpty')}</p>
+                <p className="finder-empty-note">{inventory === 'error' ? t('finderUnavailable') : t('finderEmpty')}</p>
                 <Button asChild variant="secondary" size="sm">
                   <Link
                     href={{ pathname: '/', query: { category: 'rackets' }, hash: 'equipment-heading' }}

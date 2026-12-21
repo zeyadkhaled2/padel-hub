@@ -198,7 +198,7 @@ export function MarketplaceFeedShell({
             </span>
           )}
 
-          <FindMyRacketDialog items={feedItems} />
+          <FindMyRacketDialog />
 
           <button
             type="button"

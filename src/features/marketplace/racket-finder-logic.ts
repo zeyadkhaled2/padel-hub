@@ -4,8 +4,14 @@ export type FinderExperience = 'beginner' | 'intermediate' | 'advanced';
 export type FinderStyle = 'control' | 'balanced' | 'power';
 export type FinderBudget = 'low' | 'mid' | 'high' | 'any';
 
+export type FinderItem = Pick<FeedPostItem,
+  'id' | 'title' | 'category' | 'priceEgp' | 'racketShape' | 'racketWeightGrams' |
+  'priceLabel' | 'locationLabel' | 'conditionLabel' | 'shapeLabel' | 'weightLabel' |
+  'mediaIds' | 'whatsappHref'
+>;
+
 export type FinderMatch = {
-  item: FeedPostItem;
+  item: FinderItem;
   score: number;
   budgetMatched: boolean;
   shapeMatched: boolean;
@@ -14,7 +20,7 @@ export type FinderMatch = {
 };
 
 export function matchRacketsForFinder(
-  items: FeedPostItem[],
+  items: FinderItem[],
   experience: FinderExperience,
   style: FinderStyle,
   budget: FinderBudget,

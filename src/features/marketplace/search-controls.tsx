@@ -144,6 +144,13 @@ function buildSearchHref(base: '/', state: FilterState): string {
   return `${base}${queryString ? `?${queryString}` : ''}#equipment-heading`;
 }
 
+const compactSearchQuery = '(max-width: 700px), (max-height: 500px)';
+function subscribeCompactSearch(onChange: () => void) {
+  const media = window.matchMedia(compactSearchQuery);
+  media.addEventListener('change', onChange);
+  return () => media.removeEventListener('change', onChange);
+}
+
 export function SearchControls({
   base,
   hasLiveFilters,
@@ -167,12 +174,21 @@ export function SearchControls({
   const searchWrapRef = useRef<HTMLDivElement>(null);
   const [searchText, setSearchText] = useState(initialValues.q);
   const [draft, setDraft] = useState<FilterState>(initialValues);
-  const recentSearches = useSyncExternalStore(
+  const historyTerms = useSyncExternalStore(
     subscribeRecentSearches,
     getRecentSearchesSnapshot,
     getRecentSearchesServerSnapshot,
   );
-  const bilingualSuggestions = filterBilingualSuggestions(searchText);
+  const compact = useSyncExternalStore(
+    subscribeCompactSearch,
+    () => window.matchMedia(compactSearchQuery).matches,
+    () => false,
+  );
+  const recentSearches = compact ? historyTerms.slice(0, 2) : historyTerms;
+  const bilingualSuggestions = compact && !searchText.trim()
+    ? []
+    : filterBilingualSuggestions(searchText);
+
   const [triedApply, setTriedApply] = useState(false);
   const maxPriceRef = useRef<HTMLInputElement>(null);
   const priceErrorRef = useRef<HTMLParagraphElement>(null);
@@ -257,6 +273,8 @@ export function SearchControls({
     ...bilingualSuggestions.map((s) => s.query),
   ];
 
+  const showSuggestions = searchOpen && selectableQueries.length > 0;
+
   const handleSearchKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
     if (!searchOpen && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
       setSearchOpen(true);
@@ -297,6 +315,7 @@ export function SearchControls({
   };
 
   const handleClearSearch = () => {
+    setActiveSuggestionIdx(-1);
     setSearchText('');
     if (initialValues.q) {
       router.push(buildSearchHref(base, { ...initialValues, q: '' }));
@@ -403,8 +422,8 @@ export function SearchControls({
               autoComplete="off"
               role="combobox"
               aria-autocomplete="list"
-              aria-expanded={searchOpen}
-              aria-controls="marketplace-search-suggestions"
+              aria-expanded={showSuggestions}
+              aria-controls={showSuggestions ? 'marketplace-search-suggestions' : undefined}
               maxLength={maxQueryLength}
               aria-label={labels.search}
               placeholder={labels.placeholder}
@@ -421,7 +440,7 @@ export function SearchControls({
               </button>
             )}
 
-            {searchOpen && (recentSearches.length > 0 || bilingualSuggestions.length > 0) && (
+            {showSuggestions && (
               <div
                 id="marketplace-search-suggestions"
                 role="listbox"
@@ -435,7 +454,7 @@ export function SearchControls({
                       <button
                         type="button"
                         className="search-autocomplete-clear"
-                        onClick={() => clearRecentSearches()}
+                        onClick={() => { setActiveSuggestionIdx(-1); clearRecentSearches(); }}
                       >
                         {tFeed('clearRecent')}
                       </button>
@@ -458,6 +477,7 @@ export function SearchControls({
                           aria-label={tFeed('removeRecentItem', { term })}
                           onClick={(event) => {
                             event.stopPropagation();
+                            setActiveSuggestionIdx(-1);
                             removeRecentSearch(term);
                           }}
                         >
@@ -922,7 +942,7 @@ export function SearchControls({
             onClick={() => handleCategoryChip('')}
             className={`category-chip-pill${initialValues.category === '' ? ' is-active' : ''}`}
           >
-            <span>{tFeed('allGear')}</span>
+            <span>{tFeed('chipAll')}</span>
           </button>
           {options.categories.map((cat) => {
             const active = initialValues.category === cat.value;
@@ -934,7 +954,7 @@ export function SearchControls({
                 onClick={() => handleCategoryChip(cat.value)}
                 className={`category-chip-pill${active ? ' is-active' : ''}`}
               >
-                <span>{cat.label}</span>
+                <span>{cat.value === 'shoes' ? tFeed('chipShoes') : cat.value === 'balls' ? tFeed('chipBalls') : cat.label}</span>
               </button>
             );
           })}

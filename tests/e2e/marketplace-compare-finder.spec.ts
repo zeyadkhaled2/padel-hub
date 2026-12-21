@@ -60,10 +60,11 @@ for (const locale of ['en', 'ar'] as const) {
     // Measure the stable theme palettes, not the animated interpolation
     // between them after the fixture sets data-theme.
     await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.route('**/api/racket-finder', route => route.fulfill({ json: [] }));
     await page.goto(`/${locale}?category=balls`);
     await page.locator('button.finder-trigger-btn').press('Enter');
     const dialog = page.getByRole('dialog');
-    await expect(dialog.getByText(arabic ? /مش من السوق كله/ : /not the whole marketplace/)).toBeVisible();
+    await expect(dialog.getByText(arabic ? /كل المضارب المتاحة/ : /all available rackets/)).toBeVisible();
     await expect(dialog.locator('.finder-pill[aria-pressed=true] svg')).toHaveCount(3);
     const selected = dialog.locator('.finder-pill[aria-pressed=true]').first();
     const contrast = async () => selected.evaluate((el) => {
@@ -82,6 +83,7 @@ for (const locale of ['en', 'ar'] as const) {
     expect(await contrast()).toBeGreaterThanOrEqual(4.5);
     await page.locator('html').evaluate((html) => html.setAttribute('data-theme', 'dark'));
     expect(await contrast()).toBeGreaterThanOrEqual(4.5);
+    await expect(dialog.getByText(arabic ? /مفيش مضارب متاحة/ : /no available rackets/i)).toBeVisible();
     const browse = dialog.getByRole('link', { name: arabic ? 'تصفّح كل الراكتات' : 'Browse all rackets' });
     await expect(browse).toBeVisible();
     await browse.press('Enter');
@@ -89,3 +91,84 @@ for (const locale of ['en', 'ar'] as const) {
     await expect(page).toHaveURL(new RegExp(`/${locale}\\?category=rackets#equipment-heading$`));
   });
 }
+
+test('the grid card link leaves the Compare button tappable', async ({ page }) => {
+  await page.goto('/en');
+  // A public build without a database has no ads. Exercise the same stretched link.
+  await page.evaluate(() => {
+    const card = document.createElement('article');
+    card.className = 'listing-card';
+    card.innerHTML = '<div class="listing-content"><div class="card-price-row">' +
+      '<button class="compare-toggle-btn" aria-label="Compare"><span>Compare</span></button></div>' +
+      '<h3><a class="listing-card-link" href="#details">Ad</a></h3></div>';
+    card.style.marginBottom = '100vh';
+    document.body.append(card);
+    card.querySelector('button')!.onclick = () => { card.dataset.selected = 'yes'; };
+    card.scrollIntoView({ block: 'center' });
+  });
+  const card = page.locator('body > .listing-card');
+  const button = card.getByRole('button', { name: 'Compare' });
+  if (page.viewportSize()!.width <= 899) {
+    await expect(button.locator('span')).toBeHidden();
+    await expect(button).toHaveCSS('width', '44px');
+  } else {
+    await expect(button.locator('span')).toBeVisible();
+  }
+  await card.locator('.compare-toggle-btn').click({ timeout: 4000 });
+  await expect(card).toHaveAttribute('data-selected', 'yes');
+  await expect(card.locator('.listing-card-link')).toHaveAttribute('href', '#details');
+});
+
+for (const locale of ['en', 'ar']) {
+  test('compact recent searches and matching suggestions in ' + locale, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.addInitScript(() => {
+      localStorage.setItem('raketna_recent_searches', JSON.stringify(['NOX', 'Head', 'Adidas', 'Asics', 'Balls']));
+    });
+    await page.goto('/' + locale);
+    const input = page.locator('#marketplace-search-input');
+    const popup = page.locator('#marketplace-search-suggestions');
+    await input.click();
+    await expect(popup.getByRole('option')).toHaveText(['NOX', 'Head']);
+    expect((await popup.boundingBox())!.height).toBeLessThan(150);
+    await popup.locator('.search-autocomplete-remove').first().click();
+    await expect(popup.getByRole('option')).toHaveText(['Head', 'Adidas']);
+    await input.fill('zzznomatch');
+    await expect(popup).toBeHidden();
+    await expect(input).toHaveAttribute('aria-expanded', 'false');
+    await input.fill('nox');
+    await expect(popup.getByRole('option').first()).toContainText('NOX');
+    await input.fill('');
+    await popup.locator('.search-autocomplete-clear').click();
+    await expect(popup).toBeHidden();
+    await input.click();
+    await expect(popup).toBeHidden();
+    await page.setViewportSize({ width: 1200, height: 850 });
+    await expect(popup.getByRole('option')).toHaveCount(5);
+  });
+}
+
+test('finder loads on demand beyond the current category and reports failures', async ({ page }) => {
+  let requests = 0;
+  await page.route('**/api/racket-finder', route => {
+    requests++;
+    return requests === 1 ? route.fulfill({ json: [{
+      id: 'b87a20f4-9431-40bf-836c-8cef088135bc', title: 'Cross-category racket',
+      category: 'rackets', condition: 'used', governorate_slug: 'cairo',
+      racket_shape: 'round', racket_weight_grams: 355, price_egp: 3700, media_ids: [],
+    }] }) : route.fulfill({ status: 503, json: { error: 'unavailable' } });
+  });
+  await page.goto('/en?category=shoes');
+  expect(requests).toBe(0);
+  const trigger = page.locator('button.finder-trigger-btn');
+  await trigger.click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText('Cross-category racket')).toBeVisible();
+  await dialog.locator('.finder-pill').first().click();
+  expect(requests).toBe(1);
+  await page.keyboard.press('Escape');
+  await trigger.click();
+  await expect(dialog.getByText(/load rackets/)).toBeVisible();
+  await expect(dialog.getByText('Cross-category racket')).toHaveCount(0);
+  await expect(dialog.getByRole('link', { name: 'Browse all rackets' })).toBeVisible();
+});

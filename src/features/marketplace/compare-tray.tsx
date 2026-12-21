@@ -11,6 +11,7 @@ import {
   clearCompareItems,
   getCompareServerSnapshot,
   getCompareSnapshot,
+  getCompareLimitSnapshot,
   removeCompareItem,
   subscribeCompare,
 } from './compare-store';
@@ -25,6 +26,7 @@ export function CompareTray() {
     getCompareSnapshot,
     getCompareServerSnapshot,
   );
+  const atLimit = useSyncExternalStore(subscribeCompare, getCompareLimitSnapshot, () => false);
   const [open, setOpen] = useState(false);
   const [highlightDiffs, setHighlightDiffs] = useState(true);
 
@@ -51,6 +53,9 @@ export function CompareTray() {
   return (
     <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
       <aside className={`compare-tray ${styles.tray}`} aria-label={t('compareTitle')}>
+        {atLimit && (
+          <p role="status" className={styles.limitNote}>{t('compareMaxNote')}</p>
+        )}
         <div className="compare-tray-info">
           <Scale size={16} aria-hidden className="shrink-0 text-primary" />
           <span className="compare-tray-count">{t('compareCount', { count: items.length })}</span>
