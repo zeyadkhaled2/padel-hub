@@ -72,3 +72,34 @@ test('a changed stored preference cannot leave the current layout hidden', async
   await expect(page.locator('[data-marketplace-view="grid"]')).toBeVisible();
   await expect(page.locator('html')).not.toHaveAttribute('data-marketplace-view-boot');
 });
+
+test('the C2 palette follows the selected theme outside the marketplace homepage', async ({ page }) => {
+  const dark = 'rgb(11, 11, 13)';
+  const light = 'rgb(255, 255, 255)';
+  const body = page.locator('body');
+  const html = page.locator('html');
+
+  await page.goto('/en');
+  await expect(body).toHaveCSS('background-color', dark);
+  await page.getByRole('link', { name: 'How it works', exact: true }).filter({ visible: true }).first().click();
+  await expect(page).toHaveURL(/\/en\/about/);
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  await expect(body).toHaveCSS('background-color', dark);
+
+  await page.locator('.theme-switch').click();
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  await expect(body).toHaveCSS('background-color', light);
+  await page.goto('/ar/privacy');
+  await expect(html).toHaveAttribute('dir', 'rtl');
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  await expect(body).toHaveCSS('background-color', light);
+
+  await page.goto('/en/auth/signin');
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  await expect(body).toHaveCSS('background-color', light);
+  await page.locator('.theme-switch').click();
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  await expect(body).toHaveCSS('background-color', dark);
+  await page.reload();
+  await expect(body).toHaveCSS('background-color', dark);
+});

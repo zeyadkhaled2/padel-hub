@@ -63,29 +63,31 @@
   }
 }
 
+/* C2 palette is shared by all storefront routes and portaled controls. */
 :root {
   color-scheme: light;
   --sticky-header-offset: 92px;
-  --canvas: #f7f9ff;
+  --canvas: #ffffff;
   --surface: #ffffff;
-  --surface-soft: #edf2ff;
+  --surface-soft: #f5f5f7;
   --surface-elevated: #ffffff;
-  --text: #14234b;
-  --muted: #53617d;
-  --border: #dbe3f3;
-  --border-strong: #7887a3;
+  --text: #17171b;
+  --muted: #595961;
+  --border: #dedee3;
+  --border-strong: #777780;
   --accent: #2455d6;
   --accent-hover: #1c43b1;
-  --accent-soft: #edf2ff;
+  --accent-soft: #eaf0ff;
   --accent-text: #ffffff;
   --cta: var(--accent);
   --cta-hover: var(--accent-hover);
   --cta-text: var(--accent-text);
   --success: #15803d;
-  --brand-ink: #14234b;
-  --header: rgba(247, 249, 255, 0.94);
-  --header-text: #14234b;
-  --focus: #2455d6;
+  --brand-ink: var(--text);
+  --header: var(--canvas);
+  --header-text: var(--text);
+  --header-muted: var(--muted);
+  --focus: var(--accent);
   --hero: #16358a;
   --hero-ink: #f3f6ff;
   --mint: var(--accent);
@@ -119,26 +121,27 @@
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --canvas: #0e1629;
-  --surface: #162139;
-  --surface-soft: #1e2c49;
-  --surface-elevated: #1c2943;
-  --text: #f3f6ff;
-  --muted: #aebcd6;
-  --border: #2e3d5b;
-  --border-strong: #7083a6;
-  --accent: #60a5fa;
-  --accent-hover: #8cc0ff;
-  --accent-soft: #152a52;
-  --accent-text: #071124;
+  --canvas: #0b0b0d;
+  --surface: #1c1c1e;
+  --surface-soft: #2c2c2e;
+  --surface-elevated: #1c1c1e;
+  --text: #ffffff;
+  --muted: #a1a1a6;
+  --border: #39393e;
+  --border-strong: #74747d;
+  --accent: #608fff;
+  --accent-hover: #83a7ff;
+  --accent-soft: #212d49;
+  --accent-text: #0b0b0d;
   --cta: #2563eb;
   --cta-hover: #2f6ef2;
   --cta-text: #ffffff;
   --success: #34d399;
-  --brand-ink: #f3f6ff;
-  --header: rgba(14, 22, 41, 0.94);
-  --header-text: #f3f6ff;
-  --focus: #60a5fa;
+  --brand-ink: var(--text);
+  --header: var(--canvas);
+  --header-text: var(--text);
+  --header-muted: var(--muted);
+  --focus: var(--accent);
   --hero: #17264b;
   --hero-ink: #f3f6ff;
   --mint: var(--accent);

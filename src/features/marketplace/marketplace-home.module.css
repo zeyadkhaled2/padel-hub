@@ -19,47 +19,6 @@
   --marketplace-post-divider: color-mix(in srgb, var(--border-strong) 43%, transparent);
 }
 
-/* Route-scoped C2 tokens also reach the header, bottom nav and portaled sheets. */
-:global(body):has(.home) {
-  --canvas: #ffffff;
-  --surface: #ffffff;
-  --surface-soft: #f5f5f7;
-  --surface-elevated: #ffffff;
-  --text: #17171b;
-  --muted: #595961;
-  --border: #dedee3;
-  --border-strong: #777780;
-  --accent: #2455d6;
-  --accent-hover: #1c43b1;
-  --accent-soft: #eaf0ff;
-  --accent-text: #ffffff;
-  --header: var(--canvas);
-  --header-text: var(--text);
-  --header-muted: var(--muted);
-  --focus: var(--accent);
-  --ui-input: var(--border-strong);
-  --ui-accent: var(--accent-soft);
-  --ui-accent-foreground: var(--accent);
-  --ui-muted: var(--surface-soft);
-  background: var(--canvas);
-  color: var(--text);
-}
-
-:global(html[data-theme="dark"] body):has(.home) {
-  --canvas: #0b0b0d;
-  --surface: #1c1c1e;
-  --surface-soft: #2c2c2e;
-  --surface-elevated: #1c1c1e;
-  --accent: #608fff;
-  --accent-hover: #83a7ff;
-  --accent-soft: #212d49;
-  --accent-text: #0b0b0d;
-  --text: #ffffff;
-  --muted: #a1a1a6;
-  --border: #39393e;
-  --border-strong: #74747d;
-}
-
 :global(body):has(.home) > :global(.site-header) {
   border-block-end: 1px solid var(--border);
 }
