@@ -18,7 +18,6 @@ import { GridSaveContext } from './grid-save-button';
 import { FeedPostCard } from './feed-post-card';
 import { FeedLeftSidebar, FeedSavedSidebar, SavedPostsSheet } from './feed-sidebars';
 import { FindMyRacketDialog } from './find-my-racket';
-import { RecentlyViewedStrip } from './recently-viewed-strip';
 import {
   getMarketplaceViewSnapshot,
   setMarketplaceView,
@@ -274,7 +273,6 @@ export function MarketplaceFeedShell({
 
           <div className="feed-center-column">
             {topToolbar}
-            <RecentlyViewedStrip />
             {featured}
 
             {feedItems.length > 0 ? (
@@ -307,7 +305,6 @@ export function MarketplaceFeedShell({
           <FeedLeftSidebar values={values} />
           <div className={styles.gridResults}>
             {topToolbar}
-            <RecentlyViewedStrip />
             {featured}
             {feedItems.length > 0 ? (
               <GridSaveContext.Provider value={{

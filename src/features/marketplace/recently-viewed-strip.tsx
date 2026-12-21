@@ -13,7 +13,7 @@ import {
   subscribeRecentlyViewed,
 } from './recently-viewed-store';
 
-export function RecentlyViewedStrip() {
+export function RecentlyViewedStrip({ onNavigate }: { onNavigate: () => void }) {
   const t = useTranslations('feed');
   const locale = useLocale();
   const market = useTranslations('market');
@@ -48,6 +48,7 @@ export function RecentlyViewedStrip() {
             key={item.id}
             href={`/equipment/${item.id}`}
             prefetch={false}
+            onClick={onNavigate}
             className="recently-viewed-card"
           >
             {item.mediaId ? (

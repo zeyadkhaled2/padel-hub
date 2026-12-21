@@ -172,3 +172,30 @@ test('finder loads on demand beyond the current category and reports failures', 
   await expect(dialog.getByText('Cross-category racket')).toHaveCount(0);
   await expect(dialog.getByRole('link', { name: 'Browse all rackets' })).toBeVisible();
 });
+
+test('viewing ads leaves the marketplace clear and history is available in Saved', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    localStorage.setItem('raketna_recently_viewed_v1', JSON.stringify([
+      { id: 'a', title: 'First viewed racket', mediaId: null, priceEgp: 8000 },
+      { id: 'b', title: 'Second viewed racket', mediaId: null, priceEgp: 1500 },
+    ]));
+  });
+  for (const locale of ['en', 'ar']) {
+    await page.goto('/' + locale);
+    for (let i = 0; i < 2; i++) {
+      await expect(page.locator('.recently-viewed-strip')).toHaveCount(0);
+      await page.locator('.feed-saved-mobile-btn:not(.feed-view-mobile-switch)').click();
+      const history = page.getByRole('dialog').locator('.recently-viewed-strip');
+      await expect(history.locator('a')).toHaveCount(2);
+      if (i === 1) {
+        await history.locator('.recently-viewed-clear').click();
+        await expect(history).toHaveCount(0);
+        expect(await page.evaluate(() => localStorage.getItem('raketna_recently_viewed_v1'))).toBeNull();
+      }
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toBeHidden();
+      if (i === 0) await page.locator('.feed-view-mobile-switch').click();
+    }
+  }
+});

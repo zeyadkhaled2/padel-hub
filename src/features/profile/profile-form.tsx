@@ -509,7 +509,17 @@ export function ProfileForm({
         </div>
       )}
 
-      <h1 className={styles.title}>{t('title')}</h1>
+      <div className={styles.pageHead}>
+        <h1 className={styles.title}>{t('title')}</h1>
+        {isAdmin && (
+          <Button asChild variant="secondary" className={styles.manage}>
+            <Link href="/admin">
+              <ShieldCheck size={16} aria-hidden />
+              <span>{adminQueueLabel}</span>
+            </Link>
+          </Button>
+        )}
+      </div>
 
       <div className="profile-hub">
         <section className="profile-hub-rail" aria-labelledby="profile-identity">
@@ -517,7 +527,7 @@ export function ProfileForm({
             mode="save"
             value={p.avatar_preset ?? ''}
             displayName={p.display_name}
-            size={96}
+            size={72}
             version={p.version}
             formAction={action}
             pending={pending}
@@ -532,19 +542,21 @@ export function ProfileForm({
               <h2 id="profile-identity" className="profile-hub-name">
                 <bdi>{p.display_name}</bdi>
               </h2>
+            </div>
+            <div className="profile-hub-meta">
               <span className="profile-hub-likes">
                 <Heart size={13} aria-hidden />
                 <span>{likesText}</span>
               </span>
-            </div>
-            <div className="profile-hub-meta">
               <span className="profile-account-type-pill">
                 {t(p.account_type === 'business' ? 'accountTypeShop' : 'accountTypePlayer')}
               </span>
-              <span className={styles.visibility}>
+              <span className={styles.visibility} data-public={storefrontIsPublic}>
                 {storefrontIsPublic ? <Globe size={14} aria-hidden /> : <Lock size={14} aria-hidden />}
                 {t(storefrontIsPublic ? 'rowVisibility' : 'privateSelected')}
               </span>
+            </div>
+            <div className={styles.sharing}>
               {storefrontIsPublic ? (
                 <>
                   <Button
@@ -612,14 +624,6 @@ export function ProfileForm({
                 <span>{t('enablePublicAction')}</span>
               </Button>
             )}
-            {isAdmin && (
-              <Button asChild variant="secondary" className="profile-hub-rail-btn">
-                <Link href="/admin">
-                  <ShieldCheck size={16} aria-hidden />
-                  <span>{adminQueueLabel}</span>
-                </Link>
-              </Button>
-            )}
           </div>
         </section>
 
@@ -652,8 +656,10 @@ export function ProfileForm({
           <div className={styles.primary}>
             <details className="profile-settings-summary">
               <summary className="profile-settings-summary-head">
+                <span className={styles.settingsIcon} aria-hidden><Pencil size={18} /></span>
                 <div className="profile-settings-summary-copy">
                   <strong>{t('settingsSummaryTitle')}</strong>
+                  <span>{t('settingsHint')}</span>
                 </div>
                 <span className="profile-settings-summary-chevron" aria-hidden>
                   <ChevronDown size={16} />
@@ -950,7 +956,7 @@ export function ProfileForm({
             <section className="profile-inline-ads-section" aria-labelledby="profile-listings-heading">
               <div className="profile-inline-ads-head">
                 <h2 id="profile-listings-heading" ref={listingsHeading} tabIndex={-1}>
-                  {t('activeListingsTitle')}
+                  {t('activeAdsHeading')}
                   {activeListings.length > 0 && (
                     <span className={styles.count}>{formatAmount(activeListings.length, locale)}</span>
                   )}
@@ -1047,6 +1053,7 @@ export function ProfileForm({
           </div>
 
           <aside className={styles.side} aria-label={t('tabPrivacy')}>
+            <h2 className={styles.accountHeading}>{t('tabPrivacy')}</h2>
             <details className={styles.privacyGuide}>
               <summary className={styles.privacySummary}>{t('privacyGuideTitle')}</summary>
               <div className="profile-hub-privacy-rows">
@@ -1067,8 +1074,6 @@ export function ProfileForm({
               </div>
             </details>
 
-            <FeedbackGroupCard variant="surface" />
-
             {signOutAction && (
               <form action={signOutAction} className={styles.signout}>
                 <Button variant="secondary" className="profile-hub-rail-btn" type="submit">
@@ -1079,6 +1084,7 @@ export function ProfileForm({
             )}
 
             {deletionSlot}
+            <FeedbackGroupCard variant="surface" />
           </aside>
         </div>
       </div>

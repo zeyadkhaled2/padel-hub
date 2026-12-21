@@ -15351,6 +15351,7 @@ html[data-theme="light"] .language.theme-switch {
    ========================================================================== */
 
 .recently-viewed-strip {
+  margin-block-start: 20px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -15402,27 +15403,22 @@ html[data-theme="light"] .language.theme-switch {
 }
 
 .recently-viewed-rail {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
-  overflow-x: auto;
-  padding-block-end: 2px;
-  scroll-snap-type: x proximity;
 }
 
 .recently-viewed-card {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  flex: 0 0 auto;
-  min-width: 184px;
-  max-width: 232px;
+  min-width: 0;
   padding: 6px 10px;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  background: var(--surface-2);
+  background: var(--surface-soft);
   color: var(--text);
   text-decoration: none;
-  scroll-snap-align: start;
 }
 
 .recently-viewed-card:hover,

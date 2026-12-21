@@ -22,6 +22,7 @@ import {
   EGYPT_GOVERNORATES,
   type EquipmentCategory,
 } from '@/lib/domain/equipment';
+import { RecentlyViewedStrip } from './recently-viewed-strip';
 import type { SavedPostPreview } from './feed-store';
 import type { MarketplaceSearchValues } from './types';
 
@@ -210,58 +211,51 @@ export function FeedSavedSidebar({
         {previewItems.length === 0 ? (
           <p className="feed-saved-empty">{tFeed('savedEmpty')}</p>
         ) : (
-          <>
-            <ul className="feed-saved-list">
-              {previewItems.map((post) => (
-                <li key={post.id} className="feed-saved-item">
-                  <Link
-                    href={`/equipment/${post.id}`}
-                    prefetch={false}
-                    className="feed-saved-item-link"
-                  >
-                    <span className="feed-saved-thumb">
-                      {post.mediaId ? (
-                        <img
-                          src={`/api/media/${post.mediaId}?listing=${post.id}&variant=thumb`}
-                          alt=""
-                          width={64}
-                          height={64}
-                          loading="lazy"
-                        />
-                      ) : (
-                        <LayoutGrid size={18} aria-hidden />
-                      )}
-                    </span>
-                    <span className="feed-saved-copy">
-                      <strong className="feed-saved-title">
-                        <bdi>{post.title}</bdi>
-                      </strong>
-                      <span className="feed-saved-price">{post.priceLabel}</span>
-                    </span>
-                  </Link>
-                  <button
-                    type="button"
-                    className="feed-saved-remove"
-                    aria-label={tFeed('unsavePost')}
-                    title={tFeed('unsavePost')}
-                    disabled={busy} onClick={() => onRemove(post.id)}
-                  >
-                    <X size={14} aria-hidden />
-                  </button>
-                </li>
-              ))}
-            </ul>
-
-            <button
-              type="button"
-              className="feed-saved-view-all"
-              onClick={onOpenAll}
-            >
-              <span>{tFeed('viewSavedPosts')}</span>
-              <ArrowRight size={15} className="icon-directional" aria-hidden />
-            </button>
-          </>
+          <ul className="feed-saved-list">
+            {previewItems.map((post) => (
+              <li key={post.id} className="feed-saved-item">
+                <Link
+                  href={`/equipment/${post.id}`}
+                  prefetch={false}
+                  className="feed-saved-item-link"
+                >
+                  <span className="feed-saved-thumb">
+                    {post.mediaId ? (
+                      <img
+                        src={`/api/media/${post.mediaId}?listing=${post.id}&variant=thumb`}
+                        alt=""
+                        width={64}
+                        height={64}
+                        loading="lazy"
+                      />
+                    ) : (
+                      <LayoutGrid size={18} aria-hidden />
+                    )}
+                  </span>
+                  <span className="feed-saved-copy">
+                    <strong className="feed-saved-title">
+                      <bdi>{post.title}</bdi>
+                    </strong>
+                    <span className="feed-saved-price">{post.priceLabel}</span>
+                  </span>
+                </Link>
+                <button
+                  type="button"
+                  className="feed-saved-remove"
+                  aria-label={tFeed('unsavePost')}
+                  title={tFeed('unsavePost')}
+                  disabled={busy} onClick={() => onRemove(post.id)}
+                >
+                  <X size={14} aria-hidden />
+                </button>
+              </li>
+            ))}
+          </ul>
         )}
+        <button type="button" className="feed-saved-view-all" onClick={onOpenAll}>
+          <span>{tFeed('savedAndRecent')}</span>
+          <ArrowRight size={15} className="icon-directional" aria-hidden />
+        </button>
       </div>
     </aside>
   );
@@ -345,6 +339,7 @@ export function SavedPostsSheet({
               ))}
             </ul>
           )}
+          <RecentlyViewedStrip onNavigate={() => onOpenChange(false)} />
         </div>
       </SheetContent>
     </Sheet>
