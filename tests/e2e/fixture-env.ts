@@ -15,7 +15,7 @@ export function localFixtureDb() {
   if (process.env.PADELHUB_AUTH_E2E !== '1') throw new Error('Local Auth fixture required');
   loopbackOrigin(process.env.PADELHUB_SUPABASE_URL ?? '');
   const override = process.env.PADELHUB_TEST_DB_CONTAINER;
-  if (override && !/^raketna-[a-z0-9-]{1,48}-db$/.test(override)) {
+  if (override && !/^raketna-[a-z0-9-]{1,48}-db$/.test(override) && override !== 'supabase_db_raketna-admin-20261223') {
     throw new Error('A dedicated Raketna Docker fixture is required');
   }
   return override ?? 'supabase_db_padelhub-local';

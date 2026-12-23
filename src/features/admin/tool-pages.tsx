@@ -17,6 +17,7 @@ import { fetchAdminAnalytics, fetchAdminAudit, fetchAdminOperations, requireAdmi
 import { auditFilters, auditPageHref, parseAuditCursor, parseAuditFilter } from './audit-pagination';
 import { AdminShell } from './shell';
 import { AdminPageHeader } from './workspace-ui';
+import { AdminGrowthIntelligence } from './growth-intelligence';
 
 type PageProps = { params: Promise<{ locale: string }> };
 type Tool = 'analytics' | 'audit' | 'settings' | 'operations';
@@ -37,8 +38,10 @@ async function AdminToolPage({ section, locale, read }: {
   );
 }
 
-export async function AdminAnalyticsPage({ params }: PageProps) {
-  const { locale } = await params;
+export async function AdminAnalyticsPage({ params, searchParams }: PageProps & {
+  searchParams: Promise<{ growthCategory?: string | string[] }>;
+}) {
+  const [{ locale }, { growthCategory }] = await Promise.all([params, searchParams]);
   const t = await getTranslations('admin');
   return <AdminToolPage section="analytics" locale={locale} read={async client => {
     const overview = await fetchAdminAnalytics(client);
@@ -67,6 +70,7 @@ export async function AdminAnalyticsPage({ params }: PageProps) {
           ))}
         </dl>
       </section>
+      <AdminGrowthIntelligence client={client} locale={locale} category={growthCategory} />
       <IosInterestAdminCard locale={locale} />
       <div className="grid items-start gap-[var(--admin-gap)]">
         <MarketplaceTrendsSection trends={overview.trends} windowEndUtc={overview.window_end_utc} />
