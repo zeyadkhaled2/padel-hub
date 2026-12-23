@@ -22,6 +22,7 @@ import { parsePageParam, uuidSchema } from '@/lib/validation/shared';
 import { FeaturedControl, fetchAdminFeaturedState } from './featured';
 import { formatCairoTimestamp } from './format';
 import { inventoryReturnHref, type InventoryParams } from './inventory';
+import { isPendingReviewQueue } from './review-workbench';
 import { decideListing, removeListing } from './actions';
 import { MfaForm, ReviewForm } from './forms';
 import {
@@ -131,7 +132,7 @@ async function AdminOverviewContent({
                           >
                             <div className="flex min-w-0 flex-col gap-1">
                               <Link
-                                href={`/admin/listings/${item.id}`}
+                                href={`/admin/listings/${item.id}?returnTo=${encodeURIComponent('/admin/listings?status=pending&sort=pending')}`}
                                 prefetch={false}
                                 className="inline-flex min-h-10 min-w-0 items-center gap-2 font-semibold text-primary underline-offset-4 hover:underline"
                               >
@@ -304,7 +305,8 @@ export async function AdminReviewPage({
   searchParams: Promise<InventoryParams>;
 }) {
   const { locale, id } = await params;
-  const returnTo = inventoryReturnHref((await searchParams).returnTo);
+  const query = await searchParams;
+  const returnTo = inventoryReturnHref(query.returnTo);
   const inventory = await getTranslations('admin.inventory');
   if (!uuidSchema.safeParse(id).success) notFound();
 
@@ -400,6 +402,11 @@ export async function AdminReviewPage({
             <ArrowLeft aria-hidden className="rtl:rotate-180" />
             {inventory('title')}
           </Link>
+          {inspection.seller_public_id && snapshot.listing.status === 'pending' && (
+            <Link href={`/admin/sellers/${inspection.seller_public_id}`} prefetch={false} className={buttonVariants({ variant: 'outline', size: 'sm', className: detailStyles.back })}>
+              {t('workbench.sellerHistory')}
+            </Link>
+          )}
         </div>
 
         <AdminPageHeader
@@ -422,6 +429,20 @@ export async function AdminReviewPage({
           )}
         />
 
+        {query.done === '1' && (
+          <Alert role="status" variant="success">{t('saved')}</Alert>
+        )}
+        {query.done === '1' && snapshot.listing.status !== 'pending' && (
+          <Alert role="status" variant="info">{t('notPending')}</Alert>
+        )}
+        {snapshot.listing.status === 'pending' && (
+          <section aria-label={t('workbench.quickFacts')} className={detailStyles.reviewSummary} data-review-summary>
+            <div><span>{e('price_egp')}</span><strong><bdi>{snapshot.listing.price_egp === null ? t('workbench.notPriced') : new Intl.NumberFormat(locale, { style: 'currency', currency: 'EGP', maximumFractionDigits: 0 }).format(snapshot.listing.price_egp)}</bdi></strong></div>
+            <div><span>{e('offer_type')}</span><strong>{snapshot.listing.offer_type ? e(snapshot.listing.offer_type) : '—'}</strong></div>
+            <div><span>{e('condition')}</span><strong>{snapshot.listing.condition ? e(snapshot.listing.condition) : '—'}</strong></div>
+            <div><span>{photoText('title')}</span><strong>{snapshot.media_manifest.length.toLocaleString(locale)}</strong></div>
+          </section>
+        )}
         <div className={detailStyles.detailGrid}>
           <div className={detailStyles.stack}>
             <Card as="section" aria-labelledby="review-media" className={cn(detailStyles.panel, detailStyles.panelBody)}>
@@ -438,6 +459,7 @@ export async function AdminReviewPage({
                       href={`/api/admin/listings/${id}/photos/${item.media_id}?variant=full`}
                       target="_blank"
                       rel="noreferrer"
+                      className="block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                     >
                       <AdminPhotoPreview
                         fallback={inventory('noPhoto')}
@@ -458,7 +480,6 @@ export async function AdminReviewPage({
               )}
             </Card>
 
-            <FeaturedEvidence client={gate.client} id={id} />
             <Card as="section" aria-labelledby="review-listing-details" className={cn(detailStyles.panel, detailStyles.panelBody)}>
               <h2 id="review-listing-details" className={cn(detailStyles.heading, 'mb-2.5')}>{inventory('listing')}</h2>
               <dl className={cn('listing-detail-fields', detailStyles.facts)}>
@@ -499,6 +520,7 @@ export async function AdminReviewPage({
                 })}
               </dl>
             </Card>
+            <FeaturedEvidence client={gate.client} id={id} />
           </div>
 
           <aside className={detailStyles.stack}>
@@ -580,18 +602,11 @@ export async function AdminReviewPage({
               </details>
             </Card>
 
-            <FeaturedControl
-              client={gate.client}
-              locale={locale}
-              id={id}
-              version={snapshot.listing.version}
-              allowStart={snapshot.listing.status === 'active' && inspection.public_visible}
-              initialState={featuredState}
-            />
             {snapshot.listing.status === 'pending' ? (
               <Card as="section" id="listing-decision" aria-labelledby="listing-decision-heading" className={cn(detailStyles.panel, detailStyles.panelBody, 'scroll-mt-4')}>
                 <h2 id="listing-decision-heading" className={cn(detailStyles.heading, 'mb-3')}>{t('review')}</h2>
-                <ReviewForm action={submitReview} identityChange={pendingIdentityChange} />
+                <p className="mb-3 text-sm text-muted-foreground">{t('reviewHint')}</p>
+                <ReviewForm action={submitReview} identityChange={pendingIdentityChange} advanceByDefault={isPendingReviewQueue(returnTo)} />
               </Card>
             ) : inspection.public_visible ? (
               <Card as="section" className={cn(detailStyles.panel, detailStyles.panelBody)}>
@@ -606,6 +621,15 @@ export async function AdminReviewPage({
             ) : (
               <p role="status" className="px-1 text-sm text-muted-foreground">{inventory('noActions')}</p>
             )}
+
+            <FeaturedControl
+              client={gate.client}
+              locale={locale}
+              id={id}
+              version={snapshot.listing.version}
+              allowStart={snapshot.listing.status === 'active' && inspection.public_visible}
+              initialState={featuredState}
+            />
 
             {inspection.decision && (
               <Card as="section" className={cn(detailStyles.panel, detailStyles.panelBody)}>

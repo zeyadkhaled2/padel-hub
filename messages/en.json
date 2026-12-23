@@ -1219,7 +1219,12 @@
     "workspaceLabel": "Admin workspace",
     "navLabel": "Admin navigation",
     "workbench": {
-      "listingHistory": "Listing timeline · Cairo time"
+      "listingHistory": "Listing timeline · Cairo time",
+      "advance": "Open the next pending ad after saving",
+      "quickFacts": "Review essentials",
+      "notPriced": "Not priced",
+      "sellerHistory": "View seller history",
+      "advanceHint": "Oldest remaining ad in the current filters. Returns to the queue when none remain."
     },
     "tools": {
       "notAvailable": "Not available",

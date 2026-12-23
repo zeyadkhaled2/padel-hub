@@ -192,6 +192,7 @@ export type ReviewDecisionState = {
   message?: ReviewDecisionMessage;
   reason?: string;
   boostDecision?: 'keep' | 'revoke';
+  advance?: boolean;
 };
 
 export const REVIEW_DISPLAY_FIELD_KEYS = [

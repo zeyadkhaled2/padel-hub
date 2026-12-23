@@ -5,6 +5,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { localeValue } from '@/features/auth/types';
 import { verifiedClient } from '@/server/supabase/server';
 import { inventoryReturnHref } from './inventory';
+import { persistReviewDecision } from './review-workbench';
 import {
   mapAdminSellerRpcError,
   parseAccountTypeUpdateForm,
@@ -19,7 +20,6 @@ import type { MfaState, ReviewDecisionState, ReviewSnapshot } from './types';
 import {
   mapAdminDecisionRpcError,
   parseAdminAccess,
-  parseReviewDecision,
   parseTotpVerification,
 } from './validation';
 
@@ -106,46 +106,9 @@ export async function decideListing(
   const client = await verifiedClient();
   if (!client) return { message: 'signin' };
 
-  const parsed = parseReviewDecision(snapshot, form);
-  if (!parsed.ok) {
-    return { message: parsed.message, reason: parsed.reason };
-  }
-
-  const rawBoostDecision = form.get('boostDecision');
-  const boostDecision =
-    rawBoostDecision === 'keep' || rawBoostDecision === 'revoke' ? rawBoostDecision : undefined;
-  if (parsed.intent === 'approve' && requireBoostDecision && !boostDecision) {
-    return { message: 'boostDecisionRequired', reason: parsed.reason };
-  }
-
-  const baseArgs = {
-    p_listing_id: snapshot.listing.id,
-    p_expected_listing_version: snapshot.listing.version,
-    p_expected_content_version: snapshot.listing.content_version,
-    p_expected_profile_version: snapshot.profile.version,
-    p_reviewed_manifest: snapshot.media_manifest,
-  };
-
-  const result =
-    parsed.intent === 'approve'
-      ? requireBoostDecision && boostDecision
-        ? await client.rpc('admin_approve_listing_featured', {
-            ...baseArgs,
-            p_boost_decision: boostDecision,
-          })
-        : await client.rpc('admin_approve_listing', baseArgs)
-      : await client.rpc('admin_reject_listing', { ...baseArgs, p_reason: parsed.reason });
-
-  if (result.error) {
-    return {
-      message: mapAdminDecisionRpcError(result.error),
-      reason: parsed.reason,
-      boostDecision,
-    };
-  }
-
-  const destination = inventoryReturnHref(returnTo);
-  redirect(`/${localeValue(locale)}${destination}${destination.includes('?') ? '&' : '?'}done=1`);
+  const outcome = await persistReviewDecision(client, snapshot, form, returnTo, requireBoostDecision);
+  if (outcome.state) return outcome.state;
+  redirect(`/${localeValue(locale)}${outcome.destination}`);
 }
 
 export async function removeListing(locale: string, snapshot: ReviewSnapshot, _state: ReviewDecisionState, form: FormData, returnTo: string): Promise<ReviewDecisionState> {

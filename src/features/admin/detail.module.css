@@ -159,3 +159,29 @@
   .panel :global([data-slot="card-header"]),
   .panel :global([data-slot="card-content"]) { padding-inline: 0.75rem; }
 }
+
+
+/* Review essentials stay visible before the full evidence; use logical sizes for RTL. */
+.reviewSummary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--border);
+}
+.reviewSummary > div {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  padding: 0.65rem 0.85rem;
+  gap: 0.25rem;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+.reviewSummary span { color: var(--muted); font-size: 0.75rem; font-weight: 600; }
+.reviewSummary strong { color: var(--text); font-size: 0.95rem; font-weight: 700; }
+@media (min-width: 768px) {
+  .reviewSummary { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}

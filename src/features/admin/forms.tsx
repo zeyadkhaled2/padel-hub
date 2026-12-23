@@ -67,10 +67,12 @@ export function ReviewForm({
   action,
   removal = false,
   identityChange = null,
+  advanceByDefault = false,
 }: {
   action: (state: ReviewDecisionState, form: FormData) => Promise<ReviewDecisionState>;
   removal?: boolean;
   identityChange?: FeaturedIdentityChange | null;
+  advanceByDefault?: boolean;
 }) {
   const t = useTranslations('admin');
   const featured = useTranslations('featured');
@@ -89,7 +91,7 @@ export function ReviewForm({
     : '';
 
   return (
-    <form action={submit} className="flex flex-col gap-3">
+    <form action={submit} className="flex flex-col gap-3" aria-busy={busy} data-review-form>
       {state.message && (
         <Alert role="alert" variant="destructive">
           {t(state.message)}
@@ -163,6 +165,15 @@ export function ReviewForm({
           required={removal}
         />
       </div>
+      {!removal && (
+        <label className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg border border-border bg-background px-3 py-2 text-sm">
+          <input type="checkbox" name="advance" value="1" defaultChecked={state.advance ?? advanceByDefault} disabled={busy || state.message === 'conflict'} className="size-4 shrink-0 accent-primary" />
+          <span className="flex flex-col gap-0.5">
+            <span className="font-semibold">{t('workbench.advance')}</span>
+            <span className="text-xs text-muted-foreground">{t('workbench.advanceHint')}</span>
+          </span>
+        </label>
+      )}
       <div className="mt-1 flex flex-wrap gap-2.5">
         {!removal && (
           <Button
