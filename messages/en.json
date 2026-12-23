@@ -1044,6 +1044,39 @@
     "sellerAccountNotice": "Account labels do not imply verification."
   },
   "admin": {
+    "growth": {
+      "heading": "Growth opportunities",
+      "description": "Review actionable signals from active, publicly visible marketplace ads.",
+      "unavailable": "Growth intelligence is unavailable. Retry later; missing data is not an empty result.",
+      "filterLabel": "Filter growth shortlists by category",
+      "allCategories": "All categories",
+      "categories": {
+        "rackets": "Rackets",
+        "balls": "Balls",
+        "shoes": "Shoes",
+        "accessories": "Accessories"
+      },
+      "engagementTitle": "High views, few WhatsApp clicks",
+      "engagementHint": "At least {minViews} recorded views and a click-to-view ratio of 5% or less. Up to {limit}, highest views first.",
+      "window": "Complete UTC days: {from} – {to}",
+      "engagementEmpty": "No ads meet these criteria for the selected category and period. A small sample is not evidence of poor performance.",
+      "views": "Views",
+      "clicks": "Button clicks",
+      "ratio": "Click ratio",
+      "engagementCaution": "Counts are recorded events, not unique buyers or confirmed sales. Redirect requests are excluded from button clicks. Review the photos, price and description before drawing conclusions.",
+      "staleTitle": "Availability follow-up",
+      "staleHint": "Active ads with no recorded update, publication or availability confirmation for at least {days} days. Up to {limit}, oldest first.",
+      "staleEmpty": "No active ads meet the age threshold for this category.",
+      "lastActivity": "Last recorded activity",
+      "staleCaution": "Age alone does not show whether an item is sold. Review the ad or seller before deciding on any follow-up.",
+      "supplyTitle": "Inventory coverage",
+      "supplyHint": "Current visible active ads by category. Thin supply means {maximum} ads or fewer.",
+      "supplyCaution": "Low inventory is a supply gap, not proof of unmet buyer demand. Reserved, closed and hidden ads are excluded.",
+      "thinSupply": "Thin supply",
+      "sellerLink": "Open seller @{username}",
+      "supplyLink": "Browse {category} admin inventory; {count} publicly visible active ads"
+    },
+
     "bulkEntry": {
       "sellerTool": {
         "open": "Open CSV import",
