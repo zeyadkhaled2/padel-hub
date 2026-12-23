@@ -124,7 +124,7 @@ test('pending workbench: real authenticated approvals and rejections advance saf
     await expect(page.getByText('No ads match this view.', { exact: false })).toBeVisible();
     expect((await sellerPage.request.get(`/en/equipment/${second.id}`)).status()).toBe(404);
     await sellerPage.goto(`/en/account/listings/${second.id}`);
-    await expect(sellerPage.getByText('Synthetic correction required.', { exact: true })).toBeVisible();
+    await expect(sellerPage.getByRole('region', { name: 'Your ad needs a small update', exact: true }).filter({ visible: true }).getByText('Synthetic correction required.', { exact: true })).toBeVisible();
   } finally {
     await sellerContext.close();
   }
