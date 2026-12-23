@@ -242,6 +242,14 @@ try {
             await page.setViewportSize({width,height:240});
             const panel = menu.locator('[data-admin-tools]').locator('..').locator('..');
             assert(await panel.evaluate(node => node.getBoundingClientRect().bottom <= innerHeight + 1), 'Tools panel fits a short viewport');
+            assert(await panel.evaluate(node => node.getBoundingClientRect().top >= -1), 'Tools panel starts inside the viewport');
+            assert(await panel.evaluate(node => {
+              if (node.scrollHeight <= node.clientHeight || getComputedStyle(node).overflowY !== 'auto') return false;
+              node.scrollTop = node.scrollHeight;
+              const scrollsInternally = node.scrollTop > 0;
+              node.scrollTop = 0;
+              return scrollsInternally;
+            }), 'Tools remain reachable through internal scrolling at short viewport height');
             await page.setViewportSize({width,height});
           }
         }

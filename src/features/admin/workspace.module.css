@@ -135,7 +135,9 @@
   inset-block-start: 100%;
   inset-inline-end: 0;
   inline-size: min(15.5rem, calc(100vw - 2rem));
-  max-block-size: calc(100dvh - 4.5rem);
+  box-sizing: border-box;
+  max-block-size: min(var(--admin-menu-available-height, 100dvh), max(0px, calc(100dvh - var(--admin-menu-anchor-offset, 5rem) - 8px)));
+  min-block-size: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -145,6 +147,7 @@
   background: var(--surface);
   box-shadow: 0 12px 30px rgb(0 0 0 / 0.18);
 }
+.mobileMenuPanel[data-placement='above'] { inset-block-start: auto; inset-block-end: 100%; }
 .mobileMenuPanel .navList { grid-template-columns: minmax(0, 1fr); }
 .mobileMenuPanel .navLink { justify-content: flex-start; padding-inline: 0.625rem; text-align: start; }
 .mobileMenuPanel .navIcon { display: block; }
