@@ -288,8 +288,11 @@ try {
       }
     }
   }
+  assert.equal(overviewReads,overviewReadsBeforeTools,'Tools must not request the broad overview');
   await page.setViewportSize({width:390,height:880});
   await page.goto(origin+'/en/admin');
+  assert.equal(overviewReads,overviewReadsBeforeTools+1,'Explicit overview navigation requests exactly one broad overview');
+  const overviewReadsAfterOverview = overviewReads;
   const toolDisclosure=page.locator('[data-admin-workspace]:visible aside details').filter({has:page.locator('[data-admin-tools]')});
   await expect(toolDisclosure).not.toHaveAttribute('open');
   await toolDisclosure.locator('summary').focus();
@@ -328,7 +331,7 @@ try {
     await page.goto(origin+'/en/admin/'+tool);
     await expect(page.locator('[data-admin-workspace]:visible main [role="alert"]')).toBeVisible();
   }
-  assert.equal(overviewReads,overviewReadsBeforeTools,'Tools must not request the broad overview');
+  assert.equal(overviewReads,overviewReadsAfterOverview,'Tools must not request the broad overview after intentional overview navigation');
   const reads = () => overviewReads + sellerReads + scopedReads;
   const baseline = reads();
   gateMode='nonAdmin';
