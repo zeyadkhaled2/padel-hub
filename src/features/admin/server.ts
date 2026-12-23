@@ -4,6 +4,7 @@ import { notFound, redirect } from 'next/navigation';
 import { localeValue } from '@/features/auth/types';
 import { verifiedClient } from '@/server/supabase/server';
 import { inspectionSchema } from './inventory';
+import type { AuditCursor, AuditFilter } from './audit-pagination';
 import type {
   AdminAccess,
   AdminDashboardOverview,
@@ -12,6 +13,9 @@ import type {
 import {
   parseAdminAccess,
   parseAdminDashboardOverview,
+  parseAdminAnalyticsSummary,
+  parseAdminOperationsSummary,
+  parseAdminAuditPage,
   parsePendingListingsPage,
   parseReviewSnapshot,
   parseReadOnlyInspection,
@@ -49,6 +53,29 @@ export async function fetchAdminOverview(
   if (!parsed) return { overview: null, error: true };
   return { overview: parsed, error: false };
 }
+
+
+// Never fall back to the full overview if the migration is missing or the gate fails.
+// A malformed/denied scoped response is an unavailable state, not fake zeroes.
+export async function fetchAdminAnalytics(client: SupabaseClient) {
+  const { data, error } = await client.rpc('admin_analytics_summary');
+  return error ? null : parseAdminAnalyticsSummary(data);
+}
+
+export async function fetchAdminOperations(client: SupabaseClient) {
+  const { data, error } = await client.rpc('admin_operations_summary');
+  return error ? null : parseAdminOperationsSummary(data);
+}
+
+export async function fetchAdminAudit(client: SupabaseClient, filter: AuditFilter, cursor: AuditCursor | null) {
+  const { data, error } = await client.rpc('admin_audit_page', {
+    p_target: filter,
+    p_before_at: cursor?.before ?? null,
+    p_before_id: cursor?.id ?? null,
+  });
+  return error ? null : parseAdminAuditPage(data);
+}
+
 
 export async function fetchPendingListings(
   client: SupabaseClient,

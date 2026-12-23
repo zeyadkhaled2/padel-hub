@@ -231,6 +231,25 @@ export function parseAdminDashboardOverview(raw: unknown): AdminDashboardOvervie
   return parsed.success ? parsed.data : null;
 }
 
+
+// Scoped tools deliberately reuse the existing overview field validators.
+export function parseAdminAnalyticsSummary(raw: unknown) {
+  const parsed = adminDashboardOverviewSchema.pick({ window_end_utc: true, kpis: true, trends: true }).safeParse(raw);
+  return parsed.success ? parsed.data : null;
+}
+
+export function parseAdminOperationsSummary(raw: unknown) {
+  const parsed = adminDashboardOverviewSchema.shape.needs_attention.safeParse(raw);
+  return parsed.success ? parsed.data : null;
+}
+
+export function parseAdminAuditPage(raw: unknown) {
+  const parsed = z.array(adminActivityItemSchema).max(13).safeParse(raw);
+  if (!parsed.success) return null;
+  return { items: parsed.data.slice(0, 12), hasMore: parsed.data.length > 12 };
+}
+
+
 export function getActivityActionTranslationKey(action: string): AdminActivityActionKey {
   if (action in KNOWN_ACTIVITY_ACTIONS) {
     return KNOWN_ACTIVITY_ACTIONS[action as keyof typeof KNOWN_ACTIVITY_ACTIONS];

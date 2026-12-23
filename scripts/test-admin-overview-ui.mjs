@@ -38,13 +38,15 @@ const sample = {
 };
 let metricMode = 'populated';
 let overviewReads = 0;
+let scopedReads = 0;
 let sellerReads = 0;
 let gateMode = 'allowed';
 let trackUnexpectedRpcs = false;
 const unexpectedRpcs = [];
 const mock = http.createServer(async (req, res) => {
   res.setHeader('content-type','application/json');
-  req.resume();
+  let requestBody = '';
+  for await (const chunk of req) requestBody += chunk;
   const send = (body) => res.end(JSON.stringify(body));
   const path = new URL(req.url, origin).pathname;
   if(path === '/auth/v1/settings') return send({ mailer_autoconfirm: false, external: { email: true } });
@@ -57,23 +59,53 @@ const mock = http.createServer(async (req, res) => {
     if (metricMode === 'unavailable') { res.statusCode=503; return send(null); }
     return send({ defaults: { individual: 3, business: 24 } });
   }
-  if(path === '/rest/v1/rpc/admin_dashboard_overview') {
-    overviewReads++;
+  const scopedOverviewPaths = ['admin_dashboard_overview','admin_analytics_summary','admin_operations_summary','admin_audit_page'];
+  const rpcName = path.split('/').at(-1);
+  if(scopedOverviewPaths.includes(rpcName) && path.startsWith('/rest/v1/rpc/')) {
+    if (rpcName === 'admin_dashboard_overview') overviewReads++;
+    else scopedReads++;
     if (metricMode === 'unavailable') { res.statusCode=503; return send(null); }
+    let response = sample;
     if (metricMode === 'legacy') {
       const withoutClicks = (metrics) => Object.fromEntries(Object.entries(metrics).filter(([key]) => key !== 'whatsapp_clicks'));
-      return send({ ...sample, trends: { period_7d: withoutClicks(period7),
-        period_30d: withoutClicks(period30), daily_engagement: points.map(withoutClicks) } });
+      response = { ...sample, trends: { period_7d: withoutClicks(period7),
+        period_30d: withoutClicks(period30), daily_engagement: points.map(withoutClicks) } };
     }
-    if (metricMode === 'empty') return send({ ...sample,
+    if (metricMode === 'empty') response = { ...sample,
       kpis: Object.fromEntries(Object.keys(sample.kpis).map(k => [k,0])),
       needs_attention: { pending_listings: 0, oldest_pending_submitted_at: null, open_reports: 0,
         oldest_open_report_at: null, suspended_sellers: 0 },
       trends: { period_7d: Object.fromEntries(Object.keys(period7).map(k => [k,0])),
         period_30d: Object.fromEntries(Object.keys(period30).map(k => [k,0])), daily_engagement: [] },
-      recent_activity: [] });
-    return send(sample);
+      recent_activity: [] };
+    if (rpcName === 'admin_analytics_summary') return send({
+      window_end_utc:response.window_end_utc, kpis:response.kpis,trends:response.trends,
+    });
+    if (rpcName === 'admin_operations_summary') return send(response.needs_attention);
+    if (rpcName === 'admin_audit_page') {
+      const {p_target,p_before_id,p_before_at} = JSON.parse(requestBody || '{}');
+      const rows = metricMode === 'audit-pagination'
+        ? Array.from({length:14}, (_, i) => ({...sample.recent_activity[0], id:14-i,
+          target_label:'Synthetic audit event '+(14-i), created_at:'2026-12-14T14:00:00.123456+00:00'}))
+        : response.recent_activity;
+      if (p_before_id!==null) assert.equal(p_before_at,'2026-12-14T14:00:00.123456+00:00');
+      return send(rows.filter(row => (p_target==='all'||row.target_type===p_target)
+        && (p_before_id===null||row.id<p_before_id)).slice(0,13));
+    }
+    return send(response);
   }
+
+  if(path === '/rest/v1/rpc/admin_growth_intelligence') {
+    scopedReads++;
+    if(metricMode === 'unavailable') { res.statusCode=503; return send(null); }
+    const { p_category='' } = JSON.parse(requestBody || '{}');
+    const today = Date.now();
+    const day = offset => new Date(today - offset*86400000).toISOString().slice(0,10);
+    const categories = ['rackets','balls','shoes','accessories'];
+    return send({generated_at:new Date(today).toISOString(),window_start_utc:day(7),window_end_utc:day(1),
+      category:p_category,high_views:[],stale:[],supply:categories.map(category => ({category,active_count:0}))});
+  }
+
   if(path === '/rest/v1/rpc/admin_pending_listings') return send(metricMode === 'empty' ? { total:0, items:[] } : { total:7, items:[
     { id: listingId, title: 'Synthetic sample racket', category:'rackets', submitted_at:'2026-12-14T12:42:00Z', display_name:'Sample seller' },
   ] });
@@ -191,6 +223,7 @@ try {
   await expect(bars).toHaveCount(0);
   metricMode='populated';
   const toolPaths = ['analytics', 'audit', 'settings', 'operations'];
+  const overviewReadsBeforeTools = overviewReads;
   trackUnexpectedRpcs = true;
   for(const [width,height] of [[320,860],[390,880],[768,1024],[1440,1100]]){
     await page.setViewportSize({width,height});
@@ -260,9 +293,24 @@ try {
   await toolDisclosure.getByRole('link',{name:'Audit log'}).click();
   await page.waitForURL('**/admin/audit');
   await page.locator('main').getByRole('link',{name:'Sellers',exact:true}).click();
-  await expect(page.getByText('No recent activity for this filter.')).toBeVisible();
+  await expect(page.getByText('No activity for this filter.')).toBeVisible();
   await page.locator('main').getByRole('link',{name:'Ads',exact:true}).click();
   await expect(page.locator('main').getByRole('link',{name:'Synthetic sample listing'})).toBeVisible();
+  // Real UI sends a bounded cursor; verify its raw microsecond timestamp survives
+  // URL encoding, pagination doesn't duplicate rows, and filter changes reset it.
+  metricMode='audit-pagination';
+  await page.goto(origin+'/en/admin/audit');
+  await expect(page.locator('main').getByRole('link',{name:'Synthetic audit event 14',exact:true})).toBeVisible();
+  await expect(page.locator('main').getByRole('link',{name:'Synthetic audit event 3',exact:true})).toBeVisible();
+  await expect(page.locator('main').getByRole('link',{name:'Synthetic audit event 2',exact:true})).toHaveCount(0);
+  await page.getByRole('link',{name:'Older activity',exact:true}).click();
+  await expect(page.locator('main').getByRole('link',{name:'Synthetic audit event 2',exact:true})).toBeVisible();
+  await expect(page.locator('main').getByRole('link',{name:'Synthetic audit event 3',exact:true})).toHaveCount(0);
+  await expect(page.getByRole('link',{name:'Older activity',exact:true})).toHaveCount(0);
+  await page.getByRole('link',{name:'Newest',exact:true}).click();
+  await expect(page.locator('main').getByRole('link',{name:'Synthetic audit event 14',exact:true})).toBeVisible();
+  metricMode='populated';
+
   metricMode='legacy';
   await page.goto(origin+'/en/admin/analytics');
   await expect(page.locator('[data-admin-analytics-metric="clicks"]')).toHaveText('Not available');
@@ -272,7 +320,8 @@ try {
     await page.goto(origin+'/en/admin/'+tool);
     await expect(page.locator('[data-admin-workspace]:visible main [role="alert"]')).toBeVisible();
   }
-  const reads = () => overviewReads + sellerReads;
+  assert.equal(overviewReads,overviewReadsBeforeTools,'Tools must not request the broad overview');
+  const reads = () => overviewReads + sellerReads + scopedReads;
   const baseline = reads();
   gateMode='nonAdmin';
   for(const tool of toolPaths) {

@@ -1236,14 +1236,17 @@
         "redirectsHint": "Redirect requests can include repeat traffic or bots."
       },
       "audit": {
-        "description": "Up to 12 recent marketplace events. Filters apply to this list only.",
-        "filterLabel": "Filter recent activity by target",
+        "description": "Browse marketplace activity in pages of 12. Filters apply to all matching events.",
+        "filterLabel": "Filter activity by target",
         "filters": {
           "all": "All activity",
           "listing": "Ads",
           "profile": "Sellers"
         },
-        "noMatches": "No recent activity for this filter."
+        "noMatches": "No activity for this filter.",
+        "newest": "Newest",
+        "older": "Older activity",
+        "paginationLabel": "Audit history pagination"
       },
       "settings": {
         "description": "See the marketplace defaults currently in use.",

@@ -13,7 +13,8 @@ import { cn } from '@/lib/utils';
 import { FeaturedControl } from './featured';
 import { formatUtcDay } from './format';
 import { InventoryMixCard, MarketplaceTrendsSection, NeedsAttentionPanel, RecentActivitySection } from './overview-sections';
-import { fetchAdminOverview, requireAdminAccess } from './server';
+import { fetchAdminAnalytics, fetchAdminAudit, fetchAdminOperations, requireAdminAccess } from './server';
+import { auditFilters, auditPageHref, parseAuditCursor, parseAuditFilter } from './audit-pagination';
 import { AdminShell } from './shell';
 import { AdminPageHeader } from './workspace-ui';
 
@@ -40,7 +41,7 @@ export async function AdminAnalyticsPage({ params }: PageProps) {
   const { locale } = await params;
   const t = await getTranslations('admin');
   return <AdminToolPage section="analytics" locale={locale} read={async client => {
-    const { overview } = await fetchAdminOverview(client);
+    const overview = await fetchAdminAnalytics(client);
     if (!overview) return <>
       <Alert role="alert" variant="destructive">{t('overview.overviewUnavailable')}</Alert>
       <IosInterestAdminCard locale={locale} />
@@ -75,30 +76,34 @@ export async function AdminAnalyticsPage({ params }: PageProps) {
   }} />;
 }
 
-const auditFilters = ['all', 'listing', 'profile'] as const;
-
 export async function AdminAuditPage({ params, searchParams }: PageProps & {
-  searchParams: Promise<{ target?: string | string[] }>;
+  searchParams: Promise<{ target?: string | string[]; before?: string | string[]; id?: string | string[] }>;
 }) {
-  const [{ locale }, { target: raw }] = await Promise.all([params, searchParams]);
+  const [{ locale }, query] = await Promise.all([params, searchParams]);
   const t = await getTranslations('admin');
-  const filter = raw === 'listing' || raw === 'profile' ? raw : 'all';
+  const filter = parseAuditFilter(query.target);
+  const cursor = parseAuditCursor(query.before, query.id);
   return <AdminToolPage section="audit" locale={locale} read={async client => {
-    const { overview } = await fetchAdminOverview(client);
-    if (!overview) return <Alert role="alert" variant="destructive">{t('overview.overviewUnavailable')}</Alert>;
-    const items = filter === 'all' ? overview.recent_activity : overview.recent_activity.filter(item => item.target_type === filter);
+    const page = await fetchAdminAudit(client, filter, cursor);
+    if (!page) return <Alert role="alert" variant="destructive">{t('overview.overviewUnavailable')}</Alert>;
+    const lastItem = page.items.at(-1);
+    const next = page.hasMore && lastItem ? parseAuditCursor(lastItem.created_at, String(lastItem.id)) : null;
     return <>
-      <RecentActivitySection items={items} linkTargets emptyText={filter === 'all' ? undefined : t('tools.audit.noMatches')} controls={
+      <RecentActivitySection items={page.items} linkTargets emptyText={filter === 'all' ? undefined : t('tools.audit.noMatches')} controls={
         <nav aria-label={t('tools.audit.filterLabel')} className="mb-4 flex flex-wrap gap-1.5 border-b border-border/50 pb-3">
           {auditFilters.map(value => <Link
             key={value}
-            href={value === 'all' ? '/admin/audit' : `/admin/audit?target=${value}`}
+            href={auditPageHref(value)}
             prefetch={false}
             aria-current={filter === value ? 'true' : undefined}
             className={buttonVariants({ variant: filter === value ? 'tonal' : 'outline', className: 'min-h-11' })}
           >{t(`tools.audit.filters.${value}`)}</Link>)}
         </nav>
       } />
+      {(cursor || next) && <nav aria-label={t('tools.audit.paginationLabel')} className="flex flex-wrap justify-end gap-2">
+        {cursor && <Link href={auditPageHref(filter)} prefetch={false} className={buttonVariants({ variant: 'outline', className: 'min-h-11' })}>{t('tools.audit.newest')}</Link>}
+        {next && <Link href={auditPageHref(filter, next)} prefetch={false} className={buttonVariants({ variant: 'tonal', className: 'min-h-11' })}>{t('tools.audit.older')}</Link>}
+      </nav>}
     </>;
   }} />;
 }
@@ -143,9 +148,9 @@ export async function AdminOperationsPage({ params }: PageProps) {
   const { locale } = await params;
   const t = await getTranslations('admin');
   return <AdminToolPage section="operations" locale={locale} read={async client => {
-    const { overview } = await fetchAdminOverview(client);
+    const attention = await fetchAdminOperations(client);
     return <>
-      {overview ? <NeedsAttentionPanel attention={overview.needs_attention} /> :
+      {attention ? <NeedsAttentionPanel attention={attention} /> :
         <Alert role="alert" variant="destructive">{t('overview.overviewUnavailable')}</Alert>}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-sm">
         <span className="inline-flex items-center gap-2 font-semibold">
