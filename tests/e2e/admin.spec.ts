@@ -180,7 +180,7 @@ test('real TOTP session, review photos, rejection, stale decision, approval and 
     await page.getByRole('button',{name:'Reject ad',exact:true}).click();await expect(page.getByRole('status')).toContainText('saved');
     await expect(page).toHaveURL(new RegExp(`/en/admin/listings\\?q=${id}`));
     await stale.getByRole('button',{name:'Approve ad',exact:true}).click();await expect(stale.locator('main').getByRole('alert')).toContainText('changed');await stale.close();
-    await sellerPage.goto(`/en/account/listings/${id}`);await expect(sellerPage.getByText('Please provide a clearer condition description.',{exact:true})).toBeVisible();
+    await sellerPage.goto(`/en/account/listings/${id}`);await expect(sellerPage.getByRole('region',{name:'Your ad needs a small update',exact:true}).filter({visible:true}).getByText('Please provide a clearer condition description.',{exact:true})).toBeVisible();
     await sellerPage.getByRole('button',{name:'Submit for review',exact:true}).click();await expect(sellerPage.getByRole('heading', { name: 'Your ad is under review', exact: true })).toBeVisible();
     await page.goto(`/en/admin/listings/${id}`);await page.getByRole('button',{name:'Approve ad',exact:true}).click();await expect(page.getByRole('status')).toContainText('saved');
     // Verify optional racket specifications and translated shape appear cleanly in EN & AR admin review.
