@@ -28,13 +28,15 @@ No thresholds, live levels, badges, progress UI for levels, or level database in
 5. **Voting Cadence**: Currently one changeable or removable up/down vote per account per public idea with zero vote points (separate from the agreed Saturday 00:00 Cairo weekly share reset). Earlier discussion also considered weekly voting — confirm final cadence before launch.
 
 ## Migration Order & Rollback Plan
-1. Apply `supabase/migrations/20261226180000_community_ideas_v1.sql`
-2. Apply `supabase/migrations/20261226181000_rewards_ledger_and_redemptions_v1.sql`
+1. Verify all prerequisite Featured Ads migrations (`20261215130000` through `20261215220000`) and homepage migrations (`20261226000535`, `20261226025807`) are applied first.
+2. Apply `supabase/migrations/20261226180000_community_ideas_v1.sql`
+3. Apply `supabase/migrations/20261226181000_rewards_ledger_and_redemptions_v1.sql`
+4. Apply `supabase/migrations/20261226210000_community_rewards_v1_hardening.sql`
 
 ### Rollback Plan (Non-Destructive First)
-- **Immediate app rollback**: Revert web deployment to prior `main` commit (`63ef89c`). Existing marketplace, auth, profile, listing, and paid Featured flows remain backwards-compatible because all new columns (`platform_settings.rewards_*`, `featured_campaigns.source = 'reward_boost'`) and JSON fields (`avatar_media_id`) are strictly additive.
+- **Immediate app rollback**: Revert web deployment to prior `main` commit (`63ef89c`). Existing marketplace, auth, profile, listing, and paid Featured flows remain backwards-compatible because all new columns (`platform_settings.rewards_*`, `seller_profiles.avatar_media_id`, `seller_profiles.pending_avatar_media_id`, `featured_campaigns.source = 'reward_boost'`) and JSON fields are strictly additive.
 - **Pause welcome grant without schema rollback**: Run `select public.admin_set_rewards_welcome_grant(false, 'Rollback pause');`.
 - **Full DB rollback (only if no production reward grants have been issued)**:
-  1. Restore prior definitions of `browse_featured_listings`, `apply_featured_transition`, `admin_featured_recover`, `update_seller_profile`, `get_my_profile_bundle`, `market_item`, and `get_public_profile` from migrations `20261226025807`, `20261215180000`, `20261215220000`, and `20261214000000`.
-  2. Drop Community & Rewards RPCs, then drop `private.profile_avatar_reviews`, `private.reward_ledger`, `private.reward_redemptions`, `private.reward_accounts`, `private.community_idea_votes`, `private.community_ideas`, and `padelhub_community_reader`.
-  3. Drop `rewards_welcome_grant_enabled` and `rewards_welcome_grant_points` from `public.platform_settings`.
+  1. Restore prior definitions of `browse_featured_listings`, `apply_featured_transition`, `admin_featured_recover`, `update_seller_profile`, `get_my_profile_bundle`, `market_item`, `get_public_profile`, and `private.guard_attachment` from migrations `20261226025807`, `20261215180000`, `20261215220000`, `20261214000000`, and `20261117000700`.
+  2. Drop Community & Rewards RPCs (`admin_get_rewards_settings`, `is_media_asset_unreferenced`, `private.require_mfa_admin_reader`, etc.), then drop `private.profile_avatar_reviews`, `private.reward_ledger`, `private.reward_redemptions`, `private.reward_accounts`, `private.community_idea_votes`, `private.community_ideas`, and `padelhub_community_reader`.
+  3. Drop `pending_avatar_media_id` and `avatar_media_id` from `public.seller_profiles`, and drop `rewards_welcome_grant_enabled` and `rewards_welcome_grant_points` from `public.platform_settings`.

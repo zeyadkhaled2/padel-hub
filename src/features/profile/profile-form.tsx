@@ -52,7 +52,11 @@ import {
 } from '@/lib/domain/equipment';
 import { formatAmount } from '@/lib/format';
 import { claimWeeklyShareRewardAction } from '@/features/rewards/actions';
-import type { ShareActionType } from '@/features/rewards/types';
+import {
+  ProfileRewardsCard,
+  type ShareRewardFeedback,
+} from '@/features/rewards/profile-rewards-card';
+import type { RewardsDashboard, ShareActionType } from '@/features/rewards/types';
 import { saveProfile } from './actions';
 import { AvatarEditButton } from './avatar-picker';
 import {
@@ -90,6 +94,7 @@ export function ProfileForm({
   initial,
   isAdmin = false,
   signOutAction,
+  initialRewards = null,
   rewardsSlot,
   deletionSlot,
   listingsLabel,
@@ -103,6 +108,7 @@ export function ProfileForm({
   initial: Profile | null;
   isAdmin?: boolean;
   signOutAction?: () => Promise<void>;
+  initialRewards?: RewardsDashboard | null;
   rewardsSlot?: ReactNode;
   deletionSlot?: ReactNode;
   listingsLabel?: string;
@@ -114,6 +120,7 @@ export function ProfileForm({
   featuredSupportHref?: string | null;
 }) {
   const t = useTranslations('account');
+  const rewardsT = useTranslations('rewards');
   const publicText = useTranslations('publicProfile');
   const editorText = useTranslations('listingEditor');
   const featuredText = useTranslations('featured');
@@ -121,6 +128,11 @@ export function ProfileForm({
   const locale = useLocale();
   const [handleCopied, setHandleCopied] = useState(false);
   const [manualShareLink, setManualShareLink] = useState('');
+  const [rewardsData, setRewardsData] = useState<RewardsDashboard | null>(initialRewards);
+  const [shareRewardBusy, setShareRewardBusy] = useState(false);
+  const [shareRewardFeedback, setShareRewardFeedback] = useState<ShareRewardFeedback | null>(null);
+  const shareClaimInFlightRef = useRef(false);
+  const rewardsSeqRef = useRef(0);
   const handleCopyTimerRef = useRef<number | null>(null);
   const featureTrigger = useRef<HTMLButtonElement | null>(null);
   const listingsHeading = useRef<HTMLHeadingElement | null>(null);
@@ -177,13 +189,90 @@ export function ProfileForm({
     };
   }, []);
 
+  useEffect(() => {
+    // Sync server-refreshed rewards snapshot (e.g., after visibility toggle)
+    // unless a local claim is currently in flight.
+    if (initialRewards && !shareClaimInFlightRef.current) {
+      rewardsSeqRef.current += 1;
+      setRewardsData(initialRewards);
+    }
+  }, [initialRewards]);
+
+  async function claimWeeklyShare(actionType: ShareActionType): Promise<void> {
+    if (!rewardsData?.has_profile || rewardsData.account_type === 'business') {
+      return;
+    }
+    if (shareClaimInFlightRef.current) return;
+    shareClaimInFlightRef.current = true;
+    setShareRewardBusy(true);
+    const reqSeq = ++rewardsSeqRef.current;
+
+    try {
+      const res = await claimWeeklyShareRewardAction(actionType);
+      if (reqSeq !== rewardsSeqRef.current) return;
+      if (!res.ok) {
+        setShareRewardFeedback({ tone: 'error', text: rewardsT('errGeneric') });
+        return;
+      }
+
+      setRewardsData((curr) =>
+        curr
+          ? {
+              ...curr,
+              spendable_balance: res.spendableBalance,
+              lifetime_earned: res.lifetimeEarned,
+              weekly_share: {
+                ...curr.weekly_share,
+                collected_this_week:
+                  res.awarded || res.alreadyCollected || curr.weekly_share.collected_this_week,
+                collected_action: res.awarded ? actionType : curr.weekly_share.collected_action,
+                eligible: res.eligible,
+                ineligible_reason:
+                  (res.ineligibleReason as RewardsDashboard['weekly_share']['ineligible_reason']) ??
+                  null,
+                next_reset_at: res.nextResetAt || curr.weekly_share.next_reset_at,
+              },
+            }
+          : curr,
+      );
+
+      if (res.awarded) {
+        setShareRewardFeedback({ tone: 'success', text: rewardsT('shareJustAwarded') });
+      } else if (res.alreadyCollected) {
+        setShareRewardFeedback({ tone: 'info', text: rewardsT('shareAlreadyCollected') });
+      } else if (!res.eligible && res.ineligibleReason === 'active_ad_required') {
+        setShareRewardFeedback({ tone: 'info', text: rewardsT('shareNeedActiveAd') });
+      } else if (!res.eligible && res.ineligibleReason === 'profile_private') {
+        setShareRewardFeedback({ tone: 'info', text: rewardsT('shareNeedPublic') });
+      }
+    } catch {
+      if (reqSeq === rewardsSeqRef.current) {
+        setShareRewardFeedback({ tone: 'error', text: rewardsT('errGeneric') });
+      }
+    } finally {
+      shareClaimInFlightRef.current = false;
+      setShareRewardBusy(false);
+    }
+  }
+
+  function handleShareOutcome(outcome: 'cancelled' | 'failed') {
+    if (!rewardsData?.has_profile || rewardsData.account_type === 'business') return;
+    setShareRewardFeedback({
+      tone: outcome === 'cancelled' ? 'info' : 'error',
+      text:
+        outcome === 'cancelled'
+          ? rewardsT('shareActionCancelled')
+          : rewardsT('shareActionFailed'),
+    });
+  }
+
   async function copyProfileHandle(username: string) {
     const url = `${window.location.origin}/@${encodeURIComponent(username)}`;
     try {
       await navigator.clipboard.writeText(url);
       setManualShareLink('');
       setHandleCopied(true);
-      void claimWeeklyShareRewardAction('copy_link');
+      void claimWeeklyShare('copy_link');
       if (handleCopyTimerRef.current !== null) {
         window.clearTimeout(handleCopyTimerRef.current);
       }
@@ -192,14 +281,25 @@ export function ProfileForm({
       }, 2000);
     } catch {
       setManualShareLink(url);
+      handleShareOutcome('failed');
     }
   }
 
   function handleProfileShareSuccess(actionType: ShareActionType) {
-    void claimWeeklyShareRewardAction(actionType);
+    void claimWeeklyShare(actionType);
   }
 
-  const p = state.profile;
+  const p =
+    state.profile && initial
+      ? initial.version > state.profile.version ||
+        (initial.version === state.profile.version &&
+          initial.contact_version >= state.profile.contact_version &&
+          (initial.avatar_media_id !== state.profile.avatar_media_id ||
+            initial.pending_avatar_media_id !== state.profile.pending_avatar_media_id ||
+            initial.avatar_moderation_status !== state.profile.avatar_moderation_status))
+        ? initial
+        : state.profile
+      : (state.profile ?? initial);
   const isErrorMessage = Boolean(state.message && state.message !== 'saved');
   const sheetOpen =
     sheetTarget !== null &&
@@ -536,6 +636,7 @@ export function ProfileForm({
             mode="save"
             value={p.avatar_preset ?? ''}
             avatarMediaId={p.avatar_media_id}
+            pendingAvatarMediaId={p.pending_avatar_media_id}
             avatarModerationStatus={p.avatar_moderation_status}
             avatarRejectionReason={p.avatar_rejection_reason}
             canUploadCustomAvatar={p.can_upload_custom_avatar}
@@ -589,6 +690,7 @@ export function ProfileForm({
                     publicId={p.public_id}
                     variant="icon"
                     onShareSuccess={handleProfileShareSuccess}
+                    onShareOutcome={handleShareOutcome}
                   />
                   {manualShareLink && (
                     <label className={styles.manualCopy}>
@@ -670,7 +772,18 @@ export function ProfileForm({
           </section>
         )}
 
-        {rewardsSlot}
+        {rewardsData ? (
+          <ProfileRewardsCard
+            initial={rewardsData}
+            data={rewardsData}
+            busy={shareRewardBusy}
+            feedback={shareRewardFeedback}
+            onClaimShare={claimWeeklyShare}
+            onShareOutcome={handleShareOutcome}
+          />
+        ) : (
+          rewardsSlot
+        )}
 
         <div className={styles.workspace}>
           <div className={styles.primary}>

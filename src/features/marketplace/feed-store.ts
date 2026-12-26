@@ -27,6 +27,7 @@ export interface FeedPostItem {
   sellerAccountType: 'individual' | 'business';
   sellerBadgeLabel: string | null;
   sellerAvatarPreset?: string | null;
+  sellerAvatarMediaId?: string | null;
   whatsappHref: string;
   brandModel?: string | null;
   racketShape?: string | null;

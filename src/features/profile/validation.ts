@@ -60,6 +60,7 @@ const profileBundleSchema = z
     favorite_racket: z.string().nullable(),
     avatar_preset: avatarPresetSchema.nullable().optional().default(null),
     avatar_media_id: uuidSchema.nullable().optional().default(null),
+    pending_avatar_media_id: uuidSchema.nullable().optional().default(null),
     avatar_moderation_status: z
       .enum(['pending', 'approved', 'rejected', 'removed'])
       .nullable()
@@ -226,7 +227,10 @@ export function hasProfileDetailsDiff(current: Profile, next: ProfileDetailsPatc
     current.bio !== next.bio ||
     current.district_text !== next.district_text ||
     current.favorite_racket !== next.favorite_racket ||
-    (next.avatar_preset !== undefined && current.avatar_preset !== next.avatar_preset) ||
+    (next.avatar_preset !== undefined &&
+      (current.avatar_preset !== next.avatar_preset ||
+        Boolean(current.avatar_media_id) ||
+        Boolean(current.pending_avatar_media_id))) ||
     current.is_public !== next.is_public
   );
 }
@@ -477,7 +481,7 @@ export function computeProfileReadiness(profile: Profile): {
 } {
   const checks = [
     Boolean(profile.display_name.trim() && profile.governorate_slug),
-    profile.avatar_preset !== null,
+    profile.avatar_preset !== null || Boolean(profile.avatar_media_id) || Boolean(profile.pending_avatar_media_id),
     Boolean(profile.bio?.trim() || profile.favorite_racket?.trim()),
     profile.is_public,
     Boolean(profile.whatsapp_e164 && profile.public_contact_consent),

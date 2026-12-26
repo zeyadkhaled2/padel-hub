@@ -24,11 +24,14 @@ export default async function LocalizedCommunityPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ tab?: string | string[] }>;
+  searchParams: Promise<{ tab?: string | string[]; page?: string | string[] }>;
 }) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);
   setRequestLocale(locale);
   const rawTab = Array.isArray(query.tab) ? query.tab[0] : query.tab;
+  const rawPage = Array.isArray(query.page) ? query.page[0] : query.page;
+  const parsedPage = Number(rawPage);
+  const page = Number.isSafeInteger(parsedPage) && parsedPage >= 1 ? parsedPage : 1;
   const activeTab: 'ideas' | 'rewards' = rawTab === 'rewards' ? 'rewards' : 'ideas';
-  return <CommunityPage activeTab={activeTab} />;
+  return <CommunityPage activeTab={activeTab} page={page} />;
 }

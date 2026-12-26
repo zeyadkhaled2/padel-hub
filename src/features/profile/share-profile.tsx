@@ -20,11 +20,13 @@ export function ShareProfile({
   publicId,
   variant = 'default',
   onShareSuccess,
+  onShareOutcome,
 }: {
   username: string;
   publicId: string;
   variant?: 'default' | 'hero' | 'icon';
   onShareSuccess?: (action: ShareActionType) => void;
+  onShareOutcome?: (outcome: 'cancelled' | 'failed') => void;
 }) {
   const t = useTranslations('publicProfile');
   const [message, setMessage] = useState<ShareFeedbackKey>('');
@@ -86,6 +88,7 @@ export function ShareProfile({
     } catch {
       setLink(url);
       setMessage('copyManually');
+      onShareOutcome?.('failed');
     }
   }
 
@@ -114,12 +117,16 @@ export function ShareProfile({
         setLink('');
         setMessage('copied');
         onShareSuccess?.('copy_link');
+      } else if (outcome.kind === 'cancelled') {
+        onShareOutcome?.('cancelled');
       } else if (outcome.kind === 'manualCopy') {
         setLink(outcome.url);
         setMessage('copyManually');
+        onShareOutcome?.('failed');
       }
     } catch {
       setMessage('qrError');
+      onShareOutcome?.('failed');
     } finally {
       setSharing(false);
     }

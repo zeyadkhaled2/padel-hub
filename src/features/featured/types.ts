@@ -271,7 +271,8 @@ export function getCreditSourceTranslationKey(
   | 'sourceSubscriptionPro'
   | 'sourceStandalone'
   | 'sourceComplimentary'
-  | 'sourceReplacement' {
+  | 'sourceReplacement'
+  | 'sourceRewardBoost' {
   switch (source) {
     case 'subscription_starter':
       return 'sourceSubscriptionStarter';
@@ -283,6 +284,8 @@ export function getCreditSourceTranslationKey(
       return 'sourceComplimentary';
     case 'replacement':
       return 'sourceReplacement';
+    case 'reward_boost':
+      return 'sourceRewardBoost';
     case 'admin_pilot':
     default:
       return 'sourceAdminPilot';

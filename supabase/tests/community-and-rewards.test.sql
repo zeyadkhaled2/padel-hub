@@ -6,7 +6,7 @@ begin;
 create schema if not exists extensions;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(58);
+select plan(90);
 grant usage on schema extensions to anon, authenticated, service_role;
 
 -- Fixtures: Personal A (private), Personal B (public), Business C (public), Admin D (MFA).
@@ -268,7 +268,7 @@ begin
   select version into v from public.seller_profiles where user_id = 'cccccccc-3333-4333-8333-333333333333';
   perform public.save_profile_avatar('cccccccc-3333-4333-8333-333333333333', v, a_id, att, 'image/webp', 3000, 512, 512, h, man);
 end $$;
-select is((select avatar_media_id from public.seller_profiles where user_id = 'cccccccc-3333-4333-8333-333333333333'), '99999999-3333-4333-8333-333333333333'::uuid, 'Business account uploads custom avatar free without spending points');
+select is((select pending_avatar_media_id from public.seller_profiles where user_id = 'cccccccc-3333-4333-8333-333333333333'), '99999999-3333-4333-8333-333333333333'::uuid, 'Business account uploads custom avatar free without spending points');
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"dddddddd-4444-4444-8444-444444444444","role":"authenticated","aal":"aal2","session_id":"00000000-0000-4000-8000-00000000000d","amr":[{"method":"password","timestamp":1795000000},{"method":"totp","timestamp":1795000001}]}';
@@ -361,7 +361,7 @@ values (5, 'dddddddd-4444-4444-8444-444444444444', now() - interval '3 hours');
 select is(
   (
     with turns as (
-      select (floor(extract(epoch from now()) / 300)::bigint - g) * 300000 as snap_ms
+      select (floor(extract(epoch from statement_timestamp()) / 300)::bigint - g) * 300000 as snap_ms
       from generate_series(0, 5) as g
     ), results as (
       select (public.browse_featured_listings(p_snapshot => snap_ms)->'items'->0->>'id') as winner_id
@@ -396,6 +396,244 @@ select is(
 reset role;
 
 select is((select transferable from private.featured_campaigns where id = (select boost_campaign from _ctx)), false, 'reward_boost campaign is never transferable');
+
+-- ============================================================================
+-- P3 Hardening Regressions (H1, H4+M1, M3, #9 Pagination, #10 Storage Helper)
+-- ============================================================================
+
+-- H1: admin_get_rewards_settings() MFA-admin read RPC + zero direct platform_settings access for authenticated.
+select is(
+  has_table_privilege('authenticated', 'public.platform_settings', 'SELECT'),
+  false,
+  'H1: authenticated has no direct SELECT on public.platform_settings'
+);
+
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"bbbbbbbb-2222-4222-8222-222222222222","role":"authenticated","session_id":"00000000-0000-4000-8000-00000000000b","amr":[{"method":"password","timestamp":1795000000}]}';
+select throws_ok(
+  $$select public.admin_get_rewards_settings()$$,
+  '42501', null,
+  'H1: non-admin denied admin_get_rewards_settings()'
+);
+
+set local request.jwt.claims = '{"sub":"dddddddd-4444-4444-8444-444444444444","role":"authenticated","aal":"aal1","session_id":"00000000-0000-4000-8000-00000000000d","amr":[{"method":"password","timestamp":1795000000}]}';
+select throws_ok(
+  $$select public.admin_get_rewards_settings()$$,
+  '42501', null,
+  'H1: non-MFA admin denied admin_get_rewards_settings()'
+);
+
+set local request.jwt.claims = '{"sub":"dddddddd-4444-4444-8444-444444444444","role":"authenticated","aal":"aal2","session_id":"00000000-0000-4000-8000-00000000000d","amr":[{"method":"password","timestamp":1795000000},{"method":"totp","timestamp":1795000001}]}';
+select is((public.admin_get_rewards_settings()->>'rewards_welcome_grant_enabled')::boolean, true, 'H1: MFA admin reads welcome grant ON from earlier test');
+select is((public.admin_set_rewards_welcome_grant(false, 'P3 test disable')->>'rewards_welcome_grant_enabled')::boolean, false, 'H1: MFA admin toggles welcome grant OFF');
+select is((public.admin_get_rewards_settings()->>'rewards_welcome_grant_enabled')::boolean, false, 'H1: admin_get_rewards_settings reflects OFF');
+select is((public.admin_set_rewards_welcome_grant(true, 'P3 test re-enable')->>'rewards_welcome_grant_enabled')::boolean, true, 'H1: MFA admin toggles welcome grant ON');
+select is((public.admin_get_rewards_settings()->>'rewards_welcome_grant_enabled')::boolean, true, 'H1: admin_get_rewards_settings reflects ON');
+select is((public.admin_set_rewards_welcome_grant(false, 'P3 test restore OFF')->>'rewards_welcome_grant_enabled')::boolean, false, 'H1: MFA admin restores welcome grant OFF');
+reset role;
+
+-- H4+M1: Avatar replacement preserves approved A publicly; rejection preserves A; newer upload C supersedes B;
+-- late approval of superseded B fails PT409; explicit preset choice clears C and supersedes pending D; permanent unlock stays intact.
+do $$
+declare
+  u_b uuid := 'bbbbbbbb-2222-4222-8222-222222222222';
+  av_b uuid := 'bbbb1111-1111-4111-8111-111111111111';
+  att uuid := 'bbbb1111-0000-4111-8111-111111111111';
+  v integer;
+  m jsonb := jsonb_build_object(
+    'thumb', jsonb_build_object('key','processed/' || av_b::text || '/' || att::text || '/thumb.webp','bytes',1024,'sha256',repeat('b',64)),
+    'card',  jsonb_build_object('key','processed/' || av_b::text || '/' || att::text || '/card.webp','bytes',2048,'sha256',repeat('b',64)),
+    'full',  jsonb_build_object('key','processed/' || av_b::text || '/' || att::text || '/full.webp','bytes',4096,'sha256',repeat('b',64))
+  );
+begin
+  -- Upload pending replacement B while approved A is active.
+  select version into v from public.seller_profiles where user_id = u_b;
+  perform public.save_profile_avatar(u_b, v, av_b, att, 'image/webp', 7168, 400, 400, repeat('b',64), m);
+end $$;
+
+select is(
+  (select avatar_media_id from public.seller_profiles where user_id = 'bbbbbbbb-2222-4222-8222-222222222222'),
+  (select avatar_asset from _ctx),
+  'H4+M1: uploading pending replacement B keeps approved A as avatar_media_id'
+);
+select is(
+  (select pending_avatar_media_id from public.seller_profiles where user_id = 'bbbbbbbb-2222-4222-8222-222222222222'),
+  'bbbb1111-1111-4111-8111-111111111111'::uuid,
+  'H4+M1: pending replacement B stored in pending_avatar_media_id'
+);
+select is(
+  public.get_avatar_delivery((select avatar_asset from _ctx), null) is not null,
+  true,
+  'H4+M1: approved A remains publicly delivered while B awaits review'
+);
+select is(
+  public.get_avatar_delivery('bbbb1111-1111-4111-8111-111111111111'::uuid, null),
+  null,
+  'H4+M1: pending replacement B is never publicly delivered'
+);
+
+-- Admin rejects B -> approved A stays public!
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"dddddddd-4444-4444-8444-444444444444","role":"authenticated","aal":"aal2","session_id":"00000000-0000-4000-8000-00000000000d","amr":[{"method":"password","timestamp":1795000000},{"method":"totp","timestamp":1795000001}]}';
+select is((public.admin_moderate_avatar('bbbb1111-1111-4111-8111-111111111111'::uuid, 'reject', 'Blurry photo')->>'status'), 'rejected', 'H4+M1: admin rejects replacement B');
+reset role;
+
+select is(
+  public.get_avatar_delivery((select avatar_asset from _ctx), null) is not null,
+  true,
+  'H4+M1: rejecting B preserves approved A public delivery'
+);
+select is(
+  (select pending_avatar_media_id from public.seller_profiles where user_id = 'bbbbbbbb-2222-4222-8222-222222222222'),
+  null,
+  'H4+M1: rejecting B clears pending_avatar_media_id'
+);
+
+-- Upload B2 then newer C -> B2 becomes superseded; late approval of B2 fails PT409; approval of C switches public to C.
+do $$
+declare
+  u_b uuid := 'bbbbbbbb-2222-4222-8222-222222222222';
+  av_b2 uuid := 'bbbb2222-2222-4222-8222-222222222222';
+  att_b2 uuid := 'bbbb2222-0000-4222-8222-222222222222';
+  av_c uuid := 'bbbb3333-3333-4333-8333-333333333333';
+  att_c uuid := 'bbbb3333-0000-4333-8333-333333333333';
+  v integer;
+  m_b2 jsonb := jsonb_build_object(
+    'thumb', jsonb_build_object('key','processed/' || av_b2::text || '/' || att_b2::text || '/thumb.webp','bytes',1024,'sha256',repeat('c',64)),
+    'card',  jsonb_build_object('key','processed/' || av_b2::text || '/' || att_b2::text || '/card.webp','bytes',2048,'sha256',repeat('c',64)),
+    'full',  jsonb_build_object('key','processed/' || av_b2::text || '/' || att_b2::text || '/full.webp','bytes',4096,'sha256',repeat('c',64))
+  );
+  m_c jsonb := jsonb_build_object(
+    'thumb', jsonb_build_object('key','processed/' || av_c::text || '/' || att_c::text || '/thumb.webp','bytes',1024,'sha256',repeat('d',64)),
+    'card',  jsonb_build_object('key','processed/' || av_c::text || '/' || att_c::text || '/card.webp','bytes',2048,'sha256',repeat('d',64)),
+    'full',  jsonb_build_object('key','processed/' || av_c::text || '/' || att_c::text || '/full.webp','bytes',4096,'sha256',repeat('d',64))
+  );
+begin
+  select version into v from public.seller_profiles where user_id = u_b;
+  perform public.save_profile_avatar(u_b, v, av_b2, att_b2, 'image/webp', 7168, 400, 400, repeat('c',64), m_b2);
+  select version into v from public.seller_profiles where user_id = u_b;
+  perform public.save_profile_avatar(u_b, v, av_c, att_c, 'image/webp', 7168, 400, 400, repeat('d',64), m_c);
+end $$;
+
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"dddddddd-4444-4444-8444-444444444444","role":"authenticated","aal":"aal2","session_id":"00000000-0000-4000-8000-00000000000d","amr":[{"method":"password","timestamp":1795000000},{"method":"totp","timestamp":1795000001}]}';
+select throws_ok(
+  $$select public.admin_moderate_avatar('bbbb2222-2222-4222-8222-222222222222'::uuid, 'approve', null)$$,
+  'PT409', null,
+  'H4+M1: out-of-order late approval of superseded B2 fails PT409'
+);
+select is((public.admin_moderate_avatar('bbbb3333-3333-4333-8333-333333333333'::uuid, 'approve', null)->>'status'), 'approved', 'H4+M1: approving latest pending C succeeds');
+reset role;
+
+select is(
+  public.get_avatar_delivery('bbbb3333-3333-4333-8333-333333333333'::uuid, null) is not null,
+  true,
+  'H4+M1: approved C is now publicly delivered'
+);
+
+-- Upload pending D, then user picks preset -> clears C & D, supersedes D, late approval of D fails PT409, permanent unlock preserved!
+do $$
+declare
+  u_b uuid := 'bbbbbbbb-2222-4222-8222-222222222222';
+  av_d uuid := 'bbbb4444-4444-4444-8444-444444444444';
+  att_d uuid := 'bbbb4444-0000-4444-8444-444444444444';
+  v integer;
+  m jsonb := jsonb_build_object(
+    'thumb', jsonb_build_object('key','processed/' || av_d::text || '/' || att_d::text || '/thumb.webp','bytes',1024,'sha256',repeat('e',64)),
+    'card',  jsonb_build_object('key','processed/' || av_d::text || '/' || att_d::text || '/card.webp','bytes',2048,'sha256',repeat('e',64)),
+    'full',  jsonb_build_object('key','processed/' || av_d::text || '/' || att_d::text || '/full.webp','bytes',4096,'sha256',repeat('e',64))
+  );
+begin
+  select version into v from public.seller_profiles where user_id = u_b;
+  perform public.save_profile_avatar(u_b, v, av_d, att_d, 'image/webp', 7168, 400, 400, repeat('e',64), m);
+end $$;
+
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"bbbbbbbb-2222-4222-8222-222222222222","role":"authenticated","session_id":"00000000-0000-4000-8000-00000000000b","amr":[{"method":"password","timestamp":1795000000}]}';
+select is(
+  (public.update_seller_profile((public.get_my_profile_bundle()->>'version')::integer, '{"avatar_preset":"tariq"}'::jsonb)->>'avatar_media_id'),
+  null,
+  'H4+M1: explicit preset choice clears active custom avatar_media_id'
+);
+select is(
+  (public.get_my_profile_bundle()->>'pending_avatar_media_id'),
+  null,
+  'H4+M1: explicit preset choice clears pending_avatar_media_id'
+);
+select is(
+  (public.get_my_profile_bundle()->>'can_upload_custom_avatar')::boolean,
+  true,
+  'H4+M1: choosing a preset preserves permanent custom avatar unlock'
+);
+
+set local request.jwt.claims = '{"sub":"dddddddd-4444-4444-8444-444444444444","role":"authenticated","aal":"aal2","session_id":"00000000-0000-4000-8000-00000000000d","amr":[{"method":"password","timestamp":1795000000},{"method":"totp","timestamp":1795000001}]}';
+select throws_ok(
+  $$select public.admin_moderate_avatar('bbbb4444-4444-4444-8444-444444444444'::uuid, 'approve', null)$$,
+  'PT409', null,
+  'H4+M1: late approval of D cannot undo user preset choice'
+);
+reset role;
+
+-- M3: admin_adjust_reward_points idempotency replay, conflicting reuse PT409, positive & negative fresh adjustments.
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"dddddddd-4444-4444-8444-444444444444","role":"authenticated","aal":"aal2","session_id":"00000000-0000-4000-8000-00000000000d","amr":[{"method":"password","timestamp":1795000000},{"method":"totp","timestamp":1795000001}]}';
+select is(
+  (public.admin_adjust_reward_points((public.admin_lookup_reward_account('@player_beta')->'profile'->>'public_id')::uuid, 75, 'P3 positive audit', 'p3-adj-key-001')->>'idempotent_replay')::boolean,
+  false,
+  'M3: first positive adjustment applies cleanly'
+);
+select is(
+  (public.admin_adjust_reward_points((public.admin_lookup_reward_account('@player_beta')->'profile'->>'public_id')::uuid, 75, 'P3 positive audit', 'p3-adj-key-001')->>'idempotent_replay')::boolean,
+  true,
+  'M3: exact retry with same idempotency_key replays without double-crediting'
+);
+select throws_ok(
+  $$select public.admin_adjust_reward_points((public.admin_lookup_reward_account('@player_beta')->'profile'->>'public_id')::uuid, 99, 'P3 positive audit', 'p3-adj-key-001')$$,
+  'PT409', null,
+  'M3: reusing idempotency_key with changed delta fails PT409'
+);
+select throws_ok(
+  $$select public.admin_adjust_reward_points((public.admin_lookup_reward_account('@player_beta')->'profile'->>'public_id')::uuid, 75, 'Different audit reason', 'p3-adj-key-001')$$,
+  'PT409', null,
+  'M3: reusing idempotency_key with changed reason fails PT409'
+);
+select is(
+  (public.admin_adjust_reward_points((public.admin_lookup_reward_account('@player_beta')->'profile'->>'public_id')::uuid, -25, 'P3 negative audit', 'p3-adj-key-002')->>'spendable_balance')::integer,
+  150,
+  'M3: intentional negative adjustment with fresh key updates balance (100 + 75 - 25 = 150)'
+);
+reset role;
+
+-- #10: is_media_asset_unreferenced helper
+select is(public.is_media_asset_unreferenced('bbbb3333-3333-4333-8333-333333333333'::uuid), false, '#10: referenced media asset returns false');
+select is(public.is_media_asset_unreferenced('99999999-9999-4999-8999-999999999999'::uuid), true, '#10: unreferenced asset UUID returns true');
+
+-- #9: Pagination with 21+ public/admin ideas verifies page 2 returns item 21 stably.
+do $$
+declare
+  u_b uuid := 'bbbbbbbb-2222-4222-8222-222222222222';
+  i integer;
+begin
+  for i in 1..21 loop
+    insert into private.community_ideas (author_user_id, body, status, submission_week_key, published_at, created_at)
+    values (u_b, format('P3 pagination idea #%s for page 2 check', i), 'public', '2026-12-26', now() - (i || ' minutes')::interval, now() - (i || ' minutes')::interval);
+  end loop;
+end $$;
+
+select is(
+  jsonb_array_length(public.list_public_community_ideas(2, 20)->'items') >= 1,
+  true,
+  '#9: list_public_community_ideas page 2 reaches item 21+'
+);
+
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"dddddddd-4444-4444-8444-444444444444","role":"authenticated","aal":"aal2","session_id":"00000000-0000-4000-8000-00000000000d","amr":[{"method":"password","timestamp":1795000000},{"method":"totp","timestamp":1795000001}]}';
+select is(
+  jsonb_array_length(public.admin_list_community_ideas('public', 2)->'items') >= 1,
+  true,
+  '#9: admin_list_community_ideas page 2 reaches item 21+'
+);
+reset role;
 
 select * from finish();
 rollback;

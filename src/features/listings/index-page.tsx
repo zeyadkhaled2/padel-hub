@@ -119,6 +119,7 @@ export default async function ListingIndex({
             {profile ? (
               <SellerAvatar
                 avatarPreset={profile.avatar_preset}
+                avatarMediaId={profile.pending_avatar_media_id ?? profile.avatar_media_id}
                 displayName={profile.display_name}
                 size={60}
                 className="avatar seller-hero-avatar"

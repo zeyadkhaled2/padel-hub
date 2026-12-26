@@ -32,6 +32,37 @@ export async function storePhotoVariants(
   }
 }
 
+export async function storePhotoVariantsTracked(
+  adminClient: SupabaseClient,
+  variants: ProcessedPhotoOutputLike['variants'],
+): Promise<{ ok: true; uploadedKeys: string[] } | { ok: false; uploadedKeys: string[] }> {
+  const results = await Promise.all(
+    variants.map(async (item) => {
+      const { error } = await adminClient.storage
+        .from(PHOTO_LIMITS.bucket)
+        .upload(item.key, item.bytes, { contentType: 'image/webp', upsert: false });
+      return { key: item.key, ok: !error };
+    }),
+  );
+  const uploadedKeys = results.filter((r) => r.ok).map((r) => r.key);
+  if (uploadedKeys.length !== variants.length) {
+    return { ok: false, uploadedKeys };
+  }
+  return { ok: true, uploadedKeys };
+}
+
+export async function removePhotoVariants(
+  adminClient: SupabaseClient,
+  keys: readonly string[],
+): Promise<void> {
+  if (keys.length === 0) return;
+  try {
+    await adminClient.storage.from(PHOTO_LIMITS.bucket).remove([...keys]);
+  } catch {
+    // Best-effort cleanup of confirmed unreferenced failed-attempt variants.
+  }
+}
+
 export async function defaultDownloadVerifiedVariant(
   supabaseUrl: string,
   serviceKey: string,

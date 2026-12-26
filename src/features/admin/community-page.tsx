@@ -1,8 +1,13 @@
 import { getTranslations } from 'next-intl/server';
 import { Alert } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { fetchAdminCommunityIdeas } from '@/features/community/server';
-import { fetchAdminPendingAvatars, fetchAdminRewardLookup } from '@/features/rewards/server';
+import {
+  fetchAdminPendingAvatars,
+  fetchAdminRewardLookup,
+  fetchAdminRewardsSettings,
+} from '@/features/rewards/server';
 import { Link } from '@/i18n/navigation';
 import { requireAdminAccess } from './server';
 import { AdminShell } from './shell';
@@ -15,12 +20,47 @@ import {
   AdminWelcomeGrantToggleClient,
 } from './community-client';
 
+const ADMIN_PAGE_SIZE = 20;
+
+function parsePositivePage(raw: string | undefined): number {
+  const parsed = Number(raw);
+  return Number.isSafeInteger(parsed) && parsed >= 1 ? parsed : 1;
+}
+
+function buildAdminCommunityHref(params: {
+  status: string;
+  lookup: string;
+  ideaPage: number;
+  avatarPage: number;
+}): string {
+  const search = new URLSearchParams();
+  if (params.status && params.status !== 'under_review') {
+    search.set('status', params.status);
+  }
+  if (params.lookup) {
+    search.set('lookup', params.lookup);
+  }
+  if (params.ideaPage > 1) {
+    search.set('ideaPage', String(params.ideaPage));
+  }
+  if (params.avatarPage > 1) {
+    search.set('avatarPage', String(params.avatarPage));
+  }
+  const qs = search.toString();
+  return qs ? `/admin/community?${qs}` : '/admin/community';
+}
+
 export default async function AdminCommunityPage({
   params,
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ status?: string; lookup?: string }>;
+  searchParams: Promise<{
+    status?: string;
+    lookup?: string;
+    ideaPage?: string;
+    avatarPage?: string;
+  }>;
 }) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);
   const t = await getTranslations('rewards');
@@ -43,16 +83,52 @@ export default async function AdminCommunityPage({
     ? rawStatus
     : 'under_review';
   const lookupQuery = (query.lookup ?? '').trim();
+  const requestedIdeaPage = parsePositivePage(query.ideaPage);
+  const requestedAvatarPage = parsePositivePage(query.avatarPage);
 
-  const [ideasRes, avatarsRes, lookupRes, settingsRes] = await Promise.all([
-    fetchAdminCommunityIdeas(gate.client, statusFilter, 1),
-    fetchAdminPendingAvatars(gate.client, 'pending', 1),
-    lookupQuery ? fetchAdminRewardLookup(gate.client, lookupQuery) : Promise.resolve({ data: null, error: false, notFound: false }),
-    gate.client.from('platform_settings').select('rewards_welcome_grant_enabled').eq('id', true).maybeSingle(),
+  const [initialIdeasRes, initialAvatarsRes, lookupRes, settingsRes] = await Promise.all([
+    fetchAdminCommunityIdeas(gate.client, statusFilter, requestedIdeaPage),
+    fetchAdminPendingAvatars(gate.client, 'pending', requestedAvatarPage),
+    lookupQuery
+      ? fetchAdminRewardLookup(gate.client, lookupQuery)
+      : Promise.resolve({ data: null, error: false, notFound: false }),
+    fetchAdminRewardsSettings(gate.client),
   ]);
 
-  const welcomeEnabled = Boolean(settingsRes.data?.rewards_welcome_grant_enabled);
+  // Clamp cleanly if moderating the last item on a page leaves the requested page empty.
+  let ideasRes = initialIdeasRes;
+  if (
+    !ideasRes.error &&
+    ideasRes.data &&
+    ideasRes.data.items.length === 0 &&
+    ideasRes.data.total > 0 &&
+    requestedIdeaPage > 1
+  ) {
+    const lastIdeaPage = Math.max(1, Math.ceil(ideasRes.data.total / ADMIN_PAGE_SIZE));
+    ideasRes = await fetchAdminCommunityIdeas(gate.client, statusFilter, lastIdeaPage);
+  }
+
+  let avatarsRes = initialAvatarsRes;
+  if (
+    !avatarsRes.error &&
+    avatarsRes.data &&
+    avatarsRes.data.items.length === 0 &&
+    avatarsRes.data.total > 0 &&
+    requestedAvatarPage > 1
+  ) {
+    const lastAvatarPage = Math.max(1, Math.ceil(avatarsRes.data.total / ADMIN_PAGE_SIZE));
+    avatarsRes = await fetchAdminPendingAvatars(gate.client, 'pending', lastAvatarPage);
+  }
+
   const counts = ideasRes.data?.counts ?? { under_review: 0, public: 0, declined: 0 };
+  const ideaPage = ideasRes.data?.page ?? 1;
+  const ideaTotalPages = ideasRes.data
+    ? Math.max(1, Math.ceil(ideasRes.data.total / ADMIN_PAGE_SIZE))
+    : 1;
+  const avatarPage = avatarsRes.data?.page ?? 1;
+  const avatarTotalPages = avatarsRes.data
+    ? Math.max(1, Math.ceil(avatarsRes.data.total / ADMIN_PAGE_SIZE))
+    : 1;
 
   return (
     <AdminShell active="community">
@@ -78,7 +154,12 @@ export default async function AdminCommunityPage({
               ).map(([key, label]) => (
                 <Link
                   key={key}
-                  href={`/admin/community?status=${key}${lookupQuery ? `&lookup=${encodeURIComponent(lookupQuery)}` : ''}`}
+                  href={buildAdminCommunityHref({
+                    status: key,
+                    lookup: lookupQuery,
+                    ideaPage: 1,
+                    avatarPage,
+                  })}
                   className={`inline-flex min-h-9 items-center rounded-full px-3 text-xs font-semibold ${
                     statusFilter === key
                       ? 'bg-primary text-primary-foreground'
@@ -102,19 +183,78 @@ export default async function AdminCommunityPage({
               ))}
             </div>
           )}
+
+          {!ideasRes.error && ideasRes.data && ideaTotalPages > 1 && (
+            <nav
+              aria-label={t('adminPaginationIdeasLabel')}
+              className="flex flex-wrap items-center justify-between gap-2 pt-1"
+              data-admin-ideas-pagination
+            >
+              <span className="text-xs font-medium text-muted-foreground tabular-nums">
+                {t('pageOf', { page: ideaPage, pages: ideaTotalPages })}
+              </span>
+              <div className="flex items-center gap-2">
+                {ideaPage > 1 ? (
+                  <Button asChild variant="secondary">
+                    <Link
+                      href={buildAdminCommunityHref({
+                        status: statusFilter,
+                        lookup: lookupQuery,
+                        ideaPage: ideaPage - 1,
+                        avatarPage,
+                      })}
+                    >
+                      {t('previousPage')}
+                    </Link>
+                  </Button>
+                ) : (
+                  <Button type="button" variant="secondary" disabled>
+                    {t('previousPage')}
+                  </Button>
+                )}
+                {ideaPage < ideaTotalPages ? (
+                  <Button asChild variant="secondary">
+                    <Link
+                      href={buildAdminCommunityHref({
+                        status: statusFilter,
+                        lookup: lookupQuery,
+                        ideaPage: ideaPage + 1,
+                        avatarPage,
+                      })}
+                    >
+                      {t('nextPage')}
+                    </Link>
+                  </Button>
+                ) : (
+                  <Button type="button" variant="secondary" disabled>
+                    {t('nextPage')}
+                  </Button>
+                )}
+              </div>
+            </nav>
+          )}
         </section>
 
         {/* 2. Rewards Lookup, Audited Manual Corrections & Welcome Grant Toggle */}
         <section className="grid gap-3">
           <h2 className="m-0 text-base font-bold text-foreground">{t('adminLookupHeading')}</h2>
           <Card className="grid gap-4 p-5">
-            <AdminRewardLookupForm initialQuery={lookupQuery} />
+            <AdminRewardLookupForm initialQuery={lookupQuery} statusFilter={statusFilter} />
             {lookupRes.notFound && <Alert variant="warning">{t('adminLookupNotFound')}</Alert>}
             {lookupRes.error && <Alert variant="destructive">{t('errGeneric')}</Alert>}
-            {lookupRes.data && <AdminRewardAdjustmentClient lookup={lookupRes.data} />}
+            {lookupRes.data && (
+              <AdminRewardAdjustmentClient
+                key={lookupRes.data.profile.public_id}
+                lookup={lookupRes.data}
+              />
+            )}
           </Card>
 
-          <AdminWelcomeGrantToggleClient enabled={welcomeEnabled} />
+          <AdminWelcomeGrantToggleClient
+            enabled={settingsRes.error || !settingsRes.data ? null : settingsRes.data.rewards_welcome_grant_enabled}
+            points={settingsRes.data?.rewards_welcome_grant_points ?? 250}
+            unavailable={settingsRes.error || !settingsRes.data}
+          />
         </section>
 
         {/* 3. Custom Profile Picture Moderation Queue */}
@@ -130,6 +270,56 @@ export default async function AdminCommunityPage({
                 <AdminAvatarModerationRowClient key={item.media_id} item={item} />
               ))}
             </div>
+          )}
+
+          {!avatarsRes.error && avatarsRes.data && avatarTotalPages > 1 && (
+            <nav
+              aria-label={t('adminPaginationAvatarsLabel')}
+              className="flex flex-wrap items-center justify-between gap-2 pt-1"
+              data-admin-avatars-pagination
+            >
+              <span className="text-xs font-medium text-muted-foreground tabular-nums">
+                {t('pageOf', { page: avatarPage, pages: avatarTotalPages })}
+              </span>
+              <div className="flex items-center gap-2">
+                {avatarPage > 1 ? (
+                  <Button asChild variant="secondary">
+                    <Link
+                      href={buildAdminCommunityHref({
+                        status: statusFilter,
+                        lookup: lookupQuery,
+                        ideaPage,
+                        avatarPage: avatarPage - 1,
+                      })}
+                    >
+                      {t('previousPage')}
+                    </Link>
+                  </Button>
+                ) : (
+                  <Button type="button" variant="secondary" disabled>
+                    {t('previousPage')}
+                  </Button>
+                )}
+                {avatarPage < avatarTotalPages ? (
+                  <Button asChild variant="secondary">
+                    <Link
+                      href={buildAdminCommunityHref({
+                        status: statusFilter,
+                        lookup: lookupQuery,
+                        ideaPage,
+                        avatarPage: avatarPage + 1,
+                      })}
+                    >
+                      {t('nextPage')}
+                    </Link>
+                  </Button>
+                ) : (
+                  <Button type="button" variant="secondary" disabled>
+                    {t('nextPage')}
+                  </Button>
+                )}
+              </div>
+            </nav>
           )}
         </section>
       </div>

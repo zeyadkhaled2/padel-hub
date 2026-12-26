@@ -314,7 +314,7 @@ export async function AdminFeaturedCreditsSection({
                       {camp.downtime_extended_hours > 0 &&
                         ` · +${camp.downtime_extended_hours}h`}
                     </p>
-                    {camp.transferable && camp.transfer_deadline && (
+                    {camp.source !== 'reward_boost' && camp.transferable && camp.transfer_deadline && (
                       <p className="text-xs">{camp.outage_paused
                         ? t('frozenTransfer', splitDurationMinutes(camp.transfer_remaining_minutes))
                         : t('transferAvailableMeta', {
@@ -322,8 +322,11 @@ export async function AdminFeaturedCreditsSection({
                             date: formatCairoTimestamp(camp.transfer_deadline, locale) ?? camp.transfer_deadline,
                           })}</p>
                     )}
-                    {summary.account_status === 'active' && (camp.state !== 'closed' ||
-                      (camp.close_reason === 'expired' && summary.account_type === 'business')) && (
+                    {summary.account_status === 'active' &&
+                      (camp.state !== 'closed' ||
+                        (camp.close_reason === 'expired' &&
+                          summary.account_type === 'business' &&
+                          camp.source !== 'reward_boost')) && (
                       <AdminExtendCampaignForm
                         campaignId={camp.id}
                         replacement={camp.state === 'closed'}

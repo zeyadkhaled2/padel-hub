@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Award, CheckCircle2, Clock, Link2, Share2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -10,26 +10,59 @@ import {
   computeNextRewardProgress,
   formatCairoDateTime,
   type RewardsDashboard,
+  type ShareActionType,
 } from './types';
 import styles from '../community/community.module.css';
+
+export type ShareRewardFeedback = {
+  tone: 'success' | 'info' | 'error';
+  text: string;
+};
+
+function isAbortError(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'name' in error &&
+    (error as { name?: unknown }).name === 'AbortError'
+  );
+}
 
 /**
  * My Profile Rewards Card (draft card for joint owner design review).
  * Shows current spendable balance, lifetime earned, progress toward an available
  * reward (500 pts Custom photo or 1,000 pts 72h Boost — no levels), Share & Earn
  * collected state + next Cairo reset time, and Explore rewards CTA. Zero polling.
+ * Supports controlled state from ProfileForm so sharing from any /account control
+ * updates balance, collected state, and next reset time immediately.
  */
 export function ProfileRewardsCard({
   initial,
+  data: controlledData,
+  busy: controlledBusy,
+  feedback: controlledFeedback,
+  onClaimShare,
+  onShareOutcome,
 }: {
   initial: RewardsDashboard;
+  data?: RewardsDashboard;
+  busy?: boolean;
+  feedback?: ShareRewardFeedback | null;
+  onClaimShare?: (action: ShareActionType) => Promise<void>;
+  onShareOutcome?: (outcome: 'cancelled' | 'failed') => void;
 }) {
   const t = useTranslations('rewards');
   const publicT = useTranslations('publicProfile');
   const locale = useLocale();
-  const [data, setData] = useState(initial);
-  const [busy, setBusy] = useState(false);
-  const [feedback, setFeedback] = useState<string>('');
+  const [localData, setLocalData] = useState(initial);
+  const [localBusy, setLocalBusy] = useState(false);
+  const [localFeedback, setLocalFeedback] = useState<ShareRewardFeedback | null>(null);
+  const inFlightRef = useRef(false);
+  const seqRef = useRef(0);
+
+  const data = controlledData ?? localData;
+  const busy = controlledBusy ?? localBusy;
+  const feedback = controlledFeedback !== undefined ? controlledFeedback : localFeedback;
 
   if (!data.has_profile) return null;
 
@@ -54,11 +87,9 @@ export function ProfileRewardsCard({
           });
 
   async function handleQuickShare(mode: 'copy_link' | 'share_profile') {
-    if (!data.username || busy) return;
-    setBusy(true);
-    setFeedback('');
+    if (!data.username || busy || inFlightRef.current) return;
     const url = `${window.location.origin}/@${encodeURIComponent(data.username)}`;
-    let ok = false;
+    let outcome: 'ok' | 'cancelled' | 'failed' = 'failed';
     try {
       if (mode === 'share_profile' && typeof navigator.share === 'function') {
         await navigator.share({
@@ -66,41 +97,67 @@ export function ProfileRewardsCard({
           text: publicT('qrShareText', { username: data.username }),
           url,
         });
-        ok = true;
+        outcome = 'ok';
       } else {
         await navigator.clipboard.writeText(url);
-        ok = true;
+        outcome = 'ok';
       }
-    } catch {
-      ok = false;
+    } catch (error) {
+      outcome = isAbortError(error) ? 'cancelled' : 'failed';
     }
 
-    if (!ok) {
-      setBusy(false);
-      setFeedback(t('shareActionFailed'));
+    if (outcome !== 'ok') {
+      if (onShareOutcome) {
+        onShareOutcome(outcome);
+      } else {
+        setLocalFeedback({
+          tone: outcome === 'cancelled' ? 'info' : 'error',
+          text: outcome === 'cancelled' ? t('shareActionCancelled') : t('shareActionFailed'),
+        });
+      }
       return;
     }
 
-    const res = await claimWeeklyShareRewardAction(mode);
-    setBusy(false);
-    if (res.ok && res.awarded) {
-      setData((curr) => ({
+    if (onClaimShare) {
+      await onClaimShare(mode);
+      return;
+    }
+
+    inFlightRef.current = true;
+    setLocalBusy(true);
+    setLocalFeedback(null);
+    const reqSeq = ++seqRef.current;
+    try {
+      const res = await claimWeeklyShareRewardAction(mode);
+      if (reqSeq !== seqRef.current) return;
+      if (!res.ok) {
+        setLocalFeedback({ tone: 'error', text: t('errGeneric') });
+        return;
+      }
+      setLocalData((curr) => ({
         ...curr,
         spendable_balance: res.spendableBalance,
         lifetime_earned: res.lifetimeEarned,
         weekly_share: {
           ...curr.weekly_share,
-          collected_this_week: true,
-          collected_action: mode,
+          collected_this_week: res.awarded || res.alreadyCollected || curr.weekly_share.collected_this_week,
+          collected_action: res.awarded ? mode : curr.weekly_share.collected_action,
+          eligible: res.eligible,
+          next_reset_at: res.nextResetAt || curr.weekly_share.next_reset_at,
         },
       }));
-      setFeedback(t('shareJustAwarded'));
-    } else if (res.ok && res.alreadyCollected) {
-      setData((curr) => ({
-        ...curr,
-        weekly_share: { ...curr.weekly_share, collected_this_week: true },
-      }));
-      setFeedback(t('shareAlreadyCollected'));
+      if (res.awarded) {
+        setLocalFeedback({ tone: 'success', text: t('shareJustAwarded') });
+      } else if (res.alreadyCollected) {
+        setLocalFeedback({ tone: 'info', text: t('shareAlreadyCollected') });
+      }
+    } catch {
+      if (reqSeq === seqRef.current) {
+        setLocalFeedback({ tone: 'error', text: t('errGeneric') });
+      }
+    } finally {
+      inFlightRef.current = false;
+      setLocalBusy(false);
     }
   }
 
@@ -120,12 +177,13 @@ export function ProfileRewardsCard({
             <strong
               id="profile-rewards-card-heading"
               className={styles.profileRewardsNumber}
+              data-rewards-balance
             >
               {data.spendable_balance.toLocaleString(locale)}
             </strong>
             <span className={styles.mutedText}>{t('pointsShort')}</span>
           </div>
-          <p className={`${styles.mutedText} ${styles.tabular}`}>
+          <p className={`${styles.mutedText} ${styles.tabular}`} data-rewards-lifetime>
             {t('lifetimeLabel')}: {data.lifetime_earned.toLocaleString(locale)}
           </p>
         </div>
@@ -166,17 +224,23 @@ export function ProfileRewardsCard({
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                 <strong>{t('shareHeading')}</strong>
                 {data.weekly_share.collected_this_week ? (
-                  <span className={`${styles.pill} ${styles.pillSuccess}`}>
+                  <span
+                    className={`${styles.pill} ${styles.pillSuccess}`}
+                    data-rewards-collected="true"
+                  >
                     <CheckCircle2 size={13} aria-hidden />
                     {t('shareCollectedBadge')}
                   </span>
                 ) : data.weekly_share.eligible ? (
-                  <span className={`${styles.pill} ${styles.pillAccent}`}>
+                  <span
+                    className={`${styles.pill} ${styles.pillAccent}`}
+                    data-rewards-collected="false"
+                  >
                     {t('shareReadyBadge')}
                   </span>
                 ) : null}
               </div>
-              <span className={styles.mutedText}>
+              <span className={styles.mutedText} data-rewards-next-reset>
                 <Clock size={12} aria-hidden style={{ display: 'inline', marginInlineEnd: 5 }} />
                 {t('shareNextReset', { date: nextResetLabel })}
               </span>
@@ -217,8 +281,19 @@ export function ProfileRewardsCard({
           )}
 
           {feedback && (
-            <p role="status" className={`${styles.statusMessage} ${styles.pillSuccess}`}>
-              {feedback}
+            <p
+              role="status"
+              aria-live="polite"
+              data-rewards-feedback={feedback.tone}
+              className={`${styles.statusMessage} ${
+                feedback.tone === 'error'
+                  ? styles.pillDanger
+                  : feedback.tone === 'info'
+                    ? styles.pillNeutral
+                    : styles.pillSuccess
+              }`}
+            >
+              {feedback.text}
             </p>
           )}
         </>

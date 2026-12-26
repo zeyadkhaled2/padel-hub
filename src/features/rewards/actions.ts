@@ -141,6 +141,10 @@ export type AdminRewardActionState = {
   ok?: boolean;
   error?: string;
   message?: string;
+  idempotencyKey?: string;
+  idempotentReplay?: boolean;
+  spendableBalance?: number;
+  lifetimeEarned?: number;
 };
 
 export async function awardIdeaRewardAction(
@@ -171,28 +175,51 @@ export async function adjustRewardPointsAction(
   formData: FormData,
 ): Promise<AdminRewardActionState> {
   const client = await verifiedClient();
-  if (!client) return { ok: false, error: 'signinRequired' };
+  const idempotencyKey = String(formData.get('idempotency_key') ?? '').trim();
+  if (!client) return { ok: false, error: 'signinRequired', idempotencyKey };
 
   const sellerPublicId = String(formData.get('seller_public_id') ?? '').trim();
   const delta = Number(formData.get('delta'));
   const reason = String(formData.get('reason') ?? '').trim();
-  const idempotencyKey = String(formData.get('idempotency_key') ?? '').trim() || null;
 
-  if (!sellerPublicId || !Number.isInteger(delta) || delta === 0 || reason.length < 5) {
-    return { ok: false, error: 'invalidInput' };
+  if (
+    !sellerPublicId ||
+    !Number.isInteger(delta) ||
+    delta === 0 ||
+    reason.length < 5 ||
+    reason.length > 500 ||
+    idempotencyKey.length < 8 ||
+    idempotencyKey.length > 128
+  ) {
+    return { ok: false, error: 'invalidInput', idempotencyKey };
   }
 
-  const { error } = await client.rpc('admin_adjust_reward_points', {
+  const { data, error } = await client.rpc('admin_adjust_reward_points', {
     p_seller_public_id: sellerPublicId,
     p_delta: delta,
     p_reason: reason,
     p_idempotency_key: idempotencyKey,
   });
-  if (error) return { ok: false, error: mapRewardsRpcError(error) };
+  if (error) return { ok: false, error: mapRewardsRpcError(error), idempotencyKey };
+
+  const r = data && typeof data === 'object' ? (data as Record<string, unknown>) : {};
+  const idempotentReplay = Boolean(r.idempotent_replay);
+  const spendableBalance =
+    typeof r.spendable_balance === 'number' ? r.spendable_balance : undefined;
+  const lifetimeEarned =
+    typeof r.lifetime_earned === 'number' ? r.lifetime_earned : undefined;
 
   revalidatePath('/en/admin/community');
   revalidatePath('/ar/admin/community');
-  return { ok: true, message: 'pointsAdjusted' };
+  revalidateRewardsPaths();
+  return {
+    ok: true,
+    message: idempotentReplay ? 'pointsAdjustedReplay' : 'pointsAdjusted',
+    idempotencyKey,
+    idempotentReplay,
+    spendableBalance,
+    lifetimeEarned,
+  };
 }
 
 export async function toggleWelcomeGrantAction(

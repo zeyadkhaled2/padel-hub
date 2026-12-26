@@ -22,10 +22,12 @@ export function MobileBottomAccountTab({
   isAuthenticated,
   displayName,
   avatarPreset,
+  avatarMediaId,
 }: {
   isAuthenticated: boolean;
   displayName?: string | null;
   avatarPreset?: string | null;
+  avatarMediaId?: string | null;
 }) {
   const t = useTranslations('shell');
   const pathname = usePathname();
@@ -43,9 +45,10 @@ export function MobileBottomAccountTab({
       className={`mobile-bottom-tab${isAccountActive ? ' is-active' : ''}`}
       aria-current={isAccountActive ? 'page' : undefined}
     >
-      {isAuthenticated && (avatarPreset || displayName) ? (
+      {isAuthenticated && (avatarMediaId || avatarPreset || displayName) ? (
         <SellerAvatar
           avatarPreset={avatarPreset}
+          avatarMediaId={avatarMediaId}
           displayName={displayName}
           size={22}
           className="avatar mobile-bottom-avatar"

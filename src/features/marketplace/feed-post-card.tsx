@@ -216,6 +216,7 @@ export function FeedPostCard({ item, isSaved, busy, onSave, priority = false }: 
         >
           <SellerAvatar
             avatarPreset={item.sellerAvatarPreset}
+            avatarMediaId={item.sellerAvatarMediaId}
             displayName={item.sellerDisplayName}
             size={40}
             className="avatar feed-post-avatar"

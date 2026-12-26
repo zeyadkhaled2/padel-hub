@@ -229,7 +229,35 @@ try {
   const finalState = sql(`select spendable_balance || ':' || lifetime_earned from private.reward_accounts where user_id='${u1}';`).trim();
   if (finalState !== "0:1500") throw new Error(`Expected final 0:1500, got ${finalState}`);
 
-  console.log("ALL 4 CONCURRENCY RACE TESTS PASSED (final spendable=0, lifetime=1500).");
+  // Race 5 (M3): Simultaneous duplicate admin adjustments with SAME idempotency_key -> exactly ONE ledger entry!
+  await runLockRace(
+    "concurrent_admin_adjustment_replay",
+    `${adminAuth}\nselect public.admin_adjust_reward_points('${pubId}'::uuid, 120, 'Concurrent adjustment replay test', 'race-adj-idem-1');`,
+    `${adminAuth}\nselect public.admin_adjust_reward_points('${pubId}'::uuid, 120, 'Concurrent adjustment replay test', 'race-adj-idem-1');`,
+    (r2) => {
+      if (r2.code !== 0 || !r2.stdout.includes('"idempotent_replay": true')) {
+        throw new Error(`Expected idempotent_replay=true on duplicate admin adjustment race, got code=${r2.code} out=${r2.stdout} err=${r2.stderr}`);
+      }
+    },
+  );
+  const adjCount = sql(`select count(*) from private.reward_ledger where user_id='${u1}' and entry_type='admin_adjustment' and reason='Concurrent adjustment replay test';`).trim();
+  if (adjCount !== "1") throw new Error(`Expected 1 ledger entry for duplicate admin adjustment race, got ${adjCount}`);
+
+  // Race 6 (M3 conflict): Simultaneous admin adjustment reusing SAME idempotency_key with DIFFERENT delta -> PT409!
+  await runLockRace(
+    "concurrent_admin_adjustment_conflict",
+    `${adminAuth}\nselect public.admin_adjust_reward_points('${pubId}'::uuid, 50, 'First conflict test', 'race-adj-conflict-1');`,
+    `${adminAuth}\nselect public.admin_adjust_reward_points('${pubId}'::uuid, 90, 'First conflict test', 'race-adj-conflict-1');`,
+    (r2) => {
+      if (r2.code === 0 || !r2.stderr.includes("PT409")) {
+        throw new Error(`Expected PT409 on conflicting admin adjustment race, got code=${r2.code} err=${r2.stderr}`);
+      }
+    },
+  );
+  const finalWithAdj = sql(`select spendable_balance || ':' || lifetime_earned from private.reward_accounts where user_id='${u1}';`).trim();
+  if (finalWithAdj !== "170:1670") throw new Error(`Expected final 170:1670 after admin adjustment races, got ${finalWithAdj}`);
+
+  console.log("ALL 6 CONCURRENCY RACE TESTS PASSED (final spendable=170, lifetime=1670).");
 } finally {
   if (created) {
     try {

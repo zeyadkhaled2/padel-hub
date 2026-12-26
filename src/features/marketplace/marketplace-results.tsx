@@ -131,6 +131,7 @@ export async function MarketplaceResults({ values, initialView }: { values: Mark
             sellerBadgeLabel:
               listing.seller.account_type === 'business' ? tAccount('business') : null,
             sellerAvatarPreset: listing.seller.avatar_preset ?? null,
+            sellerAvatarMediaId: listing.seller.avatar_media_id ?? null,
             whatsappHref: `/api/contact/${listing.id}?locale=${locale}`,
             brandModel: [listing.brand_custom ?? listing.brand_slug, listing.model].filter(Boolean).join(' ') || null,
             racketShape: listing.racket_shape ?? null,

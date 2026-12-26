@@ -15,7 +15,6 @@ import { localeValue } from '@/features/auth/types';
 import { fetchOwnerFeaturedLabels, fetchSellerFeaturedDashboard } from '@/features/featured/seller-server';
 import { buildSupportContactApiHref, isSupportWhatsAppConfigured } from '@/features/legal/support-whatsapp';
 import { fetchOwnerListings } from '@/features/listings/server';
-import { ProfileRewardsCard } from '@/features/rewards/profile-rewards-card';
 import { fetchMyRewardsDashboard } from '@/features/rewards/server';
 import { Link } from '@/i18n/navigation';
 import { verifiedClient } from '@/server/supabase/server';
@@ -94,9 +93,7 @@ export async function ProfilePage({ locale }: { locale: string }) {
           featuredDashboard={featuredDashboard}
           featuredSupportHref={isSupportWhatsAppConfigured() ? buildSupportContactApiHref('general', safeLocale) : null}
           ownerListingsUnavailable={ownerListingsResult.error}
-          rewardsSlot={
-            rewardsResult.data ? <ProfileRewardsCard initial={rewardsResult.data} /> : null
-          }
+          initialRewards={rewardsResult.data}
           deletionSlot={
             <AccountDeletionCard initial={deletion.request} loadError={deletion.error} />
           }
@@ -114,6 +111,7 @@ export async function ProfilePage({ locale }: { locale: string }) {
           {profile ? (
             <SellerAvatar
               avatarPreset={profile.avatar_preset}
+              avatarMediaId={profile.pending_avatar_media_id ?? profile.avatar_media_id}
               displayName={profile.display_name}
               size={60}
               className="avatar seller-hero-avatar"

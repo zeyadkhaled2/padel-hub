@@ -9,10 +9,16 @@ import { fetchMyCommunityIdeas, fetchPublicCommunityIdeas } from './server';
 import { IdeasBoardClient } from './ideas-board-client';
 import styles from './community.module.css';
 
+function buildPublicIdeasHref(page: number): string {
+  return page > 1 ? `/community?tab=ideas&page=${page}` : '/community';
+}
+
 export async function CommunityPage({
   activeTab,
+  page = 1,
 }: {
   activeTab: 'ideas' | 'rewards';
+  page?: number;
 }) {
   const [t, tRewards, client] = await Promise.all([
     getTranslations('community'),
@@ -21,10 +27,11 @@ export async function CommunityPage({
   ]);
 
   const isAuthenticated = Boolean(client);
+  const safePage = Number.isSafeInteger(page) && page >= 1 ? page : 1;
 
-  const [publicIdeasRes, myIdeasRes, rewardsRes] = await Promise.all([
+  const [initialPublicIdeasRes, myIdeasRes, rewardsRes] = await Promise.all([
     activeTab === 'ideas'
-      ? fetchPublicCommunityIdeas(1, client)
+      ? fetchPublicCommunityIdeas(safePage, client)
       : Promise.resolve({ data: null, error: false }),
     activeTab === 'ideas' && client
       ? fetchMyCommunityIdeas(client)
@@ -33,6 +40,26 @@ export async function CommunityPage({
       ? fetchMyRewardsDashboard(client)
       : Promise.resolve({ data: null, error: false }),
   ]);
+
+  let publicIdeasRes = initialPublicIdeasRes;
+  if (
+    activeTab === 'ideas' &&
+    !publicIdeasRes.error &&
+    publicIdeasRes.data &&
+    publicIdeasRes.data.items.length === 0 &&
+    publicIdeasRes.data.total > 0 &&
+    safePage > 1
+  ) {
+    const limit = Math.max(1, publicIdeasRes.data.page_size || 20);
+    const lastPage = Math.max(1, Math.ceil(publicIdeasRes.data.total / limit));
+    publicIdeasRes = await fetchPublicCommunityIdeas(lastPage, client);
+  }
+
+  const ideasPage = publicIdeasRes.data?.page ?? 1;
+  const ideasLimit = Math.max(1, publicIdeasRes.data?.page_size ?? 20);
+  const ideasTotalPages = publicIdeasRes.data
+    ? Math.max(1, Math.ceil(publicIdeasRes.data.total / ideasLimit))
+    : 1;
 
   return (
     <main id="main" className={`container ${styles.page}`}>
@@ -71,11 +98,52 @@ export async function CommunityPage({
             <p className={styles.mutedText}>{t('loadError')}</p>
           </section>
         ) : (
-          <IdeasBoardClient
-            initialIdeas={publicIdeasRes.data?.items ?? []}
-            isAuthenticated={isAuthenticated}
-            myIdeas={myIdeasRes.data}
-          />
+          <>
+            <IdeasBoardClient
+              key={`ideas-page-${ideasPage}`}
+              initialIdeas={publicIdeasRes.data?.items ?? []}
+              isAuthenticated={isAuthenticated}
+              myIdeas={myIdeasRes.data}
+            />
+            {ideasTotalPages > 1 && (
+              <nav
+                aria-label={t('paginationLabel')}
+                data-community-ideas-pagination
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 12,
+                  marginBlockStart: 8,
+                }}
+              >
+                <span className={`${styles.mutedText} ${styles.tabular}`}>
+                  {t('pageOf', { page: ideasPage, pages: ideasTotalPages })}
+                </span>
+                <div className={styles.actionRow}>
+                  {ideasPage > 1 ? (
+                    <Button asChild variant="secondary">
+                      <Link href={buildPublicIdeasHref(ideasPage - 1)}>{t('previousPage')}</Link>
+                    </Button>
+                  ) : (
+                    <Button type="button" variant="secondary" disabled>
+                      {t('previousPage')}
+                    </Button>
+                  )}
+                  {ideasPage < ideasTotalPages ? (
+                    <Button asChild variant="secondary">
+                      <Link href={buildPublicIdeasHref(ideasPage + 1)}>{t('nextPage')}</Link>
+                    </Button>
+                  ) : (
+                    <Button type="button" variant="secondary" disabled>
+                      {t('nextPage')}
+                    </Button>
+                  )}
+                </div>
+              </nav>
+            )}
+          </>
         )
       ) : !isAuthenticated ? (
         <section className={styles.card}>

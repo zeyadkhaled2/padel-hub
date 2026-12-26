@@ -46,3 +46,32 @@ export async function fetchAdminPendingAvatars(
   const parsed = parseAdminPendingAvatars(data);
   return { data: parsed, error: !parsed };
 }
+
+export type AdminRewardsSettings = {
+  rewards_welcome_grant_enabled: boolean;
+  rewards_welcome_grant_points: number;
+};
+
+export async function fetchAdminRewardsSettings(
+  client: SupabaseClient,
+): Promise<{ data: AdminRewardsSettings | null; error: boolean }> {
+  const { data, error } = await client.rpc('admin_get_rewards_settings');
+  if (error || !data || typeof data !== 'object') {
+    return { data: null, error: true };
+  }
+  const r = data as Record<string, unknown>;
+  if (typeof r.rewards_welcome_grant_enabled !== 'boolean') {
+    return { data: null, error: true };
+  }
+  const points =
+    typeof r.rewards_welcome_grant_points === 'number' && Number.isFinite(r.rewards_welcome_grant_points)
+      ? r.rewards_welcome_grant_points
+      : 250;
+  return {
+    data: {
+      rewards_welcome_grant_enabled: r.rewards_welcome_grant_enabled,
+      rewards_welcome_grant_points: points,
+    },
+    error: false,
+  };
+}

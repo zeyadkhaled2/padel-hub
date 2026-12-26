@@ -18,24 +18,30 @@ export const fetchViewerHeaderState = cache(async function fetchViewerHeaderStat
   authenticated: boolean;
   displayName: string | null;
   avatarPreset: string | null;
+  avatarMediaId: string | null;
 }> {
   const store = await cookies();
   if (!hasSupabaseAuthCookie(store.getAll())) {
-    return { authenticated: false, displayName: null, avatarPreset: null };
+    return { authenticated: false, displayName: null, avatarPreset: null, avatarMediaId: null };
   }
 
   try {
     const client = await verifiedClient();
-    if (!client) return { authenticated: false, displayName: null, avatarPreset: null };
+    if (!client) {
+      return { authenticated: false, displayName: null, avatarPreset: null, avatarMediaId: null };
+    }
 
     const { profile, error } = await fetchMyProfileBundle(client);
     return {
       authenticated: true,
       displayName: error ? null : resolveViewerDisplayName(profile),
       avatarPreset: error ? null : (profile?.avatar_preset ?? null),
+      avatarMediaId: error
+        ? null
+        : (profile?.pending_avatar_media_id ?? profile?.avatar_media_id ?? null),
     };
   } catch {
-    return { authenticated: false, displayName: null, avatarPreset: null };
+    return { authenticated: false, displayName: null, avatarPreset: null, avatarMediaId: null };
   }
 });
 

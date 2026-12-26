@@ -90,6 +90,7 @@ export const ownerFeaturedBoostSchema = z.object({
       'standalone',
       'complimentary',
       'replacement',
+      'reward_boost',
     ])
     .optional(),
   state: z.enum(['running', 'paused_seller', 'paused_platform', 'closed']).optional(),

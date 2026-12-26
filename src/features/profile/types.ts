@@ -27,6 +27,7 @@ export type Profile = {
   favorite_racket: string | null;
   avatar_preset: AvatarPresetKey | null;
   avatar_media_id?: string | null;
+  pending_avatar_media_id?: string | null;
   avatar_moderation_status?: 'pending' | 'approved' | 'rejected' | 'removed' | null;
   avatar_rejection_reason?: string | null;
   custom_avatar_unlocked?: boolean;

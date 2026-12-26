@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useActionState, useId, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Award, CheckCircle2, Search, ShieldCheck, Trash2, XCircle } from 'lucide-react';
 import { Alert } from '@/components/ui/alert';
@@ -20,14 +20,24 @@ import {
 import {
   formatCairoDateShort,
   formatCairoDateTime,
+  resolveAdminRewardErrorKey,
+  resolveAdminSuccessMessageKey,
   type AdminPendingAvatarItem,
   type AdminRewardLookup,
 } from '@/features/rewards/types';
+
+function createAdjustmentIdempotencyKey(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `adm-adj-${crypto.randomUUID()}`;
+  }
+  return `adm-adj-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+}
 
 export function AdminIdeaRowClient({ item }: { item: AdminCommunityIdea }) {
   const t = useTranslations('rewards');
   const tc = useTranslations('community');
   const locale = useLocale();
+  const noteInputId = useId();
   const [note, setNote] = useState(item.moderation_note ?? '');
   const [modState, modAction, modPending] = useActionState<ModerateIdeaState, FormData>(
     moderateCommunityIdeaAction,
@@ -100,17 +110,37 @@ export function AdminIdeaRowClient({ item }: { item: AdminCommunityIdea }) {
         </Badge>
       </div>
 
-      {modState.error && <Alert variant="destructive">{modState.error}</Alert>}
-      {modState.ok && <Alert variant="success">{modState.decision}</Alert>}
-      {awardState.error && <Alert variant="destructive">{awardState.error}</Alert>}
-      {awardState.ok && <Alert variant="success">{t('adminAwardedLabel')}</Alert>}
+      {modState.error && (
+        <Alert role="alert" variant="destructive">
+          {t(resolveAdminRewardErrorKey(modState.error))}
+        </Alert>
+      )}
+      {modState.ok && (
+        <Alert role="status" variant="success">
+          {t(resolveAdminSuccessMessageKey(modState.decision))}
+        </Alert>
+      )}
+      {awardState.error && (
+        <Alert role="alert" variant="destructive">
+          {t(resolveAdminRewardErrorKey(awardState.error))}
+        </Alert>
+      )}
+      {awardState.ok && (
+        <Alert role="status" variant="success">
+          {t('adminAwardedLabel')}
+        </Alert>
+      )}
 
       <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
+        <label htmlFor={noteInputId} className="sr-only">
+          {t('adminNoteLabel')}
+        </label>
         <Input
+          id={noteInputId}
           value={note}
           onChange={(e) => setNote(e.target.value)}
           placeholder={t('adminNotePlaceholder')}
-          aria-label={t('adminNotePlaceholder')}
+          aria-label={t('adminNoteLabel')}
         />
         <div className="flex flex-wrap gap-2">
           <form action={modAction}>
@@ -166,10 +196,39 @@ export function AdminRewardAdjustmentClient({
   const locale = useLocale();
   const [delta, setDelta] = useState('');
   const [reason, setReason] = useState('');
+  const [idemKey, setIdemKey] = useState<string>(() => createAdjustmentIdempotencyKey());
   const [state, action, pending] = useActionState<AdminRewardActionState, FormData>(
-    adjustRewardPointsAction,
+    async (prev, formData) => {
+      const res = await adjustRewardPointsAction(prev, formData);
+      if (res.ok) {
+        // Rotate key only after a confirmed success so retries on uncertain outcomes
+        // reuse the same logical key, while the next intentional adjustment gets a fresh key.
+        setIdemKey(createAdjustmentIdempotencyKey());
+        setDelta('');
+        setReason('');
+      }
+      return res;
+    },
     {},
   );
+
+  const displayedBalance =
+    state.ok && typeof state.spendableBalance === 'number'
+      ? state.spendableBalance
+      : lookup.spendable_balance;
+  const displayedLifetime =
+    state.ok && typeof state.lifetimeEarned === 'number'
+      ? state.lifetimeEarned
+      : lookup.lifetime_earned;
+
+  function handleInputEdit(setter: (value: string) => void, nextValue: string) {
+    setter(nextValue);
+    // If the previous attempt hit a conflict on an already-consumed key, starting
+    // a new edit rotates to a fresh key for the new logical adjustment.
+    if (state.error === 'conflict') {
+      setIdemKey(createAdjustmentIdempotencyKey());
+    }
+  }
 
   return (
     <div className="grid gap-4">
@@ -183,20 +242,29 @@ export function AdminRewardAdjustmentClient({
           </p>
         </div>
         <div className="flex flex-wrap gap-3 tabular-nums">
-          <Badge variant="info">
-            {t('balanceLabel')}: {lookup.spendable_balance.toLocaleString(locale)}
+          <Badge variant="info" data-admin-lookup-balance>
+            {t('balanceLabel')}: {displayedBalance.toLocaleString(locale)}
           </Badge>
-          <Badge variant="outline">
-            {t('lifetimeLabel')}: {lookup.lifetime_earned.toLocaleString(locale)}
+          <Badge variant="outline" data-admin-lookup-lifetime>
+            {t('lifetimeLabel')}: {displayedLifetime.toLocaleString(locale)}
           </Badge>
         </div>
       </div>
 
-      {state.error && <Alert variant="destructive">{state.error}</Alert>}
-      {state.ok && <Alert variant="success">{t('adminAdjustBtn')}</Alert>}
+      {state.error && (
+        <Alert role="alert" variant="destructive">
+          {t(resolveAdminRewardErrorKey(state.error))}
+        </Alert>
+      )}
+      {state.ok && (
+        <Alert role="status" variant="success">
+          {t(resolveAdminSuccessMessageKey(state.message))}
+        </Alert>
+      )}
 
       <form action={action} className="grid gap-3 sm:grid-cols-[160px_1fr_auto] sm:items-end">
         <input type="hidden" name="seller_public_id" value={lookup.profile.public_id} />
+        <input type="hidden" name="idempotency_key" value={idemKey} />
         <div>
           <label htmlFor="admin-adjust-delta" className="mb-1 block text-xs font-semibold text-muted-foreground">
             {t('adminAdjustDeltaLabel')}
@@ -206,7 +274,7 @@ export function AdminRewardAdjustmentClient({
             name="delta"
             type="number"
             value={delta}
-            onChange={(e) => setDelta(e.target.value)}
+            onChange={(e) => handleInputEdit(setDelta, e.target.value)}
             required
           />
         </div>
@@ -218,7 +286,7 @@ export function AdminRewardAdjustmentClient({
             id="admin-adjust-reason"
             name="reason"
             value={reason}
-            onChange={(e) => setReason(e.target.value)}
+            onChange={(e) => handleInputEdit(setReason, e.target.value)}
             minLength={5}
             maxLength={500}
             required
@@ -254,40 +322,83 @@ export function AdminRewardAdjustmentClient({
 
 export function AdminWelcomeGrantToggleClient({
   enabled,
+  points = 250,
+  unavailable = false,
 }: {
-  enabled: boolean;
+  enabled: boolean | null;
+  points?: number;
+  unavailable?: boolean;
 }) {
   const t = useTranslations('rewards');
+  const reasonInputId = useId();
   const [reason, setReason] = useState('');
   const [state, action, pending] = useActionState<AdminRewardActionState, FormData>(
-    toggleWelcomeGrantAction,
+    async (prev, formData) => {
+      const res = await toggleWelcomeGrantAction(prev, formData);
+      if (res.ok) {
+        setReason('');
+      }
+      return res;
+    },
     {},
   );
 
+  const isUnavailable = unavailable || enabled === null;
+
   return (
-    <Card className="grid gap-3 p-4">
+    <Card className="grid gap-3 p-4" data-admin-welcome-toggle>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="m-0 text-sm font-bold text-foreground">{t('adminWelcomeToggleHeading')}</h3>
           <p className="m-0 text-xs text-muted-foreground">{t('adminWelcomeToggleNote')}</p>
         </div>
-        <Badge variant={enabled ? 'success' : 'outline'}>
-          {enabled ? 'ON (250 pts)' : 'OFF'}
+        <Badge
+          variant={isUnavailable ? 'destructive' : enabled ? 'success' : 'outline'}
+          data-welcome-status={isUnavailable ? 'unavailable' : enabled ? 'on' : 'off'}
+        >
+          {isUnavailable
+            ? t('adminWelcomeStatusUnavailable')
+            : enabled
+              ? t('adminWelcomeStatusOn', { points })
+              : t('adminWelcomeStatusOff')}
         </Badge>
       </div>
-      {state.error && <Alert variant="destructive">{state.error}</Alert>}
-      {state.ok && <Alert variant="success">{t('adminWelcomeToggleHeading')}</Alert>}
+      {isUnavailable && (
+        <Alert role="alert" variant="destructive">
+          {t('welcomeSettingsUnavailable')}
+        </Alert>
+      )}
+      {state.error && (
+        <Alert role="alert" variant="destructive">
+          {t(resolveAdminRewardErrorKey(state.error))}
+        </Alert>
+      )}
+      {state.ok && (
+        <Alert role="status" variant="success">
+          {t(resolveAdminSuccessMessageKey(state.message))}
+        </Alert>
+      )}
       <form action={action} className="grid gap-2 sm:grid-cols-[1fr_auto]">
         <input type="hidden" name="enabled" value={enabled ? 'false' : 'true'} />
+        <label htmlFor={reasonInputId} className="sr-only">
+          {t('adminWelcomeReasonLabel')}
+        </label>
         <Input
+          id={reasonInputId}
           name="reason"
           value={reason}
           onChange={(e) => setReason(e.target.value)}
           placeholder={t('adminAdjustReasonLabel')}
+          aria-label={t('adminWelcomeReasonLabel')}
           minLength={3}
+          disabled={isUnavailable || pending}
           required
         />
-        <Button type="submit" variant={enabled ? 'secondary' : 'primary'} disabled={pending}>
+        <Button
+          type="submit"
+          variant={enabled ? 'secondary' : 'primary'}
+          disabled={isUnavailable || pending}
+        >
           <ShieldCheck size={14} aria-hidden />
           <span>{enabled ? t('adminWelcomeDisableBtn') : t('adminWelcomeEnableBtn')}</span>
         </Button>
@@ -298,6 +409,7 @@ export function AdminWelcomeGrantToggleClient({
 
 export function AdminAvatarModerationRowClient({ item }: { item: AdminPendingAvatarItem }) {
   const t = useTranslations('rewards');
+  const reasonInputId = useId();
   const [reason, setReason] = useState('');
   const [state, action, pending] = useActionState<AdminRewardActionState, FormData>(
     moderateAvatarAction,
@@ -305,7 +417,7 @@ export function AdminAvatarModerationRowClient({ item }: { item: AdminPendingAva
   );
 
   return (
-    <Card className="grid gap-3 p-4 sm:grid-cols-[72px_1fr] sm:items-center">
+    <Card className="grid gap-3 p-4 sm:grid-cols-[72px_1fr] sm:items-center" data-admin-avatar-row>
       {/* eslint-disable-next-line @next/next/no-img-element -- MFA-protected admin preview proxy */}
       <img
         src={`/api/admin/avatars/${encodeURIComponent(item.media_id)}`}
@@ -322,13 +434,26 @@ export function AdminAvatarModerationRowClient({ item }: { item: AdminPendingAva
           <Badge variant="outline">{item.account_type}</Badge>
           <Badge variant="warning">{item.status}</Badge>
         </div>
-        {state.error && <Alert variant="destructive">{state.error}</Alert>}
-        {state.ok && <Alert variant="success">{state.message}</Alert>}
+        {state.error && (
+          <Alert role="alert" variant="destructive">
+            {t(resolveAdminRewardErrorKey(state.error))}
+          </Alert>
+        )}
+        {state.ok && (
+          <Alert role="status" variant="success">
+            {t(resolveAdminSuccessMessageKey(state.message))}
+          </Alert>
+        )}
         <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
+          <label htmlFor={reasonInputId} className="sr-only">
+            {t('adminAvatarReasonLabel')}
+          </label>
           <Input
+            id={reasonInputId}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             placeholder={t('adminNotePlaceholder')}
+            aria-label={t('adminAvatarReasonLabel')}
           />
           <div className="flex flex-wrap gap-2">
             <form action={action}>
@@ -361,14 +486,27 @@ export function AdminAvatarModerationRowClient({ item }: { item: AdminPendingAva
   );
 }
 
-export function AdminRewardLookupForm({ initialQuery }: { initialQuery: string }) {
+export function AdminRewardLookupForm({
+  initialQuery,
+  statusFilter,
+}: {
+  initialQuery: string;
+  statusFilter?: string;
+}) {
   const t = useTranslations('rewards');
+  const lookupInputId = useId();
   return (
     <form method="get" className="flex flex-wrap gap-2">
+      {statusFilter && <input type="hidden" name="status" value={statusFilter} />}
+      <label htmlFor={lookupInputId} className="sr-only">
+        {t('adminLookupInputLabel')}
+      </label>
       <Input
+        id={lookupInputId}
         name="lookup"
         defaultValue={initialQuery}
         placeholder={t('adminLookupPlaceholder')}
+        aria-label={t('adminLookupInputLabel')}
         className="max-w-sm"
       />
       <Button type="submit" variant="secondary">

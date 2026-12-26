@@ -128,7 +128,7 @@ export type AdminRewardLookup = z.infer<typeof adminRewardLookupSchema>;
 
 export const adminPendingAvatarItemSchema = z.object({
   media_id: uuidSchema,
-  status: z.enum(['pending', 'approved', 'rejected', 'removed']),
+  status: z.enum(['pending', 'approved', 'rejected', 'removed', 'superseded']),
   reason: z.string().nullable(),
   created_at: z.string(),
   reviewed_at: z.string().nullable(),
@@ -246,4 +246,66 @@ export function mapRewardsRpcError(error: { code?: string; message?: string } | 
   }
   if (error.code === '22023') return 'invalidInput';
   return 'actionFailed';
+}
+
+export function resolveAdminRewardErrorKey(code: string | undefined): string {
+  switch (code) {
+    case 'reasonRequired':
+      return 'errReasonRequired';
+    case 'alreadyRewarded':
+      return 'errAlreadyRewarded';
+    case 'conflict':
+      return 'errConflict';
+    case 'invalidInput':
+      return 'errInvalidInput';
+    case 'notAllowed':
+      return 'errNotAllowed';
+    case 'notEligible':
+      return 'errNotEligible';
+    case 'notFound':
+      return 'errNotFound';
+    case 'signinRequired':
+      return 'errSigninRequired';
+    case 'insufficientPoints':
+      return 'errInsufficientPoints';
+    case 'personalOnly':
+      return 'errPersonalOnly';
+    case 'alreadyFeatured':
+      return 'errAlreadyFeatured';
+    case 'profileNotReady':
+      return 'errProfileNotReady';
+    case 'insufficientInventory':
+      return 'errInsufficientInventory';
+    case 'featuredPaused':
+      return 'errFeaturedPaused';
+    default:
+      return 'errGeneric';
+  }
+}
+
+export function resolveAdminSuccessMessageKey(code: string | undefined): string {
+  switch (code) {
+    case 'publish':
+      return 'adminModPublished';
+    case 'decline':
+      return 'adminModDeclined';
+    case 'remove':
+      return 'adminModRemoved';
+    case 'ideaRewarded':
+      return 'adminAwardedLabel';
+    case 'pointsAdjusted':
+      return 'adminPointsAdjusted';
+    case 'pointsAdjustedReplay':
+      return 'adminPointsAdjustedReplay';
+    case 'settingUpdated':
+      return 'adminWelcomeUpdated';
+    case 'avatar_approve':
+      return 'adminAvatarApproved';
+    case 'avatar_reject':
+      return 'adminAvatarRejected';
+    case 'avatar_remove':
+      return 'adminAvatarRemoved';
+    default:
+      return 'adminPointsAdjusted';
+  }
 }

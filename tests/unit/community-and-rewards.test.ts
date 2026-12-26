@@ -9,7 +9,20 @@ import {
   computeNextRewardProgress,
   mapRewardsRpcError,
   parseRewardsDashboard,
+  resolveAdminRewardErrorKey,
+  resolveAdminSuccessMessageKey,
 } from '@/features/rewards/types';
+import {
+  ownerFeaturedBoostSchema,
+  resolveFeaturedStatusKey,
+} from '@/features/admin/featured-state';
+import {
+  getCreditSourceTranslationKey,
+} from '@/features/featured/types';
+import {
+  hasProfileDetailsDiff,
+  parseProfileBundle,
+} from '@/features/profile/validation';
 
 test('validateCommunityIdeaInput enforces 10-1000 trimmed character bounds', () => {
   assert.deepEqual(validateCommunityIdeaInput('   short  '), { ok: false, error: 'tooShort' });
@@ -229,11 +242,12 @@ test('EN and AR community/rewards messages have exact parity and exclude banned 
   const en = JSON.parse(readFileSync('messages/en.json', 'utf8')) as Record<string, unknown>;
   const ar = JSON.parse(readFileSync('messages/ar.json', 'utf8')) as Record<string, unknown>;
 
-  for (const ns of ['community', 'rewards'] as const) {
+  for (const ns of ['community', 'rewards', 'featured'] as const) {
     const enKeys = Object.keys(en[ns] as Record<string, unknown>).sort();
     const arKeys = Object.keys(ar[ns] as Record<string, unknown>).sort();
     assert.deepEqual(enKeys, arKeys, `${ns} EN/AR key parity mismatch`);
 
+    if (ns === 'featured') continue;
     const blob = JSON.stringify(en[ns]) + JSON.stringify(ar[ns]);
     for (const banned of [
       'Saturday Challenge',
@@ -252,4 +266,163 @@ test('EN and AR community/rewards messages have exact parity and exclude banned 
       );
     }
   }
+});
+
+test('H2: mixed my_featured_boosts payload parses both paid and reward_boost cleanly with localized source labels', () => {
+  const enFeatured = (JSON.parse(readFileSync('messages/en.json', 'utf8')) as { featured: Record<string, unknown> }).featured;
+  const arFeatured = (JSON.parse(readFileSync('messages/ar.json', 'utf8')) as { featured: Record<string, unknown> }).featured;
+
+  const mixedPayload = [
+    {
+      id: '11111111-1111-4111-8111-111111111111',
+      campaign_id: '22222222-2222-4222-8222-222222222222',
+      source: 'standalone',
+      state: 'running',
+      pause_reason: null,
+      close_reason: null,
+      ends_at: '2026-12-30T12:00:00+00:00',
+      pause_until: null,
+      closed_at: null,
+      protected: true,
+      minutes: 4320,
+      remaining_minutes: 4200,
+    },
+    {
+      id: '33333333-3333-4333-8333-333333333333',
+      campaign_id: '44444444-4444-4444-8444-444444444444',
+      source: 'reward_boost',
+      state: 'running',
+      pause_reason: null,
+      close_reason: null,
+      ends_at: '2026-12-29T12:00:00+00:00',
+      pause_until: null,
+      closed_at: null,
+      protected: true,
+      minutes: 4320,
+      remaining_minutes: 3900,
+      transferable: false,
+    },
+    {
+      id: '55555555-5555-4555-8555-555555555555',
+      campaign_id: '66666666-6666-4666-8666-666666666666',
+      source: 'reward_boost',
+      state: 'closed',
+      pause_reason: null,
+      close_reason: 'expired',
+      ends_at: '2026-12-20T12:00:00+00:00',
+      pause_until: null,
+      closed_at: '2026-12-20T12:00:00+00:00',
+      protected: false,
+      minutes: 0,
+      remaining_minutes: 0,
+      transferable: false,
+    },
+  ];
+
+  const parsed = mixedPayload.map((row) => ownerFeaturedBoostSchema.parse(row));
+  assert.equal(parsed.length, 3);
+  assert.equal(parsed[0].source, 'standalone');
+  assert.equal(parsed[1].source, 'reward_boost');
+  assert.equal(resolveFeaturedStatusKey(parsed[0]), 'statusRunning');
+  assert.equal(resolveFeaturedStatusKey(parsed[1]), 'statusRunning');
+  assert.equal(resolveFeaturedStatusKey(parsed[2]), 'statusExpired');
+
+  const paidSourceKey = getCreditSourceTranslationKey('standalone');
+  const rewardSourceKey = getCreditSourceTranslationKey('reward_boost');
+  assert.equal(paidSourceKey, 'sourceStandalone');
+  assert.equal(rewardSourceKey, 'sourceRewardBoost');
+  assert.equal(typeof enFeatured[rewardSourceKey], 'string');
+  assert.equal(typeof arFeatured[rewardSourceKey], 'string');
+});
+
+test('L1: admin reward error and success resolvers always map to existing EN/AR keys', () => {
+  const enRewards = (JSON.parse(readFileSync('messages/en.json', 'utf8')) as { rewards: Record<string, unknown> }).rewards;
+  const arRewards = (JSON.parse(readFileSync('messages/ar.json', 'utf8')) as { rewards: Record<string, unknown> }).rewards;
+
+  const errorCodes = [
+    'reasonRequired',
+    'alreadyRewarded',
+    'conflict',
+    'invalidInput',
+    'notAllowed',
+    'notEligible',
+    'notFound',
+    'signinRequired',
+    'insufficientPoints',
+    'personalOnly',
+    'alreadyFeatured',
+    'profileNotReady',
+    'insufficientInventory',
+    'featuredPaused',
+    'totally_unknown_code',
+    undefined,
+  ];
+  for (const code of errorCodes) {
+    const key = resolveAdminRewardErrorKey(code);
+    assert.equal(typeof enRewards[key], 'string', `Missing EN rewards key "${key}" for error "${String(code)}"`);
+    assert.equal(typeof arRewards[key], 'string', `Missing AR rewards key "${key}" for error "${String(code)}"`);
+  }
+  assert.equal(resolveAdminRewardErrorKey('totally_unknown_code'), 'errGeneric');
+
+  const successCodes = [
+    'publish',
+    'decline',
+    'remove',
+    'ideaRewarded',
+    'pointsAdjusted',
+    'pointsAdjustedReplay',
+    'settingUpdated',
+    'avatar_approve',
+    'avatar_reject',
+    'avatar_remove',
+  ];
+  for (const code of successCodes) {
+    const key = resolveAdminSuccessMessageKey(code);
+    assert.equal(typeof enRewards[key], 'string', `Missing EN rewards key "${key}" for success "${code}"`);
+    assert.equal(typeof arRewards[key], 'string', `Missing AR rewards key "${key}" for success "${code}"`);
+  }
+});
+
+test('H4+M1: profile bundle parses pending_avatar_media_id and detects clearing custom photo back to same preset', () => {
+  const profile = parseProfileBundle({
+    public_id: '11111111-1111-4111-8111-111111111111',
+    username: 'player_one',
+    display_name: 'Player One',
+    governorate_slug: 'cairo',
+    account_type: 'individual',
+    bio: null,
+    district_text: null,
+    favorite_racket: null,
+    avatar_preset: 'tariq',
+    avatar_media_id: '22222222-2222-4222-8222-222222222222',
+    pending_avatar_media_id: '33333333-3333-4333-8333-333333333333',
+    avatar_moderation_status: 'pending',
+    avatar_rejection_reason: null,
+    custom_avatar_unlocked: true,
+    can_upload_custom_avatar: true,
+    likes_count: 0,
+    is_public: true,
+    account_status: 'active',
+    version: 3,
+    contact_version: 1,
+    whatsapp_e164: '+201000000001',
+    public_contact_consent: true,
+    listing_limit: 5,
+  });
+  assert.ok(profile);
+  assert.equal(profile.avatar_media_id, '22222222-2222-4222-8222-222222222222');
+  assert.equal(profile.pending_avatar_media_id, '33333333-3333-4333-8333-333333333333');
+  assert.equal(
+    hasProfileDetailsDiff(profile, {
+      display_name: profile.display_name,
+      governorate_slug: profile.governorate_slug,
+      account_type: profile.account_type,
+      bio: profile.bio,
+      district_text: profile.district_text,
+      favorite_racket: profile.favorite_racket,
+      avatar_preset: 'tariq',
+      is_public: profile.is_public,
+    }),
+    true,
+  );
 });

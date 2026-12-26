@@ -13,6 +13,7 @@ import { AVATAR_PRESET_KEYS, isAvatarPresetKey } from '@/lib/avatars';
 type AvatarEditBaseProps = {
   value: string;
   avatarMediaId?: string | null;
+  pendingAvatarMediaId?: string | null;
   avatarModerationStatus?: 'pending' | 'approved' | 'rejected' | 'removed' | null;
   avatarRejectionReason?: string | null;
   canUploadCustomAvatar?: boolean;
@@ -43,8 +44,11 @@ export function AvatarEditButton(props: AvatarEditButtonProps) {
   const rewardsT = useTranslations('rewards');
   const router = useRouter();
   const selectedKey = isAvatarPresetKey(props.value) ? props.value : '';
+  const activeCustomMediaId = props.pendingAvatarMediaId ?? props.avatarMediaId ?? null;
+  const hasCustomOrPending = Boolean(activeCustomMediaId);
   const [open, setOpen] = useState(false);
   const [draftSelection, setDraftSelection] = useState<string>(selectedKey);
+  const [hasExplicitPresetPick, setHasExplicitPresetPick] = useState(false);
   const [uploadingCustom, setUploadingCustom] = useState(false);
   const [customFeedback, setCustomFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -74,9 +78,16 @@ export function AvatarEditButton(props: AvatarEditButtonProps) {
   function handleOpenChange(nextOpen: boolean) {
     if (nextOpen) {
       setDraftSelection(selectedKey);
+      setHasExplicitPresetPick(false);
+      setCustomFeedback(null);
       setOpenedAtToken(savedAt);
     }
     setOpen(nextOpen);
+  }
+
+  function handleSelectPresetTile(nextKey: string) {
+    setDraftSelection(nextKey);
+    setHasExplicitPresetPick(true);
   }
 
   function handleApplyDraft() {
@@ -85,6 +96,12 @@ export function AvatarEditButton(props: AvatarEditButtonProps) {
       setOpen(false);
     }
   }
+
+  const canSaveSelection = hasCustomOrPending
+    ? hasExplicitPresetPick
+    : draftSelection !== selectedKey;
+  const previewMediaId = hasExplicitPresetPick ? null : activeCustomMediaId;
+  const showTileSelection = !hasCustomOrPending || hasExplicitPresetPick;
 
   async function handleCustomAvatarFile(file: File | null) {
     if (!file || props.mode !== 'save' || uploadingCustom) return;
@@ -102,6 +119,7 @@ export function AvatarEditButton(props: AvatarEditButtonProps) {
       if (!res.ok) {
         setCustomFeedback({ ok: false, text: rewardsT('customAvatarUploadError') });
       } else {
+        setHasExplicitPresetPick(false);
         setCustomFeedback({ ok: true, text: rewardsT('customAvatarUploadSuccess') });
         router.refresh();
       }
@@ -158,7 +176,7 @@ export function AvatarEditButton(props: AvatarEditButtonProps) {
             >
               <SellerAvatar
                 avatarPreset={selectedKey || null}
-                avatarMediaId={props.avatarMediaId}
+                avatarMediaId={activeCustomMediaId}
                 displayName={props.displayName}
                 size={size}
                 className="avatar avatar-edit-avatar"
@@ -194,7 +212,7 @@ export function AvatarEditButton(props: AvatarEditButtonProps) {
           <div className="avatar-dialog-preview">
             <SellerAvatar
               avatarPreset={draftSelection || null}
-              avatarMediaId={draftSelection === selectedKey ? props.avatarMediaId : null}
+              avatarMediaId={previewMediaId}
               displayName={props.displayName}
               size={68}
               className="avatar avatar-dialog-preview-img"
@@ -210,10 +228,10 @@ export function AvatarEditButton(props: AvatarEditButtonProps) {
             <button
               type="button"
               role="radio"
-              aria-checked={draftSelection === ''}
+              aria-checked={showTileSelection && draftSelection === ''}
               aria-label={t('avatarDefault')}
-              className={`avatar-dialog-tile ${draftSelection === '' ? 'is-selected' : ''}`}
-              onClick={() => setDraftSelection('')}
+              className={`avatar-dialog-tile ${showTileSelection && draftSelection === '' ? 'is-selected' : ''}`}
+              onClick={() => handleSelectPresetTile('')}
             >
               <span className="avatar-dialog-thumb-wrap">
                 <SellerAvatar
@@ -222,7 +240,7 @@ export function AvatarEditButton(props: AvatarEditButtonProps) {
                   size={60}
                   className="avatar avatar-dialog-thumb"
                 />
-                {draftSelection === '' && (
+                {showTileSelection && draftSelection === '' && (
                   <span className="avatar-dialog-check" aria-hidden="true">
                     <Check size={12} strokeWidth={3} />
                   </span>
@@ -231,7 +249,7 @@ export function AvatarEditButton(props: AvatarEditButtonProps) {
             </button>
 
             {AVATAR_PRESET_KEYS.map((key) => {
-              const isSelected = draftSelection === key;
+              const isSelected = showTileSelection && draftSelection === key;
               return (
                 <button
                   key={key}
@@ -240,7 +258,7 @@ export function AvatarEditButton(props: AvatarEditButtonProps) {
                   aria-checked={isSelected}
                   aria-label={t(`avatars.${key}`)}
                   className={`avatar-dialog-tile ${isSelected ? 'is-selected' : ''}`}
-                  onClick={() => setDraftSelection(key)}
+                  onClick={() => handleSelectPresetTile(key)}
                 >
                   <span className="avatar-dialog-thumb-wrap">
                     <SellerAvatar
@@ -351,7 +369,7 @@ export function AvatarEditButton(props: AvatarEditButtonProps) {
                   type="submit"
                   name="intent"
                   value="avatar"
-                  disabled={props.pending || draftSelection === selectedKey}
+                  disabled={props.pending || !canSaveSelection}
                 >
                   {t(props.pending ? 'working' : 'avatarSave')}
                 </Button>
