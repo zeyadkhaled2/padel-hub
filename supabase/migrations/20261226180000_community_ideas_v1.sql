@@ -429,7 +429,7 @@ set search_path = ''
 set timezone = 'UTC'
 as $$
 declare
-  actor uuid := private.verified_reviewer();
+  actor uuid := private.admin_bulk_require_caller();
   safe_status text := coalesce(nullif(btrim(p_status), ''), 'under_review');
   safe_page integer := coalesce(p_page, 1);
   v_total integer := 0;
@@ -544,7 +544,7 @@ set search_path = ''
 set timezone = 'UTC'
 as $$
 declare
-  actor uuid := private.verified_reviewer();
+  actor uuid := private.admin_bulk_require_caller();
   clean_note text := nullif(btrim(coalesce(p_note, '')), '');
   idea private.community_ideas;
   now_ts timestamptz := clock_timestamp();

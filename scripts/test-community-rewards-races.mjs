@@ -107,52 +107,67 @@ try {
   for (const m of migrations) {
     sql(scopeRoles(readFileSync(join(root, "migrations", m), "utf8")));
   }
+  sql(scopeRoles(readFileSync(join(root, "tests", "listing-fixtures.sql"), "utf8")));
 
-  // Seed fixtures: Personal U1 with 6 active visible listings + Admin U2 + 1 public idea.
   const u1 = "11111111-aaaa-4aaa-8aaa-111111111111";
   const u2 = "22222222-bbbb-4bbb-8bbb-222222222222";
-  sql(`
-    insert into auth.users (id, email, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, aud, role)
-    values
-      ('${u1}', 'u1@race.local', now(), '{}'::jsonb, '{}'::jsonb, 'authenticated', 'authenticated'),
-      ('${u2}', 'u2@race.local', now(), '{}'::jsonb, '{}'::jsonb, 'authenticated', 'authenticated');
-    insert into private.admin_roles (user_id, role) values ('${u2}', 'admin');
-    insert into public.seller_profiles (user_id, username, display_name, account_type, governorate_slug, is_public, public_contact_consent, public_contact_consented_at, account_status)
-    values ('${u1}', 'race_player', 'Race Player', 'individual', 'cairo', true, true, now(), 'active');
-    insert into private.seller_contacts (user_id, whatsapp_e164) values ('${u1}', '+201000000099');
+  const userAuth = `set local role authenticated; set local request.jwt.claims = '{"sub":"${u1}","role":"authenticated","session_id":"00000000-0000-4000-8000-000000000001","amr":[{"method":"password","timestamp":1795000000}]}';`;
+  const adminAuth = `set local role authenticated; set local request.jwt.claims = '{"sub":"${u2}","role":"authenticated","aal":"aal2","session_id":"00000000-0000-4000-8000-000000000002","amr":[{"method":"password","timestamp":1795000000},{"method":"totp","timestamp":1795000001}]}';`;
 
-    do $$
-    declare idx int; l_id uuid; m_id uuid; att uuid; h text := repeat('f', 64); man jsonb;
-    begin
-      for idx in 1..6 loop
-        l_id := ('aaaa0000-0000-4000-8000-00000000000' || idx::text)::uuid;
-        m_id := ('bbbb0000-0000-4000-8000-00000000000' || idx::text)::uuid;
-        att  := ('cccc0000-0000-4000-8000-00000000000' || idx::text)::uuid;
-        man := jsonb_build_object(
-          'thumb', jsonb_build_object('key', 'processed/' || m_id || '/' || att || '/thumb.webp', 'sha256', h, 'bytes', 1000),
-          'card',  jsonb_build_object('key', 'processed/' || m_id || '/' || att || '/card.webp',  'sha256', h, 'bytes', 2000),
-          'full',  jsonb_build_object('key', 'processed/' || m_id || '/' || att || '/full.webp',  'sha256', h, 'bytes', 3000)
-        );
-        insert into public.media_assets (id, owner_id, purpose, status, private_storage_path, input_mime_type, byte_size, width_px, height_px, exif_stripped, ready_attempt_id, ready_manifest, content_sha256)
-        values (m_id, '${u1}', 'listing_photo', 'ready', man->'full'->>'key', 'image/webp', 3000, 800, 800, true, att, man, h);
-        insert into public.listings (id, seller_id, category, status, title, brand_slug, model, description, governorate_slug, condition, condition_disclosure, offer_type, price_egp, racket_damage_repair_disclosure, version, content_version, last_approved_content_version, published_at)
-        values (l_id, '${u1}', 'rackets', 'active', 'Race Racket ' || idx, 'bullpadel', 'Hack ' || idx, 'Race fixture listing description.', 'cairo', 'used', 'Clean', 'sale', 5000, 'None', 1, 1, 1, now() - interval '1 day');
-        insert into public.listing_media (listing_id, owner_id, media_id, sort_order) values (l_id, '${u1}', m_id, 0);
-        insert into private.listing_moderation_state (listing_id, last_decision, reviewed_content_version, reviewed_media_manifest, reviewer_id, decided_at)
-        values (l_id, 'approved', 1, private.review_media_manifest(l_id), '${u2}', now());
-      end loop;
-    end $$;
+  sql(`
+    insert into auth.users(id, email_confirmed_at) values ('${u1}', now()), ('${u2}', now());
+    insert into private.admin_roles(user_id, role) values ('${u2}', 'admin');
+    update public.platform_settings set individual_active_pending_limit = 50, business_active_pending_limit = 50;
   `);
 
-  const userAuth = `set local role authenticated; select set_config('request.jwt.claims', json_build_object('sub','${u1}','role','authenticated','aal','aal1','email_verified',true)::text, true);`;
-  const adminAuth = `set local role authenticated; select set_config('request.jwt.claims', json_build_object('sub','${u2}','role','authenticated','aal','aal2','email_verified',true)::text, true);`;
+  sql(`
+    begin;
+    ${userAuth}
+    select public.create_seller_profile('race_player', 'Race Player', 'cairo', 'individual');
+    select public.update_seller_profile(1, '{"is_public":true}');
+    select public.update_my_contact(2, 1, '+201000000099', true);
+    commit;
+  `);
+
+  // Create & approve 6 listings owned by u1, and enable Featured runtime.
+  sql(`
+    create table public._race_listings (seq int primary key, id uuid not null);
+    grant select on public._race_listings to authenticated;
+    insert into public._race_listings(seq, id)
+    select g, test_fixtures.listing('${u1}'::uuid, 'pending') from generate_series(1, 6) g;
+  `);
+  sql(`
+    begin;
+    ${adminAuth}
+    do $$
+    declare item record; snap jsonb;
+    begin
+      for item in select id from public._race_listings order by seq loop
+        snap := public.admin_get_listing_review(item.id);
+        perform public.admin_approve_listing(
+          item.id,
+          (snap->'listing'->>'version')::integer,
+          (snap->'listing'->>'content_version')::integer,
+          (snap->'profile'->>'version')::integer,
+          snap->'media_manifest'
+        );
+      end loop;
+      perform public.admin_featured_set_enabled(true, 'Enable Featured for race test');
+    end $$;
+    commit;
+  `);
+
+  const listing1 = sql(`select id from public._race_listings where seq = 1;`).trim();
+  const listing2 = sql(`select id from public._race_listings where seq = 2;`).trim();
 
   // Create & publish 1 idea for race 1.
   const ideaId = sql(`
+    begin;
     ${userAuth}
     select (public.submit_community_idea('Add verified club dropoff zones in New Cairo', false, false)->>'id');
+    commit;
   `).trim();
-  sql(`${adminAuth} select public.admin_moderate_community_idea('${ideaId}'::uuid, 'publish', null);`);
+  sql(`begin; ${adminAuth} select public.admin_moderate_community_idea('${ideaId}'::uuid, 'publish', null); commit;`);
 
   // Race 1: Concurrent 150-pt idea reward on the same idea.
   await runLockRace(
@@ -184,7 +199,7 @@ try {
 
   // Credit +1300 via admin adjustment -> total 1500 (500 avatar + 1000 boost).
   const pubId = sql(`select public_id from public.seller_profiles where user_id='${u1}';`).trim();
-  sql(`${adminAuth} select public.admin_adjust_reward_points('${pubId}'::uuid, 1300, 'Race balance top-up', 'race-topup-1');`);
+  sql(`begin; ${adminAuth} select public.admin_adjust_reward_points('${pubId}'::uuid, 1300, 'Race balance top-up', 'race-topup-1'); commit;`);
 
   // Race 3: Concurrent 500-pt custom avatar unlock (only ONE 500-pt charge!).
   await runLockRace(
@@ -203,8 +218,8 @@ try {
   // Race 4: Concurrent 1,000-pt boost redemptions on two DIFFERENT owned ads with only 1,000 pts!
   await runLockRace(
     "concurrent_boost_redemptions",
-    `${userAuth}\nselect public.redeem_reward_boost('aaaa0000-0000-4000-8000-000000000001'::uuid, 'boost-race-k1');`,
-    `${userAuth}\nselect public.redeem_reward_boost('aaaa0000-0000-4000-8000-000000000002'::uuid, 'boost-race-k2');`,
+    `${userAuth}\nselect public.redeem_reward_boost('${listing1}'::uuid, 'boost-race-k1');`,
+    `${userAuth}\nselect public.redeem_reward_boost('${listing2}'::uuid, 'boost-race-k2');`,
     (r2) => {
       if (r2.code === 0 || !r2.stderr.includes("PT409")) {
         throw new Error(`Expected PT409 insufficient points on second boost race, got code=${r2.code} err=${r2.stderr}`);

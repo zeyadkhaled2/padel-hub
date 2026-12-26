@@ -288,34 +288,28 @@ revoke all on function private.apply_featured_transition(uuid, timestamptz, text
 
 -- Prevent service-recovery replacement from ever converting a reward_boost into a paid credit.
 create or replace function public.admin_featured_recover(
-  p_campaign_id uuid,
-  p_loss_start_utc timestamp,
-  p_hours integer,
-  p_incident text,
-  p_reason text,
-  p_key text,
-  p_replace boolean default false
+  p_campaign_id uuid, p_start timestamp, p_hours integer, p_incident text,
+  p_reason text, p_key text, p_replace boolean default false
 ) returns jsonb language plpgsql security definer set search_path='' set timezone='UTC' as $$
 declare
   actor_id uuid := private.admin_bulk_require_caller();
-  loss_start timestamptz := p_loss_start_utc at time zone 'UTC';
-  ref text := btrim(coalesce(p_incident,''));
-  why text := btrim(coalesce(p_reason,''));
+  ref text := lower(btrim(p_incident));
+  why text := btrim(p_reason);
+  loss_start timestamptz := p_start at time zone 'Africa/Cairo';
   span tstzrange;
   prof public.seller_profiles;
   c private.featured_campaigns;
   prior private.featured_recovery;
   observed timestamptz;
-  replacement_id uuid;
   response jsonb;
+  replacement_id uuid;
 begin
-  if current_setting('transaction_isolation')<>'read committed' then
-    raise exception 'Requires READ COMMITTED' using errcode='25001';
+  if current_setting('transaction_isolation') <> 'read committed' then
+    raise exception 'Requires read committed' using errcode='25001';
   end if;
-  if p_campaign_id is null or p_loss_start_utc is null or p_hours not between 1 and 168
-     or char_length(ref) not between 3 and 80 or char_length(why) not between 3 and 500
-     or char_length(btrim(coalesce(p_key,''))) not between 8 and 128 or p_replace is null
-     or (p_replace and p_hours<>72) then
+  if p_start is null or not isfinite(p_start) or p_hours is null or p_hours not between 1 and 168
+    or p_replace is null or coalesce(length(ref),0) not between 3 and 80
+    or coalesce(length(why),0) not between 3 and 500 or coalesce(length(btrim(p_key)),0) not between 8 and 128 then
     raise exception 'Invalid incident' using errcode='22023';
   end if;
   p_key := btrim(p_key);
@@ -667,7 +661,7 @@ begin
     where l.seller_id = p_user_id
       and l.status = 'active'
       and l.seller_deleted_at is null
-      and private.market_visible(l.id)
+      and private.featured_visible(l.id)
   ) into has_active_ad;
 
   if not has_active_ad then
@@ -741,7 +735,7 @@ set search_path = ''
 set timezone = 'UTC'
 as $$
 declare
-  caller uuid := private.verified_profile_caller();
+  caller uuid := private.verified_auth_caller();
 begin
   if current_setting('transaction_isolation') <> 'read committed' then
     raise exception 'Weekly share claim requires READ COMMITTED isolation' using errcode = '25001';
@@ -760,7 +754,7 @@ set search_path = ''
 set timezone = 'UTC'
 as $$
 declare
-  caller uuid := private.verified_profile_caller();
+  caller uuid := private.verified_auth_caller();
   now_ts timestamptz := clock_timestamp();
 begin
   perform private.require_mutable_account(caller);
@@ -911,7 +905,7 @@ begin
     where l.seller_id = caller
       and l.status = 'active'
       and l.seller_deleted_at is null
-      and private.market_visible(l.id)
+      and private.featured_visible(l.id)
   ) into has_active_ad;
 
   if not is_eligible_personal then
@@ -1055,7 +1049,7 @@ set search_path = ''
 set timezone = 'UTC'
 as $$
 declare
-  caller uuid := private.verified_profile_caller();
+  caller uuid := private.verified_auth_caller();
   v_key text := coalesce(nullif(btrim(p_idempotency_key), ''), 'avatar_unlock:' || caller::text);
   prof public.seller_profiles;
   acct private.reward_accounts;
@@ -1487,7 +1481,7 @@ security definer
 set search_path = ''
 as $$
 declare
-  actor uuid := private.verified_reviewer();
+  actor uuid := private.admin_bulk_require_caller();
   a public.media_assets;
 begin
   select * into a
@@ -1840,7 +1834,7 @@ set search_path = ''
 set timezone = 'UTC'
 as $$
 declare
-  actor uuid := private.verified_reviewer();
+  actor uuid := private.admin_bulk_require_caller();
   safe_status text := coalesce(nullif(btrim(p_status), ''), 'under_review');
   safe_page integer := coalesce(p_page, 1);
   v_total integer := 0;
@@ -1957,7 +1951,7 @@ set search_path = ''
 set timezone = 'UTC'
 as $$
 declare
-  actor uuid := private.verified_reviewer();
+  actor uuid := private.admin_bulk_require_caller();
   clean_reason text := coalesce(nullif(btrim(p_reason), ''), 'Selected original community idea');
   idea private.community_ideas;
   prof public.seller_profiles;
@@ -2056,7 +2050,7 @@ set search_path = ''
 set timezone = 'UTC'
 as $$
 declare
-  actor uuid := private.verified_reviewer();
+  actor uuid := private.admin_bulk_require_caller();
   raw_q text := ltrim(btrim(coalesce(p_query, '')), '@');
   prof public.seller_profiles;
   acct private.reward_accounts;
@@ -2169,7 +2163,7 @@ set search_path = ''
 set timezone = 'UTC'
 as $$
 declare
-  actor uuid := private.verified_reviewer();
+  actor uuid := private.admin_bulk_require_caller();
   clean_reason text := btrim(coalesce(p_reason, ''));
   v_key text := nullif(btrim(coalesce(p_idempotency_key, '')), '');
   prof public.seller_profiles;
@@ -2265,7 +2259,7 @@ set search_path = ''
 set timezone = 'UTC'
 as $$
 declare
-  actor uuid := private.verified_reviewer();
+  actor uuid := private.admin_bulk_require_caller();
   clean_reason text := btrim(coalesce(p_reason, ''));
   prev boolean;
 begin
@@ -2304,7 +2298,7 @@ set search_path = ''
 set timezone = 'UTC'
 as $$
 declare
-  actor uuid := private.verified_reviewer();
+  actor uuid := private.admin_bulk_require_caller();
   safe_status text := coalesce(nullif(btrim(p_status), ''), 'pending');
   safe_page integer := coalesce(p_page, 1);
   v_total integer := 0;
@@ -2363,7 +2357,7 @@ set search_path = ''
 set timezone = 'UTC'
 as $$
 declare
-  actor uuid := private.verified_reviewer();
+  actor uuid := private.admin_bulk_require_caller();
   clean_reason text := nullif(btrim(coalesce(p_reason, '')), '');
   rev private.profile_avatar_reviews;
   prof public.seller_profiles;
