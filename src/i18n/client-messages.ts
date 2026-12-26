@@ -45,6 +45,10 @@ export function pickPublicClientMessages(allMessages: MessageMap): MessageMap {
   return result;
 }
 
+export function pickShellClientMessages(allMessages: MessageMap): MessageMap {
+  return pickKeys(allMessages, ['shell']);
+}
+
 export type PrivateClientMessageScope = 'auth' | 'account' | 'admin';
 
 export function pickPrivateClientMessages(

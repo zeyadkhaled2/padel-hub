@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import {
   pickPrivateClientMessages,
   pickPublicClientMessages,
+  pickShellClientMessages,
 } from '@/i18n/client-messages';
 
 for (const locale of ['en', 'ar'] as const) {
@@ -61,5 +62,8 @@ for (const locale of ['en', 'ar'] as const) {
     assert.equal('admin' in adminMsgs, true);
     assert.equal('photos' in adminMsgs, true);
     assert.equal('reports' in adminMsgs, true);
+
+    const shellMsgs = pickShellClientMessages(all);
+    assert.deepEqual(Object.keys(shellMsgs), ['shell']);
   });
 }

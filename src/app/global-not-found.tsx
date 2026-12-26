@@ -1,5 +1,6 @@
 import { NextIntlClientProvider } from 'next-intl';
-import { getLocale, getTranslations } from 'next-intl/server';
+import { getLocale, getMessages, getTranslations } from 'next-intl/server';
+import { pickShellClientMessages } from '@/i18n/client-messages';
 import { ThemeProvider } from '@/components/providers/theme-provider';
 import { SiteHeader } from '@/components/layout/site-header';
 import { SiteFooter } from '@/components/layout/site-footer';
@@ -12,8 +13,12 @@ export async function generateMetadata() {
 }
 
 export default async function GlobalNotFound() {
-  const locale = await getLocale();
-  const t = await getTranslations('shell');
+  const [locale, t, allMessages] = await Promise.all([
+    getLocale(),
+    getTranslations('shell'),
+    getMessages(),
+  ]);
+  const shellMessages = pickShellClientMessages(allMessages as Record<string, unknown>);
   return (
     <html
       lang={locale}
@@ -22,7 +27,7 @@ export default async function GlobalNotFound() {
       suppressHydrationWarning
     >
       <body>
-        <NextIntlClientProvider>
+        <NextIntlClientProvider messages={shellMessages}>
           <ThemeProvider>
             <a className="skip-link" href="#main">{t('skip')}</a>
             <SiteHeader />
