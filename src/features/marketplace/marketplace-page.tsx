@@ -6,7 +6,7 @@ import { getTranslations } from 'next-intl/server';
 import { HowItWorksSection } from '@/components/sections/how-it-works-section';
 import { CommunityCtaSection } from '@/components/sections/community-cta-section';
 import { MarketplaceResults } from './marketplace-results';
-import { ProductGridSkeleton } from './product-grid-skeleton';
+import { FeedStreamSkeleton, ProductGridSkeleton } from './product-grid-skeleton';
 import { searchValues, type Query } from './public-data';
 import { SearchPanel } from './search-panel';
 import styles from './marketplace-home.module.css';
@@ -17,7 +17,11 @@ export async function MarketplacePage({
 }: {
   searchParams: Promise<Query>;
 }) {
-  const [tMarket, cookieJar] = await Promise.all([getTranslations('market'), cookies()]);
+  const [tMarket, tFeed, cookieJar] = await Promise.all([
+    getTranslations('market'),
+    getTranslations('feed'),
+    cookies(),
+  ]);
   const initialView = parseMarketplaceView(cookieJar.get(MARKETPLACE_VIEW_KEY)?.value) ?? DEFAULT_MARKETPLACE_VIEW;
 
   const survey = surveyConfig();
@@ -46,7 +50,11 @@ export async function MarketplacePage({
             <div data-marketplace-grid-loading>
               <ProductGridSkeleton heading={tMarket('browseHeading')} loadingLabel={tMarket('loading')} />
             </div>
-          ) : <p className="result-count" role="status">{tMarket('loading')}</p>
+          ) : (
+            <div data-marketplace-feed-loading>
+              <FeedStreamSkeleton heading={tFeed('heading')} loadingLabel={tMarket('loading')} />
+            </div>
+          )
         }
       >
         <MarketplaceResults values={values} initialView={initialView} />

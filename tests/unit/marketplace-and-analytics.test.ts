@@ -9,6 +9,7 @@ import {
   parseMarketplaceSearch,
   parsePublicListing,
   parsePublicSearchResponse,
+  resolveFreshnessPublishedAt,
 } from '@/features/marketplace/search';
 import { parseListingMetrics } from '@/features/analytics/validation';
 import { getPaginationItems } from '@/lib/utils';
@@ -127,21 +128,83 @@ test('buildCategoryPillQuery clears shoe size only on non-shoe category shortcut
   );
 });
 
-test('parsePublicSearchResponse preserves optional homepage snapshot timestamps', () => {
+test('parsePublicSearchResponse preserves optional homepage metadata', () => {
   const withSnapshot = parsePublicSearchResponse({
     total: 0,
     items: [],
     snapshot: 1798249473000,
+    latest_published_at: '2026-12-26T00:00:00Z',
+    today_pinned_count: 2,
   });
-  assert.deepEqual(withSnapshot, { total: 0, items: [], snapshot: 1798249473000 });
+  assert.deepEqual(withSnapshot, {
+    total: 0,
+    items: [],
+    snapshot: 1798249473000,
+    latestPublishedAt: '2026-12-26T00:00:00Z',
+    todayPinnedCount: 2,
+  });
 
   const withoutSnapshot = parsePublicSearchResponse({ total: 0, items: [] });
   assert.deepEqual(withoutSnapshot, { total: 0, items: [] });
   assert.equal('snapshot' in withoutSnapshot!, false);
+  assert.equal('todayPinnedCount' in withoutSnapshot!, false);
 
   assert.equal(
     parsePublicSearchResponse({ total: 0, items: [], snapshot: 'bad' }),
     null,
+  );
+  assert.equal(
+    parsePublicSearchResponse({ total: 0, items: [], today_pinned_count: 4 }),
+    null,
+  );
+});
+
+test('resolveFreshnessPublishedAt enforces Page 1, 24h freshness window, and global latest preference', () => {
+  const now = Date.parse('2026-12-26T12:00:00Z');
+  const twoHoursAgo = '2026-12-26T10:00:00Z';
+  const twoDaysAgo = '2026-12-24T11:59:00Z';
+
+  // Uses global latestPublishedAt even when Page 1 items are older (e.g. shuffled onto Page 2).
+  assert.equal(
+    resolveFreshnessPublishedAt({
+      currentPage: 1,
+      latestPublishedAt: twoHoursAgo,
+      items: [{ published_at: twoDaysAgo }],
+      referenceTime: now,
+    }),
+    twoHoursAgo,
+  );
+
+  // Hides freshness pill on Page 2+.
+  assert.equal(
+    resolveFreshnessPublishedAt({
+      currentPage: 2,
+      latestPublishedAt: twoHoursAgo,
+      items: [{ published_at: twoHoursAgo }],
+      referenceTime: now,
+    }),
+    null,
+  );
+
+  // Hides freshness pill when newest matching ad is older than 24 hours.
+  assert.equal(
+    resolveFreshnessPublishedAt({
+      currentPage: 1,
+      latestPublishedAt: twoDaysAgo,
+      items: [{ published_at: twoDaysAgo }],
+      referenceTime: now,
+    }),
+    null,
+  );
+
+  // Falls back to max published_at across items when latestPublishedAt is omitted.
+  assert.equal(
+    resolveFreshnessPublishedAt({
+      currentPage: 1,
+      items: [{ published_at: twoDaysAgo }, { published_at: twoHoursAgo }],
+      referenceTime: now,
+    }),
+    twoHoursAgo,
   );
 });
 

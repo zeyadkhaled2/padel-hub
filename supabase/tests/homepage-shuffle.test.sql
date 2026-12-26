@@ -2,7 +2,7 @@ begin;
 create schema if not exists extensions;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(12);
+select plan(17);
 grant usage on schema extensions to anon, authenticated, service_role;
 
 insert into auth.users(id, email_confirmed_at) values
@@ -74,10 +74,25 @@ select is(
   'homepage pins third newest post from today third'
 );
 
--- 4: Unfiltered default homepage returns a snapshot timestamp for pagination stability.
+-- 4: Unfiltered default homepage returns snapshot, today_pinned_count=3, and true latest_published_at.
 select ok(
   (public.search_public_listings()->>'snapshot') ~ '^\d{13}$',
   'unfiltered homepage returns 13-digit snapshot'
+);
+select is(
+  (public.search_public_listings()->>'today_pinned_count')::int,
+  3,
+  'homepage page 1 reports today_pinned_count = 3 when 5 listings were published today'
+);
+select is(
+  (public.search_public_listings(p_page => 2)->>'today_pinned_count')::int,
+  0,
+  'homepage page 2 reports today_pinned_count = 0'
+);
+select is(
+  (public.search_public_listings()->>'latest_published_at')::timestamptz,
+  (public.search_public_listings(p_sort => 'newest')->'items'->0->>'published_at')::timestamptz,
+  'search_public_listings reports exact max published_at across all matches'
 );
 
 -- 5: Remaining items after top 3 are deterministically shuffled by hourly md5 bucket.
@@ -155,6 +170,12 @@ select is(
   'browse_featured_listings pins today top 3 when unfiltered'
 );
 
+select is(
+  (public.browse_featured_listings()->>'today_pinned_count')::int,
+  3,
+  'browse_featured_listings reports today_pinned_count = 3 when unfiltered'
+);
+
 -- 10: search_swappable_listings accepts explicit sort=newest.
 select lives_ok(
   $$select public.search_swappable_listings(p_sort => 'newest')$$,
@@ -192,6 +213,11 @@ select is(
     )
   ],
   'when only 1 listing was published today, only that 1 is pinned and slot 2 starts the hourly shuffle'
+);
+select is(
+  (public.search_public_listings()->>'today_pinned_count')::int,
+  1,
+  'when only 1 listing was published today, today_pinned_count = 1'
 );
 
 select * from finish();

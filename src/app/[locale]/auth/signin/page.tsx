@@ -13,7 +13,7 @@ export default async function Page({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ error?: string; reset?: string }>;
+  searchParams: Promise<{ error?: string; reset?: string; reason?: string }>;
 }) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);
   return (

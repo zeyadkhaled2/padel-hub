@@ -21,10 +21,9 @@ import { MarketplaceScrollRestore } from './marketplace-scroll-restore';
 import { PublicCard } from './public-card';
 import { readSavedPosts } from './saved-posts';
 import { searchPublic } from './public-data';
+import { resolveFreshnessPublishedAt } from './search';
 import type { MarketplaceSearchValues } from './types';
 import type { MarketplaceView } from './view-preference';
-
-const MIN_UNFILTERED_PUBLIC_AD_COUNT = 50;
 
 export async function MarketplaceResults({ values, initialView }: { values: MarketplaceSearchValues; initialView: MarketplaceView }) {
   const [tBuyer, tMarket, tEditor, tAccount, tFeed, locale, requestTime] = await Promise.all([
@@ -58,28 +57,30 @@ export async function MarketplaceResults({ values, initialView }: { values: Mark
   const featuredCount = result.status === 'ok' ? result.featuredCount ?? 0 : 0;
   const snapshot = result.status === 'ok' ? result.snapshot : undefined;
   const totalCount = result.total;
-  const showResultCount = hasActiveFilter || totalCount >= MIN_UNFILTERED_PUBLIC_AD_COUNT;
-  let newestTimestamp = 0;
-  let newestPublishedAt: string | null = null;
-  if (result.status === 'ok') {
-    for (const item of result.items) {
-      if (!item.published_at) continue;
-      const ms = Date.parse(item.published_at);
-      if (Number.isFinite(ms) && ms > newestTimestamp) {
-        newestTimestamp = ms;
-        newestPublishedAt = item.published_at;
-      }
-    }
-  }
-  const newestRelative = newestPublishedAt
-    ? formatRelativeTime(newestPublishedAt, locale)
-    : null;
+  const showResultCount = hasActiveFilter;
   const totalPages =
     result.status === 'ok'
       ? Math.min(MAX_PAGE, Math.ceil(result.total / PAGE_SIZE))
       : 0;
   const rawPage = Number(values.page) || 1;
   const currentPage = totalPages > 0 ? Math.max(1, Math.min(rawPage, totalPages)) : 1;
+  const referenceTime = requestTime.getTime();
+  const freshPublishedAt =
+    result.status === 'ok'
+      ? resolveFreshnessPublishedAt({
+          currentPage,
+          latestPublishedAt: result.latestPublishedAt,
+          items: result.items,
+          referenceTime,
+        })
+      : null;
+  const newestRelative = freshPublishedAt
+    ? formatRelativeTime(freshPublishedAt, locale, referenceTime)
+    : null;
+  const todayPinnedCount =
+    result.status === 'ok' && currentPage === 1 && !hasActiveFilter && values.sort === ''
+      ? result.todayPinnedCount ?? 0
+      : 0;
   const paginationItems = getPaginationItems(currentPage, totalPages);
   const pageLink = (next: number) => ({
     pathname: base,
@@ -89,7 +90,6 @@ export async function MarketplaceResults({ values, initialView }: { values: Mark
     hash: 'equipment-heading',
   });
 
-  const referenceTime = requestTime.getTime();
   const feedItems: FeedPostItem[] =
     result.status === 'ok'
       ? result.items.map((listing) => {
@@ -269,6 +269,7 @@ export async function MarketplaceResults({ values, initialView }: { values: Mark
         values={values}
         feedItems={feedItems}
         featuredCount={featuredCount}
+        todayPinnedCount={todayPinnedCount}
         hasActiveFilter={hasActiveFilter}
         showResultCount={showResultCount}
         totalCount={totalCount}

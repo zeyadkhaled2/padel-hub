@@ -161,7 +161,10 @@ test('public photo delivery performs ZERO user authentication calls and serves E
   assert.equal(verifiedAuthCalls, 0, 'approved public delivery must perform 0 user-auth calls');
   assert.equal(deliveryRpcCalls, 2);
   assert.equal(storageDownloads, 1);
-  assert.equal(coldRes.headers.get('cache-control'), 'private, no-cache');
+  assert.equal(
+    coldRes.headers.get('cache-control'),
+    'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400',
+  );
   assert.equal(coldRes.headers.get('etag'), `"${CARD_HASH}"`);
   assert.equal((await coldRes.arrayBuffer()).byteLength, 240);
 
@@ -178,7 +181,10 @@ test('public photo delivery performs ZERO user authentication calls and serves E
   assert.equal(verifiedAuthCalls, 0);
   assert.equal(deliveryRpcCalls, 1);
   assert.equal(storageDownloads, 0, '304 must avoid downloading Storage bytes');
-  assert.equal(warmGet.headers.get('cache-control'), 'private, no-cache');
+  assert.equal(
+    warmGet.headers.get('cache-control'),
+    'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400',
+  );
   assert.equal(warmGet.headers.get('etag'), `"${CARD_HASH}"`);
 
   // 3. Warm conditional HEAD behaves consistently with GET (304, 0 Storage downloads).
@@ -680,7 +686,10 @@ test('public OG JPEG delivery returns baseline JPEG bytes, public no-cache heade
   );
   assert.equal(jpegRes.status, 200);
   assert.equal(jpegRes.headers.get('content-type'), 'image/jpeg');
-  assert.equal(jpegRes.headers.get('cache-control'), 'public, no-cache');
+  assert.equal(
+    jpegRes.headers.get('cache-control'),
+    'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800',
+  );
   assert.equal(jpegRes.headers.get('etag'), formatPhotoEtag(CARD_HASH, 'jpeg'));
   assert.equal(storageDownloads, 1);
 
@@ -708,7 +717,10 @@ test('public OG JPEG delivery returns baseline JPEG bytes, public no-cache heade
     ASSET_ID,
   );
   assert.equal(jpegWarm.status, 304);
-  assert.equal(jpegWarm.headers.get('cache-control'), 'public, no-cache');
+  assert.equal(
+    jpegWarm.headers.get('cache-control'),
+    'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800',
+  );
   assert.equal(storageDownloads, 0);
 
   // Unsupported format returns 404 private, no-store.

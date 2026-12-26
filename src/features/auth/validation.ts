@@ -126,6 +126,7 @@ export function mapResetPasswordError(error: {
 export function parseAuthBannerNotice(params: {
   error?: string;
   reset?: string;
+  reason?: string;
 }): AuthBannerNotice | null {
   if (params.error) {
     if (params.error === 'oauth_cancelled') {
@@ -138,6 +139,9 @@ export function parseAuthBannerNotice(params: {
   }
   if (params.reset === '1') {
     return { kind: 'status', message: 'passwordUpdated' };
+  }
+  if (params.reason === 'save') {
+    return { kind: 'status', message: 'saveRequiresSignIn' };
   }
   return null;
 }

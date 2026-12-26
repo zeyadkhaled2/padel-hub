@@ -12,7 +12,7 @@ export type AuthMessage =
   | 'oauthFailed';
 
 export type AuthBannerNotice =
-  | { kind: 'status'; message: 'passwordUpdated' }
+  | { kind: 'status'; message: 'passwordUpdated' | 'saveRequiresSignIn' }
   | { kind: 'alert'; message: 'callbackFailed' | 'oauthCancelled' | 'oauthFailed' };
 
 export type AuthFieldErrors = Partial<{

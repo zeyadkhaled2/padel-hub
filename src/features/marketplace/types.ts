@@ -146,7 +146,15 @@ export type ParsedMarketplaceSearch = {
 };
 
 export type PublicSearchResult =
-  | { status: 'ok'; items: PublicListing[]; total: number; featuredCount?: number; snapshot?: number }
+  | {
+      status: 'ok';
+      items: PublicListing[];
+      total: number;
+      featuredCount?: number;
+      snapshot?: number;
+      latestPublishedAt?: string | null;
+      todayPinnedCount?: number;
+    }
   | { status: 'invalid'; items: []; total: 0 }
   | { status: 'unavailable'; items: []; total: 0 };
 

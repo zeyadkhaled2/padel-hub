@@ -474,6 +474,11 @@ test('password recovery and OAuth callback validators enforce bounds, allowlists
     message: 'callbackFailed',
   });
   assert.equal(parseAuthBannerNotice({ reset: '0' }), null);
+  assert.deepEqual(parseAuthBannerNotice({ reason: 'save' }), {
+    kind: 'status',
+    message: 'saveRequiresSignIn',
+  });
+  assert.equal(parseAuthBannerNotice({ reason: 'unknown' }), null);
 
   assert.equal(mapOAuthCallbackErrorParam('access_denied'), 'oauth_cancelled');
   assert.equal(mapOAuthCallbackErrorParam('server_error'), 'oauth');
@@ -656,6 +661,7 @@ test('getAuthNoticeTone maps success, warning, and danger auth messages semantic
   assert.equal(getAuthNoticeTone('passwordUpdated'), 'success');
   assert.equal(getAuthNoticeTone('confirmFirst'), 'warning');
   assert.equal(getAuthNoticeTone('oauthCancelled'), 'warning');
+  assert.equal(getAuthNoticeTone('saveRequiresSignIn'), 'warning');
   assert.equal(getAuthNoticeTone('unavailable'), 'warning');
   assert.equal(getAuthNoticeTone('signinFailed'), 'danger');
   assert.equal(getAuthNoticeTone('signupFailed'), 'danger');

@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { getSiteOrigin, isIndexableEnvironment } from '@/lib/seo';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 86400;
 
 export default function robots(): MetadataRoute.Robots {
   const origin = getSiteOrigin();

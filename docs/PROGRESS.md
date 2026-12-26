@@ -1,5 +1,28 @@
 # PadelHub progress
 
+## 2026-12-26 — Homepage polish + Vercel Fluid CPU optimization bundle
+
+Synced local `main` cleanly to `origin/main` (`4b99697`, preserving prior `949e54e` dirty edits in `git stash` as `backup-pre-sync-949e54e-20261226`), applied migration `20261226025807_homepage_freshness_and_pinned_count.sql` to `padelhub-prod` (`ernfqdooxvopxslotebs`), and released the approved homepage UX + Vercel Fluid Active CPU optimization bundle to `origin/main`:
+
+- **Option A — Hide unfiltered total ad count (`src/features/marketplace/marketplace-results.tsx`)**: Removed `MIN_UNFILTERED_PUBLIC_AD_COUNT = 50` and set `showResultCount = hasActiveFilter` so the ad-count pill only displays when a search query or filter is active.
+- **Global freshness accuracy & 24h Page-1 gate (`supabase/migrations/20261226025807_homepage_freshness_and_pinned_count.sql`, `src/features/marketplace/search.ts`, `types.ts`, `marketplace-results.tsx`)**: Added `latest_published_at` (`select max(published_at) from matches`) to `search_public_listings`, `browse_featured_listings`, and `search_swappable_listings`, plus `resolveFreshnessPublishedAt` so the pulsing `Updated X ago` pill reflects the true newest matching ad (even if shuffled onto Page 2), hides on Page 2+, and hides when the newest matching ad is older than 24 hours.
+- **Intentional Today / More-gear Feed divider (`supabase/migrations/20261226025807_homepage_freshness_and_pinned_count.sql`, `marketplace-feed-shell.tsx`, `marketplace-home.module.css`, `messages/{en,ar}.json`)**: Added `today_pinned_count` (`0..3` on unfiltered homepage Page 1) from SQL and rendered a calm hairline `More gear` / `معدات أخرى` separator in Feed view directly between today's pinned posts and the hourly shuffled mix.
+- **UX #2 — Mobile 1-tap Sort (`src/features/marketplace/search-controls.tsx`)**: Made the existing accessible Sort button visible on `< 640px` (`44×44px` touch target, primary-tinted when a non-default sort is active, `end-0` LTR/RTL-safe popover) so mobile buyers can switch `Recommended` / `Newest first` / `Price` in 1 tap without opening the Filters drawer.
+- **UX #3 — Feed loading skeleton (`src/features/marketplace/product-grid-skeleton.tsx`, `marketplace-page.tsx`, `marketplace-home.module.css`)**: Added reduced-motion-safe `FeedStreamSkeleton` for Feed view loading transitions instead of bare loading text.
+- **UX #4 — Guest Save sign-in context (`src/features/marketplace/marketplace-feed-shell.tsx`, `src/app/[locale]/auth/signin/page.tsx`, `src/features/auth/{types,validation,auth-notice}.ts*`, `messages/{en,ar}.json`)**: Guest Save clicks navigate to `/auth/signin?reason=save` and display a calm bilingual status banner (`saveRequiresSignIn`).
+- **Vercel Fluid Active CPU optimizations (CPU #1–#3)**:
+  - **Edge CDN caching for approved public photos (`src/features/photos/handlers.ts`, `tests/unit/photos-delivery-and-upload.test.ts`, `tests/e2e/media-optimization.spec.ts`, `scripts/staging-app.mjs`)**: Updated `PUBLIC_REVALIDATE_HEADERS` to `public, max-age=300, s-maxage=3600, stale-while-revalidate=86400` and `PUBLIC_OG_JPEG_HEADERS` to `public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800` for anonymous approved public photos only; all drafts, pending, rejected, owner-only, admin-review, and error responses remain `private, no-store` with zero ETag.
+  - **Removed 60-second idle polling (`src/features/marketplace/marketplace-feed-shell.tsx`)**: Removed `window.setInterval(refresh, 60_000)` on `readSavedPosts()` while keeping `focus` and `pageshow` cross-tab sync intact.
+  - **Cached crawler/static routes (`src/app/sitemap.ts`, `src/app/robots.ts`, `src/app/[locale]/about/page.tsx`, `src/app/[locale]/plans/page.tsx`)**: Switched `/sitemap.xml` to `revalidate = 3600` (with explicit `sort: 'newest'`) and `/robots.txt` to `revalidate = 86400`, and removed redundant `force-dynamic` from `/about` and `/plans`.
+
+Checks passed:
+- Docker Postgres 17 disposable DB tests (`npm run test:db -- --sql-only=...`): `homepage-shuffle.test.sql` (17/17) and `marketplace.test.sql` (54/54).
+- Hosted Supabase (`padelhub-prod` / `ernfqdooxvopxslotebs`): Applied migration `20261226025807` (`homepage_freshness_and_pinned_count`) with zero data deletions/mutations; verified capability-role owners/ACLs and live `anon` read-only smoke queries (55 active listings, `default_today_pinned = 2`, `default_latest = 2026-12-25T23:52:27Z`).
+- Unit tests (`node --import ./tests/unit/register.mjs --test --test-concurrency=4 "tests/unit/*.test.ts"`): 167/167 passed.
+- Static checks & build: `npm run lint` (0 errors/warnings), `npm run typecheck` (0 errors), `npx next build --webpack` (54/54 routes; `/robots.txt` `1d` ISR, `/sitemap.xml` `1h` ISR), and EN/AR message parity (2,084/2,084 keys).
+- Local Chrome verification against `next start`: `verify-homepage-shuffle.mjs` (55 synthetic ads, EN/AR at `320px`/`390px`/`1440px` dark & light), `scripts/test-today-cards.mjs` (PASS), and `scripts/test-feed-saves.mjs` (PASS, `0px` scroll-restore delta across `360`/`390`/`768`/`1440px`).
+- Next: Cloudflare R2 public media bucket migration once Ziad sets up the R2 bucket/custom domain.
+
 ## 2026-12-26 — Homepage top-3-today & 1-hour deterministic shuffle
 
 Implemented and released unfiltered homepage discovery ordering per Ziad's approved choices (unfiltered homepage only, pin up to 3 most recent organic listings published today in `Africa/Cairo`, deterministic 1-hour shuffle for remaining organic listings, and clean sort dropdown with `Recommended` default + explicit `Newest first` option).

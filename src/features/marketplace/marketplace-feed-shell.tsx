@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  Fragment,
   useState,
   useEffect,
   useRef,
@@ -34,6 +35,7 @@ interface MarketplaceFeedShellProps {
   values: MarketplaceSearchValues;
   feedItems: FeedPostItem[];
   featuredCount: number;
+  todayPinnedCount?: number;
   hasActiveFilter: boolean;
   showResultCount: boolean;
   totalCount: number;
@@ -49,6 +51,7 @@ export function MarketplaceFeedShell({
   values,
   feedItems,
   featuredCount,
+  todayPinnedCount = 0,
   hasActiveFilter,
   showResultCount,
   totalCount,
@@ -103,12 +106,10 @@ export function MarketplaceFeedShell({
         if (!disposed && ticket === revision.current) setMessage('saveError');
       }
     };
-    const timer = window.setInterval(refresh, 60_000);
     window.addEventListener('focus', refresh);
     window.addEventListener('pageshow', refresh);
     return () => {
       disposed = true;
-      window.clearInterval(timer);
       window.removeEventListener('focus', refresh);
       window.removeEventListener('pageshow', refresh);
     };
@@ -116,7 +117,7 @@ export function MarketplaceFeedShell({
 
   async function changeSaved(id: string, next: boolean) {
     if (busy) return;
-    if (saved.status === 'guest') return router.push('/auth/signin');
+    if (saved.status === 'guest') return router.push('/auth/signin?reason=save');
     revision.current++;
     setBusy(true);
     setMessage(null);
@@ -124,7 +125,7 @@ export function MarketplaceFeedShell({
       const result = await setPostSaved(id, next);
       if (result === 'guest') {
         setSaved({ status: 'guest', posts: [] });
-        router.push('/auth/signin');
+        router.push('/auth/signin?reason=save');
         return;
       }
       if (result === 'error') return setMessage('saveError');
@@ -277,16 +278,32 @@ export function MarketplaceFeedShell({
 
             {feedItems.length > 0 ? (
               <div className="feed-stream">
-                {feedItems.slice(featuredCount).map((item, index) => (
-                  <FeedPostCard
-                    key={item.id}
-                    item={item}
-                    busy={busy}
-                    onSave={() => changeSaved(item.id, !savedIds.has(item.id))}
-                    isSaved={savedIds.has(item.id)}
-                    priority={index === 0}
-                  />
-                ))}
+                {(() => {
+                  const organicItems = feedItems.slice(featuredCount);
+                  const showMixDivider =
+                    todayPinnedCount > 0 && todayPinnedCount < organicItems.length;
+                  return organicItems.map((item, index) => (
+                    <Fragment key={item.id}>
+                      {showMixDivider && index === todayPinnedCount ? (
+                        <div
+                          className={styles.mixDivider}
+                          role="separator"
+                          aria-label={tFeed('moreGear')}
+                          data-homepage-mix-divider="true"
+                        >
+                          <span>{tFeed('moreGear')}</span>
+                        </div>
+                      ) : null}
+                      <FeedPostCard
+                        item={item}
+                        busy={busy}
+                        onSave={() => changeSaved(item.id, !savedIds.has(item.id))}
+                        isSaved={savedIds.has(item.id)}
+                        priority={index === 0}
+                      />
+                    </Fragment>
+                  ));
+                })()}
               </div>
             ) : (
               emptyOrErrorSlot

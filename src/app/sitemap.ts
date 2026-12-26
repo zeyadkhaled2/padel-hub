@@ -9,7 +9,7 @@ import {
   isIndexableEnvironment,
 } from '@/lib/seo';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 3600;
 
 const STATIC_ROUTES = [
   { path: '', changeFrequency: 'daily' as const, priority: 1 },
@@ -57,7 +57,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const seenUsernames = new Set<string>();
 
   for (let page = 1; page <= MAX_SITEMAP_PAGES; page += 1) {
-    const result = await searchPublic(searchValues({ page: String(page) }));
+    const result = await searchPublic(searchValues({ page: String(page), sort: 'newest' }));
     if (result.status !== 'ok' || result.items.length === 0) break;
 
     for (const item of result.items) {

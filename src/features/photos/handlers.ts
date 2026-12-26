@@ -32,12 +32,12 @@ export const PRIVATE_NO_STORE_HEADERS = {
 } as const;
 
 export const PUBLIC_REVALIDATE_HEADERS = {
-  'Cache-Control': 'private, no-cache',
+  'Cache-Control': 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400',
   'X-Content-Type-Options': 'nosniff',
 } as const;
 
 export const PUBLIC_OG_JPEG_HEADERS = {
-  'Cache-Control': 'public, no-cache',
+  'Cache-Control': 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800',
   'X-Content-Type-Options': 'nosniff',
 } as const;
 

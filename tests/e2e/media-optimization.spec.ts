@@ -410,12 +410,14 @@ test.describe('Media Optimization V1 — Client Prep, HEIC, Queue, Idempotency &
       const firstMediaId = latestDraft1.media_ids[0] as string;
       const anonCtx = await browser.newContext({ baseURL: localFixtureAppOrigin() });
 
-      // Approved public GET: 200, Cache-Control: private, no-cache, quoted SHA-256 ETag!
+      // Approved public GET: 200, Edge-cached Cache-Control, quoted SHA-256 ETag!
       const pubCard = await anonCtx.request.get(
         `/api/media/${firstMediaId}?listing=${draft1.id}&variant=card`,
       );
       expect(pubCard.status()).toBe(200);
-      expect(pubCard.headers()['cache-control']).toBe('private, no-cache');
+      expect(pubCard.headers()['cache-control']).toBe(
+        'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400',
+      );
       const cardEtag = pubCard.headers()['etag']!;
       expect(cardEtag).toMatch(/^"[a-f0-9]{64}"$/);
 
@@ -426,7 +428,9 @@ test.describe('Media Optimization V1 — Client Prep, HEIC, Queue, Idempotency &
       );
       expect(pubCard304.status()).toBe(304);
       expect(pubCard304.headers()['etag']).toBe(cardEtag);
-      expect(pubCard304.headers()['cache-control']).toBe('private, no-cache');
+      expect(pubCard304.headers()['cache-control']).toBe(
+        'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400',
+      );
 
       const pubHead304 = await anonCtx.request.head(
         `/api/media/${firstMediaId}?listing=${draft1.id}&variant=card`,

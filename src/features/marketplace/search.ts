@@ -138,6 +138,8 @@ const publicSearchResponseSchema = z.object({
   total: nonNegativeIntSchema,
   items: z.array(publicListingSchema),
   snapshot: z.number().int().refine(Number.isSafeInteger).nullish(),
+  latest_published_at: z.string().nullish(),
+  today_pinned_count: z.number().int().min(0).max(3).nullish(),
 });
 
 const listingContactSchema = z.object({
@@ -272,16 +274,60 @@ export function parsePublicListing(raw: unknown): PublicListing | null {
   return parsed.success ? parsed.data : null;
 }
 
-export function parsePublicSearchResponse(
-  raw: unknown,
-): { items: PublicListing[]; total: number; snapshot?: number } | null {
+export function parsePublicSearchResponse(raw: unknown): {
+  items: PublicListing[];
+  total: number;
+  snapshot?: number;
+  latestPublishedAt?: string | null;
+  todayPinnedCount?: number;
+} | null {
   const parsed = publicSearchResponseSchema.safeParse(raw);
   if (!parsed.success) return null;
   return {
     items: parsed.data.items,
     total: parsed.data.total,
     ...(typeof parsed.data.snapshot === 'number' ? { snapshot: parsed.data.snapshot } : {}),
+    ...(parsed.data.latest_published_at !== undefined
+      ? { latestPublishedAt: parsed.data.latest_published_at }
+      : {}),
+    ...(typeof parsed.data.today_pinned_count === 'number'
+      ? { todayPinnedCount: parsed.data.today_pinned_count }
+      : {}),
   };
+}
+
+export const FRESHNESS_PILL_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+
+export function resolveFreshnessPublishedAt(params: {
+  currentPage: number;
+  latestPublishedAt?: string | null;
+  items: readonly Pick<PublicListing, 'published_at'>[];
+  referenceTime: number;
+}): string | null {
+  if (params.currentPage !== 1 || params.items.length === 0) return null;
+
+  let bestMs = -Infinity;
+  let bestIso: string | null = null;
+  const consider = (iso: string | null | undefined) => {
+    if (!iso) return;
+    const ms = Date.parse(iso);
+    if (!Number.isFinite(ms)) return;
+    if (ms > bestMs) {
+      bestMs = ms;
+      bestIso = iso;
+    }
+  };
+
+  if (params.latestPublishedAt !== undefined) {
+    consider(params.latestPublishedAt);
+  } else {
+    for (const item of params.items) consider(item.published_at);
+  }
+
+  if (!bestIso || !Number.isFinite(bestMs)) return null;
+  const ageMs = params.referenceTime - bestMs;
+  if (ageMs < -5 * 60 * 1000 || ageMs > FRESHNESS_PILL_MAX_AGE_MS) return null;
+  return bestIso;
 }
 
 export function parseListingContact(raw: unknown): ListingContact | null {

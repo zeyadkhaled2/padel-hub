@@ -12,6 +12,7 @@ const SUCCESS_MESSAGES = new Set([
 const WARNING_MESSAGES = new Set([
   'confirmFirst',
   'oauthCancelled',
+  'saveRequiresSignIn',
   'unavailable',
 ]);
 

@@ -522,25 +522,29 @@ export function SearchControls({
           />
 
           <div className="flex shrink-0 items-center justify-end gap-1 sm:gap-1.5">
-            <div ref={sortRef} className="relative hidden min-w-0 shrink sm:block">
+            <div ref={sortRef} className="relative min-w-0 shrink">
               <button
                 type="button"
                 aria-haspopup="listbox"
                 aria-expanded={sortOpen}
                 aria-label={`${labels.sort}: ${activeSortLabel}`}
+                title={`${labels.sort}: ${activeSortLabel}`}
                 onClick={() => setSortOpen((prev) => !prev)}
-                className="inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-xl bg-transparent px-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-secondary/70 focus-visible:outline-2 focus-visible:outline-ring sm:min-h-11"
+                className="inline-flex min-h-11 min-w-11 max-w-full items-center justify-center gap-1.5 rounded-xl bg-transparent px-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-secondary/70 focus-visible:outline-2 focus-visible:outline-ring"
               >
                 <ArrowUpDown
-                  size={15}
-                  className="shrink-0 text-muted-foreground"
+                  size={16}
+                  className={cn(
+                    'shrink-0',
+                    initialValues.sort ? 'text-primary' : 'text-muted-foreground',
+                  )}
                   aria-hidden
                 />
-                <span className="truncate">{activeSortLabel}</span>
+                <span className="hidden truncate sm:inline">{activeSortLabel}</span>
                 <ChevronDown
                   size={14}
                   className={cn(
-                    'shrink-0 text-muted-foreground transition-transform',
+                    'hidden shrink-0 text-muted-foreground transition-transform sm:block',
                     sortOpen && 'rotate-180',
                   )}
                   aria-hidden
@@ -551,7 +555,7 @@ export function SearchControls({
                 <div
                   role="listbox"
                   aria-label={labels.sort}
-                  className="absolute top-full start-0 z-40 mt-2 min-w-48 rounded-2xl bg-card p-1.5 shadow-xl ring-1 ring-border/60 sm:start-auto sm:end-0"
+                  className="absolute top-full end-0 z-40 mt-2 min-w-48 rounded-2xl bg-card p-1.5 shadow-xl ring-1 ring-border/60"
                 >
                   {options.sorts.map((opt) => {
                     const active = initialValues.sort === opt.value;
