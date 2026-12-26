@@ -339,6 +339,7 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
               >
                 <SellerAvatar
                   avatarPreset={listing.seller.avatar_preset}
+                  avatarMediaId={listing.seller.avatar_media_id}
                   displayName={listing.seller.display_name}
                   size={44}
                   className="avatar"

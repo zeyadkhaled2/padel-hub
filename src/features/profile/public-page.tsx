@@ -123,6 +123,7 @@ export async function PublicProfilePage({
           <div className="storefront-avatar-wrap">
             <SellerAvatar
               avatarPreset={profile.avatar_preset}
+              avatarMediaId={profile.avatar_media_id}
               displayName={profile.display_name}
               size={64}
               className="avatar storefront-avatar"

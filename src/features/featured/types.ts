@@ -22,6 +22,7 @@ export const featuredCampaignSourceSchema = z.enum([
   'standalone',
   'complimentary',
   'replacement',
+  'reward_boost',
 ]);
 
 export type FeaturedCampaignSource = z.infer<typeof featuredCampaignSourceSchema>;

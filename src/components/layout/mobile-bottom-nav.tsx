@@ -7,7 +7,7 @@ import {
   type MouseEvent,
   type ReactNode,
 } from 'react';
-import { Plus, Rows3, Search, User } from 'lucide-react';
+import { Award, Plus, Rows3, Search, User } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { SellerAvatar } from '@/components/ui/seller-avatar';
 import { Link, usePathname } from '@/i18n/navigation';
@@ -16,7 +16,7 @@ interface MobileBottomNavProps {
   accountTab: ReactNode;
 }
 
-type PendingTab = 'home' | 'sell' | 'account';
+type PendingTab = 'home' | 'sell' | 'community' | 'account';
 
 export function MobileBottomAccountTab({
   isAuthenticated,
@@ -121,6 +121,7 @@ export function MobileBottomNav({ accountTab }: MobileBottomNavProps) {
 
   const isHomeActive = pathname === '/';
   const isSellActive = pathname.startsWith('/account/listings');
+  const isCommunityActive = pathname === '/community' || pathname.startsWith('/community/');
   const pendingTab =
     pendingState && pendingState.fromPath === pathname ? pendingState.tab : null;
 
@@ -154,7 +155,7 @@ export function MobileBottomNav({ accountTab }: MobileBottomNavProps) {
     ) as HTMLAnchorElement | null;
     if (!anchor) return;
     const tab = anchor.dataset.tab;
-    if (tab !== 'home' && tab !== 'sell' && tab !== 'account') return;
+    if (tab !== 'home' && tab !== 'sell' && tab !== 'community' && tab !== 'account') return;
     if (anchor.getAttribute('aria-current') === 'page') return;
 
     setPendingState({ tab, fromPath: pathname });
@@ -208,6 +209,16 @@ export function MobileBottomNav({ accountTab }: MobileBottomNavProps) {
           <Plus size={14} strokeWidth={2.75} />
         </span>
         <span>{t('navSell')}</span>
+      </Link>
+
+      <Link
+        href="/community"
+        data-tab="community"
+        className={`mobile-bottom-tab${isCommunityActive ? ' is-active' : ''}`}
+        aria-current={isCommunityActive ? 'page' : undefined}
+      >
+        <Award size={19} aria-hidden />
+        <span>{t('navCommunity')}</span>
       </Link>
 
       {accountTab}

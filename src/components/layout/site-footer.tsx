@@ -22,6 +22,8 @@ export async function SiteFooter() {
         <div className="footer-meta-block">
           <div className="footer-links">
             <Link href="/">{t('explore')}</Link>
+            <Link href="/community">{t('community')}</Link>
+            <Link href="/community?tab=rewards">{t('rewards')}</Link>
             <Link href="/about">{t('how')}</Link>
             <Link href="/plans">{t('plans')}</Link>
             <Link href="/about#safety-tips">{t('safetyTips')}</Link>

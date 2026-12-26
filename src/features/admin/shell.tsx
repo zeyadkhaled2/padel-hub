@@ -1,5 +1,6 @@
 import { Suspense, type ReactNode } from 'react';
 import {
+  Award,
   BarChart3,
   Flag,
   LayoutDashboard,
@@ -81,6 +82,7 @@ export async function AdminShell({
     { id: 'listings', href: '/admin/listings', Icon: Package, count: pendingCount, tone: 'warning' },
     { id: 'sellers', href: '/admin/sellers', Icon: Users },
     { id: 'reports', href: '/admin/reports', Icon: Flag, count: openReportsCount, tone: 'destructive' },
+    { id: 'community', href: '/admin/community', Icon: Award },
   ];
 
   const toolLinks = (

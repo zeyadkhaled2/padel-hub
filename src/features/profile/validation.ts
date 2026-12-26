@@ -59,6 +59,15 @@ const profileBundleSchema = z
     district_text: z.string().nullable(),
     favorite_racket: z.string().nullable(),
     avatar_preset: avatarPresetSchema.nullable().optional().default(null),
+    avatar_media_id: uuidSchema.nullable().optional().default(null),
+    avatar_moderation_status: z
+      .enum(['pending', 'approved', 'rejected', 'removed'])
+      .nullable()
+      .optional()
+      .default(null),
+    avatar_rejection_reason: z.string().nullable().optional().default(null),
+    custom_avatar_unlocked: z.boolean().optional().default(false),
+    can_upload_custom_avatar: z.boolean().optional().default(false),
     likes_count: nonNegativeIntSchema.default(0),
     is_public: z.boolean(),
     account_status: accountStatusSchema,
@@ -83,6 +92,7 @@ const publicProfileSchema = z.object({
   district_text: z.string().nullable(),
   favorite_racket: z.string().nullable(),
   avatar_preset: avatarPresetSchema.nullable().optional().default(null),
+  avatar_media_id: uuidSchema.nullable().optional().default(null),
   likes_count: nonNegativeIntSchema.default(0),
   viewer_has_liked: z.boolean().default(false),
   is_own_profile: z.boolean().default(false),

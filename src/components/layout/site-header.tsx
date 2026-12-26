@@ -62,6 +62,7 @@ export async function SiteHeader() {
           <SiteNavLink href="/" exact>
             {t('explore')}
           </SiteNavLink>
+          <SiteNavLink href="/community">{t('community')}</SiteNavLink>
           <SiteNavLink href="/about">{t('how')}</SiteNavLink>
           <Suspense
             fallback={

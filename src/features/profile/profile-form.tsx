@@ -51,6 +51,8 @@ import {
   type OfferType,
 } from '@/lib/domain/equipment';
 import { formatAmount } from '@/lib/format';
+import { claimWeeklyShareRewardAction } from '@/features/rewards/actions';
+import type { ShareActionType } from '@/features/rewards/types';
 import { saveProfile } from './actions';
 import { AvatarEditButton } from './avatar-picker';
 import {
@@ -88,6 +90,7 @@ export function ProfileForm({
   initial,
   isAdmin = false,
   signOutAction,
+  rewardsSlot,
   deletionSlot,
   listingsLabel,
   adminQueueLabel,
@@ -100,6 +103,7 @@ export function ProfileForm({
   initial: Profile | null;
   isAdmin?: boolean;
   signOutAction?: () => Promise<void>;
+  rewardsSlot?: ReactNode;
   deletionSlot?: ReactNode;
   listingsLabel?: string;
   adminQueueLabel?: string;
@@ -179,6 +183,7 @@ export function ProfileForm({
       await navigator.clipboard.writeText(url);
       setManualShareLink('');
       setHandleCopied(true);
+      void claimWeeklyShareRewardAction('copy_link');
       if (handleCopyTimerRef.current !== null) {
         window.clearTimeout(handleCopyTimerRef.current);
       }
@@ -188,6 +193,10 @@ export function ProfileForm({
     } catch {
       setManualShareLink(url);
     }
+  }
+
+  function handleProfileShareSuccess(actionType: ShareActionType) {
+    void claimWeeklyShareRewardAction(actionType);
   }
 
   const p = state.profile;
@@ -526,6 +535,10 @@ export function ProfileForm({
           <AvatarEditButton
             mode="save"
             value={p.avatar_preset ?? ''}
+            avatarMediaId={p.avatar_media_id}
+            avatarModerationStatus={p.avatar_moderation_status}
+            avatarRejectionReason={p.avatar_rejection_reason}
+            canUploadCustomAvatar={p.can_upload_custom_avatar}
             displayName={p.display_name}
             size={72}
             version={p.version}
@@ -571,7 +584,12 @@ export function ProfileForm({
                       {handleCopied ? publicText('copiedShort') : <bdi>@{p.username}</bdi>}
                     </span>
                   </Button>
-                  <ShareProfile username={p.username} publicId={p.public_id} variant="icon" />
+                  <ShareProfile
+                    username={p.username}
+                    publicId={p.public_id}
+                    variant="icon"
+                    onShareSuccess={handleProfileShareSuccess}
+                  />
                   {manualShareLink && (
                     <label className={styles.manualCopy}>
                       {publicText('copyManually')}
@@ -651,6 +669,8 @@ export function ProfileForm({
             )}
           </section>
         )}
+
+        {rewardsSlot}
 
         <div className={styles.workspace}>
           <div className={styles.primary}>

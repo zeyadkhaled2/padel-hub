@@ -17,6 +17,7 @@ export type PublicSellerSummary = {
   username: string;
   account_type: AccountType;
   avatar_preset?: AvatarPresetKey | null;
+  avatar_media_id?: string | null;
 };
 
 type BasePublicListing = {

@@ -15,6 +15,8 @@ import { localeValue } from '@/features/auth/types';
 import { fetchOwnerFeaturedLabels, fetchSellerFeaturedDashboard } from '@/features/featured/seller-server';
 import { buildSupportContactApiHref, isSupportWhatsAppConfigured } from '@/features/legal/support-whatsapp';
 import { fetchOwnerListings } from '@/features/listings/server';
+import { ProfileRewardsCard } from '@/features/rewards/profile-rewards-card';
+import { fetchMyRewardsDashboard } from '@/features/rewards/server';
 import { Link } from '@/i18n/navigation';
 import { verifiedClient } from '@/server/supabase/server';
 import { ProfileForm, type ProfileAdCardItem } from './profile-form';
@@ -31,7 +33,7 @@ export async function ProfilePage({ locale }: { locale: string }) {
   const client = await verifiedClient();
   if (!client) redirect(`/${safeLocale}/auth/signin`);
 
-  const [t, listings, admin, accessResponse, bundle, deletion, ownerListingsResult, featured, featuredDashboard] =
+  const [t, listings, admin, accessResponse, bundle, deletion, ownerListingsResult, featured, featuredDashboard, rewardsResult] =
     await Promise.all([
       getTranslations('account'),
       getTranslations('listingEditor'),
@@ -42,6 +44,7 @@ export async function ProfilePage({ locale }: { locale: string }) {
       fetchOwnerListings(client),
       fetchOwnerFeaturedLabels(client, safeLocale),
       fetchSellerFeaturedDashboard(client),
+      fetchMyRewardsDashboard(client),
     ]);
   const adminAccess = accessResponse.error ? null : parseAdminAccess(accessResponse.data);
   const profile = bundle.profile;
@@ -91,6 +94,9 @@ export async function ProfilePage({ locale }: { locale: string }) {
           featuredDashboard={featuredDashboard}
           featuredSupportHref={isSupportWhatsAppConfigured() ? buildSupportContactApiHref('general', safeLocale) : null}
           ownerListingsUnavailable={ownerListingsResult.error}
+          rewardsSlot={
+            rewardsResult.data ? <ProfileRewardsCard initial={rewardsResult.data} /> : null
+          }
           deletionSlot={
             <AccountDeletionCard initial={deletion.request} loadError={deletion.error} />
           }

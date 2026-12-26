@@ -49,7 +49,7 @@ export function pickShellClientMessages(allMessages: MessageMap): MessageMap {
   return pickKeys(allMessages, ['shell']);
 }
 
-export type PrivateClientMessageScope = 'auth' | 'account' | 'admin';
+export type PrivateClientMessageScope = 'auth' | 'account' | 'admin' | 'community';
 
 export function pickPrivateClientMessages(
   allMessages: MessageMap,
@@ -59,14 +59,17 @@ export function pickPrivateClientMessages(
   if (scope === 'auth') {
     return { ...base, ...pickKeys(allMessages, ['account']) };
   }
+  if (scope === 'community') {
+    return { ...base, ...pickKeys(allMessages, ['community', 'rewards']) };
+  }
   if (scope === 'account') {
     return {
       ...base,
-      ...pickKeys(allMessages, ['account', 'listingEditor', 'photos', 'featured', 'admin']),
+      ...pickKeys(allMessages, ['account', 'listingEditor', 'photos', 'featured', 'admin', 'rewards']),
     };
   }
   return {
     ...base,
-    ...pickKeys(allMessages, ['admin', 'account', 'featured', 'photos', 'reports']),
+    ...pickKeys(allMessages, ['admin', 'account', 'featured', 'photos', 'reports', 'community', 'rewards']),
   };
 }

@@ -11008,10 +11008,10 @@ html[data-theme="light"] .language.theme-switch {
     margin-inline: auto;
     z-index: 26;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     align-items: center;
-    gap: 4px;
-    padding: 6px;
+    gap: 2px;
+    padding: 5px;
     border-radius: 26px;
     background: var(--surface-elevated);
     background: color-mix(in srgb, var(--surface-elevated) 96%, transparent);
@@ -11119,6 +11119,7 @@ html[data-theme="light"] .language.theme-switch {
 
   .mobile-bottom-nav[data-pending-tab="home"] .mobile-bottom-tab[data-tab="home"],
   .mobile-bottom-nav[data-pending-tab="sell"] .mobile-bottom-tab[data-tab="sell"],
+  .mobile-bottom-nav[data-pending-tab="community"] .mobile-bottom-tab[data-tab="community"],
   .mobile-bottom-nav[data-pending-tab="account"] .mobile-bottom-tab[data-tab="account"] {
     color: var(--text);
     background: color-mix(in srgb, var(--accent) 14%, transparent);
@@ -11126,6 +11127,7 @@ html[data-theme="light"] .language.theme-switch {
 
   .mobile-bottom-nav[data-pending-tab="home"] .mobile-bottom-tab[data-tab="home"] svg,
   .mobile-bottom-nav[data-pending-tab="sell"] .mobile-bottom-tab[data-tab="sell"] svg,
+  .mobile-bottom-nav[data-pending-tab="community"] .mobile-bottom-tab[data-tab="community"] svg,
   .mobile-bottom-nav[data-pending-tab="account"] .mobile-bottom-tab[data-tab="account"] svg {
     color: var(--accent);
     opacity: 0.72;

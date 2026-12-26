@@ -1,15 +1,21 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { Check, Pencil, X } from 'lucide-react';
+import { Check, Pencil, Upload, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { SellerAvatar } from '@/components/ui/seller-avatar';
+import { Link } from '@/i18n/navigation';
 import { AVATAR_PRESET_KEYS, isAvatarPresetKey } from '@/lib/avatars';
 
 type AvatarEditBaseProps = {
   value: string;
+  avatarMediaId?: string | null;
+  avatarModerationStatus?: 'pending' | 'approved' | 'rejected' | 'removed' | null;
+  avatarRejectionReason?: string | null;
+  canUploadCustomAvatar?: boolean;
   displayName: string;
   size?: number;
   disabled?: boolean;
@@ -34,9 +40,14 @@ export type AvatarEditButtonProps = AvatarEditDraftProps | AvatarEditSaveProps;
 
 export function AvatarEditButton(props: AvatarEditButtonProps) {
   const t = useTranslations('account');
+  const rewardsT = useTranslations('rewards');
+  const router = useRouter();
   const selectedKey = isAvatarPresetKey(props.value) ? props.value : '';
   const [open, setOpen] = useState(false);
   const [draftSelection, setDraftSelection] = useState<string>(selectedKey);
+  const [uploadingCustom, setUploadingCustom] = useState(false);
+  const [customFeedback, setCustomFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const size = props.size ?? 72;
 
   const savedAt = props.mode === 'save' ? props.savedAt : undefined;
@@ -72,6 +83,33 @@ export function AvatarEditButton(props: AvatarEditButtonProps) {
     if (props.mode === 'draft') {
       props.onChange(draftSelection);
       setOpen(false);
+    }
+  }
+
+  async function handleCustomAvatarFile(file: File | null) {
+    if (!file || props.mode !== 'save' || uploadingCustom) return;
+    setUploadingCustom(true);
+    setCustomFeedback(null);
+    try {
+      const res = await fetch('/api/account/avatar', {
+        method: 'POST',
+        headers: {
+          'Content-Type': file.type || 'application/octet-stream',
+          'x-profile-version': String(props.version),
+        },
+        body: file,
+      });
+      if (!res.ok) {
+        setCustomFeedback({ ok: false, text: rewardsT('customAvatarUploadError') });
+      } else {
+        setCustomFeedback({ ok: true, text: rewardsT('customAvatarUploadSuccess') });
+        router.refresh();
+      }
+    } catch {
+      setCustomFeedback({ ok: false, text: rewardsT('customAvatarUploadError') });
+    } finally {
+      setUploadingCustom(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
     }
   }
 
@@ -120,6 +158,7 @@ export function AvatarEditButton(props: AvatarEditButtonProps) {
             >
               <SellerAvatar
                 avatarPreset={selectedKey || null}
+                avatarMediaId={props.avatarMediaId}
                 displayName={props.displayName}
                 size={size}
                 className="avatar avatar-edit-avatar"
@@ -155,6 +194,7 @@ export function AvatarEditButton(props: AvatarEditButtonProps) {
           <div className="avatar-dialog-preview">
             <SellerAvatar
               avatarPreset={draftSelection || null}
+              avatarMediaId={draftSelection === selectedKey ? props.avatarMediaId : null}
               displayName={props.displayName}
               size={68}
               className="avatar avatar-dialog-preview-img"
@@ -219,6 +259,75 @@ export function AvatarEditButton(props: AvatarEditButtonProps) {
               );
             })}
           </div>
+
+          {props.mode === 'save' && (
+            <div className="avatar-custom-section" style={{ marginBlockStart: 12, paddingBlockStart: 12, borderBlockStart: '1px solid var(--border)', display: 'grid', gap: 8 }}>
+              <strong style={{ fontSize: '0.88rem' }}>{rewardsT('customAvatarSectionTitle')}</strong>
+              {props.avatarModerationStatus === 'pending' && (
+                <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--muted)' }}>
+                  {rewardsT('customAvatarStatusPending')}
+                </p>
+              )}
+              {props.avatarModerationStatus === 'approved' && (
+                <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--status-new-text, #15803d)' }}>
+                  {rewardsT('customAvatarStatusApproved')}
+                </p>
+              )}
+              {props.avatarModerationStatus === 'rejected' && (
+                <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--status-danger-text, #b91c1c)' }}>
+                  {rewardsT('customAvatarStatusRejected', { reason: props.avatarRejectionReason ?? '' })}
+                </p>
+              )}
+              {props.avatarModerationStatus === 'removed' && (
+                <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--status-danger-text, #b91c1c)' }}>
+                  {rewardsT('customAvatarStatusRemoved')}
+                </p>
+              )}
+              {props.canUploadCustomAvatar ? (
+                <>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    style={{ display: 'none' }}
+                    onChange={(event) => handleCustomAvatarFile(event.target.files?.[0] ?? null)}
+                  />
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    disabled={uploadingCustom || props.disabled}
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <Upload size={15} aria-hidden />
+                    <span>{uploadingCustom ? rewardsT('customAvatarUploading') : rewardsT('customAvatarChooseFile')}</span>
+                  </Button>
+                  <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--muted)' }}>
+                    {rewardsT('customAvatarUploadHint')}
+                  </p>
+                </>
+              ) : (
+                <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--muted)' }}>
+                  {rewardsT('customAvatarLockedHint')}{' '}
+                  <Link href="/community?tab=rewards" className="text-link">
+                    {rewardsT('exploreCta')}
+                  </Link>
+                </p>
+              )}
+              {customFeedback && (
+                <p
+                  role="status"
+                  style={{
+                    margin: 0,
+                    fontSize: '0.82rem',
+                    fontWeight: 600,
+                    color: customFeedback.ok ? 'var(--status-new-text, #15803d)' : 'var(--status-danger-text, #b91c1c)',
+                  }}
+                >
+                  {customFeedback.text}
+                </p>
+              )}
+            </div>
+          )}
 
           <div className="avatar-dialog-footer">
             <DialogPrimitive.Close asChild>

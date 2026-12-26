@@ -1,0 +1,322 @@
+'use client';
+
+import { useActionState, useState, useTransition } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
+import { Award, CheckCircle2, Info, ThumbsDown, ThumbsUp, UserRound } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Link } from '@/i18n/navigation';
+import { formatCairoDateTime } from '@/features/rewards/types';
+import {
+  submitCommunityIdeaAction,
+  voteCommunityIdeaAction,
+  type SubmitIdeaActionState,
+} from './actions';
+import {
+  COMMUNITY_IDEA_MAX_CHARS,
+  COMMUNITY_WEEKLY_SUBMISSION_LIMIT,
+  formatRelativeTimeCompact,
+  type MyCommunityIdeas,
+  type PublicCommunityIdea,
+} from './types';
+import styles from './community.module.css';
+
+function errorKeyForIdea(code: string | undefined): string {
+  switch (code) {
+    case 'tooShort':
+      return 'errorTooShort';
+    case 'tooLong':
+      return 'errorTooLong';
+    case 'weeklyLimitReached':
+      return 'errorWeeklyLimit';
+    case 'signinRequired':
+      return 'errorSignin';
+    default:
+      return 'errorGeneric';
+  }
+}
+
+export function IdeasBoardClient({
+  initialIdeas,
+  isAuthenticated,
+  myIdeas,
+}: {
+  initialIdeas: PublicCommunityIdea[];
+  isAuthenticated: boolean;
+  myIdeas: MyCommunityIdeas | null;
+}) {
+  const t = useTranslations('community');
+  const locale = useLocale();
+  const [ideas, setIdeas] = useState<PublicCommunityIdea[]>(initialIdeas);
+  const [voteNotice, setVoteNotice] = useState<string>('');
+  const [votingId, setVotingId] = useState<string | null>(null);
+  const [, startTransition] = useTransition();
+  const [body, setBody] = useState('');
+  const [consentWhatsapp, setConsentWhatsapp] = useState(false);
+  const [consentSocial, setConsentSocial] = useState(false);
+
+  const [submitState, formAction, submitting] = useActionState<
+    SubmitIdeaActionState,
+    FormData
+  >(async (prev, formData) => {
+    const res = await submitCommunityIdeaAction(prev, formData);
+    if (res.ok) {
+      setBody('');
+      setConsentWhatsapp(false);
+      setConsentSocial(false);
+    }
+    return res;
+  }, {});
+
+  function handleVote(idea: PublicCommunityIdea, targetVote: -1 | 1) {
+    if (!isAuthenticated) {
+      setVoteNotice(t('voteSignInPrompt'));
+      return;
+    }
+    const nextVote: -1 | 0 | 1 = idea.viewer_vote === targetVote ? 0 : targetVote;
+    setVoteNotice('');
+    setVotingId(idea.id);
+    startTransition(async () => {
+      const result = await voteCommunityIdeaAction(idea.id, nextVote);
+      setVotingId(null);
+      if (result.ok) {
+        setIdeas((curr) =>
+          curr.map((item) =>
+            item.id === result.ideaId
+              ? {
+                  ...item,
+                  viewer_vote: result.viewerVote,
+                  upvotes_count: result.upvotes,
+                  downvotes_count: result.downvotes,
+                }
+              : item,
+          ),
+        );
+      } else {
+        setVoteNotice(t(errorKeyForIdea(result.error)));
+      }
+    });
+  }
+
+  const usedThisWeek = myIdeas?.submissions_this_week ?? 0;
+  const weeklyLimit = myIdeas?.weekly_submission_limit ?? COMMUNITY_WEEKLY_SUBMISSION_LIMIT;
+  const resetLabel = myIdeas?.next_submission_reset_at
+    ? formatCairoDateTime(myIdeas.next_submission_reset_at, locale)
+    : '';
+  const limitReached = isAuthenticated && usedThisWeek >= weeklyLimit;
+
+  return (
+    <div className={`${styles.grid} ${styles.gridTwoCol}`}>
+      <section className={styles.ideaList} aria-labelledby="public-ideas-heading">
+        <div className={styles.sectionHead}>
+          <div>
+            <h2 id="public-ideas-heading" className={styles.sectionTitle}>
+              {t('boardHeading')}
+            </h2>
+            <p className={styles.mutedText}>{t('boardSubtitle')}</p>
+          </div>
+        </div>
+
+        <p className={styles.mutedText}>{t('voteNoPointsNote')}</p>
+
+        {voteNotice && (
+          <div role="status" className={`${styles.statusMessage} ${styles.pillWarn}`}>
+            {voteNotice}{' '}
+            {!isAuthenticated && (
+              <Link href="/auth/signin" className="text-link">
+                {t('signInCta')}
+              </Link>
+            )}
+          </div>
+        )}
+
+        {ideas.length === 0 ? (
+          <div className={styles.cardSoft}>
+            <p className={styles.mutedText}>{t('emptyBoard')}</p>
+          </div>
+        ) : (
+          ideas.map((idea) => (
+            <article key={idea.id} className={styles.ideaCard} data-community-idea>
+              <div className={styles.ideaMeta}>
+                <span className={styles.anonTag}>
+                  <UserRound size={15} aria-hidden />
+                  {t('anonymousLabel')}
+                </span>
+                <time dateTime={idea.published_at}>
+                  {formatRelativeTimeCompact(idea.published_at, locale)}
+                </time>
+              </div>
+              <p className={styles.ideaBody}>{idea.body}</p>
+              <div className={styles.voteRow}>
+                <button
+                  type="button"
+                  className={styles.voteBtn}
+                  aria-label={t('upvoteLabel')}
+                  aria-pressed={idea.viewer_vote === 1}
+                  disabled={votingId === idea.id}
+                  onClick={() => handleVote(idea, 1)}
+                >
+                  <ThumbsUp size={15} aria-hidden />
+                  <span>{idea.upvotes_count}</span>
+                </button>
+                <button
+                  type="button"
+                  className={styles.voteBtn}
+                  aria-label={t('downvoteLabel')}
+                  aria-pressed={idea.viewer_vote === -1}
+                  disabled={votingId === idea.id}
+                  onClick={() => handleVote(idea, -1)}
+                >
+                  <ThumbsDown size={15} aria-hidden />
+                  <span>{idea.downvotes_count}</span>
+                </button>
+              </div>
+            </article>
+          ))
+        )}
+      </section>
+
+      <aside className={styles.grid}>
+        {isAuthenticated ? (
+          <section className={styles.card} aria-labelledby="submit-idea-heading">
+            <h2 id="submit-idea-heading" className={styles.sectionTitle}>
+              {t('submitHeading')}
+            </h2>
+
+            <div className={styles.cardSoft}>
+              <p className={styles.mutedText}>
+                <Info size={14} aria-hidden style={{ display: 'inline', marginInlineEnd: 6 }} />
+                {t('submitDisclosure')}
+              </p>
+            </div>
+
+            {resetLabel && (
+              <p className={styles.mutedText}>
+                {limitReached
+                  ? t('weeklyLimitReached', { reset: resetLabel })
+                  : t('weeklyUsage', { used: usedThisWeek, limit: weeklyLimit, reset: resetLabel })}
+              </p>
+            )}
+
+            {submitState.ok && (
+              <div role="status" className={`${styles.statusMessage} ${styles.pillSuccess}`}>
+                <CheckCircle2 size={15} aria-hidden style={{ display: 'inline', marginInlineEnd: 6 }} />
+                {t('submitSuccess')}
+              </div>
+            )}
+
+            {submitState.error && (
+              <div role="alert" className={`${styles.statusMessage} ${styles.pillDanger}`}>
+                {t(errorKeyForIdea(submitState.error))}
+              </div>
+            )}
+
+            <form action={formAction} className={styles.grid}>
+              <div>
+                <label htmlFor="community-idea-body" className="field-label">
+                  {t('bodyLabel')}
+                </label>
+                <textarea
+                  id="community-idea-body"
+                  name="body"
+                  className={styles.textarea}
+                  value={body}
+                  onChange={(e) => setBody(e.target.value)}
+                  maxLength={COMMUNITY_IDEA_MAX_CHARS}
+                  placeholder={t('bodyPlaceholder')}
+                  disabled={submitting || limitReached}
+                  required
+                />
+                <p className={`${styles.mutedText} ${styles.tabular}`}>
+                  {t('charCount', { count: body.trim().length })}
+                </p>
+              </div>
+
+              <label className={styles.checkboxRow}>
+                <input
+                  type="checkbox"
+                  name="consent_whatsapp_contact"
+                  checked={consentWhatsapp}
+                  onChange={(e) => setConsentWhatsapp(e.target.checked)}
+                  disabled={submitting || limitReached}
+                />
+                <span>{t('consentWhatsappLabel')}</span>
+              </label>
+
+              <label className={styles.checkboxRow}>
+                <input
+                  type="checkbox"
+                  name="consent_social_credit"
+                  checked={consentSocial}
+                  onChange={(e) => setConsentSocial(e.target.checked)}
+                  disabled={submitting || limitReached}
+                />
+                <span>{t('consentSocialLabel')}</span>
+              </label>
+
+              <p className={styles.mutedText}>{t('consentFootnote')}</p>
+
+              <Button type="submit" variant="primary" disabled={submitting || limitReached}>
+                {submitting ? t('submitting') : t('submitCta')}
+              </Button>
+            </form>
+          </section>
+        ) : (
+          <section className={styles.card} aria-labelledby="signin-idea-heading">
+            <h2 id="signin-idea-heading" className={styles.sectionTitle}>
+              {t('signInToSubmitTitle')}
+            </h2>
+            <p className={styles.mutedText}>{t('signInToSubmitBody')}</p>
+            <Button asChild variant="primary">
+              <Link href="/auth/signin">{t('signInCta')}</Link>
+            </Button>
+          </section>
+        )}
+
+        {isAuthenticated && myIdeas && (
+          <section className={styles.card} aria-labelledby="my-submissions-heading">
+            <h2 id="my-submissions-heading" className={styles.sectionTitle}>
+              {t('mySubmissionsHeading')}
+            </h2>
+            {myIdeas.items.length === 0 ? (
+              <p className={styles.mutedText}>{t('mySubmissionsEmpty')}</p>
+            ) : (
+              <div className={styles.ideaList}>
+                {myIdeas.items.map((item) => {
+                  const statusClass =
+                    item.status === 'public'
+                      ? styles.pillSuccess
+                      : item.status === 'declined'
+                        ? styles.pillDanger
+                        : styles.pillWarn;
+                  const statusLabel =
+                    item.status === 'public'
+                      ? t('statusPublic')
+                      : item.status === 'declined'
+                        ? t('statusDeclined')
+                        : t('statusUnderReview');
+                  return (
+                    <div key={item.id} className={styles.cardSoft}>
+                      <div className={styles.ideaMeta}>
+                        <span className={`${styles.pill} ${statusClass}`}>{statusLabel}</span>
+                        <time dateTime={item.created_at}>
+                          {formatRelativeTimeCompact(item.created_at, locale)}
+                        </time>
+                      </div>
+                      <p className={styles.ideaBody}>{item.body}</p>
+                      {item.rewarded && (
+                        <span className={`${styles.pill} ${styles.pillAccent}`}>
+                          <Award size={13} aria-hidden />
+                          {t('rewardedBadge', { points: item.rewarded_points || 150 })}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        )}
+      </aside>
+    </div>
+  );
+}

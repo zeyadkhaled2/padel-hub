@@ -14,7 +14,7 @@ for (const locale of ['en', 'ar'] as const) {
     const pub = pickPublicClientMessages(all);
 
     // Server-only and private namespaces must not leak into public HTML payloads.
-    for (const excluded of ['admin', 'legal', 'plans', 'marketing', 'photos', 'analytics', 'notFoundPage']) {
+    for (const excluded of ['admin', 'legal', 'plans', 'marketing', 'photos', 'analytics', 'notFoundPage', 'community', 'rewards']) {
       assert.equal(excluded in pub, false, `${excluded} should be excluded from public client messages`);
     }
 

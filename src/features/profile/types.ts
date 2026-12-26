@@ -26,6 +26,11 @@ export type Profile = {
   district_text: string | null;
   favorite_racket: string | null;
   avatar_preset: AvatarPresetKey | null;
+  avatar_media_id?: string | null;
+  avatar_moderation_status?: 'pending' | 'approved' | 'rejected' | 'removed' | null;
+  avatar_rejection_reason?: string | null;
+  custom_avatar_unlocked?: boolean;
+  can_upload_custom_avatar?: boolean;
   likes_count: number;
   is_public: boolean;
   account_status: AccountStatus;
@@ -46,6 +51,7 @@ export type PublicProfile = {
   district_text: string | null;
   favorite_racket: string | null;
   avatar_preset: AvatarPresetKey | null;
+  avatar_media_id?: string | null;
   likes_count: number;
   viewer_has_liked: boolean;
   is_own_profile: boolean;

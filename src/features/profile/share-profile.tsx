@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { useId, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Check, Download, Link2, Maximize2, QrCode, Share2, X } from 'lucide-react';
+import type { ShareActionType } from '@/features/rewards/types';
 import { buildRaketnaQrCardDataUrl, shareProfileQrCard } from './qr-card';
 
 type ShareFeedbackKey =
@@ -18,10 +19,12 @@ export function ShareProfile({
   username,
   publicId,
   variant = 'default',
+  onShareSuccess,
 }: {
   username: string;
   publicId: string;
   variant?: 'default' | 'hero' | 'icon';
+  onShareSuccess?: (action: ShareActionType) => void;
 }) {
   const t = useTranslations('publicProfile');
   const [message, setMessage] = useState<ShareFeedbackKey>('');
@@ -79,6 +82,7 @@ export function ShareProfile({
       await navigator.clipboard.writeText(url);
       setLink('');
       setMessage('copied');
+      onShareSuccess?.('copy_link');
     } catch {
       setLink(url);
       setMessage('copyManually');
@@ -101,12 +105,15 @@ export function ShareProfile({
       if (outcome.kind === 'shared') {
         setLink('');
         setMessage('qrShared');
+        onShareSuccess?.('share_profile');
       } else if (outcome.kind === 'imageCopied') {
         setLink('');
         setMessage('qrImageCopied');
+        onShareSuccess?.('copy_qr');
       } else if (outcome.kind === 'linkCopied') {
         setLink('');
         setMessage('copied');
+        onShareSuccess?.('copy_link');
       } else if (outcome.kind === 'manualCopy') {
         setLink(outcome.url);
         setMessage('copyManually');

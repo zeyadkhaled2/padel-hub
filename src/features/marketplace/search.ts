@@ -49,6 +49,7 @@ const publicSellerSchema = z.object({
   username: z.string(),
   account_type: accountTypeSchema,
   avatar_preset: avatarPresetSchema.nullable().optional().default(null),
+  avatar_media_id: uuidSchema.nullable().optional().default(null),
 });
 
 const basePublicListingSchema = z.object({

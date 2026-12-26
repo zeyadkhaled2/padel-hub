@@ -21,6 +21,7 @@ export type AdminNavSectionId =
   | 'listings'
   | 'sellers'
   | 'reports'
+  | 'community'
   | 'analytics'
   | 'audit'
   | 'settings'

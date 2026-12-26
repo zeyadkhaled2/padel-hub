@@ -130,6 +130,7 @@ export async function PublicCard({
           >
             <SellerAvatar
               avatarPreset={listing.seller.avatar_preset}
+              avatarMediaId={listing.seller.avatar_media_id}
               displayName={listing.seller.display_name}
               size={22}
               className="avatar small"
