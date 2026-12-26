@@ -137,7 +137,11 @@ export async function SearchPanel({
       }),
     );
   }
-  if (initialValues.sort) {
+  if (
+    initialValues.sort === 'newest' ||
+    initialValues.sort === 'low' ||
+    initialValues.sort === 'high'
+  ) {
     pushChip('sort', t(initialValues.sort));
   }
 
@@ -157,7 +161,8 @@ export async function SearchPanel({
           label: t(item),
         })),
         sorts: [
-          { value: '', label: t('newest') },
+          { value: '', label: t('recommended') },
+          { value: 'newest', label: t('newest') },
           { value: 'low', label: t('low') },
           { value: 'high', label: t('high') },
         ],

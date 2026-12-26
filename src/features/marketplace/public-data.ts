@@ -70,8 +70,11 @@ export async function searchPublic(
     console.warn('Featured search unavailable, using ordinary listings');
   }
   const { data, error } = await client.rpc(rpc, {
-    ...filters, p_query: params.q, p_sort: params.sort,
+    ...filters,
+    p_query: params.q,
+    p_sort: params.sort,
     ...(!openToSwap && { p_offer: params.offer }),
+    ...(browse && !openToSwap && values.snapshot ? { p_snapshot: Number(values.snapshot) } : {}),
   });
 
   if (error) {
@@ -84,7 +87,7 @@ export async function searchPublic(
   if (!response) {
     return { status: 'unavailable', items: [], total: 0 };
   }
-  return { status: 'ok', items: response.items, total: response.total };
+  return { status: 'ok', ...response };
 }
 
 export const publicListing = cache(async function publicListing(

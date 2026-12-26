@@ -8,6 +8,7 @@ import {
   getPublicRacketSpecRows,
   parseMarketplaceSearch,
   parsePublicListing,
+  parsePublicSearchResponse,
 } from '@/features/marketplace/search';
 import { parseListingMetrics } from '@/features/analytics/validation';
 import { getPaginationItems } from '@/lib/utils';
@@ -76,6 +77,20 @@ test('parseMarketplaceSearch validates filters, price bounds, and exact EU half 
     parseMarketplaceSearch(extractSearchValues({ q: 'a'.repeat(121) })).ok,
     false,
   );
+  const explicitNewest = parseMarketplaceSearch(extractSearchValues({ sort: 'newest' }));
+  assert.equal(explicitNewest.ok, true);
+  if (explicitNewest.ok) {
+    assert.equal(explicitNewest.params.sort, 'newest');
+  }
+  assert.equal(
+    parseMarketplaceSearch(extractSearchValues({ sort: 'random' })).ok,
+    false,
+  );
+  assert.equal(
+    extractSearchValues({ snapshot: '1798249473000' }).snapshot,
+    '1798249473000',
+  );
+  assert.equal(extractSearchValues({ snapshot: 'not-a-timestamp' }).snapshot, undefined);
 });
 
 test('buildCategoryPillQuery clears shoe size only on non-shoe category shortcuts', () => {
@@ -101,6 +116,33 @@ test('buildCategoryPillQuery clears shoe size only on non-shoe category shortcut
     category: 'rackets',
   });
   assert.deepEqual(buildCategoryPillQuery('', '', '', extractSearchValues({})), {});
+  assert.deepEqual(
+    buildCategoryPillQuery(
+      'rackets',
+      '',
+      'newest',
+      extractSearchValues({ snapshot: '1798249473000', page: '2' }),
+    ),
+    { category: 'rackets', sort: 'newest' },
+  );
+});
+
+test('parsePublicSearchResponse preserves optional homepage snapshot timestamps', () => {
+  const withSnapshot = parsePublicSearchResponse({
+    total: 0,
+    items: [],
+    snapshot: 1798249473000,
+  });
+  assert.deepEqual(withSnapshot, { total: 0, items: [], snapshot: 1798249473000 });
+
+  const withoutSnapshot = parsePublicSearchResponse({ total: 0, items: [] });
+  assert.deepEqual(withoutSnapshot, { total: 0, items: [] });
+  assert.equal('snapshot' in withoutSnapshot!, false);
+
+  assert.equal(
+    parsePublicSearchResponse({ total: 0, items: [], snapshot: 'bad' }),
+    null,
+  );
 });
 
 test('buildWhatsAppDestination enforces fixed wa.me host and valid E.164 phone', () => {

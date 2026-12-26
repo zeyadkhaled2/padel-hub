@@ -137,6 +137,7 @@ export const publicListingSchema = z.discriminatedUnion('category', [
 const publicSearchResponseSchema = z.object({
   total: nonNegativeIntSchema,
   items: z.array(publicListingSchema),
+  snapshot: z.number().int().refine(Number.isSafeInteger).nullish(),
 });
 
 const listingContactSchema = z.object({
@@ -273,9 +274,14 @@ export function parsePublicListing(raw: unknown): PublicListing | null {
 
 export function parsePublicSearchResponse(
   raw: unknown,
-): { items: PublicListing[]; total: number } | null {
+): { items: PublicListing[]; total: number; snapshot?: number } | null {
   const parsed = publicSearchResponseSchema.safeParse(raw);
-  return parsed.success ? parsed.data : null;
+  if (!parsed.success) return null;
+  return {
+    items: parsed.data.items,
+    total: parsed.data.total,
+    ...(typeof parsed.data.snapshot === 'number' ? { snapshot: parsed.data.snapshot } : {}),
+  };
 }
 
 export function parseListingContact(raw: unknown): ListingContact | null {

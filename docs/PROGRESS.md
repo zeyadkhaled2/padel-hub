@@ -1,5 +1,16 @@
 # PadelHub progress
 
+## 2026-12-26 — Homepage top-3-today & 1-hour deterministic shuffle
+
+Implemented and released unfiltered homepage discovery ordering per Ziad's approved choices (unfiltered homepage only, pin up to 3 most recent organic listings published today in `Africa/Cairo`, deterministic 1-hour shuffle for remaining organic listings, and clean sort dropdown with `Recommended` default + explicit `Newest first` option).
+
+- **Database migration (`supabase/migrations/20261226000535_homepage_recent_shuffle.sql`)**: Updated `public.search_public_listings` (adding optional trailing `p_snapshot bigint default null` and `'newest'` sort), `public.search_swappable_listings` (allowing `'newest'` sort), and `public.browse_featured_listings` while preserving capability-role ownership (`padelhub_market_reader`, `padelhub_swap_reader`, `padelhub_feature_reader`), RLS, and Featured Ads placement rules. Unfiltered default browse (`sort = ''`) keeps Featured winners in their top slots (when enabled), pins up to 3 most recent non-featured listings published today (`Africa/Cairo` calendar day), and deterministically shuffles the remaining listings on a 1-hour bucket anchored by `p_snapshot` across pagination. Filtered queries, category tabs, text search, and explicit sorts (`newest`, `low`, `high`) preserve strict chronological/price ordering without `snapshot` query clutter. Added pgTAP coverage in `supabase/tests/homepage-shuffle.test.sql`.
+- **Marketplace app & localization (`src/lib/domain/equipment.ts`, `src/features/marketplace/search.ts`, `public-data.ts`, `search-panel.tsx`, `search-controls.tsx`, `desktop-search-controls.tsx`, `messages/{en,ar}.json`)**: Added `'newest'` to `SEARCH_SORT_OPTIONS`, parsed optional `snapshot` in `parsePublicSearchResponse` and forwarded `p_snapshot` in `searchPublic`, labeled default `sort=""` as `Recommended` / `المقترحة` with explicit `Newest first` / `الأحدث أولاً` alongside price sorts, guarded active sort-chip lookup, and updated sort listbox React keys to prevent `""`/`"newest"` key collisions. Added unit tests in `tests/unit/marketplace-and-analytics.test.ts`.
+- **Verification**:
+  - Local Docker Postgres 17 disposable DB tests: `homepage-shuffle.test.sql` (12/12), `marketplace.test.sql` (54/54), `recovery-authorization.test.sql` (12/12), and `shoe-search.test.sql` (15/15).
+  - Hosted Supabase (`padelhub-prod` / `ernfqdooxvopxslotebs`): Applied migration `20261226000535` with zero data deletions/mutations; verified function signatures, capability-role owners/ACLs, live `anon` smoke queries (55 active listings), and `get_advisors(security)` (zero new findings).
+  - Release worktree (`origin/main` + scoped changes): `npm run test:unit`, `npm run check` (`eslint .`, `next typegen && tsc --noEmit`, `next build --webpack`), and EN/AR browser verification.
+
 ## 2026-12-21 — Website release candidate
 
 **Hold for connected verification.** The local candidate supersedes 93f4da5. No hosted writes, deployment, billing, moderation or iOS changes were made in this pass.

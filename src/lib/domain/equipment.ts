@@ -230,7 +230,7 @@ export type AccountType = (typeof ACCOUNT_TYPES)[number];
 export const ACCOUNT_STATUSES = ['active', 'suspended', 'hidden'] as const;
 export type AccountStatus = (typeof ACCOUNT_STATUSES)[number];
 
-export const SEARCH_SORT_OPTIONS = ['', 'low', 'high'] as const;
+export const SEARCH_SORT_OPTIONS = ['', 'newest', 'low', 'high'] as const;
 export type SearchSortOption = (typeof SEARCH_SORT_OPTIONS)[number];
 
 export const LISTING_TEXT_LIMITS = {

@@ -557,7 +557,7 @@ export function SearchControls({
                     const active = initialValues.sort === opt.value;
                     return (
                       <button
-                        key={opt.value || 'newest'}
+                        key={opt.value || 'recommended'}
                         type="button"
                         role="option"
                         aria-selected={active}
