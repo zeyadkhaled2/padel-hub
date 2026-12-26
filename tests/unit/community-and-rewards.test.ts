@@ -82,6 +82,24 @@ test('computeNextRewardProgress targets 500-pt Custom Avatar first, then 1000-pt
     ready: false,
   });
 
+  assert.deepEqual(computeNextRewardProgress(498, false), {
+    rewardKey: 'customAvatar',
+    targetPoints: 500,
+    currentPoints: 498,
+    remainingPoints: 2,
+    percent: 99,
+    ready: false,
+  });
+
+  assert.deepEqual(computeNextRewardProgress(499, false), {
+    rewardKey: 'customAvatar',
+    targetPoints: 500,
+    currentPoints: 499,
+    remainingPoints: 1,
+    percent: 99,
+    ready: false,
+  });
+
   assert.deepEqual(computeNextRewardProgress(500, false), {
     rewardKey: 'customAvatar',
     targetPoints: 500,
@@ -97,6 +115,24 @@ test('computeNextRewardProgress targets 500-pt Custom Avatar first, then 1000-pt
     currentPoints: 600,
     remainingPoints: 400,
     percent: 60,
+    ready: false,
+  });
+
+  assert.deepEqual(computeNextRewardProgress(995, true), {
+    rewardKey: 'boost72h',
+    targetPoints: 1000,
+    currentPoints: 995,
+    remainingPoints: 5,
+    percent: 99,
+    ready: false,
+  });
+
+  assert.deepEqual(computeNextRewardProgress(999, true), {
+    rewardKey: 'boost72h',
+    targetPoints: 1000,
+    currentPoints: 999,
+    remainingPoints: 1,
+    percent: 99,
     ready: false,
   });
 

@@ -189,14 +189,17 @@ export function computeNextRewardProgress(
     ? REWARD_COSTS.boost72h
     : REWARD_COSTS.customAvatar;
   const remainingPoints = Math.max(0, targetPoints - safeBalance);
-  const percent = Math.min(100, Math.round((safeBalance / targetPoints) * 100));
+  const ready = safeBalance >= targetPoints;
+  const percent = ready
+    ? 100
+    : Math.min(99, Math.floor((safeBalance / targetPoints) * 100));
   return {
     rewardKey,
     targetPoints,
     currentPoints: Math.min(safeBalance, targetPoints),
     remainingPoints,
     percent,
-    ready: safeBalance >= targetPoints,
+    ready,
   };
 }
 

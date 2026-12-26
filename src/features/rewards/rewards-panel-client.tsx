@@ -77,8 +77,14 @@ export function RewardsPanelClient({
   const t = useTranslations('rewards');
   const publicT = useTranslations('publicProfile');
   const locale = useLocale();
+  const [prevInitial, setPrevInitial] = useState<RewardsDashboard>(initial);
   const [dashboard, setDashboard] = useState<RewardsDashboard>(initial);
   const [welcomeDismissed, setWelcomeDismissed] = useState(initial.welcome_notice_dismissed);
+
+  if (prevInitial !== initial) {
+    setPrevInitial(initial);
+    setDashboard(initial);
+  }
   const [shareFeedback, setShareFeedback] = useState<{
     tone: 'success' | 'neutral' | 'error';
     text: string;

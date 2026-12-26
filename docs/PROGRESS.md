@@ -1,5 +1,27 @@
 # PadelHub progress
 
+## 2026-12-27 — Release 1 Staging Readiness & Full Integration Verification (local branch `feat/community-rewards-v1`, NOT pushed/deployed)
+
+Completed final staging-readiness audit and full local integration verification on top of approved UI commit `1f3a878`. No push, deployment, staging modification, or production access occurred.
+
+- **Staging migration audit (read-only against `padelhub-staging` `sxghreukdkxclymysryp`)**:
+  - Staging has **44** applied migrations (`20261116000100`–`20261215033522` plus out-of-order `20261215185754_fix_admin_overview_audit_targets`), versus **62** in the repo (**18 missing**: `20261215101938` admin bulk import prerequisite, 5 Featured migrations `20261215130000`–`20261215220000`, 9 intermediate app/homepage migrations `20261216000000`–`20261226025807`, and 3 Community & Rewards migrations `20261226180000`–`20261226210000`).
+  - Verified locally on a disposable Postgres 17 database that replaying staging's exact 44 applied migrations followed by the 18 missing migrations in chronological order succeeds cleanly, preserves `20261215185754`, keeps `rewards_welcome_grant_enabled = false`, and passes `community-and-rewards.test.sql` (**90/90**).
+- **Two confirmed defects fixed minimally**:
+  1. **Progress bar visual 100% before threshold (`src/features/rewards/types.ts`, `tests/unit/community-and-rewards.test.ts`)**: `computeNextRewardProgress` previously used `Math.round((safeBalance / targetPoints) * 100)`, producing `percent = 100` at `498–499/500` and `995–999/1000` while `ready = false`. Changed to `ready ? 100 : Math.min(99, Math.floor((safeBalance / targetPoints) * 100))` with regression tests and live DOM `inlineSize === '99%'` verification on both `/account` and `/community?tab=rewards`.
+  2. **Stale redemption history after live redemption (`src/features/rewards/rewards-panel-client.tsx`)**: After `unlockCustomAvatarAction` or `redeemRewardBoostAction`, `revalidateRewardsPaths()` sent a refreshed `initial` prop, but `RewardsPanelClient` ignored subsequent `initial` updates so newly redeemed rows did not appear in Redemption History until a manual reload. Added render-time `prevInitial !== initial` sync (zero extra requests, `react-hooks/set-state-in-effect` compliant).
+
+Exact checks & results:
+- **`npm run check`**: **PASS** (`eslint .` 0 errors/warnings, `next typegen && tsc --noEmit` 0 errors, `next build --webpack` **58/58 routes**).
+- **Unit tests (`node --import ./tests/unit/register.mjs --test --test-concurrency=4 "tests/unit/*.test.ts"`)**: **186/186 PASS**.
+- **Disposable local Postgres 17 suites**:
+  - `community-and-rewards.test.sql`: **90/90 PASS** (exact staging out-of-order replay AND fresh 62-migration replay).
+  - `scripts/test-community-rewards-races.mjs`: **6/6 PASS** (`final spendable=170, lifetime=1670`).
+  - Featured Ads DB & concurrency regressions: `test-featured-hardening-a.mjs` (**PASS**, A01–A10 + R01–R09), `test-featured-phase2-db.mjs` (**PASS**, 54/54 + 3 races), `test-featured-agent-b-db.mjs` (**PASS**, B01–B10 + races).
+  - Core SQL regressions: `profiles.test.sql` (**73/73**), `public-profiles.test.sql` (**14/14**), `avatar-presets.test.sql` (**10/10**), `marketplace.test.sql` (**54/54**), `homepage-shuffle.test.sql` (**17/17**), `photos.test.sql` (**18/18**).
+- **Connected local E2E (`next start` + local Docker Supabase Auth/MFA/Storage)**: **PASS** — 499/500 progress cap (`99%`), Share Profile (cancel=0, success=+50), Copy Link, and Copy QR combined 50-pt weekly allowance, anonymous submission + admin-only identity/WhatsApp visibility + publish + exactly-once 150-pt reward + 0-pt voting, 500-pt avatar unlock + real PNG upload + pending `404`→approved `200` + single-step preset restore retaining unlock, 1,000-pt 72h boost UI redemption + instant history sync + lifetime separation, Business entitlements intact, welcome grant OFF, and zero deferred features (levels, Saturday Challenge, AI, Scout) in UI.
+- **Blocked / remaining**: Approval required before applying the 18 missing migrations to `padelhub-staging` (`--include-all` needed because of out-of-order `20261215185754`) and executing staging smoke + physical iOS/Android OS share-sheet spot check.
+
 ## 2026-12-26 — Community & Rewards Release 1 UI Polish Pass (local branch `feat/community-rewards-v1`, NOT pushed/deployed)
 
 Completed the focused pre-ship UI polish pass on top of P3 baseline `b4e484d` with zero new dependencies, zero DB/permission/points/timing/eligibility/welcome-default changes, and zero deferred features. No push, deployment, or staging/production access occurred.
