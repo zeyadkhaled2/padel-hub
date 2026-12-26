@@ -1,5 +1,24 @@
 # PadelHub progress
 
+## 2026-12-27 — Release 1 Staging Migration, Preview Deploy & Hosted Smoke (`padelhub-staging` ONLY)
+
+Executed authorized staging rollout for Release 1 Community & Rewards (`feat/community-rewards-v1`, commit `3d1ba45`). Production (`ernfqdooxvopxslotebs`) and `main` were NOT touched.
+
+- **Staging DB migrations (`padelhub-staging` / `sxghreukdkxclymysryp`)**:
+  - Re-verified exact 18-migration dry-run plan before applying (`20261215101938` through `20261226210000`, skipping already-applied `20261215185754`).
+  - Applied all 18 migrations cleanly via `supabase db push --remote=... --include-all --skip-vault --yes`.
+  - Confirmed `62/62` migrations recorded, `public.platform_settings.rewards_welcome_grant_enabled = false` (**OFF**), `admin_dashboard_overview()` fix intact, and `media-private` bucket private (`public=false`, `8 MiB`, `image/webp`).
+- **Isolated Vercel Staging Preview**:
+  - Pushed `3d1ba45` to `origin/staging` (zero changes to `main` or production); Vercel Preview build `dpl_BH8JL2qfkfFXWyuUUCZWnxio68Dc` reached `Ready` (`fra1`), bound exclusively to `Preview (staging)` env vars (`PADELHUB_SUPABASE_URL = https://sxghreukdkxclymysryp.supabase.co`, `PADELHUB_APP_ORIGIN = https://padel-hub-git-staging-zeyadkhaled2s-projects.vercel.app`).
+- **Connected hosted-staging smoke suite (real hosted `sxghreukdkxclymysryp` Auth + TOTP MFA + `media-private` Storage + Next.js server, isolated synthetic fixtures cleaned up on exit)**:
+  - **STG 1 (Existing marketplace)**: EN/AR homepage rendering, public profile `/@handle`, and hosted `media-private` listing photo delivery (`200 image/webp`) — **PASS**.
+  - **STG 2 (Rewards & Origin guard)**: Welcome grants OFF (`0` balance on fresh account), `499/500` progress bar capped at `99%`, H3 cross-origin avatar POST rejected `403`, and Share Profile (cancel=0, success=+50) + Copy QR (+50) combined 50-pt weekly allowance — **PASS**.
+  - **STG 3 (Community)**: Anonymous idea submission with WhatsApp consent, MFA admin view showing `@handle` + consented WhatsApp + welcome switch `OFF`, manual publish, exactly-once 150-pt idea reward, zero PII in public `/en/community` HTML, and voting — **PASS**.
+  - **STG 4 (Avatar moderation)**: 500-pt permanent unlock, real PNG upload to hosted `media-private`, pending `404` → MFA admin approve → `200 image/webp`, and single-step preset restore clearing custom avatar while preserving permanent unlock — **PASS**.
+  - **STG 5 (Featured ads & Business)**: Paid `standalone` Business credit grant/redemption + Personal 72h reward boost UI redemption (`1,000` pts deducted, lifetime `1,500` preserved, instant history sync), verified `reward_boost` non-transferable + 3:1 paid-majority rotation across 3 snapshot turns with zero duplicates, and Business free custom avatar entitlement intact — **PASS**.
+  - Post-smoke audit confirmed `0` leftover smoke users, `0` smoke ideas, `0` smoke listings, and `rewards_welcome_grant_enabled = false`.
+- **Remaining before Production**: Owner iPhone test on the staging preview URL (native iOS share sheet, Copy Link, Copy QR, RTL/LTR mobile feel, avatar upload), final sign-off on the 5 working product defaults (especially welcome grants OFF vs ON), and checking production's exact missing migration set before any prod rollout.
+
 ## 2026-12-27 — Release 1 Staging Readiness & Full Integration Verification (local branch `feat/community-rewards-v1`, NOT pushed/deployed)
 
 Completed final staging-readiness audit and full local integration verification on top of approved UI commit `1f3a878`. No push, deployment, staging modification, or production access occurred.
