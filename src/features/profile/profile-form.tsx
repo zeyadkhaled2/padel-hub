@@ -211,7 +211,7 @@ export function ProfileForm({
       const res = await claimWeeklyShareRewardAction(actionType);
       if (reqSeq !== rewardsSeqRef.current) return;
       if (!res.ok) {
-        setShareRewardFeedback({ tone: 'error', text: rewardsT('errGeneric') });
+        setShareRewardFeedback({ tone: 'error', kind: 'error', text: rewardsT('errGeneric') });
         return;
       }
 
@@ -237,17 +237,29 @@ export function ProfileForm({
       );
 
       if (res.awarded) {
-        setShareRewardFeedback({ tone: 'success', text: rewardsT('shareJustAwarded') });
+        setShareRewardFeedback({ tone: 'success', kind: 'awarded', text: rewardsT('shareJustAwarded') });
       } else if (res.alreadyCollected) {
-        setShareRewardFeedback({ tone: 'info', text: rewardsT('shareAlreadyCollected') });
+        setShareRewardFeedback({
+          tone: 'info',
+          kind: 'already_collected',
+          text: rewardsT('shareAlreadyCollected'),
+        });
       } else if (!res.eligible && res.ineligibleReason === 'active_ad_required') {
-        setShareRewardFeedback({ tone: 'info', text: rewardsT('shareNeedActiveAd') });
+        setShareRewardFeedback({
+          tone: 'info',
+          kind: 'ineligible',
+          text: rewardsT('shareNeedActiveAdShort'),
+        });
       } else if (!res.eligible && res.ineligibleReason === 'profile_private') {
-        setShareRewardFeedback({ tone: 'info', text: rewardsT('shareNeedPublic') });
+        setShareRewardFeedback({
+          tone: 'info',
+          kind: 'ineligible',
+          text: rewardsT('shareNeedPublicShort'),
+        });
       }
     } catch {
       if (reqSeq === rewardsSeqRef.current) {
-        setShareRewardFeedback({ tone: 'error', text: rewardsT('errGeneric') });
+        setShareRewardFeedback({ tone: 'error', kind: 'error', text: rewardsT('errGeneric') });
       }
     } finally {
       shareClaimInFlightRef.current = false;
@@ -259,6 +271,7 @@ export function ProfileForm({
     if (!rewardsData?.has_profile || rewardsData.account_type === 'business') return;
     setShareRewardFeedback({
       tone: outcome === 'cancelled' ? 'info' : 'error',
+      kind: outcome === 'cancelled' ? 'cancelled' : 'error',
       text:
         outcome === 'cancelled'
           ? rewardsT('shareActionCancelled')

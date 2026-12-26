@@ -1,13 +1,19 @@
 .page {
-  padding-block: clamp(20px, 3vw, 36px) 64px;
+  padding-block: clamp(16px, 2.5vw, 32px) 64px;
   display: grid;
-  gap: 20px;
+  gap: 16px;
+}
+
+@media (max-width: 959px) {
+  .page {
+    padding-block-end: calc(108px + env(safe-area-inset-bottom));
+  }
 }
 
 .header {
   display: grid;
-  gap: 14px;
-  padding: clamp(18px, 3vw, 28px);
+  gap: 10px;
+  padding: clamp(14px, 2.2vw, 22px) clamp(16px, 2.5vw, 24px);
   border-radius: var(--radius-panel);
   background: var(--surface);
   border: 1px solid var(--border);
@@ -25,24 +31,24 @@
 .titleRow {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
 
 .title {
   margin: 0;
-  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-size: clamp(1.35rem, 2.6vw, 1.85rem);
   line-height: 1.2;
   color: var(--text);
 }
 
 .subtitle {
-  margin: 6px 0 0;
+  margin: 4px 0 0;
   max-inline-size: 62ch;
   color: var(--muted);
-  font-size: 0.95rem;
-  line-height: 1.55;
+  font-size: 0.92rem;
+  line-height: 1.5;
 }
 
 .tabBar {
@@ -62,9 +68,9 @@
   justify-content: center;
   gap: 8px;
   min-block-size: 44px;
-  padding-inline: 18px;
+  padding-inline: 16px;
   border-radius: var(--radius-pill);
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   font-weight: 700;
   color: var(--muted);
   text-decoration: none;
@@ -82,22 +88,79 @@
 
 .grid {
   display: grid;
-  gap: 20px;
+  gap: 16px;
   grid-template-columns: minmax(0, 1fr);
 }
 
+/* Responsive Ideas Layout: single composer instance sits above feed on mobile (<960px)
+   and in the end side column on desktop (>=960px). */
+.ideasLayout {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'composer'
+    'feed'
+    'submissions';
+}
+
+.composerArea {
+  grid-area: composer;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.feedArea {
+  grid-area: feed;
+  align-content: start;
+}
+
+.submissionsArea {
+  grid-area: submissions;
+  align-content: start;
+}
+
+.mobileComposerBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+@media (max-width: 959px) {
+  .composerPanelWrap[data-mobile-open='false'] {
+    display: none;
+  }
+}
+
 @media (min-width: 960px) {
-  .gridTwoCol {
+  .ideasLayout {
+    gap: 20px;
     grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.85fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      'feed composer'
+      'feed submissions';
     align-items: start;
   }
+
+  .mobileComposerBar {
+    display: none;
+  }
+}
+
+.boardIntro {
+  display: grid;
+  gap: 4px;
 }
 
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
-  padding: clamp(16px, 2.5vw, 22px);
+  padding: clamp(16px, 2.4vw, 20px);
   display: grid;
   align-content: start;
   gap: 14px;
@@ -107,9 +170,9 @@
   background: var(--surface-soft);
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
-  padding: 16px;
+  padding: 14px 16px;
   display: grid;
-  gap: 10px;
+  gap: 8px;
 }
 
 .sectionHead {
@@ -122,16 +185,33 @@
 
 .sectionTitle {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: 1.05rem;
   font-weight: 700;
   color: var(--text);
 }
 
 .mutedText {
   margin: 0;
-  font-size: 0.88rem;
+  font-size: 0.875rem;
   color: var(--muted);
   line-height: 1.5;
+}
+
+.quietLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-block-size: 44px;
+  padding-inline: 4px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.quietLink:hover {
+  text-decoration: underline;
 }
 
 .ideaList {
@@ -145,7 +225,7 @@
   border-radius: var(--radius-card);
   padding: 16px 18px;
   display: grid;
-  gap: 12px;
+  gap: 10px;
 }
 
 .ideaMeta {
@@ -172,6 +252,8 @@
   line-height: 1.6;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  text-align: start;
+  unicode-bidi: plaintext;
 }
 
 .voteRow {
@@ -226,6 +308,7 @@
   font: inherit;
   font-size: 0.95rem;
   line-height: 1.5;
+  text-align: start;
   resize: vertical;
 }
 
@@ -293,42 +376,43 @@
   gap: 12px;
   padding: 14px 16px;
   border-radius: var(--radius-card);
-  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border));
-  background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--border));
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
 }
 
-.balanceGrid {
-  display: grid;
-  gap: 12px;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+.rewardsTopBalance {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
 }
 
-.metricTile {
-  padding: 14px 16px;
-  border-radius: var(--radius-control);
-  background: var(--surface-soft);
-  border: 1px solid var(--border);
-  display: grid;
-  gap: 4px;
-}
-
-.metricLabel {
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--muted);
+.balancePrimary {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
 }
 
 .metricValue {
-  font-size: 1.65rem;
+  font-size: 1.75rem;
   font-weight: 800;
   color: var(--text);
   font-variant-numeric: tabular-nums;
-  line-height: 1.15;
+  line-height: 1.1;
 }
 
 .progressWrap {
   display: grid;
   gap: 8px;
+}
+
+.progressGoalRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
 }
 
 .progressTrack {
@@ -374,13 +458,22 @@
   }
 }
 
-.disclosureBox {
-  padding: 12px 14px;
+/* Short neutral priority note (replaces heavy amber block) */
+.priorityNote {
+  padding: 10px 12px;
   border-radius: var(--radius-control);
-  background: var(--status-warn-bg, rgba(217, 119, 6, 0.1));
-  color: var(--status-warn-text, var(--text));
-  font-size: 0.83rem;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.82rem;
   line-height: 1.5;
+}
+
+.shortfallNote {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
 }
 
 .select {
@@ -404,14 +497,72 @@
   gap: 10px;
 }
 
-.historyTableWrap {
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
+/* Redemption History: desktop table (>=640px) + stacked labeled cards on mobile (<640px) */
+.historyDesktop {
+  display: none;
+}
+
+.historyMobileList {
+  display: grid;
+  gap: 10px;
+}
+
+.historyMobileCard {
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  padding: 12px 14px;
+  display: grid;
+  gap: 8px;
+}
+
+.historyMobileHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.historyMobileMeta {
+  margin: 0;
+  display: grid;
+  gap: 4px;
+  font-size: 0.83rem;
+}
+
+.historyMobileRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+
+.historyMobileRow dt {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.historyMobileRow dd {
+  margin: 0;
+  color: var(--text);
+  text-align: end;
+}
+
+@media (min-width: 640px) {
+  .historyDesktop {
+    display: block;
+    overflow-x: auto;
+  }
+
+  .historyMobileList {
+    display: none;
+  }
 }
 
 .historyTable {
   inline-size: 100%;
-  min-inline-size: 520px;
   border-collapse: collapse;
   font-size: 0.88rem;
 }
@@ -430,31 +581,79 @@
   color: var(--muted);
 }
 
+/* Native disclosure for secondary Recent Points Activity */
+.activityDisclosure {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: clamp(14px, 2vw, 18px);
+}
+
+.activitySummary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-block-size: 44px;
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--text);
+  cursor: pointer;
+  list-style: none;
+}
+
+.activitySummary::-webkit-details-marker {
+  display: none;
+}
+
+.activitySummaryChevron {
+  color: var(--muted);
+  transition: transform 0.16s ease;
+  flex-shrink: 0;
+}
+
+.activityDisclosure[open] .activitySummaryChevron {
+  transform: rotate(180deg);
+}
+
+.activityBody {
+  margin-block-start: 12px;
+  display: grid;
+  gap: 8px;
+}
+
+.activityRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-control);
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+}
+
 .tabular {
   font-variant-numeric: tabular-nums;
 }
 
-/* My Profile Rewards Card (draft for owner design review) */
+/* Simplified Compact My Profile Rewards Card */
 .profileRewardsCard {
   background: var(--surface);
-  border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--border));
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border));
   border-radius: var(--radius-card);
-  padding: 18px;
+  padding: 16px 18px;
   display: grid;
-  gap: 14px;
+  gap: 12px;
 }
 
 .profileRewardsHead {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 12px;
-}
-
-.profileRewardsHead a {
-  white-space: nowrap;
-  flex-shrink: 0;
+  gap: 8px 12px;
 }
 
 .profileRewardsBalance {
@@ -464,23 +663,30 @@
 }
 
 .profileRewardsNumber {
-  font-size: 1.85rem;
+  font-size: 1.75rem;
   font-weight: 800;
   color: var(--text);
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }
 
-.profileRewardsShareRow {
+.profileRewardsWeeklyRow {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 12px 14px;
-  border-radius: var(--radius-control);
-  background: var(--surface-soft);
-  border: 1px solid var(--border);
+  gap: 8px 12px;
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--border);
+}
+
+.collectedLine {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--status-new-text, #15803d);
 }
 
 .statusMessage {

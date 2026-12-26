@@ -7,6 +7,7 @@ import {
 } from '@/features/community/types';
 import {
   computeNextRewardProgress,
+  formatCairoWeekdayDate,
   mapRewardsRpcError,
   parseRewardsDashboard,
   resolveAdminRewardErrorKey,
@@ -425,4 +426,16 @@ test('H4+M1: profile bundle parses pending_avatar_media_id and detects clearing 
     }),
     true,
   );
+});
+
+test('formatCairoWeekdayDate formats Africa/Cairo Saturday reset date cleanly in EN and AR', () => {
+  // 2027-01-01T22:00:00Z is Saturday, 2 Jan 2027 00:00:00 Africa/Cairo (UTC+2).
+  const enDate = formatCairoWeekdayDate('2027-01-01T22:00:00.000Z', 'en');
+  const arDate = formatCairoWeekdayDate('2027-01-01T22:00:00.000Z', 'ar');
+  assert.match(enDate, /Saturday/i);
+  assert.match(enDate, /2/);
+  assert.match(enDate, /Jan/i);
+  assert.ok(arDate.includes('السبت'));
+  assert.ok(arDate.includes('2'));
+  assert.ok(arDate.includes('يناير'));
 });

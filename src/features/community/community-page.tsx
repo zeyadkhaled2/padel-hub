@@ -64,12 +64,8 @@ export async function CommunityPage({
   return (
     <main id="main" className={`container ${styles.page}`}>
       <header className={styles.header}>
-        <span className={styles.eyebrow}>{t('eyebrow')}</span>
         <div className={styles.titleRow}>
-          <div>
-            <h1 className={styles.title}>{t('title')}</h1>
-            <p className={styles.subtitle}>{t('subtitle')}</p>
-          </div>
+          <h1 className={styles.title}>{t('title')}</h1>
 
           <nav className={styles.tabBar} aria-label={t('tabsLabel')}>
             <Link

@@ -3,8 +3,8 @@
 import { useActionState, useState, useTransition } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
-  Award,
   CheckCircle2,
+  ChevronDown,
   Clock,
   Image as ImageIcon,
   Link2,
@@ -52,6 +52,15 @@ function errorKeyForRewards(code: string | undefined): string {
   }
 }
 
+function isAbortError(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'name' in error &&
+    (error as { name?: unknown }).name === 'AbortError'
+  );
+}
+
 function makeIdempotencyKey(prefix: string): string {
   const rand =
     typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
@@ -70,7 +79,10 @@ export function RewardsPanelClient({
   const locale = useLocale();
   const [dashboard, setDashboard] = useState<RewardsDashboard>(initial);
   const [welcomeDismissed, setWelcomeDismissed] = useState(initial.welcome_notice_dismissed);
-  const [shareFeedback, setShareFeedback] = useState<{ tone: 'success' | 'neutral' | 'error'; text: string } | null>(null);
+  const [shareFeedback, setShareFeedback] = useState<{
+    tone: 'success' | 'neutral' | 'error';
+    text: string;
+  } | null>(null);
   const [shareBusy, setShareBusy] = useState(false);
   const [, startTransition] = useTransition();
 
@@ -138,11 +150,11 @@ export function RewardsPanelClient({
     setShareFeedback(null);
     const url = `${window.location.origin}/@${encodeURIComponent(dashboard.username)}`;
 
-    let completed = false;
+    let outcome: 'ok' | 'cancelled' | 'failed' = 'failed';
     try {
       if (actionType === 'copy_link') {
         await navigator.clipboard.writeText(url);
-        completed = true;
+        outcome = 'ok';
       } else if (actionType === 'share_profile') {
         if (typeof navigator.share === 'function') {
           await navigator.share({
@@ -150,10 +162,10 @@ export function RewardsPanelClient({
             text: publicT('qrShareText', { username: dashboard.username }),
             url,
           });
-          completed = true;
+          outcome = 'ok';
         } else {
           await navigator.clipboard.writeText(url);
-          completed = true;
+          outcome = 'ok';
         }
       } else if (actionType === 'copy_qr') {
         const qrDataUrl = await buildRaketnaQrCardDataUrl({
@@ -161,26 +173,33 @@ export function RewardsPanelClient({
           publicId: dashboard.public_id,
           username: dashboard.username,
         });
-        const outcome = await shareProfileQrCard({
+        const qrOutcome = await shareProfileQrCard({
           qrDataUrl,
           username: dashboard.username,
           profileUrl: url,
           shareTitle: publicT('qrShareTitle', { username: dashboard.username }),
           shareText: publicT('qrShareText', { username: dashboard.username }),
         });
-        completed =
-          outcome.kind === 'shared' ||
-          outcome.kind === 'imageCopied' ||
-          outcome.kind === 'linkCopied';
+        if (
+          qrOutcome.kind === 'shared' ||
+          qrOutcome.kind === 'imageCopied' ||
+          qrOutcome.kind === 'linkCopied'
+        ) {
+          outcome = 'ok';
+        } else if (qrOutcome.kind === 'cancelled') {
+          outcome = 'cancelled';
+        }
       }
-    } catch {
-      // Cancelled share or failed clipboard: NEVER award points!
-      completed = false;
+    } catch (error) {
+      outcome = isAbortError(error) ? 'cancelled' : 'failed';
     }
 
-    if (!completed) {
+    if (outcome !== 'ok') {
       setShareBusy(false);
-      setShareFeedback({ tone: 'neutral', text: t('shareActionFailed') });
+      setShareFeedback({
+        tone: outcome === 'cancelled' ? 'neutral' : 'error',
+        text: outcome === 'cancelled' ? t('shareActionCancelled') : t('shareActionFailed'),
+      });
       return;
     }
 
@@ -201,13 +220,18 @@ export function RewardsPanelClient({
           ...curr.weekly_share,
           collected_this_week: true,
           collected_action: actionType,
+          next_reset_at: claim.nextResetAt || curr.weekly_share.next_reset_at,
         },
       }));
       setShareFeedback({ tone: 'success', text: t('shareJustAwarded') });
     } else if (claim.alreadyCollected) {
       setDashboard((curr) => ({
         ...curr,
-        weekly_share: { ...curr.weekly_share, collected_this_week: true },
+        weekly_share: {
+          ...curr.weekly_share,
+          collected_this_week: true,
+          next_reset_at: claim.nextResetAt || curr.weekly_share.next_reset_at,
+        },
       }));
       setShareFeedback({ tone: 'neutral', text: t('shareAlreadyCollected') });
     } else if (claim.ineligibleReason === 'profile_private') {
@@ -244,15 +268,22 @@ export function RewardsPanelClient({
       ? progress.ready
         ? t('progressReadyAvatar')
         : t('progressCustomAvatar', {
-            remaining: progress.remainingPoints,
-            target: progress.targetPoints,
+            remaining: progress.remainingPoints.toLocaleString(locale),
           })
       : progress.ready
         ? t('progressReadyBoost')
         : t('progressBoost72h', {
-            remaining: progress.remainingPoints,
-            target: progress.targetPoints,
+            remaining: progress.remainingPoints.toLocaleString(locale),
           });
+
+  const avatarShortfall = Math.max(0, REWARD_COSTS.customAvatar - dashboard.spendable_balance);
+  const boostShortfall = Math.max(0, REWARD_COSTS.boost72h - dashboard.spendable_balance);
+  const canRedeemBoostNow =
+    dashboard.eligible_personal &&
+    boostShortfall === 0 &&
+    dashboard.featured_enabled &&
+    dashboard.featured_inventory_eligible &&
+    dashboard.eligible_boost_listings.length > 0;
 
   return (
     <div className={styles.grid}>
@@ -286,41 +317,29 @@ export function RewardsPanelClient({
         </section>
       )}
 
-      {/* Balance & Progress toward next real reward (no levels) */}
+      {/* Compact Top Summary: Balance + Secondary Lifetime + Next Reward Progress */}
       <section className={styles.card} aria-labelledby="rewards-balance-heading">
-        <div className={styles.sectionHead}>
-          <div>
-            <span className={styles.eyebrow}>
-              <Award size={14} aria-hidden />
-              {t('eyebrow')}
-            </span>
-            <h2 id="rewards-balance-heading" className={styles.sectionTitle}>
-              {t('cardTitle')}
-            </h2>
-          </div>
-        </div>
+        <h2 id="rewards-balance-heading" className="sr-only">
+          {t('cardTitle')}
+        </h2>
 
-        <div className={styles.balanceGrid}>
-          <div className={styles.metricTile}>
-            <span className={styles.metricLabel}>{t('balanceLabel')}</span>
+        <div className={styles.rewardsTopBalance}>
+          <div className={styles.balancePrimary}>
             <span className={styles.metricValue} data-spendable-balance>
-              {t('pointsUnit', { points: dashboard.spendable_balance.toLocaleString(locale) })}
+              <bdi>{dashboard.spendable_balance.toLocaleString(locale)}</bdi>
             </span>
+            <span className={styles.mutedText}>{t('pointsShort')}</span>
           </div>
-          <div className={styles.metricTile}>
-            <span className={styles.metricLabel}>{t('lifetimeLabel')}</span>
-            <span className={styles.metricValue} data-lifetime-earned>
-              {t('pointsUnit', { points: dashboard.lifetime_earned.toLocaleString(locale) })}
-            </span>
-          </div>
+
+          <span className={`${styles.mutedText} ${styles.tabular}`} data-lifetime-earned>
+            {t('lifetimeLabel')}:{' '}
+            <bdi>{dashboard.lifetime_earned.toLocaleString(locale)}</bdi>
+          </span>
         </div>
 
         {dashboard.eligible_personal && (
           <div className={styles.progressWrap}>
-            <div className={styles.sectionHead}>
-              <span className={styles.mutedText}>{progressCopy}</span>
-              <span className={`${styles.mutedText} ${styles.tabular}`}>{progress.percent}%</span>
-            </div>
+            <span className={styles.mutedText}>{progressCopy}</span>
             <div
               className={styles.progressTrack}
               role="progressbar"
@@ -335,7 +354,7 @@ export function RewardsPanelClient({
         )}
       </section>
 
-      {/* Share & Earn (50 pts/week, Africa/Cairo Saturday 00:00) */}
+      {/* Share & Earn (50 pts/week, exact Africa/Cairo Saturday 00:00 reset time) */}
       <section className={styles.card} aria-labelledby="share-earn-heading">
         <div className={styles.sectionHead}>
           <div>
@@ -355,11 +374,6 @@ export function RewardsPanelClient({
             </span>
           ) : null}
         </div>
-
-        <p className={styles.mutedText}>
-          <Clock size={14} aria-hidden style={{ display: 'inline', marginInlineEnd: 6 }} />
-          {t('shareNextReset', { date: nextResetLabel })}
-        </p>
 
         {dashboard.account_type === 'business' ? (
           <p className={styles.mutedText}>{t('shareBusinessNote')}</p>
@@ -406,11 +420,16 @@ export function RewardsPanelClient({
           </div>
         )}
 
+        <p className={styles.mutedText}>
+          <Clock size={14} aria-hidden style={{ display: 'inline', marginInlineEnd: 6 }} />
+          <bdi>{t('shareNextReset', { date: nextResetLabel })}</bdi>
+        </p>
+
         <p className={styles.mutedText}>{t('shareHonestNote')}</p>
 
         {shareFeedback && (
           <div
-            role="status"
+            role={shareFeedback.tone === 'error' ? 'alert' : 'status'}
             className={`${styles.statusMessage} ${
               shareFeedback.tone === 'success'
                 ? styles.pillSuccess
@@ -424,7 +443,7 @@ export function RewardsPanelClient({
         )}
       </section>
 
-      {/* Redeem Catalog */}
+      {/* Redeem Catalog: side by side on desktop, stacked on mobile */}
       <section className={styles.grid} aria-labelledby="catalog-heading">
         <h2 id="catalog-heading" className={styles.sectionTitle}>
           {t('catalogHeading')}
@@ -432,7 +451,7 @@ export function RewardsPanelClient({
 
         <div className={styles.catalogGrid}>
           {/* Reward 1: Custom Profile Picture (500 pts one-time) */}
-          <article className={styles.card}>
+          <article className={styles.card} data-reward-card="avatar">
             <div className={styles.sectionHead}>
               <h3 className={styles.sectionTitle}>
                 <ImageIcon size={16} aria-hidden style={{ display: 'inline', marginInlineEnd: 6 }} />
@@ -463,6 +482,12 @@ export function RewardsPanelClient({
               <Button asChild variant="secondary">
                 <Link href="/account">{t('avatarUploadCta')}</Link>
               </Button>
+            ) : !dashboard.eligible_personal ? (
+              <p className={styles.shortfallNote}>{t('errPersonalOnly')}</p>
+            ) : avatarShortfall > 0 ? (
+              <p className={styles.shortfallNote} data-avatar-shortfall>
+                {t('rewardShortfall', { remaining: avatarShortfall.toLocaleString(locale) })}
+              </p>
             ) : avatarConfirmOpen ? (
               <div className={styles.confirmBox}>
                 <strong>{t('avatarConfirmTitle')}</strong>
@@ -486,10 +511,6 @@ export function RewardsPanelClient({
               <Button
                 type="button"
                 variant="primary"
-                disabled={
-                  !dashboard.eligible_personal ||
-                  dashboard.spendable_balance < REWARD_COSTS.customAvatar
-                }
                 onClick={() => {
                   setAvatarIdemKey(makeIdempotencyKey('avatar'));
                   setAvatarConfirmOpen(true);
@@ -501,7 +522,7 @@ export function RewardsPanelClient({
           </article>
 
           {/* Reward 2: 72-hour Ad Boost (1,000 pts) */}
-          <article className={styles.card}>
+          <article className={styles.card} data-reward-card="boost">
             <div className={styles.sectionHead}>
               <h3 className={styles.sectionTitle}>
                 <Sparkles size={16} aria-hidden style={{ display: 'inline', marginInlineEnd: 6 }} />
@@ -511,7 +532,7 @@ export function RewardsPanelClient({
             </div>
             <p className={styles.mutedText}>{t('boostRewardBody')}</p>
 
-            <div className={styles.disclosureBox} role="note">
+            <div className={styles.priorityNote} role="note" data-boost-priority-note>
               {t('boostDisclosure')}
             </div>
 
@@ -526,11 +547,17 @@ export function RewardsPanelClient({
               </div>
             )}
 
-            {!dashboard.featured_enabled ? (
+            {!dashboard.eligible_personal ? (
+              <p className={styles.shortfallNote}>{t('errPersonalOnly')}</p>
+            ) : boostShortfall > 0 ? (
+              <p className={styles.shortfallNote} data-boost-shortfall>
+                {t('rewardShortfall', { remaining: boostShortfall.toLocaleString(locale) })}
+              </p>
+            ) : !dashboard.featured_enabled ? (
               <p className={styles.mutedText}>{t('boostPausedNote')}</p>
             ) : !dashboard.featured_inventory_eligible ? (
               <p className={styles.mutedText}>{t('boostInventoryNote')}</p>
-            ) : dashboard.eligible_boost_listings.length === 0 ? (
+            ) : !canRedeemBoostNow ? (
               <p className={styles.mutedText}>{t('boostNoListings')}</p>
             ) : (
               <>
@@ -557,7 +584,9 @@ export function RewardsPanelClient({
                   <div className={styles.confirmBox}>
                     <strong>{t('boostConfirmTitle')}</strong>
                     <p className={styles.mutedText}>
-                      {t('boostConfirmBody', { title: selectedListing.title ?? selectedListing.category })}
+                      {t('boostConfirmBody', {
+                        title: selectedListing.title ?? selectedListing.category,
+                      })}
                     </p>
                     <form action={boostAction} className={styles.actionRow}>
                       <input type="hidden" name="listing_id" value={selectedListing.id} />
@@ -579,11 +608,7 @@ export function RewardsPanelClient({
                   <Button
                     type="button"
                     variant="primary"
-                    disabled={
-                      !dashboard.eligible_personal ||
-                      dashboard.spendable_balance < REWARD_COSTS.boost72h ||
-                      !selectedListing
-                    }
+                    disabled={!selectedListing}
                     onClick={() => {
                       setBoostIdemKey(makeIdempotencyKey('boost'));
                       setBoostConfirmOpen(true);
@@ -598,7 +623,7 @@ export function RewardsPanelClient({
         </div>
       </section>
 
-      {/* Redemption History (persists after expiry) */}
+      {/* Redemption History: desktop table + mobile stacked labeled entries */}
       <section className={styles.card} aria-labelledby="redemption-history-heading">
         <h2 id="redemption-history-heading" className={styles.sectionTitle}>
           {t('historyHeading')}
@@ -606,71 +631,138 @@ export function RewardsPanelClient({
         {dashboard.redemptions.length === 0 ? (
           <p className={styles.mutedText}>{t('historyEmpty')}</p>
         ) : (
-          <div className={styles.historyTableWrap}>
-            <table className={styles.historyTable}>
-              <thead>
-                <tr>
-                  <th>{t('historyColDate')}</th>
-                  <th>{t('historyColReward')}</th>
-                  <th>{t('historyColPoints')}</th>
-                  <th>{t('historyColStatus')}</th>
-                  <th>{t('historyColDetails')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {dashboard.redemptions.map((row) => {
-                  const statusKey =
-                    row.status === 'active'
-                      ? 'historyStatusActive'
-                      : row.status === 'paused'
-                        ? 'historyStatusPaused'
-                        : row.status === 'expired'
-                          ? 'historyStatusExpired'
-                          : row.status === 'closed'
-                            ? 'historyStatusClosed'
-                            : 'historyStatusCompleted';
-                  const statusClass =
-                    row.status === 'active' || row.status === 'completed'
-                      ? styles.pillSuccess
-                      : row.status === 'paused'
-                        ? styles.pillWarn
-                        : styles.pillNeutral;
-                  return (
-                    <tr key={row.id}>
-                      <td className={styles.tabular}>{formatCairoDateShort(row.created_at, locale)}</td>
-                      <td>
-                        {row.reward_type === 'custom_avatar'
-                          ? t('avatarRewardTitle')
-                          : t('boostRewardTitle')}
-                      </td>
-                      <td className={styles.tabular}>-{row.points_spent.toLocaleString(locale)}</td>
-                      <td>
-                        <span className={`${styles.pill} ${statusClass}`}>{t(statusKey)}</span>
-                      </td>
-                      <td>
-                        {row.reward_type === 'boost_72h'
-                          ? `${row.listing_title ?? ''} · ${t('historyDuration72h')}`
-                          : t('historyPermanent')}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <>
+            {/* Mobile stacked labeled cards (< 640px, zero sideways scroll) */}
+            <div className={styles.historyMobileList} data-history-mobile>
+              {dashboard.redemptions.map((row) => {
+                const statusKey =
+                  row.status === 'active'
+                    ? 'historyStatusActive'
+                    : row.status === 'paused'
+                      ? 'historyStatusPaused'
+                      : row.status === 'expired'
+                        ? 'historyStatusExpired'
+                        : row.status === 'closed'
+                          ? 'historyStatusClosed'
+                          : 'historyStatusCompleted';
+                const statusClass =
+                  row.status === 'active' || row.status === 'completed'
+                    ? styles.pillSuccess
+                    : row.status === 'paused'
+                      ? styles.pillWarn
+                      : styles.pillNeutral;
+                const rewardLabel =
+                  row.reward_type === 'custom_avatar'
+                    ? t('avatarRewardTitle')
+                    : t('boostRewardTitle');
+                const detailLabel =
+                  row.reward_type === 'boost_72h'
+                    ? `${row.listing_title ?? ''} · ${t('historyDuration72h')}`
+                    : t('historyPermanent');
+
+                return (
+                  <article key={row.id} className={styles.historyMobileCard}>
+                    <div className={styles.historyMobileHead}>
+                      <strong>{rewardLabel}</strong>
+                      <span className={`${styles.pill} ${statusClass}`}>{t(statusKey)}</span>
+                    </div>
+                    <dl className={styles.historyMobileMeta}>
+                      <div className={styles.historyMobileRow}>
+                        <dt>{t('historyColDate')}</dt>
+                        <dd className={styles.tabular}>
+                          <bdi>{formatCairoDateShort(row.created_at, locale)}</bdi>
+                        </dd>
+                      </div>
+                      <div className={styles.historyMobileRow}>
+                        <dt>{t('historyColPoints')}</dt>
+                        <dd className={styles.tabular}>
+                          <bdi dir="ltr">-{row.points_spent.toLocaleString(locale)}</bdi>
+                        </dd>
+                      </div>
+                      <div className={styles.historyMobileRow}>
+                        <dt>{t('historyColDetails')}</dt>
+                        <dd dir="auto">{detailLabel}</dd>
+                      </div>
+                    </dl>
+                  </article>
+                );
+              })}
+            </div>
+
+            {/* Desktop table (>= 640px) */}
+            <div className={styles.historyDesktop} data-history-desktop>
+              <table className={styles.historyTable}>
+                <thead>
+                  <tr>
+                    <th>{t('historyColDate')}</th>
+                    <th>{t('historyColReward')}</th>
+                    <th>{t('historyColPoints')}</th>
+                    <th>{t('historyColStatus')}</th>
+                    <th>{t('historyColDetails')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {dashboard.redemptions.map((row) => {
+                    const statusKey =
+                      row.status === 'active'
+                        ? 'historyStatusActive'
+                        : row.status === 'paused'
+                          ? 'historyStatusPaused'
+                          : row.status === 'expired'
+                            ? 'historyStatusExpired'
+                            : row.status === 'closed'
+                              ? 'historyStatusClosed'
+                              : 'historyStatusCompleted';
+                    const statusClass =
+                      row.status === 'active' || row.status === 'completed'
+                        ? styles.pillSuccess
+                        : row.status === 'paused'
+                          ? styles.pillWarn
+                          : styles.pillNeutral;
+                    return (
+                      <tr key={row.id}>
+                        <td className={styles.tabular}>
+                          <bdi>{formatCairoDateShort(row.created_at, locale)}</bdi>
+                        </td>
+                        <td>
+                          {row.reward_type === 'custom_avatar'
+                            ? t('avatarRewardTitle')
+                            : t('boostRewardTitle')}
+                        </td>
+                        <td className={styles.tabular}>
+                          <bdi dir="ltr">-{row.points_spent.toLocaleString(locale)}</bdi>
+                        </td>
+                        <td>
+                          <span className={`${styles.pill} ${statusClass}`}>{t(statusKey)}</span>
+                        </td>
+                        <td dir="auto">
+                          {row.reward_type === 'boost_72h'
+                            ? `${row.listing_title ?? ''} · ${t('historyDuration72h')}`
+                            : t('historyPermanent')}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </section>
 
-      {/* Recent Points Activity */}
-      <section className={styles.card} aria-labelledby="points-activity-heading">
-        <h2 id="points-activity-heading" className={styles.sectionTitle}>
-          {t('activityHeading')}
-        </h2>
-        {dashboard.recent_activity.length === 0 ? (
-          <p className={styles.mutedText}>{t('activityEmpty')}</p>
-        ) : (
-          <div className={styles.ideaList}>
-            {dashboard.recent_activity.map((entry) => {
+      {/* Secondary Recent Points Activity inside native disclosure */}
+      <details className={styles.activityDisclosure} data-points-activity-disclosure>
+        <summary className={styles.activitySummary}>
+          <span>
+            {t('activitySummaryCount', { count: dashboard.recent_activity.length })}
+          </span>
+          <ChevronDown size={18} aria-hidden className={styles.activitySummaryChevron} />
+        </summary>
+        <div className={styles.activityBody}>
+          {dashboard.recent_activity.length === 0 ? (
+            <p className={styles.mutedText}>{t('activityEmpty')}</p>
+          ) : (
+            dashboard.recent_activity.map((entry) => {
               const labelKey =
                 entry.entry_type === 'welcome_grant'
                   ? 'entryWelcomeGrant'
@@ -685,27 +777,33 @@ export function RewardsPanelClient({
                           : 'entryAdminAdjustment';
               const positive = entry.points_delta > 0;
               return (
-                <div key={entry.id} className={styles.profileRewardsShareRow}>
+                <div key={entry.id} className={styles.activityRow}>
                   <div>
                     <strong>{t(labelKey)}</strong>
-                    {entry.reason && <p className={styles.mutedText}>{entry.reason}</p>}
+                    {entry.reason && (
+                      <p className={styles.mutedText} dir="auto">
+                        {entry.reason}
+                      </p>
+                    )}
                   </div>
                   <div style={{ textAlign: 'end' }}>
                     <span
                       className={`${styles.pill} ${positive ? styles.pillSuccess : styles.pillNeutral}`}
                     >
-                      {positive ? `+${entry.points_delta}` : entry.points_delta}
+                      <bdi dir="ltr">
+                        {positive ? `+${entry.points_delta}` : entry.points_delta}
+                      </bdi>
                     </span>
                     <p className={`${styles.mutedText} ${styles.tabular}`}>
-                      {formatCairoDateShort(entry.created_at, locale)}
+                      <bdi>{formatCairoDateShort(entry.created_at, locale)}</bdi>
                     </p>
                   </div>
                 </div>
               );
-            })}
-          </div>
-        )}
-      </section>
+            })
+          )}
+        </div>
+      </details>
     </div>
   );
 }

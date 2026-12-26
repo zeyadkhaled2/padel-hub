@@ -2,13 +2,13 @@
 
 import { useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { Award, CheckCircle2, Clock, Link2, Share2 } from 'lucide-react';
+import { CheckCircle2, Link2, Share2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
 import { claimWeeklyShareRewardAction } from './actions';
 import {
   computeNextRewardProgress,
-  formatCairoDateTime,
+  formatCairoWeekdayDate,
   type RewardsDashboard,
   type ShareActionType,
 } from './types';
@@ -16,6 +16,7 @@ import styles from '../community/community.module.css';
 
 export type ShareRewardFeedback = {
   tone: 'success' | 'info' | 'error';
+  kind?: 'awarded' | 'already_collected' | 'cancelled' | 'ineligible' | 'error';
   text: string;
 };
 
@@ -29,12 +30,11 @@ function isAbortError(error: unknown): boolean {
 }
 
 /**
- * My Profile Rewards Card (draft card for joint owner design review).
- * Shows current spendable balance, lifetime earned, progress toward an available
- * reward (500 pts Custom photo or 1,000 pts 72h Boost — no levels), Share & Earn
- * collected state + next Cairo reset time, and Explore rewards CTA. Zero polling.
- * Supports controlled state from ProfileForm so sharing from any /account control
- * updates balance, collected state, and next reset time immediately.
+ * Compact My Profile Rewards Card.
+ * Single calm panel: available balance + quiet View rewards link opposite,
+ * one progress bar + one short goal line (no lifetime, percent, or extra boxes),
+ * and one weekly status row (available vs collected with Cairo reset date vs
+ * succinct ineligibility). Zero polling, zero duplicate collected banner.
  */
 export function ProfileRewardsCard({
   initial,
@@ -70,20 +70,18 @@ export function ProfileRewardsCard({
     data.spendable_balance,
     data.custom_avatar_unlocked,
   );
-  const nextResetLabel = formatCairoDateTime(data.weekly_share.next_reset_at, locale);
+  const nextResetDate = formatCairoWeekdayDate(data.weekly_share.next_reset_at, locale);
   const progressText =
     progress.rewardKey === 'customAvatar'
       ? progress.ready
         ? t('progressReadyAvatar')
         : t('progressCustomAvatar', {
-            remaining: progress.remainingPoints,
-            target: progress.targetPoints,
+            remaining: progress.remainingPoints.toLocaleString(locale),
           })
       : progress.ready
         ? t('progressReadyBoost')
         : t('progressBoost72h', {
-            remaining: progress.remainingPoints,
-            target: progress.targetPoints,
+            remaining: progress.remainingPoints.toLocaleString(locale),
           });
 
   async function handleQuickShare(mode: 'copy_link' | 'share_profile') {
@@ -112,6 +110,7 @@ export function ProfileRewardsCard({
       } else {
         setLocalFeedback({
           tone: outcome === 'cancelled' ? 'info' : 'error',
+          kind: outcome === 'cancelled' ? 'cancelled' : 'error',
           text: outcome === 'cancelled' ? t('shareActionCancelled') : t('shareActionFailed'),
         });
       }
@@ -131,7 +130,7 @@ export function ProfileRewardsCard({
       const res = await claimWeeklyShareRewardAction(mode);
       if (reqSeq !== seqRef.current) return;
       if (!res.ok) {
-        setLocalFeedback({ tone: 'error', text: t('errGeneric') });
+        setLocalFeedback({ tone: 'error', kind: 'error', text: t('errGeneric') });
         return;
       }
       setLocalData((curr) => ({
@@ -140,20 +139,25 @@ export function ProfileRewardsCard({
         lifetime_earned: res.lifetimeEarned,
         weekly_share: {
           ...curr.weekly_share,
-          collected_this_week: res.awarded || res.alreadyCollected || curr.weekly_share.collected_this_week,
+          collected_this_week:
+            res.awarded || res.alreadyCollected || curr.weekly_share.collected_this_week,
           collected_action: res.awarded ? mode : curr.weekly_share.collected_action,
           eligible: res.eligible,
           next_reset_at: res.nextResetAt || curr.weekly_share.next_reset_at,
         },
       }));
       if (res.awarded) {
-        setLocalFeedback({ tone: 'success', text: t('shareJustAwarded') });
+        setLocalFeedback({ tone: 'success', kind: 'awarded', text: t('shareJustAwarded') });
       } else if (res.alreadyCollected) {
-        setLocalFeedback({ tone: 'info', text: t('shareAlreadyCollected') });
+        setLocalFeedback({
+          tone: 'info',
+          kind: 'already_collected',
+          text: t('shareAlreadyCollected'),
+        });
       }
     } catch {
       if (reqSeq === seqRef.current) {
-        setLocalFeedback({ tone: 'error', text: t('errGeneric') });
+        setLocalFeedback({ tone: 'error', kind: 'error', text: t('errGeneric') });
       }
     } finally {
       inFlightRef.current = false;
@@ -161,36 +165,36 @@ export function ProfileRewardsCard({
     }
   }
 
+  // Never render a second permanent success/already-collected box when the weekly row
+  // already shows collected state; reserve inline alert for cancellations and errors.
+  const showVisibleFeedback = Boolean(
+    feedback &&
+      (feedback.tone === 'error' ||
+        feedback.kind === 'cancelled' ||
+        (!data.weekly_share.collected_this_week && feedback.kind === 'ineligible')),
+  );
+
   return (
     <section
       className={styles.profileRewardsCard}
       aria-labelledby="profile-rewards-card-heading"
       data-profile-rewards-card
     >
+      <h2 id="profile-rewards-card-heading" className="sr-only">
+        {t('cardTitle')}
+      </h2>
+
       <div className={styles.profileRewardsHead}>
-        <div>
-          <span className={styles.eyebrow}>
-            <Award size={14} aria-hidden />
-            {t('cardTitle')}
-          </span>
-          <div className={styles.profileRewardsBalance} style={{ marginBlockStart: 6 }}>
-            <strong
-              id="profile-rewards-card-heading"
-              className={styles.profileRewardsNumber}
-              data-rewards-balance
-            >
-              {data.spendable_balance.toLocaleString(locale)}
-            </strong>
-            <span className={styles.mutedText}>{t('pointsShort')}</span>
-          </div>
-          <p className={`${styles.mutedText} ${styles.tabular}`} data-rewards-lifetime>
-            {t('lifetimeLabel')}: {data.lifetime_earned.toLocaleString(locale)}
-          </p>
+        <div className={styles.profileRewardsBalance}>
+          <strong className={styles.profileRewardsNumber} data-rewards-balance>
+            <bdi>{data.spendable_balance.toLocaleString(locale)}</bdi>
+          </strong>
+          <span className={styles.mutedText}>{t('pointsShort')}</span>
         </div>
 
-        <Button asChild variant="secondary">
-          <Link href="/community?tab=rewards">{t('exploreCta')}</Link>
-        </Button>
+        <Link href="/community?tab=rewards" className={styles.quietLink}>
+          {t('viewRewardsLink')}
+        </Link>
       </div>
 
       {data.account_type === 'business' ? (
@@ -198,11 +202,13 @@ export function ProfileRewardsCard({
       ) : (
         <>
           <div className={styles.progressWrap}>
-            <div className={styles.sectionHead}>
+            <div className={styles.progressGoalRow}>
               <span className={styles.mutedText}>{progressText}</span>
-              <span className={`${styles.mutedText} ${styles.tabular}`}>
-                {progress.percent}%
-              </span>
+              {progress.ready && (
+                <Link href="/community?tab=rewards" className={styles.quietLink}>
+                  {t('progressReadyLink')}
+                </Link>
+              )}
             </div>
             <div
               className={styles.progressTrack}
@@ -219,35 +225,18 @@ export function ProfileRewardsCard({
             </div>
           </div>
 
-          <div className={styles.profileRewardsShareRow}>
-            <div style={{ display: 'grid', gap: 4 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <strong>{t('shareHeading')}</strong>
-                {data.weekly_share.collected_this_week ? (
-                  <span
-                    className={`${styles.pill} ${styles.pillSuccess}`}
-                    data-rewards-collected="true"
-                  >
-                    <CheckCircle2 size={13} aria-hidden />
-                    {t('shareCollectedBadge')}
-                  </span>
-                ) : data.weekly_share.eligible ? (
-                  <span
-                    className={`${styles.pill} ${styles.pillAccent}`}
-                    data-rewards-collected="false"
-                  >
-                    {t('shareReadyBadge')}
-                  </span>
-                ) : null}
-              </div>
-              <span className={styles.mutedText} data-rewards-next-reset>
-                <Clock size={12} aria-hidden style={{ display: 'inline', marginInlineEnd: 5 }} />
-                {t('shareNextReset', { date: nextResetLabel })}
+          <div className={styles.profileRewardsWeeklyRow}>
+            {data.weekly_share.collected_this_week ? (
+              <span
+                className={styles.collectedLine}
+                data-rewards-collected="true"
+                data-rewards-next-reset
+              >
+                <CheckCircle2 size={15} aria-hidden />
+                <span>{t('shareCollectedCompact', { date: nextResetDate })}</span>
               </span>
-            </div>
-
-            {data.weekly_share.eligible && !data.weekly_share.collected_this_week && (
-              <div className={styles.actionRow}>
+            ) : data.weekly_share.eligible ? (
+              <div className={styles.actionRow} data-rewards-collected="false">
                 <Button
                   type="button"
                   variant="primary"
@@ -255,7 +244,7 @@ export function ProfileRewardsCard({
                   onClick={() => handleQuickShare('share_profile')}
                 >
                   <Share2 size={15} aria-hidden />
-                  <span>{t('shareActionProfile')}</span>
+                  <span>{t('shareProfileEarnCta')}</span>
                 </Button>
                 <Button
                   type="button"
@@ -267,30 +256,28 @@ export function ProfileRewardsCard({
                   <span>{t('shareActionCopyLink')}</span>
                 </Button>
               </div>
+            ) : (
+              <p className={styles.mutedText} data-rewards-ineligible>
+                {data.weekly_share.ineligible_reason === 'profile_private'
+                  ? t('shareNeedPublicShort')
+                  : data.weekly_share.ineligible_reason === 'active_ad_required'
+                    ? t('shareNeedActiveAdShort')
+                    : t('shareNeedProfile')}
+              </p>
             )}
           </div>
 
-          {!data.weekly_share.eligible && data.weekly_share.ineligible_reason && (
-            <p className={styles.mutedText}>
-              {data.weekly_share.ineligible_reason === 'profile_private'
-                ? t('shareNeedPublic')
-                : data.weekly_share.ineligible_reason === 'active_ad_required'
-                  ? t('shareNeedActiveAd')
-                  : null}
-            </p>
-          )}
+          {/* Always announce status changes to screen readers without duplicating collected UI. */}
+          <span className="sr-only" role="status" aria-live="polite" data-rewards-announcement>
+            {feedback?.text ?? ''}
+          </span>
 
-          {feedback && (
+          {showVisibleFeedback && feedback && (
             <p
-              role="status"
-              aria-live="polite"
+              role={feedback.tone === 'error' ? 'alert' : 'status'}
               data-rewards-feedback={feedback.tone}
               className={`${styles.statusMessage} ${
-                feedback.tone === 'error'
-                  ? styles.pillDanger
-                  : feedback.tone === 'info'
-                    ? styles.pillNeutral
-                    : styles.pillSuccess
+                feedback.tone === 'error' ? styles.pillDanger : styles.pillNeutral
               }`}
             >
               {feedback.text}

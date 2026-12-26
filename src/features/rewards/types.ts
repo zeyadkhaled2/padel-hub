@@ -205,6 +205,7 @@ export function formatCairoDateTime(iso: string, locale: string): string {
   if (!Number.isFinite(date.getTime())) return '';
   return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-GB', {
     timeZone: 'Africa/Cairo',
+    numberingSystem: 'latn',
     weekday: 'short',
     day: 'numeric',
     month: 'short',
@@ -218,9 +219,22 @@ export function formatCairoDateShort(iso: string, locale: string): string {
   if (!Number.isFinite(date.getTime())) return '';
   return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-GB', {
     timeZone: 'Africa/Cairo',
+    numberingSystem: 'latn',
     day: 'numeric',
     month: 'short',
     year: 'numeric',
+  }).format(date);
+}
+
+export function formatCairoWeekdayDate(iso: string, locale: string): string {
+  const date = new Date(iso);
+  if (!Number.isFinite(date.getTime())) return '';
+  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-GB', {
+    timeZone: 'Africa/Cairo',
+    numberingSystem: 'latn',
+    weekday: 'long',
+    day: 'numeric',
+    month: 'short',
   }).format(date);
 }
 
