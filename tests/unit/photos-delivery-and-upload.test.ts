@@ -163,7 +163,7 @@ test('public photo delivery performs ZERO user authentication calls and serves E
   assert.equal(storageDownloads, 1);
   assert.equal(
     coldRes.headers.get('cache-control'),
-    'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400',
+    'public, max-age=300, s-maxage=86400, stale-while-revalidate=604800',
   );
   assert.equal(coldRes.headers.get('etag'), `"${CARD_HASH}"`);
   assert.equal((await coldRes.arrayBuffer()).byteLength, 240);
@@ -183,7 +183,7 @@ test('public photo delivery performs ZERO user authentication calls and serves E
   assert.equal(storageDownloads, 0, '304 must avoid downloading Storage bytes');
   assert.equal(
     warmGet.headers.get('cache-control'),
-    'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400',
+    'public, max-age=300, s-maxage=86400, stale-while-revalidate=604800',
   );
   assert.equal(warmGet.headers.get('etag'), `"${CARD_HASH}"`);
 

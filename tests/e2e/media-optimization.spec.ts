@@ -416,7 +416,7 @@ test.describe('Media Optimization V1 — Client Prep, HEIC, Queue, Idempotency &
       );
       expect(pubCard.status()).toBe(200);
       expect(pubCard.headers()['cache-control']).toBe(
-        'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400',
+        'public, max-age=300, s-maxage=86400, stale-while-revalidate=604800',
       );
       const cardEtag = pubCard.headers()['etag']!;
       expect(cardEtag).toMatch(/^"[a-f0-9]{64}"$/);
@@ -429,7 +429,7 @@ test.describe('Media Optimization V1 — Client Prep, HEIC, Queue, Idempotency &
       expect(pubCard304.status()).toBe(304);
       expect(pubCard304.headers()['etag']).toBe(cardEtag);
       expect(pubCard304.headers()['cache-control']).toBe(
-        'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400',
+        'public, max-age=300, s-maxage=86400, stale-while-revalidate=604800',
       );
 
       const pubHead304 = await anonCtx.request.head(

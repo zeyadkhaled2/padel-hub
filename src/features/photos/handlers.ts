@@ -32,7 +32,7 @@ export const PRIVATE_NO_STORE_HEADERS = {
 } as const;
 
 export const PUBLIC_REVALIDATE_HEADERS = {
-  'Cache-Control': 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400',
+  'Cache-Control': 'public, max-age=300, s-maxage=86400, stale-while-revalidate=604800',
   'X-Content-Type-Options': 'nosniff',
 } as const;
 

@@ -872,7 +872,7 @@ if (mode === 'migrate' || mode === 'migrate-dry-run' || mode === 'repair-006') {
       const publicCacheControl = publicPhotoRes.headers.get('cache-control') || '';
       const publicEtag = publicPhotoRes.headers.get('etag') || '';
       assert(
-        publicCacheControl === 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400',
+        publicCacheControl === 'public, max-age=300, s-maxage=86400, stale-while-revalidate=604800',
         `Approved public photo must use Edge-cached public Cache-Control (got "${publicCacheControl}")`,
       );
       assert(/^"[a-f0-9]{64}"$/.test(publicEtag), `Approved public photo must emit SHA-256 ETag (got "${publicEtag}")`);

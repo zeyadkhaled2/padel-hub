@@ -1,5 +1,18 @@
 # PadelHub progress
 
+## 2026-12-26 — Vercel Fast Origin Transfer quick fixes (scoped client i18n + 24h edge photo TTL)
+
+Reduced Vercel Fast Origin Transfer ahead of the planned Cloudflare R2 public media migration without touching any database schema or private media headers:
+
+- **Scoped `NextIntlClientProvider` messages (`src/i18n/client-messages.ts`, `src/components/layout/locale-document.tsx`, `src/app/[locale]/{auth,account,admin}/layout.tsx`, `tests/unit/client-messages.test.ts`)**: Stopped serializing the entire `messages/{en,ar}.json` catalog into every public HTML/RSC response. `LocaleDocument` now passes only the public client namespaces and slices (`pickPublicClientMessages`), reducing the serialized client i18n payload on public pages from **118.4 KB → 22.4 KB (-81.0%)** in English and **168.2 KB → 30.8 KB (-81.7%)** in Arabic. Scoped nested `NextIntlClientProvider` layouts in `/[locale]/auth`, `/[locale]/account`, and `/[locale]/admin` supply the private/editor/admin namespaces only on those authenticated routes.
+- **Extended public edge CDN photo TTL to 24h (`src/features/photos/handlers.ts`, `tests/unit/photos-delivery-and-upload.test.ts`, `tests/e2e/media-optimization.spec.ts`, `scripts/staging-app.mjs`)**: Bumped `PUBLIC_REVALIDATE_HEADERS` `s-maxage` from `3600` (1h) to `86400` (24h) (`public, max-age=300, s-maxage=86400, stale-while-revalidate=604800`) for anonymous approved public listing photos so Vercel edge POPs re-fetch far less often from origin/Supabase; all non-public, owner-only, admin-review, and error responses remain `private, no-store` with no `ETag`.
+
+Checks passed:
+- Unit tests (`node --import ./tests/unit/register.mjs --test --test-concurrency=4 "tests/unit/*.test.ts"`): **169/169 passed** (including `tests/unit/client-messages.test.ts`).
+- Static checks & production build: `npm run lint` (0 errors/warnings), `npm run typecheck` (0 errors), `npx next build --webpack` (54/54 routes).
+- Local Chrome verification against `next start`: `verify-homepage-shuffle.mjs` passed across EN/AR (`320px`/`390px`/`1440px`, dark & light, including `/auth/signin?reason=save`).
+- Next: Cloudflare R2 public media bucket migration (`media.raketna.com`) once Ziad creates the R2 bucket & custom domain.
+
 ## 2026-12-26 — Homepage polish + Vercel Fluid CPU optimization bundle
 
 Synced local `main` cleanly to `origin/main` (`4b99697`, preserving prior `949e54e` dirty edits in `git stash` as `backup-pre-sync-949e54e-20261226`), applied migration `20261226025807_homepage_freshness_and_pinned_count.sql` to `padelhub-prod` (`ernfqdooxvopxslotebs`), and released the approved homepage UX + Vercel Fluid Active CPU optimization bundle to `origin/main`:

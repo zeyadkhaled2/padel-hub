@@ -2,8 +2,9 @@ import { Suspense, type ReactNode } from 'react';
 import { Analytics } from '@vercel/analytics/next';
 import type { Metadata, Viewport } from 'next';
 import { NextIntlClientProvider, hasLocale } from 'next-intl';
-import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
+import { pickPublicClientMessages } from '@/i18n/client-messages';
 import { routing } from '@/i18n/routing';
 import {
   defaultOgImagePath,
@@ -115,7 +116,8 @@ export async function LocaleDocument({
   }
 
   setRequestLocale(locale);
-  const t = await getTranslations('shell');
+  const [t, allMessages] = await Promise.all([getTranslations('shell'), getMessages()]);
+  const publicMessages = pickPublicClientMessages(allMessages as Record<string, unknown>);
 
   return (
     <html
@@ -125,7 +127,7 @@ export async function LocaleDocument({
       suppressHydrationWarning
     >
       <body data-clarity-mask={analyticsControls ? "true" : undefined}>
-        <NextIntlClientProvider>
+        <NextIntlClientProvider messages={publicMessages}>
           <ThemeProvider>
             <RouteScroll />
             <a className="skip-link" href="#main">
