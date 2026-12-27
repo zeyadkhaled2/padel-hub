@@ -354,7 +354,8 @@ export function buildWebsiteJsonLd(
       {
         '@type': 'WebSite',
         name: brandName,
-        url: localeUrl,
+        alternateName: safeLocale === 'ar' ? 'Raketna' : 'راكتنا',
+        url: `${origin}/`,
         inLanguage: safeLocale === 'ar' ? 'ar-EG' : 'en-EG',
         description,
         potentialAction: {

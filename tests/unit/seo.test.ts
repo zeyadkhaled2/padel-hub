@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import sharp from 'sharp';
 import type { PublicListing } from '@/features/marketplace/types';
 import type { PublicProfile } from '@/features/profile/types';
 import {
@@ -189,11 +192,62 @@ test('buildProfileSeoData builds coach storefront OG metadata and ProfilePage JS
 });
 
 test('buildWebsiteJsonLd and buildFaqJsonLd emit valid schema.org graphs', () => {
-  const site = buildWebsiteJsonLd('https://raketna.com', 'en', 'Raketna', 'Padel marketplace');
-  assert.equal(Array.isArray(site['@graph']), true);
-  assert.equal((site['@graph'] as Array<Record<string, unknown>>).length, 2);
+  const siteEn = buildWebsiteJsonLd('https://raketna.com', 'en', 'Raketna', 'Padel marketplace');
+  const graphEn = siteEn['@graph'] as Array<Record<string, unknown>>;
+  assert.equal(Array.isArray(graphEn), true);
+  assert.equal(graphEn.length, 2);
+  assert.equal(graphEn[1]?.['@type'], 'WebSite');
+  assert.equal(graphEn[1]?.name, 'Raketna');
+  assert.equal(graphEn[1]?.alternateName, 'راكتنا');
+  assert.equal(graphEn[1]?.url, 'https://raketna.com/');
+
+  const siteAr = buildWebsiteJsonLd('https://raketna.com', 'ar', 'راكتنا', 'سوق البادل');
+  const graphAr = siteAr['@graph'] as Array<Record<string, unknown>>;
+  assert.equal(graphAr[1]?.name, 'راكتنا');
+  assert.equal(graphAr[1]?.alternateName, 'Raketna');
+  assert.equal(graphAr[1]?.url, 'https://raketna.com/');
 
   const faq = buildFaqJsonLd([{ question: 'Q1?', answer: 'A1.' }]);
   assert.equal(faq['@type'], 'FAQPage');
   assert.equal((faq.mainEntity as Array<Record<string, unknown>>).length, 1);
+});
+
+test('public favicon and PWA icon assets match declared dimensions', async () => {
+  const pub = (rel: string) => resolve(process.cwd(), 'public', rel);
+
+  const fav96 = await sharp(pub('favicon-96x96.png')).metadata();
+  assert.equal(fav96.format, 'png');
+  assert.equal(fav96.width, 96);
+  assert.equal(fav96.height, 96);
+
+  const apple = await sharp(pub('apple-touch-icon.png')).metadata();
+  assert.equal(apple.format, 'png');
+  assert.equal(apple.width, 180);
+  assert.equal(apple.height, 180);
+
+  const appleCompat = await sharp(pub('apple-icon.png')).metadata();
+  assert.equal(appleCompat.format, 'png');
+  assert.equal(appleCompat.width, 180);
+  assert.equal(appleCompat.height, 180);
+
+  const pwa192 = await sharp(pub('icons/icon-192.png')).metadata();
+  assert.equal(pwa192.width, 192);
+  assert.equal(pwa192.height, 192);
+
+  const pwa512 = await sharp(pub('icons/icon-512.png')).metadata();
+  assert.equal(pwa512.width, 512);
+  assert.equal(pwa512.height, 512);
+
+  const ico = readFileSync(pub('favicon.ico'));
+  const icoCount = ico.readUInt16LE(4);
+  const icoSizes: string[] = [];
+  for (let i = 0; i < icoCount; i += 1) {
+    const off = 6 + i * 16;
+    icoSizes.push(`${ico[off] || 256}x${ico[off + 1] || 256}`);
+  }
+  assert.deepEqual(icoSizes, ['16x16', '32x32', '48x48']);
+
+  const svg = readFileSync(pub('icon.svg'), 'utf8');
+  assert.match(svg, /<svg\b/);
+  assert.match(svg, /#608FFF/i);
 });

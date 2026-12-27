@@ -1,5 +1,34 @@
 # PadelHub progress
 
+## 2026-12-27 — Production SEO Favicon Fix (`public/favicon-96x96.png` & stable root icons)
+
+Fixed search-engine favicon discovery (Google old logo cache / Bing generic globe) with a minimal, dependency-free production update preserving PWA functionality and all existing modern brand assets (white R with `#608FFF` blue accent on black):
+
+- **Stable root favicon assets (`public/favicon-96x96.png`, `public/favicon.ico`, `public/icon.svg`, `public/apple-icon.png`, `public/apple-touch-icon.png`)**: Generated crisp `96×96` `public/favicon-96x96.png` (`1,482` bytes) from `icon.svg` via `sharp`, and moved `favicon.ico` (`16×16, 32×32, 48×48`), `icon.svg`, and `apple-icon.png` (`180×180`) from `src/app/` to `public/` so Next.js no longer emits hashed URLs or misdeclared `sizes="16x16"` for the multi-frame `.ico`.
+- **Explicit metadata & WebSite structured data (`src/components/layout/locale-document.tsx`, `src/lib/seo.ts`, `tests/unit/seo.test.ts`)**: Declared stable `icons` in `generateMetadata` (`/favicon-96x96.png` `96x96`, `/icon.svg` `any`, `/favicon.ico` `16x16 32x32 48x48`, `shortcut` `/favicon.ico`, `apple` `/apple-touch-icon.png` `180x180`), aligned `WebSite` JSON-LD `url` to root `https://raketna.com/` with bilingual `alternateName` (`Raketna` ↔ `راكتنا`), and added unit tests verifying actual asset dimensions and WebSite JSON-LD.
+- **Checks**: `npm run check` (`eslint .`, `tsc --noEmit`, `next build --webpack` 55/55 routes), unit tests (**187/187 PASS**), local `next start` HTML/MIME check, and live production verification on `https://raketna.com` (EN & AR `<head>` `<link>` tags, WebSite JSON-LD, HTTP `200` with no redirects and exact MIME types for all favicon/PWA/robots assets).
+
+## 2026-12-27 — Production Rollout: Release 1 Community & Rewards + Always-Pin 3 Most Recent (`cf8c191` LIVE at `https://raketna.com`)
+
+Completed authorized production rollout of Release 1 (`cf8c191`) to `padelhub-prod` (`ernfqdooxvopxslotebs`) and Vercel Production (`https://raketna.com`, deployment `dpl_21QrhB9JhpLg4WviKPx5zshxk4ZV`).
+
+- **Pre-flight safety checks & backup**:
+  - Verified `padelhub-prod` (`ernfqdooxvopxslotebs`, `eu-central-1`, `ACTIVE_HEALTHY`, Postgres `17.12.0.002`, `media-private` private bucket).
+  - Verified live in production that all schema/function effects of the 3 unrecorded historical migrations (`20261210150000`, `20261211183000`, `20261214000000`) plus Featured prerequisites already existed — none were replayed or auto-repaired.
+  - Saved a 2.1 MB pre-migration logical backup (`public`, `private`, `supabase_migrations`) outside the repo prior to DDL.
+- **4 Release Migrations applied atomically in order (no `--include-all`)**:
+  1. `20261226180000_community_ideas_v1.sql` — applied & recorded.
+  2. `20261226181000_rewards_ledger_and_redemptions_v1.sql` — applied & recorded.
+  3. `20261226210000_community_rewards_v1_hardening.sql` — applied & recorded.
+  4. `20261227000501_homepage_pin_three_most_recent.sql` — applied & recorded.
+  - Confirmed `public.platform_settings.rewards_welcome_grant_enabled = false` (**OFF**), `private.featured_runtime_state.is_enabled = true`, and the 3 historical migration records untouched.
+- **Deploy & Production Smoke (`https://raketna.com`, `dpl_21QrhB9JhpLg4WviKPx5zshxk4ZV`, `cf8c191`)**:
+  - Fast-forward merged `cf8c191` into `main` (`63ef89c..cf8c191`) and pushed to `origin/main`.
+  - **Homepage 3-pin check (past midnight Cairo, 0 listings today)**: Confirmed `browse_featured_listings()` and live `https://raketna.com/en` pin the exact 3 newest active organic listings (`b41980d7…`, `ebae35c2…`, `bd9e566a…` from Dec 26) with `today_pinned_count = 3` and the `More gear` divider rendering in Feed view.
+  - **Marketplace, Search & Photos**: All 11 public routes (`/en`, `/ar`, category/search filters, listing detail, `/en` & `/ar` Community & Rewards, `/en` & `/ar` sign-in) returned `200`; listing photo `/api/media/...` returned `200 image/webp` (`public, max-age=300`, `x-vercel-cache=HIT`).
+  - **Community, Rewards, Admin & Security**: `/ar/community` RTL + mobile `Suggest an idea` CTA verified; zero deferred features (`Level 1`, `Saturday Challenge`, `Token Pass`, `Scout`) exposed; zero browser `pageerror`s; anon `/en/admin` and `/en/admin/community` fail closed (`3xx`/`404`); cross-origin `POST /api/account/avatar` returned `403`.
+- **Next**: Owner can activate welcome grants separately via `/admin/community` when ready for launch.
+
 ## 2026-12-27 — Homepage Always-Pin 3 Most Recent Organic Listings (`20261227000501`, applied to staging ONLY)
 
 Removed the calendar-day `m.published_at >= today_start` restriction from homepage organic pinning via one forward-only SQL migration (`supabase/migrations/20261227000501_homepage_pin_three_most_recent.sql`) without editing any prior migration, adding queries/cron/dependencies, or touching production.
