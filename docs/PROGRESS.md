@@ -1,5 +1,19 @@
 # PadelHub progress
 
+## 2026-12-27 — Homepage Always-Pin 3 Most Recent Organic Listings (`20261227000501`, applied to staging ONLY)
+
+Removed the calendar-day `m.published_at >= today_start` restriction from homepage organic pinning via one forward-only SQL migration (`supabase/migrations/20261227000501_homepage_pin_three_most_recent.sql`) without editing any prior migration, adding queries/cron/dependencies, or touching production.
+
+- **Forward-only SQL migration (`supabase/migrations/20261227000501_homepage_pin_three_most_recent.sql`)**:
+  - Updated `public.search_public_listings` (from `20261226025807`) and `public.browse_featured_listings` (from `20261226210000`, preserving exact 3:1 paid-to-reward rotation, owners, `search_path = ''`, and ACLs) to always pin the 3 most recently published eligible organic listings (`order by m.published_at desc, m.id`, excluding Featured winners `w.id is null` in `browse_featured_listings`) regardless of publication date.
+  - Preserved hourly deterministic shuffle (`md5(shuffle_hour::text || ':' || m.id::text)`) for all remaining organic listings, pagination/snapshot stability, filters, search, explicit sorting, `latest_published_at`, and `today_pinned_count` (keeping the `More gear` divider working with zero frontend changes).
+- **Regression tests (`supabase/tests/homepage-shuffle.test.sql`)**: Expanded from 17 to **29/29** pgTAP assertions covering zero listings published today, only 1 or 2 published today (plus deterministic `id` tie-breaker), 3 newest spanning different days, midnight rollover, new publication displacing the 3rd pin into the shuffled pool, and Featured winner exclusion with zero duplicates across Featured, organic pins, and pagination.
+- **Exact checks & results**:
+  - `npm run check`: **PASS** (`eslint .` 0 errors, `tsc --noEmit` 0 errors, `next build --webpack` 58/58 routes); unit tests: **186/186 PASS**.
+  - Disposable local Postgres 17 (63 migrations): `homepage-shuffle.test.sql` (**29/29**), `community-and-rewards.test.sql` (**90/90**), `marketplace.test.sql` (**54/54**), `scripts/test-featured-hardening-a.mjs` (**PASS**, A01–A10 + R01–R09).
+  - **`padelhub-staging` (`sxghreukdkxclymysryp`)**: Applied `20261227000501_homepage_pin_three_most_recent.sql` (`63/63` migrations, `rewards_welcome_grant_enabled = false`), verified live function owners/bodies, and ran a rolled-back live transaction confirming 3 pins with zero listings today and Featured winner exclusion with zero duplicates.
+  - **Production (`ernfqdooxvopxslotebs`)**: Not modified. Read-only `list_migrations` confirmed production needs 4 new Release 1 + homepage-pin migrations (`20261226180000`, `20261226181000`, `20261226210000`, `20261227000501`).
+
 ## 2026-12-27 — Release 1 Staging Migration, Preview Deploy & Hosted Smoke (`padelhub-staging` ONLY)
 
 Executed authorized staging rollout for Release 1 Community & Rewards (`feat/community-rewards-v1`, commit `3d1ba45`). Production (`ernfqdooxvopxslotebs`) and `main` were NOT touched.
