@@ -24,6 +24,7 @@ import { formatBrandLabel } from '@/lib/domain/equipment';
 import { formatAmount } from '@/lib/format';
 import { buildListingSeoData, serializeJsonLd } from '@/lib/seo';
 import { DetailBackLink } from './detail-back-link';
+import { DismissibleSafetyTip } from './dismissible-safety-tip';
 import { MobileContactBar } from './mobile-contact-bar';
 import { ProductGallery } from './product-gallery';
 import { PublicCard } from './public-card';
@@ -85,6 +86,7 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
   const market = await getTranslations('market');
   const account = await getTranslations('account');
   const reports = await getTranslations('reports');
+  const shell = await getTranslations('shell');
   const locale = await getLocale();
 
   if (lookup.status === 'unavailable') {
@@ -239,28 +241,25 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
 
         <aside className="detail-buy-box-col">
           <section className="detail-summary detail-buy-box">
-            <div className="detail-passport-head">
-              <span className="detail-passport-badge">{t('equipmentPassport')}</span>
-              <div className="detail-badges">
-                {isActive ? (
-                  <span className={`condition is-${listing.condition}`}>
+            <div className={styles.topMeta}>
+              {isActive ? (
+                <span className={`condition is-${listing.condition}`}>
+                  {e(listing.condition)}
+                </span>
+              ) : (
+                <>
+                  <span className={`condition detail-status-pill is-status-${listing.status}`}>
+                    {e(listing.status)}
+                  </span>
+                  <span className={`detail-condition-pill is-${listing.condition}`}>
                     {e(listing.condition)}
                   </span>
-                ) : (
-                  <>
-                    <span className={`condition detail-status-pill is-status-${listing.status}`}>
-                      {e(listing.status)}
-                    </span>
-                    <span className={`detail-condition-pill is-${listing.condition}`}>
-                      {e(listing.condition)}
-                    </span>
-                  </>
-                )}
-                <span className="card-meta-tag">{market(listing.category)}</span>
-                <span className={`detail-offer-pill is-offer-${listing.offer_type}`}>
-                  {e(listing.offer_type)}
-                </span>
-              </div>
+                </>
+              )}
+              <span className={styles.metaDot} aria-hidden>·</span>
+              <span>{market(listing.category)}</span>
+              <span className={styles.metaDot} aria-hidden>·</span>
+              <span>{e(listing.offer_type)}</span>
             </div>
 
             <h1>
@@ -380,13 +379,23 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
                   isNegotiable={listing.is_negotiable && listing.price_egp !== null}
                   supportsSwap={listing.offer_type === 'swap' || listing.offer_type === 'both'}
                 />
-                {confirmedText && (
-                  <p className="detail-availability-note">
-                    <CalendarCheck size={15} aria-hidden />
-                    <span>{confirmedText}</span>
+                <div className={styles.buyboxNotes}>
+                  {confirmedText && (
+                    <p className="detail-availability-note">
+                      <CalendarCheck size={14} aria-hidden />
+                      <span>{confirmedText}</span>
+                    </p>
+                  )}
+                  <p className={styles.safetyInline}>
+                    <ShieldCheck size={14} aria-hidden />
+                    <span>
+                      {t('inspectBeforePayment')}{' '}
+                      <Link href="/about#safety-tips" className={styles.safetyLink}>
+                        {shell('safetyTips')}
+                      </Link>
+                    </span>
                   </p>
-                )}
-                <p className="detail-contact-safety">{t('inspectBeforePayment')}</p>
+                </div>
               </div>
             )}
           </section>
@@ -589,36 +598,15 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
             </section>
           )}
 
-          <section className="detail-panel detail-safety-panel" aria-labelledby="safety-heading">
-            <div className="detail-panel-head">
-              <span className="detail-panel-icon" aria-hidden>
-                <ShieldCheck size={18} />
-              </span>
-              <h2 id="safety-heading">{t('safetyHeading')}</h2>
-            </div>
-            {isActive && (
-              <details className="detail-safety-details">
-                <summary>{t('safetyToggleLabel')}</summary>
-                <ul className="detail-safety-list">
-                  <li>
-                    <CheckCircle2 size={15} aria-hidden />
-                    <span>{t('safetyTip1')}</span>
-                  </li>
-                  <li>
-                    <CheckCircle2 size={15} aria-hidden />
-                    <span>{t('safetyTip2')}</span>
-                  </li>
-                  <li>
-                    <CheckCircle2 size={15} aria-hidden />
-                    <span>{t('safetyTip3')}</span>
-                  </li>
-                </ul>
-              </details>
-            )}
-            <p className={`detail-safety-disclaimer${isActive ? '' : ' is-standalone'}`}>
-              {t('safety')}
-            </p>
-          </section>
+          {isActive && (
+            <DismissibleSafetyTip
+              heading={t('safetyHeading')}
+              tips={[t('safetyTip1'), t('safetyTip2'), t('safetyTip3')]}
+              disclaimer={t('safety')}
+              gotItLabel={t('safetyGotIt')}
+              learnMoreLabel={shell('safetyTips')}
+            />
+          )}
 
           <div className="detail-report-box">
             <p className="detail-report-hint">{reports('sectionHint')}</p>

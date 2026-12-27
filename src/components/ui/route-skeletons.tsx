@@ -59,10 +59,6 @@ export function AccountProfileSkeleton() {
 
       <div className="account-skeleton-workspace">
         <div className="skeleton-stack">
-          <div className="skeleton-panel is-compact">
-            <div className="skeleton-bar is-w45 is-lg" />
-            <div className="skeleton-bar is-w60" />
-          </div>
           <div className="route-skeleton-header is-split">
             <div className="skeleton-bar is-w35 is-lg" />
             <div className="skeleton-bar is-pill" />
@@ -79,17 +75,18 @@ export function AccountProfileSkeleton() {
               </div>
             </div>
           ))}
+          <div className="skeleton-panel is-compact">
+            <div className="skeleton-bar is-w45 is-lg" />
+            <div className="skeleton-bar is-w60" />
+          </div>
         </div>
 
         <div className="skeleton-stack">
           <div className="skeleton-bar is-w45 is-lg" />
           <div className="skeleton-panel is-compact">
             <div className="skeleton-bar is-w75" />
-          </div>
-          <div className="skeleton-bar is-button is-full" />
-          <div className="skeleton-panel is-compact">
             <div className="skeleton-bar is-w55" />
-            <div className="skeleton-bar is-w75" />
+            <div className="skeleton-bar is-w65" />
           </div>
         </div>
       </div>

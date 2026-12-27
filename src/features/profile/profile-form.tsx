@@ -15,6 +15,7 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
+  ChevronRight,
   CircleDot,
   Eye,
   FileText,
@@ -28,7 +29,6 @@ import {
   MapPin,
   MessageCircle,
   Pencil,
-  Plus,
   Shield,
   ShieldCheck,
   User,
@@ -620,6 +620,13 @@ export function ProfileForm({
     (featureTrigger.current?.isConnected ? featureTrigger.current : listingsHeading.current)?.focus();
   }
 
+  const hasPersonalRewards =
+    p.account_type !== 'business' && Boolean(rewardsData || rewardsSlot);
+  const settingsSubtitle =
+    readiness.percent < 100
+      ? `${t('readinessBadge', { percent: readiness.percent })} · ${t('settingsHint')}`
+      : t('settingsHint');
+
   return (
     <div ref={profileHub} className={`profile-hub-shell ${styles.hub}`}>
       {!sheetOpen && feedbackBanner}
@@ -654,14 +661,12 @@ export function ProfileForm({
             avatarRejectionReason={p.avatar_rejection_reason}
             canUploadCustomAvatar={p.can_upload_custom_avatar}
             displayName={p.display_name}
-            size={72}
+            size={64}
             version={p.version}
             formAction={action}
             pending={pending}
             savedAt={state.savedAt}
             disabled={!canEdit}
-            readinessPercent={readiness.percent}
-            readinessLabel={t('readinessBadge', { percent: readiness.percent })}
           />
 
           <div className="profile-hub-identity">
@@ -669,93 +674,86 @@ export function ProfileForm({
               <h2 id="profile-identity" className="profile-hub-name">
                 <bdi>{p.display_name}</bdi>
               </h2>
+              <span className="profile-account-type-pill">
+                {t(p.account_type === 'business' ? 'accountTypeShop' : 'accountTypePlayer')}
+              </span>
             </div>
             <div className="profile-hub-meta">
+              <span className={styles.handle}>
+                <bdi dir="ltr">@{p.username}</bdi>
+              </span>
+              <span className={styles.metaDot} aria-hidden>·</span>
+              <span className={styles.visibility} data-public={storefrontIsPublic}>
+                {storefrontIsPublic ? <Globe size={13} aria-hidden /> : <Lock size={13} aria-hidden />}
+                {t(storefrontIsPublic ? 'rowVisibility' : 'privateSelected')}
+              </span>
+              <span className={styles.metaDot} aria-hidden>·</span>
               <span className="profile-hub-likes">
                 <Heart size={13} aria-hidden />
                 <span>{likesText}</span>
               </span>
-              <span className="profile-account-type-pill">
-                {t(p.account_type === 'business' ? 'accountTypeShop' : 'accountTypePlayer')}
-              </span>
-              <span className={styles.visibility} data-public={storefrontIsPublic}>
-                {storefrontIsPublic ? <Globe size={14} aria-hidden /> : <Lock size={14} aria-hidden />}
-                {t(storefrontIsPublic ? 'rowVisibility' : 'privateSelected')}
-              </span>
-            </div>
-            <div className={styles.sharing}>
-              {storefrontIsPublic ? (
-                <>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className={`profile-hub-handle-copy${handleCopied ? ' is-copied' : ''}`}
-                    aria-label={handleCopied ? publicText('copiedShort') : `${publicText('copy')}: @${p.username}`}
-                    onClick={() => copyProfileHandle(p.username)}
-                  >
-                    {handleCopied ? <Check size={15} aria-hidden /> : <Link2 size={15} aria-hidden />}
-                    <span aria-live="polite">
-                      {handleCopied ? publicText('copiedShort') : <bdi>@{p.username}</bdi>}
-                    </span>
-                  </Button>
-                  <ShareProfile
-                    username={p.username}
-                    publicId={p.public_id}
-                    variant="icon"
-                    onShareSuccess={handleProfileShareSuccess}
-                    onShareOutcome={handleShareOutcome}
-                  />
-                  {manualShareLink && (
-                    <label className={styles.manualCopy}>
-                      {publicText('copyManually')}
-                      <input readOnly dir="ltr" value={manualShareLink} onFocus={(event) => event.currentTarget.select()} />
-                    </label>
-                  )}
-                </>
-              ) : (
-                <span className={styles.handle}><bdi>@{p.username}</bdi></span>
-              )}
             </div>
           </div>
 
           <div className="profile-hub-rail-actions">
-            {canEdit && (
-              <Button asChild variant="primary" className="profile-hub-rail-btn">
-                <Link href="/account/listings">
-                  <Plus size={16} aria-hidden />
-                  <span>{marketText('heroSellCta')}</span>
-                </Link>
-              </Button>
-            )}
             {storefrontIsPublic ? (
-              <Button asChild variant="secondary" className="profile-hub-rail-btn">
-                <Link href={`/@${p.username}`} prefetch={false}>
-                  <Eye size={16} aria-hidden />
-                  <span>{t('viewAsBuyer')}</span>
-                </Link>
-              </Button>
+              <>
+                <Button asChild variant="secondary" className={`profile-hub-rail-btn ${styles.heroBuyerBtn}`}>
+                  <Link href={`/@${p.username}`} prefetch={false}>
+                    <Eye size={15} aria-hidden />
+                    <span>{t('viewAsBuyer')}</span>
+                  </Link>
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className={`profile-hub-handle-copy ${styles.heroCopyBtn}${handleCopied ? ' is-copied' : ''}`}
+                  aria-label={handleCopied ? publicText('copiedShort') : `${publicText('copy')}: @${p.username}`}
+                  onClick={() => copyProfileHandle(p.username)}
+                >
+                  {handleCopied ? <Check size={15} aria-hidden /> : <Link2 size={15} aria-hidden />}
+                  <span aria-live="polite">
+                    {handleCopied ? publicText('copiedShort') : publicText('copy')}
+                  </span>
+                </Button>
+                <ShareProfile
+                  username={p.username}
+                  publicId={p.public_id}
+                  variant="icon"
+                  onShareSuccess={handleProfileShareSuccess}
+                  onShareOutcome={handleShareOutcome}
+                />
+                {manualShareLink && (
+                  <label className={styles.manualCopy}>
+                    {publicText('copyManually')}
+                    <input readOnly dir="ltr" value={manualShareLink} onFocus={(event) => event.currentTarget.select()} />
+                  </label>
+                )}
+              </>
             ) : (
-              <Button
-                variant="secondary"
-                type="button"
-                className="profile-hub-rail-btn"
-                aria-expanded={buyerPreviewOpen}
-                onClick={() => setBuyerPreviewOpen((prev) => !prev)}
-              >
-                <Eye size={16} aria-hidden />
-                <span>{t('viewAsBuyer')}</span>
-              </Button>
-            )}
-            {canEdit && !storefrontIsPublic && (
-              <Button
-                variant="secondary"
-                type="button"
-                className="profile-hub-rail-btn"
-                onClick={() => openSheet('visibility', true)}
-              >
-                <Globe size={16} aria-hidden />
-                <span>{t('enablePublicAction')}</span>
-              </Button>
+              <>
+                <Button
+                  variant="secondary"
+                  type="button"
+                  className={`profile-hub-rail-btn ${styles.heroBuyerBtn}`}
+                  aria-expanded={buyerPreviewOpen}
+                  onClick={() => setBuyerPreviewOpen((prev) => !prev)}
+                >
+                  <Eye size={15} aria-hidden />
+                  <span>{t('viewAsBuyer')}</span>
+                </Button>
+                {canEdit && (
+                  <Button
+                    variant="secondary"
+                    type="button"
+                    className={`profile-hub-rail-btn ${styles.heroPublicBtn}`}
+                    onClick={() => openSheet('visibility', true)}
+                  >
+                    <Globe size={15} aria-hidden />
+                    <span>{t('enablePublicAction')}</span>
+                  </Button>
+                )}
+              </>
             )}
           </div>
         </section>
@@ -785,29 +783,129 @@ export function ProfileForm({
           </section>
         )}
 
-        {p.account_type !== 'business' && (
-          rewardsData ? (
-            <ProfileRewardsCard
-              initial={rewardsData}
-              data={rewardsData}
-              busy={shareRewardBusy}
-              feedback={shareRewardFeedback}
-              onClaimShare={claimWeeklyShare}
-              onShareOutcome={handleShareOutcome}
-            />
-          ) : (
-            rewardsSlot
-          )
-        )}
+        <div className={`${styles.workspace}${hasPersonalRewards ? ` ${styles.hasRewards}` : ''}`}>
+          {hasPersonalRewards && (
+            <div className={styles.rewardsArea}>
+              {rewardsData ? (
+                <ProfileRewardsCard
+                  initial={rewardsData}
+                  data={rewardsData}
+                  busy={shareRewardBusy}
+                  feedback={shareRewardFeedback}
+                  onClaimShare={claimWeeklyShare}
+                  onShareOutcome={handleShareOutcome}
+                />
+              ) : (
+                rewardsSlot
+              )}
+            </div>
+          )}
 
-        <div className={styles.workspace}>
           <div className={styles.primary}>
+            <section className="profile-inline-ads-section" aria-labelledby="profile-listings-heading">
+              <div className="profile-inline-ads-head">
+                <h2 id="profile-listings-heading" ref={listingsHeading} tabIndex={-1}>
+                  {t('activeAdsHeading')}
+                  {activeListings.length > 0 && (
+                    <span className={styles.count}>{formatAmount(activeListings.length, locale)}</span>
+                  )}
+                </h2>
+                <Button asChild variant="outline" className={styles.manage}>
+                  <Link href="/account/listings">{listingsLabel ?? t('manageAllAds')}</Link>
+                </Button>
+              </div>
+
+              <div role="status" aria-live="polite" className={featuredFeedback ? 'seller-feedback-banner is-success' : 'sr-only'}>
+                {featuredFeedback && featuredText('redeemSuccess')}
+              </div>
+              {ownerListingsUnavailable ? (
+                <p role="status" className="profile-inline-ads-empty">{t('activeListingsUnavailable')}</p>
+              ) : previewListings.length > 0 ? (
+                <div className="profile-dubizzle-ads-rail">
+                  {previewListings.map((ad) => {
+                    const adTitle = ad.title || marketText(ad.category);
+                    const adPrice =
+                      ad.offerType === 'swap'
+                        ? editorText('swap')
+                        : ad.priceEgp !== null
+                          ? marketText('price', { amount: formatAmount(ad.priceEgp, locale) })
+                          : editorText('dashboardPriceUnset');
+                    const activeBoost = openFeaturedIds.has(ad.id);
+                    const boostSummary = featured[ad.id];
+                    const campaign = featuredDashboard?.campaigns.find(({ listing_id }) => listing_id === ad.id);
+                    const boostLabel = boostSummary && boostSummary.tone !== 'muted'
+                      ? boostSummary.statusLabel
+                      : featuredText(campaign?.state === 'running' ? 'statusRunning' : 'metricPaused');
+                    return (
+                      <article key={ad.id} className="profile-dubizzle-ad-card">
+                        <div className="profile-dubizzle-ad-visual">
+                          {ad.mediaIds.length > 0 ? (
+                            <ListingCardPhoto
+                              listingId={ad.id}
+                              mediaIds={ad.mediaIds}
+                              alt={adTitle}
+                              href={`/account/listings/${ad.id}`}
+                            />
+                          ) : (
+                            <Link
+                              href={`/account/listings/${ad.id}`}
+                              prefetch={false}
+                              className="profile-inline-ad-placeholder"
+                              aria-label={adTitle}
+                            >
+                              <LayoutGrid size={20} aria-hidden />
+                            </Link>
+                          )}
+                        </div>
+                        <div className="profile-dubizzle-ad-body">
+                          <span className="profile-dubizzle-ad-price">{adPrice}</span>
+                          <h3 className="profile-dubizzle-ad-title">
+                            <Link href={`/account/listings/${ad.id}`} prefetch={false}>
+                              <bdi>{adTitle}</bdi>
+                            </Link>
+                          </h3>
+                          <span className="profile-dubizzle-ad-cat">{marketText(ad.category)}</span>
+                        </div>
+                        <div className={styles.adActions}>
+                          {canFeature && !activeBoost && (
+                            <FeatureAdButton listingId={ad.id}
+                              className={styles.adAction}
+                              onClick={(event) => {
+                                featureTrigger.current = event.currentTarget;
+                                setFeaturedFeedback(false);
+                                setRedeemId(ad.id);
+                              }}
+                            />
+                          )}
+                          {activeBoost && (
+                            <span data-profile-featured-status={ad.id} className={styles.adStatus}>
+                              {boostLabel}
+                            </span>
+                          )}
+                          <Button asChild variant="outline" className={styles.adAction}>
+                            <Link href={`/account/listings/${ad.id}`} prefetch={false}>
+                              <Pencil size={15} aria-hidden />
+                              <span>{t('editAction')}</span>
+                            </Link>
+                          </Button>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="profile-inline-ads-empty">
+                  <p>{t('noActiveListings')}</p>
+                </div>
+              )}
+            </section>
+
             <details className="profile-settings-summary">
               <summary className="profile-settings-summary-head">
-                <span className={styles.settingsIcon} aria-hidden><Pencil size={18} /></span>
+                <span className={styles.settingsIcon} aria-hidden><Pencil size={17} /></span>
                 <div className="profile-settings-summary-copy">
                   <strong>{t('settingsSummaryTitle')}</strong>
-                  <span>{t('settingsHint')}</span>
+                  <span>{settingsSubtitle}</span>
                 </div>
                 <span className="profile-settings-summary-chevron" aria-hidden>
                   <ChevronDown size={16} />
@@ -1100,138 +1198,36 @@ export function ProfileForm({
                 </div>
               </section>
             </details>
-
-            <section className="profile-inline-ads-section" aria-labelledby="profile-listings-heading">
-              <div className="profile-inline-ads-head">
-                <h2 id="profile-listings-heading" ref={listingsHeading} tabIndex={-1}>
-                  {t('activeAdsHeading')}
-                  {activeListings.length > 0 && (
-                    <span className={styles.count}>{formatAmount(activeListings.length, locale)}</span>
-                  )}
-                </h2>
-                <Button asChild variant="outline" className={styles.manage}>
-                  <Link href="/account/listings">{listingsLabel ?? t('manageAllAds')}</Link>
-                </Button>
-              </div>
-
-              <div role="status" aria-live="polite" className={featuredFeedback ? 'seller-feedback-banner is-success' : 'sr-only'}>
-                {featuredFeedback && featuredText('redeemSuccess')}
-              </div>
-              {ownerListingsUnavailable ? (
-                <p role="status" className="profile-inline-ads-empty">{t('activeListingsUnavailable')}</p>
-              ) : previewListings.length > 0 ? (
-                <div className="profile-dubizzle-ads-rail">
-                  {previewListings.map((ad) => {
-                    const adTitle = ad.title || marketText(ad.category);
-                    const adPrice =
-                      ad.offerType === 'swap'
-                        ? editorText('swap')
-                        : ad.priceEgp !== null
-                          ? marketText('price', { amount: formatAmount(ad.priceEgp, locale) })
-                          : editorText('dashboardPriceUnset');
-                    const activeBoost = openFeaturedIds.has(ad.id);
-                    const boostSummary = featured[ad.id];
-                    const campaign = featuredDashboard?.campaigns.find(({ listing_id }) => listing_id === ad.id);
-                    const boostLabel = boostSummary && boostSummary.tone !== 'muted'
-                      ? boostSummary.statusLabel
-                      : featuredText(campaign?.state === 'running' ? 'statusRunning' : 'metricPaused');
-                    return (
-                      <article key={ad.id} className="profile-dubizzle-ad-card">
-                        <div className="profile-dubizzle-ad-visual">
-                          {ad.mediaIds.length > 0 ? (
-                            <ListingCardPhoto
-                              listingId={ad.id}
-                              mediaIds={ad.mediaIds}
-                              alt={adTitle}
-                              href={`/account/listings/${ad.id}`}
-                            />
-                          ) : (
-                            <Link
-                              href={`/account/listings/${ad.id}`}
-                              prefetch={false}
-                              className="profile-inline-ad-placeholder"
-                              aria-label={adTitle}
-                            >
-                              <LayoutGrid size={20} aria-hidden />
-                            </Link>
-                          )}
-                        </div>
-                        <div className="profile-dubizzle-ad-body">
-                          <span className="profile-dubizzle-ad-price">{adPrice}</span>
-                          <h3 className="profile-dubizzle-ad-title">
-                            <Link href={`/account/listings/${ad.id}`} prefetch={false}>
-                              <bdi>{adTitle}</bdi>
-                            </Link>
-                          </h3>
-                          <span className="profile-dubizzle-ad-cat">{marketText(ad.category)}</span>
-                        </div>
-                        <div className={styles.adActions}>
-                          {canFeature && !activeBoost && (
-                            <FeatureAdButton listingId={ad.id}
-                              className={styles.adAction}
-                              onClick={(event) => {
-                                featureTrigger.current = event.currentTarget;
-                                setFeaturedFeedback(false);
-                                setRedeemId(ad.id);
-                              }}
-                            />
-                          )}
-                          {activeBoost && (
-                            <span data-profile-featured-status={ad.id} className={styles.adStatus}>
-                              {boostLabel}
-                            </span>
-                          )}
-                          <Button asChild variant="outline" className={styles.adAction}>
-                            <Link href={`/account/listings/${ad.id}`} prefetch={false}>
-                              <Pencil size={15} aria-hidden />
-                              <span>{t('editAction')}</span>
-                            </Link>
-                          </Button>
-                        </div>
-                      </article>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="profile-inline-ads-empty">
-                  <p>{t('noActiveListings')}</p>
-                </div>
-              )}
-            </section>
           </div>
 
           <aside className={styles.side} aria-label={t('tabPrivacy')}>
             <h2 className={styles.accountHeading}>{t('tabPrivacy')}</h2>
-            <details className={styles.privacyGuide}>
-              <summary className={styles.privacySummary}>{t('privacyGuideTitle')}</summary>
-              <div className="profile-hub-privacy-rows">
-                <div className="seller-privacy-block">
-                  <h3>
-                    <Globe size={15} aria-hidden />
-                    <span>{t('privacyPublicHeading')}</span>
-                  </h3>
-                  <p>{t('privacyPublicBody')}</p>
-                </div>
-                <div className="seller-privacy-block">
-                  <h3>
-                    <Lock size={15} aria-hidden />
-                    <span>{t('privacyPrivateHeading')}</span>
-                  </h3>
-                  <p>{t('privacyPrivateBody')}</p>
-                </div>
-              </div>
-            </details>
+            <div className={styles.accountCard}>
+              <Link href="/privacy" className={styles.accountLinkRow}>
+                <span className={styles.accountRowIcon} aria-hidden>
+                  <Shield size={16} />
+                </span>
+                <span className={styles.accountRowCopy}>
+                  <span className={styles.accountRowTitle}>{t('privacyGuideTitle')}</span>
+                  <span className={styles.accountRowHint}>{t('privacyGuideSubtitle')}</span>
+                </span>
+                <ChevronRight size={16} className={styles.rowArrow} aria-hidden />
+              </Link>
 
-            {signOutAction && (
-              <form action={signOutAction} className={styles.signout}>
-                <Button variant="secondary" className="profile-hub-rail-btn" type="submit">
-                  <LogOut size={15} aria-hidden />
-                  <span>{t('signout')}</span>
-                </Button>
-              </form>
-            )}
+              {signOutAction && (
+                <form action={signOutAction} className={styles.signoutForm}>
+                  <button type="submit" className={styles.signoutRow}>
+                    <span className={styles.accountRowIcon} aria-hidden>
+                      <LogOut size={16} />
+                    </span>
+                    <span className={styles.accountRowTitle}>{t('signout')}</span>
+                    <ChevronRight size={16} className={styles.rowArrow} aria-hidden />
+                  </button>
+                </form>
+              )}
 
-            {deletionSlot}
+              {deletionSlot && <div className={styles.deletionRow}>{deletionSlot}</div>}
+            </div>
           </aside>
         </div>
       </div>

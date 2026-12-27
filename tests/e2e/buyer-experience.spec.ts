@@ -470,8 +470,7 @@ test.describe('live buyer experience (UI-B)', () => {
       await page.goto(`/en/@${sellerUsername}`);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('Karim El-Masry');
       await expect(page.getByText(`@${sellerUsername}`, { exact: true })).toBeVisible();
-      await expect(page.getByText(`raketna.com/@${sellerUsername}`, { exact: true })).toBeVisible();
-      await expect(page.getByText('Maadi', { exact: true })).toBeVisible();
+      await expect(page.getByText(/Cairo.*Maadi/)).toBeVisible();
       await expect(page.locator('.listing-card')).toHaveCount(3); // Only active listings, NOT sold listing!
       expect(await page.content()).not.toContain('+201000000088');
 
@@ -514,8 +513,8 @@ test.describe('live buyer experience (UI-B)', () => {
       // --- F. Empty Business Seller Storefront ---
       await page.goto(`/en/@${bizUsername}`);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('Courtside Gear Egypt');
-      await expect(page.locator('.storefront-account-pill')).toHaveText('Business account');
-      await expect(page.locator('.storefront-business-tag')).toHaveText('Padel shop storefront');
+      await expect(page.locator('.storefront-account-pill')).toHaveText('Padel shop');
+      await expect(page.locator('.storefront-business-tag')).toHaveCount(0);
       await expect(page.locator('.storefront-identity').getByText(/verified (seller|business)|identity verified/i)).toHaveCount(0);
       await expect(page.getByRole('heading', { name: 'No available ads right now.' })).toBeVisible();
       await expect(page.locator('.listing-card')).toHaveCount(0);

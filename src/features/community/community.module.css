@@ -13,11 +13,9 @@
 
 .header {
   display: grid;
-  gap: 10px;
-  padding: clamp(14px, 2.2vw, 22px) clamp(16px, 2.5vw, 24px);
-  border-radius: var(--radius-panel);
-  background: var(--surface);
-  border: 1px solid var(--border);
+  gap: 8px;
+  padding: 0;
+  border-block-end: 1px solid var(--border);
 }
 
 .eyebrow {
@@ -32,14 +30,15 @@
 .titleRow {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px 16px;
 }
 
 .title {
   margin: 0;
-  font-size: clamp(1.35rem, 2.5vw, 1.85rem);
+  padding-block-end: 10px;
+  font-size: clamp(1.4rem, 3vw, 2rem);
   line-height: 1.2;
   text-align: start;
   color: var(--text);
@@ -56,11 +55,7 @@
 .tabBar {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px;
-  border-radius: var(--radius-pill);
-  background: var(--surface-soft);
-  border: 1px solid var(--border);
+  gap: 4px;
   width: fit-content;
 }
 
@@ -68,24 +63,31 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 7px;
   min-block-size: 44px;
-  padding-inline: 16px;
-  border-radius: var(--radius-pill);
-  font-size: 0.9rem;
+  padding: 8px 14px 10px;
+  margin-block-end: -1px;
+  border-block-end: 2.5px solid transparent;
+  font-size: 0.92rem;
   font-weight: 700;
   color: var(--muted);
   text-decoration: none;
-  transition: background-color 0.16s ease, color 0.16s ease;
+  transition: border-color 0.16s ease, color 0.16s ease;
 }
 
 .tabLink:hover {
   color: var(--text);
 }
 
+.tabLink:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+  border-radius: var(--radius-control);
+}
+
 .tabLink[aria-current='page'] {
-  background: var(--accent);
-  color: var(--accent-ink, #ffffff);
+  color: var(--accent);
+  border-block-end-color: var(--accent);
 }
 
 .grid {
@@ -371,15 +373,154 @@
   color: var(--status-danger-text, #b91c1c);
 }
 
-.banner {
+.bannerSlim {
   display: flex;
-  align-items: flex-start;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 10px 14px;
+  border-radius: var(--radius-control);
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border));
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+}
+
+.bannerSlimCopy {
+  display: grid;
+  gap: 6px;
+  flex: 1 1 240px;
+  min-inline-size: 0;
+}
+
+.bannerSlimText {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.bannerDismissBtn {
+  flex-shrink: 0;
+  min-block-size: 36px;
+  padding-inline: 14px;
+  font-size: 0.82rem;
+}
+
+.rewardsSummaryStrip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+
+.rewardsSummaryPane {
+  padding: clamp(16px, 2.2vw, 20px);
+  display: flex;
+  flex-direction: column;
   justify-content: space-between;
   gap: 12px;
-  padding: 14px 16px;
-  border-radius: var(--radius-card);
-  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--border));
-  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+  min-inline-size: 0;
+}
+
+.rewardsSharePane {
+  border-block-start: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface-soft) 45%, var(--surface));
+}
+
+@media (min-width: 820px) {
+  .rewardsSummaryStrip {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .rewardsSharePane {
+    border-block-start: 0;
+    border-inline-start: 1px solid var(--border);
+  }
+}
+
+.shareTitleGroup {
+  display: grid;
+  gap: 3px;
+  min-inline-size: 0;
+}
+
+.shareResetLine {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.shareIneligibleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.shareCompactRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.sharePrimaryBtn {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.shareSecondaryBtn,
+.shareQrBtn {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 520px) {
+  .sharePrimaryBtn,
+  .shareSecondaryBtn {
+    padding-inline: 10px;
+  }
+
+  .shareQrLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .shareQrBtn {
+    min-inline-size: 42px;
+    padding-inline: 0;
+  }
+}
+
+.progressReadyText {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.rewardCard {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.rewardCardTop,
+.rewardCardBottom {
+  display: grid;
+  gap: 10px;
 }
 
 .rewardsTopBalance {
@@ -460,12 +601,11 @@
   }
 }
 
-/* Short neutral priority note (replaces heavy amber block) */
+/* Calm side-rule priority note (no nested box-inside-a-box) */
 .priorityNote {
-  padding: 10px 12px;
-  border-radius: var(--radius-control);
-  background: var(--surface-soft);
-  border: 1px solid var(--border);
+  padding-block: 3px;
+  padding-inline-start: 12px;
+  border-inline-start: 3px solid var(--border-strong, var(--border));
   color: var(--muted);
   font-size: 0.82rem;
   line-height: 1.5;
@@ -583,43 +723,79 @@
   color: var(--muted);
 }
 
-/* Native disclosure for secondary Recent Points Activity */
-.activityDisclosure {
+/* Unified Tabbed History Card */
+.historyCard {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
+  overflow: hidden;
+}
+
+.historyTabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding-inline: clamp(12px, 2vw, 18px);
+  border-block-end: 1px solid var(--border);
+}
+
+.historyTab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 46px;
+  padding: 10px 10px 11px;
+  margin-block-end: -1px;
+  background: transparent;
+  border: 0;
+  border-block-end: 2px solid transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: color 0.16s ease, border-color 0.16s ease;
+}
+
+.historyTab:hover {
+  color: var(--text);
+}
+
+.historyTab:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+  border-radius: var(--radius-control);
+}
+
+.historyTab[aria-selected='true'] {
+  color: var(--text);
+  border-block-end-color: var(--accent);
+}
+
+.historyTabCount {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 20px;
+  block-size: 20px;
+  padding-inline: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-soft);
+  color: var(--muted);
+  font-size: 0.74rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.historyPanel {
   padding: clamp(14px, 2vw, 18px);
 }
 
-.activitySummary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  min-block-size: 44px;
-  font-size: 0.96rem;
-  font-weight: 700;
-  color: var(--text);
-  cursor: pointer;
-  list-style: none;
-}
-
-.activitySummary::-webkit-details-marker {
+.historyPanel[hidden] {
   display: none;
 }
 
-.activitySummaryChevron {
-  color: var(--muted);
-  transition: transform 0.16s ease;
-  flex-shrink: 0;
-}
-
-.activityDisclosure[open] .activitySummaryChevron {
-  transform: rotate(180deg);
-}
-
 .activityBody {
-  margin-block-start: 12px;
   display: grid;
   gap: 8px;
 }
@@ -680,6 +856,35 @@
   gap: 8px 12px;
   padding-block-start: 10px;
   border-block-start: 1px solid var(--border);
+}
+
+.profileRewardsActions {
+  inline-size: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.profileRewardsPrimaryBtn {
+  inline-size: 100%;
+  min-block-size: 40px;
+}
+
+.profileRewardsCopyBtn {
+  min-inline-size: 40px;
+  min-block-size: 40px;
+}
+
+@media (max-width: 600px) {
+  .profileRewardsPrimaryBtn,
+  .profileRewardsCopyBtn {
+    min-block-size: 44px;
+  }
+
+  .profileRewardsCopyBtn {
+    min-inline-size: 44px;
+  }
 }
 
 .collectedLine {

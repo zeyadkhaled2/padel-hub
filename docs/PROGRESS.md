@@ -1,5 +1,21 @@
 # PadelHub progress
 
+## 2026-12-27 — Production Rollout: Community/Rewards, Profile, PDP, Storefront, Footer Badges & Mobile Nav UX Polish
+
+Ported all 8 approved UX polish commits from `feat/ux-declutter-pass` (`2e5dc61..03fd466`) onto `main` while preserving Welcome Gift 250 Points (`WelcomeGiftSlot`, unclaimed Rewards entry, toast, i18n keys) and the true HTTP `404` dynamic-route fix.
+
+- **Included polish updates**:
+  - **Community & Rewards (`rewards-panel-client.tsx`, `community.module.css`)**: Merged top balance + weekly share strip, compact share/copy/QR controls, equal-height redeem catalog cards, unified tabbed Redemptions / Points Activity card with keyboard navigation, and preserved the Welcome Gift unclaimed entry + toast.
+  - **My Profile (`profile-form.tsx`, `profile-hub.module.css`, `profile-rewards-card.tsx`)**: Decluttered profile hub layout, balanced quick-share / copy controls, and fixed QR expansion & `360px` wrapping.
+  - **Header & Mobile Bottom Nav (`site-header.tsx`, `mobile-bottom-nav.tsx`, `globals.css`)**: Desktop header shows user avatar + `My profile` / `صفحتي`; slimmer mobile bottom nav with equalized `22px` icons and slightly larger `25px` Sell badge.
+  - **Product Detail & Public Storefront (`public-detail.tsx`, `dismissible-safety-tip.tsx`, `public-page.tsx`, `about/page.tsx`)**: One-time dismissible PDP safety tips & Rewards notice (no returning-visitor flash, restricted-storage safe, linked to About), removed repeated `How it works` block from homepage and duplicate storefront URL text, aligned `Padel shop` badge.
+  - **Footer (`site-footer.tsx`, `social-links.tsx`, `messages/{en,ar}.json`)**: Added official-style Google Play & App Store "Coming soon" badges alongside Instagram/TikTok links.
+- **Verification**:
+  - `npm run check` (`eslint .`, `next typegen && tsc --noEmit`, `next build --webpack` 55/55 routes): **PASS**.
+  - `npm run test:unit`: **193/193 PASS**.
+  - `CI=1 npm run test:e2e`: **56/56 PASS** (`0` failed).
+  - Connected `PADELHUB_AUTH_E2E=1` Playwright (`account.spec.ts` + `buyer-experience.spec.ts`, desktop & mobile): **10/10 PASS** (updated desktop/mobile account nav label expectations and storefront meta check to match the approved polish).
+
 ## 2026-12-27 — Production Rollout: Raketna Welcome Gift | 250 Points + True HTTP 404 Fix (`456195c` LIVE at `https://raketna.com`)
 
 Completed authorized production rollout of `feat/welcome-gift-250` (`456195c`) to both staging and production Supabase projects and Vercel Production (`https://raketna.com`).

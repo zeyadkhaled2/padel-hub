@@ -1,4 +1,42 @@
 /* Seller-entered district and racket names can contain unbroken text. */
+.header:global(.storefront-header),
+.header:global(.storefront-header.is-business) {
+  padding: 18px 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  align-items: center;
+}
+
+.nameRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.nameRow h1 {
+  margin: 0;
+  font-size: clamp(1.3rem, 2.3vw, 1.65rem);
+  line-height: 1.25;
+}
+
+.metaDot {
+  color: var(--muted);
+  opacity: 0.45;
+  user-select: none;
+}
+
+.header :global(.storefront-identity) {
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+}
+
+.header :global(.storefront-meta-row) {
+  gap: 6px 8px;
+}
+
 .header :global(.storefront-meta-item) {
   min-inline-size: 0;
   max-inline-size: 100%;
@@ -8,4 +46,96 @@
 .header :global(.storefront-bio) {
   min-inline-size: 0;
   overflow-wrap: anywhere;
+}
+
+.controls:global(.storefront-controls) {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 8px;
+  width: auto;
+}
+
+.controls :global(.share-profile) {
+  flex-direction: column;
+  align-items: flex-end;
+  width: auto;
+  gap: 8px;
+}
+
+.controls :global(.share-profile-actions) {
+  width: auto;
+  justify-content: flex-end;
+}
+
+.controls :global(.profile-like-btn),
+.controls :global(.share-action-btn) {
+  min-block-size: 40px;
+  padding: 6px 13px;
+  border-radius: var(--radius-control);
+}
+
+.footerReport {
+  margin-block-start: 24px;
+  padding-block-start: 14px;
+  border-block-start: 1px solid var(--border);
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (min-width: 1120px) {
+  .listings :global(.listing-grid) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 15px;
+  }
+
+  .listings :global(.listing-grid[data-count='1']) {
+    grid-template-columns: minmax(0, 300px);
+  }
+
+  .listings :global(.listing-grid[data-count='2']) {
+    grid-template-columns: repeat(2, minmax(0, 300px));
+  }
+}
+
+@media (max-width: 720px) {
+  .header:global(.storefront-header),
+  .header:global(.storefront-header.is-business) {
+    padding: 14px;
+    gap: 12px;
+    border-radius: var(--radius-card);
+  }
+
+  .header :global(.storefront-identity) {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .controls:global(.storefront-controls) {
+    width: 100%;
+    justify-content: flex-start;
+    padding-block-start: 10px;
+    border-block-start: 1px solid var(--border);
+  }
+
+  .controls :global(.share-profile) {
+    align-items: stretch;
+    flex: 1 1 auto;
+  }
+
+  .controls :global(.share-profile-actions) {
+    justify-content: flex-start;
+  }
+
+  .controls :global(.profile-like-btn),
+  .controls :global(.share-action-btn) {
+    min-block-size: 44px;
+  }
+
+  .footerReport {
+    justify-content: center;
+  }
 }

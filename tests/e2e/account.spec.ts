@@ -48,10 +48,19 @@ test.describe('local verified accounts', () => {
     const password = 'Local-only-Padel-739!';
     const username = `p_${suffix}`;
     const mobile = info.project.name === 'mobile';
-    async function expectAccountNavigation(label: string, locale = 'en', signedIn = true) {
+    async function expectAccountNavigation(locale: 'en' | 'ar' = 'en', signedIn = true) {
       const container = mobile
         ? page.getByRole('navigation', { name: locale === 'ar' ? 'التنقل السريع' : 'Mobile navigation' })
         : page.locator('.site-header .header-actions');
+      const label = signedIn
+        ? locale === 'ar'
+          ? 'صفحتي'
+          : mobile
+            ? 'Profile'
+            : 'My profile'
+        : locale === 'ar'
+          ? 'تسجيل الدخول'
+          : 'Sign in';
       const account = container.getByRole('link', { name: label, exact: true });
       await expect(account).toBeVisible();
       await expect(account).toHaveAttribute('href', `/${locale}/${signedIn ? 'account' : 'auth/signin'}`);
@@ -75,7 +84,7 @@ test.describe('local verified accounts', () => {
     await expect(page).toHaveURL(new RegExp(`/${signupLocale}/account$`));
     await page.goto('/en/account');
     await expect(page.getByRole('heading', { name: 'Create profile' })).toBeVisible();
-    await expectAccountNavigation('My profile');
+    await expectAccountNavigation('en');
     const onboarding = page.getByRole('main').locator('.profile-create-layout form.account-form');
     await expect(onboarding).toContainText('Your profile starts private');
     const contactConsent = onboarding.locator('input[type="checkbox"][name="public_contact_consent"]');
@@ -90,7 +99,7 @@ test.describe('local verified accounts', () => {
     await page.goto('/en/account');
     await expect(page.getByRole('main').getByRole('heading', { name: 'Your profile', exact: true })).toBeVisible();
     await expect(page.locator('main .profile-settings-summary')).toHaveCount(1);
-    await expectAccountNavigation('Synthetic T03 Player');
+    await expectAccountNavigation('en');
     await expect(page.locator('.profile-hub-identity').getByText('Private profile', { exact: true })).toBeVisible();
     await expect(page.locator('.profile-hub-identity .profile-hub-likes')).toHaveText('0 likes');
     // The collapsed settings row has an accessible edit button, not an open form.
@@ -148,7 +157,7 @@ test.describe('local verified accounts', () => {
     await page.getByLabel('Display name').fill('Latest saved player');
     await save(page, 'Save profile details');
     await expect(page.getByRole('status').filter({ hasText: 'Saved successfully.' })).toBeVisible();
-    await expectAccountNavigation('Latest saved player');
+    await expectAccountNavigation('en');
     await stale.getByRole('button', { name: 'Save profile details' }).click();
     await expect(stale.locator('.profile-inline-editor').getByRole('alert')).toContainText('profile changed in another session');
     await expect(stale.getByLabel('Display name')).toHaveValue('Stale edit must remain');
@@ -197,24 +206,24 @@ test.describe('local verified accounts', () => {
     await expect(page).toHaveURL(/\/ar\/account$/);
     await expect(page).toHaveTitle('ملفي الشخصي — راكتنا');
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
-    await expect(page.locator('main .profile-hub-name')).toHaveCount(1);
-    await expect(page.locator('.profile-hub-name')).toHaveText('Latest saved player');
-    await expectAccountNavigation('Latest saved player', 'ar');
+    await expect(page.locator('main .profile-hub-name:visible')).toHaveCount(1);
+    await expect(page.locator('main .profile-hub-name:visible')).toHaveText('Latest saved player');
+    await expectAccountNavigation('ar');
     await page.getByRole('main').getByRole('button', { name: 'تسجيل الخروج', exact: true }).click();
     await expect(page).toHaveURL(/\/ar\/auth\/signin$/);
     if (mobile) {
       await expect(page.getByRole('navigation', { name: 'التنقل السريع' })).toHaveCount(0);
       await page.goto('/ar');
     }
-    await expectAccountNavigation('تسجيل الدخول', 'ar', false);
+    await expectAccountNavigation('ar', false);
     await page.goto('/en/account');
     await expect(page).toHaveURL(/\/en\/auth\/signin$/);
     await page.getByLabel('Email address').fill(email);
     await page.getByLabel('Password', { exact: true }).fill(password);
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await expect(page).toHaveURL(/\/en\/account$/);
-    await expect(page.locator('main .profile-hub-name')).toHaveCount(1);
-    await expect(page.locator('.profile-hub-name')).toHaveText('Latest saved player');
+    await expect(page.locator('main .profile-hub-name:visible')).toHaveCount(1);
+    await expect(page.locator('main .profile-hub-name:visible')).toHaveText('Latest saved player');
     const sessionCookies = (await context.cookies()).filter(cookie => /^sb-.*-auth-token(?:\.\d+)?$/.test(cookie.name));
     expect(sessionCookies.length).toBeGreaterThan(0);
     expect(sessionCookies.every(cookie => cookie.httpOnly && cookie.sameSite === 'Lax')).toBe(true);
@@ -229,8 +238,8 @@ test.describe('local verified accounts', () => {
     const chunks = expired.match(/.{1,3000}/g)!;
     await context.addCookies(chunks.map((value, index) => ({ ...sessionCookies[0], name: chunks.length === 1 ? cookieName : `${cookieName}.${index}`, value })));
     await page.reload();
-    await expect(page.locator('main .profile-hub-name')).toHaveCount(1);
-    await expect(page.locator('.profile-hub-name')).toHaveText('Latest saved player');
+    await expect(page.locator('main .profile-hub-name:visible')).toHaveCount(1);
+    await expect(page.locator('main .profile-hub-name:visible')).toHaveText('Latest saved player');
     const renewed = (await context.cookies()).filter(cookie => /^sb-.*-auth-token(?:\.\d+)?$/.test(cookie.name)).sort((a,b)=>a.name.localeCompare(b.name)).map(cookie=>cookie.value).join('');
     expect(JSON.parse(Buffer.from(renewed.replace(/^base64-/, ''), 'base64url').toString()).expires_at).toBeGreaterThan(Date.now() / 1000);
     // Actual synchronous photo upload, durable attachment and metadata stripping.

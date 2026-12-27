@@ -37,16 +37,29 @@
   text-align: start;
 }
 
-.hub :global(.profile-hub-name-row),
-.hub :global(.profile-hub-meta) {
+.hub :global(.profile-hub-name-row) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-start;
+  gap: 8px;
 }
 
 .hub :global(.profile-hub-meta) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
   inline-size: 100%;
   min-inline-size: 0;
-  column-gap: 8px;
+  column-gap: 7px;
   row-gap: 4px;
+}
+
+.metaDot {
+  color: var(--muted);
+  opacity: 0.5;
+  user-select: none;
 }
 
 .visibility,
@@ -55,12 +68,9 @@
   align-items: center;
   gap: 5px;
   min-inline-size: 0;
+  font-size: 0.84rem;
   font-weight: 600;
-}
-
-.visibility {
   color: var(--muted);
-  font-size: .8125rem;
 }
 
 .handle bdi {
@@ -70,19 +80,17 @@
 .hub :global(.profile-hub-handle-copy),
 .hub :global(.profile-hub-qr-icon-btn),
 .hub :global(.profile-hub-row-pen-btn) {
-  min-block-size: 44px;
+  min-block-size: 40px;
   border: 1px solid var(--border);
   border-radius: var(--radius-control);
-  background: var(--surface-soft);
+  background: var(--surface);
   color: var(--text);
 }
 
 .hub :global(.profile-hub-handle-copy) {
   min-inline-size: 0;
-  max-inline-size: 100%;
-  padding-inline: 10px;
-  white-space: normal;
-  overflow-wrap: anywhere;
+  padding-inline: 12px;
+  white-space: nowrap;
 }
 
 .hub :global(.profile-hub-handle-copy > span) {
@@ -98,12 +106,15 @@
 
 .hub :global(.profile-hub-qr-icon-btn),
 .hub :global(.profile-hub-row-pen-btn) {
-  min-inline-size: 44px;
+  min-inline-size: 40px;
+  padding: 0;
 }
 
 .hub :global(.profile-hub-rail-actions) {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
   grid-column: 1 / -1;
   inline-size: 100%;
   padding: 12px 0 0;
@@ -117,15 +128,31 @@
 
 .hub :global(.profile-hub-rail-btn),
 .manage {
-  min-block-size: 44px;
-  white-space: normal;
+  width: auto;
+  inline-size: auto;
+  min-block-size: 40px;
+  border-radius: var(--radius-control);
+  white-space: nowrap;
   text-align: center;
   height: auto;
 }
 
+.heroBuyerBtn {
+  flex: 1 1 auto;
+}
+
+.heroPublicBtn {
+  flex: 1 1 auto;
+}
+
+.heroCopyBtn {
+  flex: 0 0 auto;
+}
+
 .workspace,
 .primary,
-.side {
+.side,
+.rewardsArea {
   display: grid;
   gap: var(--profile-gap);
   min-inline-size: 0;
@@ -234,39 +261,125 @@
   overflow-wrap: anywhere;
 }
 
-.privacyGuide {
-  min-inline-size: 0;
-  padding: 4px 14px;
+.accountCard {
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
-  background: var(--surface);
+  overflow: hidden;
 }
 
-.privacySummary {
-  cursor: pointer;
-  min-block-size: 44px;
-  align-content: center;
+.accountLinkRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-block-size: 56px;
+  padding: 12px 16px;
+  color: var(--text);
+  text-decoration: none;
+  transition: background-color 160ms ease;
+}
+
+.accountLinkRow:hover {
+  background: var(--surface-soft);
+}
+
+.accountLinkRow:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.accountRowIcon {
+  inline-size: 34px;
+  block-size: 34px;
+  border-radius: var(--radius-control);
+  background: var(--surface-soft);
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.accountRowCopy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 0;
+  flex: 1;
+}
+
+.accountRowTitle {
+  font-size: 0.9rem;
   font-weight: 650;
+  color: var(--text);
 }
 
+.accountRowHint {
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.signoutForm {
+  border-block-start: 1px solid var(--border);
+}
+
+.signoutRow {
+  inline-size: 100%;
+  min-block-size: 54px;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: transparent;
+  border: 0;
+  color: var(--text);
+  text-align: start;
+  cursor: pointer;
+  font: inherit;
+  transition: background-color 160ms ease;
+}
+
+.signoutRow:hover {
+  background: var(--surface-soft);
+}
+
+.signoutRow:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.signoutRow .accountRowTitle {
+  flex: 1;
+}
+
+.rowArrow {
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+:global([dir='rtl']) .rowArrow {
+  transform: scaleX(-1);
+}
+
+.deletionRow {
+  border-block-start: 1px solid var(--border);
+}
+
+.deletionRow :global(.account-deletion-card) {
+  margin-block-start: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.deletionRow :global(.account-deletion-trigger) {
+  padding: 12px 16px;
+}
 
 .hub :global(.profile-inline-ads-empty) {
   padding: 14px 16px;
   align-items: start;
   text-align: start;
-}
-
-.privacyGuide :global(.profile-hub-privacy-rows) {
-  grid-template-columns: minmax(0, 1fr);
-  padding-inline: 0;
-}
-
-.side :global(.account-deletion-card) {
-  margin-block-start: 0;
-}
-
-.signout {
-  display: flex;
 }
 
 @media (min-width: 960px) {
@@ -275,19 +388,46 @@
   }
 
   .hub :global(.profile-hub-rail) {
-    grid-template-columns: auto minmax(0, 1fr) minmax(280px, 36%);
-    padding: 20px;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    padding: 18px 20px;
   }
 
   .hub :global(.profile-hub-rail-actions) {
     grid-column: auto;
+    inline-size: auto;
     border: 0;
     padding: 0;
+    flex-wrap: nowrap;
+  }
+
+  .heroBuyerBtn,
+  .heroPublicBtn {
+    flex: 0 0 auto;
   }
 
   .workspace {
-    grid-template-columns: minmax(0, 1fr) minmax(260px, 32%);
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+    grid-template-rows: auto 1fr;
     align-items: start;
+  }
+
+  .workspace .primary {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+
+  .workspace .rewardsArea {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .workspace .side {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .workspace.hasRewards .side {
+    grid-row: 2;
   }
 }
 
@@ -317,25 +457,10 @@
   gap: 8px;
 }
 
-.hub :global(.profile-hub-rail-actions > :last-child:nth-child(odd)) {
-  grid-column: 1 / -1;
-}
-
 .hub :global(.profile-hub-rail-actions > *) {
-  inline-size: 100%;
   min-inline-size: 0;
-  border-radius: var(--radius-pill);
-  padding: 9px 10px;
-  font-size: .875rem;
-}
-
-.sharing {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  min-inline-size: 0;
-  max-inline-size: 100%;
+  border-radius: var(--radius-control);
+  font-size: 0.875rem;
 }
 
 .visibility[data-public="true"] {
@@ -343,7 +468,7 @@
 }
 
 .hub :global(.profile-hub-identity) {
-  gap: 8px;
+  gap: 4px;
 }
 
 .hub :global(.profile-hub-name-row) {
@@ -351,7 +476,7 @@
 }
 
 .hub :global(.profile-hub-likes) {
-  font-size: .8125rem;
+  font-size: 0.84rem;
 }
 
 .hub :global(.profile-settings-summary-copy) {
@@ -362,8 +487,8 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   color: var(--accent);
   background: var(--accent-soft);
   border-radius: var(--radius-control);
@@ -384,7 +509,7 @@
 }
 
 .hub :global(.profile-dubizzle-ad-title) {
-  font-size: .9rem;
+  font-size: 0.9rem;
   overflow-wrap: anywhere;
 }
 
@@ -422,16 +547,12 @@
 
 .accountHeading {
   margin: 0;
-  font-size: 1.075rem;
+  font-size: 1rem;
   font-weight: 700;
 }
 
 .side {
-  gap: 12px;
-}
-
-.signout > button {
-  inline-size: 100%;
+  gap: 10px;
 }
 
 @media (max-width: 600px) {
@@ -440,19 +561,22 @@
   }
 
   .hub :global(.profile-hub-rail) {
-    gap: 14px 12px;
+    gap: 12px;
     padding: 14px;
   }
 
   .hub :global(.profile-hub-name) {
-    font-size: 1.125rem;
+    font-size: 1.1rem;
   }
 
-  .hub :global(.profile-hub-handle-copy) {
-    padding-inline: 0;
-    background: transparent;
-    border: 0;
-    color: var(--accent);
+  .hub :global(.profile-hub-rail-btn),
+  .hub :global(.profile-hub-handle-copy),
+  .hub :global(.profile-hub-qr-icon-btn) {
+    min-block-size: 44px;
+  }
+
+  .hub :global(.profile-hub-qr-icon-btn) {
+    min-inline-size: 44px;
   }
 
   .hub :global(.profile-dubizzle-ad-card) {
@@ -472,10 +596,6 @@
 }
 
 @media (max-width: 359px) {
-  .hub :global(.profile-hub-rail-actions) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .settingsIcon {
     display: none;
   }

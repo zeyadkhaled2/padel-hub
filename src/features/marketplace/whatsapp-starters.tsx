@@ -17,9 +17,13 @@ export function WhatsAppStarters({
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const starters = [
-    { id: 'available', text: t('starterAvailable', { title }) },
-    ...(isNegotiable ? [{ id: 'negotiable', text: t('starterNegotiable', { title }) }] : []),
-    ...(supportsSwap ? [{ id: 'swap', text: t('starterSwap', { title }) }] : []),
+    { id: 'available', label: t('starterAvailableShort'), text: t('starterAvailable', { title }) },
+    ...(isNegotiable
+      ? [{ id: 'negotiable', label: t('starterNegotiableShort'), text: t('starterNegotiable', { title }) }]
+      : []),
+    ...(supportsSwap
+      ? [{ id: 'swap', label: t('starterSwapShort'), text: t('starterSwap', { title }) }]
+      : []),
   ];
 
   async function handleCopy(id: string, text: string) {
@@ -44,12 +48,14 @@ export function WhatsAppStarters({
             <button
               key={starter.id}
               type="button"
+              title={starter.text}
+              aria-label={starter.text}
               className={`detail-starter-chip${isCopied ? ' is-copied' : ''}`}
               onClick={() => void handleCopy(starter.id, starter.text)}
             >
               {isCopied ? <Check size={13} className="shrink-0" aria-hidden /> : <Copy size={13} className="shrink-0" aria-hidden />}
               <span>
-                <bdi>{isCopied ? t('starterCopied') : starter.text}</bdi>
+                <bdi>{isCopied ? t('starterCopied') : starter.label}</bdi>
               </span>
             </button>
           );

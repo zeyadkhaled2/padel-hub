@@ -233,14 +233,14 @@ test('compact category filters stay reachable and preserve direction at 320px', 
   }
 });
 
-test('streamlined homepage keeps 3-step workflow while How it works page hosts features and FAQ in both locales', async ({
+test('streamlined homepage omits repeated 3-step workflow while How it works page hosts workflow, features and FAQ in both locales', async ({
   page,
 }, info) => {
   await page.goto('/en');
   await expect(page.locator('.inspection-section')).toHaveCount(0);
   await expect(page.locator('.features-section')).toHaveCount(0);
   await expect(page.locator('.faq-section')).toHaveCount(0);
-  await expect(page.locator('.workflow-section')).toBeVisible();
+  await expect(page.locator('.workflow-section')).toHaveCount(0);
   await expect(page.locator('.community-banner')).toBeVisible();
 
   if (info.project.name === 'mobile') {

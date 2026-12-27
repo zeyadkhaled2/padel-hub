@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/button';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
-import { ArrowLeft, CircleDot, Link2, MapPin, Pencil } from 'lucide-react';
+import { ArrowLeft, CircleDot, MapPin, Pencil } from 'lucide-react';
 import { PadelEmptyMark } from '@/components/ui/padel-empty-mark';
 import { SellerAvatar } from '@/components/ui/seller-avatar';
 import { MarketplaceScrollRestore } from '@/features/marketplace/marketplace-scroll-restore';
@@ -72,12 +72,11 @@ export async function PublicProfilePage({
   if (!parsedPage.ok) notFound();
   const { page } = parsedPage;
 
-  const [locale, t, a, market, buyer] = await Promise.all([
+  const [locale, t, a, market] = await Promise.all([
     getLocale(),
     getTranslations('publicProfile'),
     getTranslations('account'),
     getTranslations('market'),
-    getTranslations('buyer'),
   ]);
   const lookup = await fetchPublicProfile(username, page);
 
@@ -143,25 +142,22 @@ export async function PublicProfilePage({
           </div>
 
           <div className="storefront-copy">
-            <div className="storefront-eyebrow-row">
-              <span className="storefront-handle">
-                <bdi>@{profile.username}</bdi>
-              </span>
+            <div className={`storefront-eyebrow-row ${styles.nameRow}`}>
+              <h1>
+                <bdi>{profile.display_name}</bdi>
+              </h1>
               <span className="storefront-account-pill">
                 {profile.account_type === 'business'
-                  ? buyer('sellerAccountBusiness')
-                  : buyer('sellerAccountPersonal')}
+                  ? a('accountTypeShop')
+                  : a('accountTypePlayer')}
               </span>
-              {profile.account_type === 'business' && (
-                <span className="storefront-business-tag">{t('businessStorefrontEyebrow')}</span>
-              )}
             </div>
 
-            <h1>
-              <bdi>{profile.display_name}</bdi>
-            </h1>
-
             <div className="storefront-meta-row">
+              <span className="storefront-handle">
+                <bdi dir="ltr">@{profile.username}</bdi>
+              </span>
+              <span className={styles.metaDot} aria-hidden>·</span>
               <span className="storefront-meta-item">
                 <MapPin size={14} aria-hidden />
                 <span>
@@ -175,18 +171,15 @@ export async function PublicProfilePage({
                 </span>
               </span>
               {profile.favorite_racket && (
-                <span className="storefront-meta-item">
-                  <CircleDot size={14} aria-hidden />
-                  <span>
-                    {t('favoriteRacket')}: <bdi>{profile.favorite_racket}</bdi>
+                <>
+                  <span className={styles.metaDot} aria-hidden>·</span>
+                  <span className="storefront-meta-item">
+                    <CircleDot size={14} aria-hidden />
+                    <span>
+                      {t('favoriteRacket')}: <bdi>{profile.favorite_racket}</bdi>
+                    </span>
                   </span>
-                </span>
-              )}
-              {!profile.is_own_profile && (
-                <span className="storefront-link-preview" dir="ltr">
-                  <Link2 size={13} aria-hidden />
-                  <span>raketna.com/@{profile.username}</span>
-                </span>
+                </>
               )}
             </div>
 
@@ -198,7 +191,7 @@ export async function PublicProfilePage({
           </div>
         </div>
 
-        <div className="storefront-controls">
+        <div className={`storefront-controls ${styles.controls}`}>
           <LikeProfileButton
             publicId={profile.public_id}
             username={profile.username}
@@ -208,13 +201,10 @@ export async function PublicProfilePage({
             isAuthenticated={isAuthenticated}
           />
           <ShareProfile username={profile.username} publicId={profile.public_id} />
-          <div className="storefront-report-wrap">
-            <ReportForm type="profile" target={profile.public_id} />
-          </div>
         </div>
       </header>
 
-      <section className="storefront-listings" aria-labelledby="storefront-listings-heading">
+      <section className={`storefront-listings ${styles.listings}`} aria-labelledby="storefront-listings-heading">
         <MarketplaceScrollRestore />
         <div className="section-heading">
           <div>
@@ -275,6 +265,12 @@ export async function PublicProfilePage({
           </nav>
         )}
       </section>
+
+      {!profile.is_own_profile && (
+        <div className={`storefront-report-wrap ${styles.footerReport}`}>
+          <ReportForm type="profile" target={profile.public_id} />
+        </div>
+      )}
     </main>
   );
 }

@@ -258,10 +258,11 @@ export function ProfileRewardsCard({
             <span>{t('shareCollectedCompact', { date: nextResetDate })}</span>
           </span>
         ) : data.weekly_share.eligible ? (
-          <div className={styles.actionRow} data-rewards-collected="false">
+          <div className={styles.profileRewardsActions} data-rewards-collected="false">
             <Button
               type="button"
               variant="primary"
+              className={styles.profileRewardsPrimaryBtn}
               disabled={busy}
               onClick={() => handleQuickShare('share_profile')}
             >
@@ -271,11 +272,14 @@ export function ProfileRewardsCard({
             <Button
               type="button"
               variant="secondary"
+              size="icon"
+              className={styles.profileRewardsCopyBtn}
               disabled={busy}
+              aria-label={t('shareActionCopyLink')}
+              title={t('shareActionCopyLink')}
               onClick={() => handleQuickShare('copy_link')}
             >
-              <Link2 size={15} aria-hidden />
-              <span>{t('shareActionCopyLink')}</span>
+              <Link2 size={16} aria-hidden />
             </Button>
           </div>
         ) : (

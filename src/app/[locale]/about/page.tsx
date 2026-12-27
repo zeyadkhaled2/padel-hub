@@ -49,12 +49,13 @@ export async function generateMetadata({
 }
 
 export default async function AboutPage() {
-  const [rawLocale, t, b, shell, faq] = await Promise.all([
+  const [rawLocale, t, b, shell, faq, rewards] = await Promise.all([
     getLocale(),
     getTranslations('market'),
     getTranslations('buyer'),
     getTranslations('shell'),
     getTranslations('marketing.faq'),
+    getTranslations('rewards'),
   ]);
   const safeLocale = resolveSeoLocale(rawLocale);
   const hasWhatsApp = isSupportWhatsAppConfigured();
@@ -91,6 +92,22 @@ export default async function AboutPage() {
           <li>{b('safetyTip3')}</li>
         </ul>
         <p className="field-hint">{b('safety')}</p>
+      </section>
+
+      <section
+        id="rewards"
+        aria-labelledby="about-rewards-heading"
+        className="seller-card"
+      >
+        <h2 id="about-rewards-heading">{rewards('welcomeTitle')}</h2>
+        <p className="field-hint">{rewards('welcomeBody')}</p>
+        <div className="photo-upload-actions">
+          <Button asChild variant="secondary">
+            <Link href="/community?tab=rewards">
+              {shell('rewards')}
+            </Link>
+          </Button>
+        </div>
       </section>
 
       <FaqSection />

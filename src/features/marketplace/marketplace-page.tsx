@@ -3,7 +3,6 @@ import { cookies } from 'next/headers';
 import { IosInterestPrompt } from '@/features/ios-interest/prompt';
 import { surveyConfig } from '@/features/ios-interest/server';
 import { getTranslations } from 'next-intl/server';
-import { HowItWorksSection } from '@/components/sections/how-it-works-section';
 import { CommunityCtaSection } from '@/components/sections/community-cta-section';
 import { WelcomeGiftSlot } from '@/features/rewards/welcome-gift-slot';
 import { MarketplaceResults } from './marketplace-results';
@@ -61,8 +60,6 @@ export async function MarketplacePage({
       >
         <MarketplaceResults values={values} initialView={initialView} />
       </Suspense>
-
-      <HowItWorksSection />
 
       <CommunityCtaSection />
       <Suspense fallback={null}>

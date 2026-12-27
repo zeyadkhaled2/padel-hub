@@ -42,6 +42,7 @@ export function MobileBottomAccountTab({
       href={isAuthenticated ? '/account' : '/auth/signin'}
       prefetch={false}
       data-tab="account"
+      title={isAuthenticated ? (displayName ?? undefined) : undefined}
       className={`mobile-bottom-tab${isAccountActive ? ' is-active' : ''}`}
       aria-current={isAccountActive ? 'page' : undefined}
     >
@@ -55,10 +56,10 @@ export function MobileBottomAccountTab({
           priority
         />
       ) : (
-        <User size={19} aria-hidden />
+        <User size={22} strokeWidth={1.9} aria-hidden />
       )}
       <span>
-        {isAuthenticated ? (displayName ? <bdi>{displayName}</bdi> : t('account')) : t('signIn')}
+        {isAuthenticated ? t('navProfile') : t('signIn')}
       </span>
     </Link>
   );
@@ -187,7 +188,7 @@ export function MobileBottomNav({ accountTab }: MobileBottomNavProps) {
         aria-current={isHomeActive ? 'page' : undefined}
         onClick={handleHomeClick}
       >
-        <Rows3 size={19} aria-hidden />
+        <Rows3 size={22} strokeWidth={1.9} aria-hidden />
         <span>{t('navHome')}</span>
       </Link>
 
@@ -197,7 +198,7 @@ export function MobileBottomNav({ accountTab }: MobileBottomNavProps) {
         className="mobile-bottom-tab"
         onClick={handleSearchClick}
       >
-        <Search size={19} aria-hidden />
+        <Search size={22} strokeWidth={1.9} aria-hidden />
         <span>{t('navSearch')}</span>
       </Link>
 
@@ -209,7 +210,7 @@ export function MobileBottomNav({ accountTab }: MobileBottomNavProps) {
         aria-current={isSellActive ? 'page' : undefined}
       >
         <span className="mobile-bottom-sell-badge" aria-hidden="true">
-          <Plus size={14} strokeWidth={2.75} />
+          <Plus size={16} strokeWidth={2.75} />
         </span>
         <span>{t('navSell')}</span>
       </Link>
@@ -220,7 +221,7 @@ export function MobileBottomNav({ accountTab }: MobileBottomNavProps) {
         className={`mobile-bottom-tab${isCommunityActive ? ' is-active' : ''}`}
         aria-current={isCommunityActive ? 'page' : undefined}
       >
-        <Award size={19} aria-hidden />
+        <Award size={22} strokeWidth={1.9} aria-hidden />
         <span>{t('navCommunity')}</span>
       </Link>
 

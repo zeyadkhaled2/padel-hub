@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button';
+import { SellerAvatar } from '@/components/ui/seller-avatar';
 import { Suspense } from 'react';
-import { Plus } from 'lucide-react';
+import { Plus, User } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import { fetchViewerHeaderState } from '@/features/profile/server';
 import { Link } from '@/i18n/navigation';
@@ -15,7 +16,8 @@ async function HeaderAccountLink({
   guestLabel: string;
   accountLabel: string;
 }) {
-  const { authenticated, displayName } = await fetchViewerHeaderState();
+  const { authenticated, displayName, avatarPreset, avatarMediaId } =
+    await fetchViewerHeaderState();
 
   if (!authenticated) {
     return (
@@ -36,13 +38,19 @@ async function HeaderAccountLink({
       className="site-nav-account"
       title={displayName ?? undefined}
     >
-      {displayName ? (
-        <span className="site-nav-account-name">
-          <bdi>{displayName}</bdi>
-        </span>
+      {avatarMediaId || avatarPreset || displayName ? (
+        <SellerAvatar
+          avatarPreset={avatarPreset}
+          avatarMediaId={avatarMediaId}
+          displayName={displayName}
+          size={22}
+          className="avatar small site-nav-account-avatar"
+          priority
+        />
       ) : (
-        accountLabel
+        <User size={17} aria-hidden />
       )}
+      <span>{accountLabel}</span>
     </SiteNavLink>
   );
 }
