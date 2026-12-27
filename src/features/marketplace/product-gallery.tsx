@@ -34,6 +34,7 @@ export function ProductGallery({ listingId, title, mediaIds }: ProductGalleryPro
   const t = useTranslations('buyer');
   const [activeIndex, setActiveIndex] = useState(0);
   const [failed, setFailed] = useState<Record<string, boolean>>({});
+  const [failedThumbs, setFailedThumbs] = useState<Record<string, boolean>>({});
   const [loadedMain, setLoadedMain] = useState<Record<string, boolean>>({});
   const [loadedThumbs, setLoadedThumbs] = useState<Record<string, boolean>>({});
   const [retries, setRetries] = useState<Record<string, number>>({});
@@ -60,39 +61,65 @@ export function ProductGallery({ listingId, title, mediaIds }: ProductGalleryPro
 
   useEffect(() => {
     const readyKeys: string[] = [];
+    const failedKeys: string[] = [];
     mediaIds.forEach((mediaId, index) => {
       const img = slideImgRefs.current[index];
       const slideKey = `${mediaId}:${retries[mediaId] ?? 0}`;
-      if (img && img.complete && img.naturalWidth > 0) {
-        readyKeys.push(slideKey);
+      if (!img?.complete) return;
+      if (img.naturalWidth > 0) readyKeys.push(slideKey);
+      else failedKeys.push(slideKey);
+    });
+    if (readyKeys.length === 0 && failedKeys.length === 0) return;
+    const frame = requestAnimationFrame(() => {
+      if (readyKeys.length > 0) {
+        setLoadedMain((prev) => {
+          if (readyKeys.every((key) => prev[key])) return prev;
+          const next = { ...prev };
+          for (const key of readyKeys) next[key] = true;
+          return next;
+        });
+      }
+      if (failedKeys.length > 0) {
+        setFailed((prev) => {
+          if (failedKeys.every((key) => prev[key])) return prev;
+          const next = { ...prev };
+          for (const key of failedKeys) next[key] = true;
+          return next;
+        });
       }
     });
-    if (readyKeys.length > 0) {
-      setLoadedMain((prev) => {
-        if (readyKeys.every((key) => prev[key])) return prev;
-        const next = { ...prev };
-        for (const key of readyKeys) next[key] = true;
-        return next;
-      });
-    }
+    return () => cancelAnimationFrame(frame);
   }, [mediaIds, retries]);
 
   useEffect(() => {
     const readyIds: string[] = [];
+    const failedIds: string[] = [];
     mediaIds.forEach((mediaId, index) => {
       const img = thumbImgRefs.current[index];
-      if (img && img.complete && img.naturalWidth > 0) {
-        readyIds.push(mediaId);
+      if (!img?.complete) return;
+      if (img.naturalWidth > 0) readyIds.push(mediaId);
+      else failedIds.push(mediaId);
+    });
+    if (readyIds.length === 0 && failedIds.length === 0) return;
+    const frame = requestAnimationFrame(() => {
+      if (readyIds.length > 0) {
+        setLoadedThumbs((prev) => {
+          if (readyIds.every((id) => prev[id])) return prev;
+          const next = { ...prev };
+          for (const id of readyIds) next[id] = true;
+          return next;
+        });
+      }
+      if (failedIds.length > 0) {
+        setFailedThumbs((prev) => {
+          if (failedIds.every((id) => prev[id])) return prev;
+          const next = { ...prev };
+          for (const id of failedIds) next[id] = true;
+          return next;
+        });
       }
     });
-    if (readyIds.length > 0) {
-      setLoadedThumbs((prev) => {
-        if (readyIds.every((id) => prev[id])) return prev;
-        const next = { ...prev };
-        for (const id of readyIds) next[id] = true;
-        return next;
-      });
-    }
+    return () => cancelAnimationFrame(frame);
   }, [mediaIds]);
 
   useEffect(() => {
@@ -378,7 +405,9 @@ export function ProductGallery({ listingId, title, mediaIds }: ProductGalleryPro
         <div className="gallery-thumbs" role="group" aria-label={t('gallery')}>
           {mediaIds.map((mediaId, index) => {
             const isSelected = index === safeIndex;
-            const isThumbLoaded = Boolean(loadedThumbs[mediaId]);
+            const isThumbFailed = Boolean(failedThumbs[mediaId]);
+            const isThumbLoaded = Boolean(loadedThumbs[mediaId]) && !isThumbFailed;
+            const isThumbLoading = !isThumbLoaded && !isThumbFailed;
             return (
               <button
                 key={mediaId}
@@ -386,26 +415,32 @@ export function ProductGallery({ listingId, title, mediaIds }: ProductGalleryPro
                   thumbRefs.current[index] = node;
                 }}
                 type="button"
-                className={`gallery-thumb${isSelected ? ' is-active' : ''}${isThumbLoaded ? '' : ' is-loading'}`}
+                className={`gallery-thumb${isSelected ? ' is-active' : ''}${isThumbLoading ? ' is-loading' : ''}${isThumbFailed ? ' is-error' : ''}`}
                 onClick={() => scrollToIndex(index)}
                 aria-pressed={isSelected}
                 aria-current={isSelected ? 'true' : undefined}
                 aria-label={t('selectPhoto', { number: index + 1, total })}
               >
-                <img
-                  ref={(node) => {
-                    thumbImgRefs.current[index] = node;
-                  }}
-                  src={`/api/media/${mediaId}?listing=${listingId}&variant=thumb`}
-                  alt=""
-                  width={160}
-                  height={120}
-                  loading={index < 4 ? 'eager' : 'lazy'}
-                  decoding="async"
-                  className={isThumbLoaded ? 'is-loaded' : 'is-loading'}
-                  onLoad={() => setLoadedThumbs((prev) => ({ ...prev, [mediaId]: true }))}
-                  onError={() => setLoadedThumbs((prev) => ({ ...prev, [mediaId]: true }))}
-                />
+                {isThumbFailed ? (
+                  <span className="gallery-thumb-fallback" aria-hidden="true">
+                    <ImageOff size={16} />
+                  </span>
+                ) : (
+                  <img
+                    ref={(node) => {
+                      thumbImgRefs.current[index] = node;
+                    }}
+                    src={`/api/media/${mediaId}?listing=${listingId}&variant=thumb`}
+                    alt=""
+                    width={160}
+                    height={120}
+                    loading={index < 4 ? 'eager' : 'lazy'}
+                    decoding="async"
+                    className={isThumbLoaded ? 'is-loaded' : 'is-loading'}
+                    onLoad={() => setLoadedThumbs((prev) => ({ ...prev, [mediaId]: true }))}
+                    onError={() => setFailedThumbs((prev) => ({ ...prev, [mediaId]: true }))}
+                  />
+                )}
               </button>
             );
           })}

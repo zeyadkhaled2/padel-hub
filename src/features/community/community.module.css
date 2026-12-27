@@ -1,12 +1,13 @@
 .page {
-  padding-block: clamp(16px, 2.5vw, 32px) 64px;
+  padding-block: 24px 72px;
   display: grid;
-  gap: 16px;
+  gap: 20px;
 }
 
 @media (max-width: 959px) {
   .page {
-    padding-block-end: calc(108px + env(safe-area-inset-bottom));
+    padding-block: 16px calc(108px + env(safe-area-inset-bottom));
+    gap: 16px;
   }
 }
 
@@ -38,8 +39,9 @@
 
 .title {
   margin: 0;
-  font-size: clamp(1.35rem, 2.6vw, 1.85rem);
+  font-size: clamp(1.35rem, 2.5vw, 1.85rem);
   line-height: 1.2;
+  text-align: start;
   color: var(--text);
 }
 

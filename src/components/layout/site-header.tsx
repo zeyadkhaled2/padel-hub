@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { Suspense } from 'react';
+import { Plus } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import { fetchViewerHeaderState } from '@/features/profile/server';
 import { Link } from '@/i18n/navigation';
@@ -64,6 +65,9 @@ export async function SiteHeader() {
           </SiteNavLink>
           <SiteNavLink href="/community">{t('community')}</SiteNavLink>
           <SiteNavLink href="/about">{t('how')}</SiteNavLink>
+        </nav>
+
+        <div className="header-actions">
           <Suspense
             fallback={
               <SiteNavLink
@@ -80,15 +84,13 @@ export async function SiteHeader() {
               accountLabel={accountLabel}
             />
           </Suspense>
-        </nav>
-
-        <div className="header-actions">
-          <Button asChild variant="secondary" className="header-sell-link">
+          <Button asChild variant="primary" className="header-sell-link">
             <Link
               href="/account/listings"
               prefetch={false}
             >
-              {t('sell')}
+              <Plus size={16} strokeWidth={2.5} aria-hidden />
+              <span>{t('sell')}</span>
             </Link>
           </Button>
           <Suspense>

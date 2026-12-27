@@ -207,7 +207,7 @@ export function MarketplaceFeedShell({
             title={tFeed('savedHeading')}
             onClick={() => setSavedSheetOpen(true)}
           >
-            <Heart size={18} aria-hidden />
+            <Heart size={19} aria-hidden />
             {savedPosts.length > 0 && (
               <span className="feed-saved-mobile-badge" aria-hidden="true">
                 {savedPosts.length}
@@ -227,7 +227,7 @@ export function MarketplaceFeedShell({
               setMarketplaceView(nextView);
             }}
           >
-            <NextViewIcon size={17} aria-hidden />
+            <NextViewIcon size={19} aria-hidden />
             <span>{tFeed(nextView === 'grid' ? 'gridViewShort' : 'feedViewShort')}</span>
           </button>
 
@@ -246,7 +246,7 @@ export function MarketplaceFeedShell({
               data-view-option="feed"
               onClick={() => setMarketplaceView('feed')}
             >
-              <Rows3 size={17} aria-hidden />
+              <Rows3 size={18} aria-hidden />
             </button>
             <button
               type="button"
@@ -257,7 +257,7 @@ export function MarketplaceFeedShell({
               data-view-option="grid"
               onClick={() => setMarketplaceView('grid')}
             >
-              <LayoutGrid size={17} aria-hidden />
+              <LayoutGrid size={18} aria-hidden />
             </button>
           </div>
         </div>

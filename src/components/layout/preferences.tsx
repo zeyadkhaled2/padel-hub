@@ -32,8 +32,8 @@ export function Preferences() {
         title={t('theme')}
         onClick={() => setTheme(isLight ? 'dark' : 'light')}
       >
-        <Sun size={17} className="theme-switch-light-icon" aria-hidden />
-        <Moon size={17} className="theme-switch-dark-icon" aria-hidden />
+        <Sun size={19} className="theme-switch-light-icon" aria-hidden />
+        <Moon size={19} className="theme-switch-dark-icon" aria-hidden />
       </button>
       <a className="language" href={languageHref} lang={otherLocale} hrefLang={otherLocale} dir="auto" translate="no">
         {locale === 'en' ? 'العربية' : 'English'}

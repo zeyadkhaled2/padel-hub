@@ -1,10 +1,10 @@
-/* eslint-disable @next/next/no-img-element -- Authorization-checked equipment photos bypass the shared optimizer. */
 'use client';
 
 import { useSyncExternalStore } from 'react';
 import { History, X } from 'lucide-react';
 import { formatAmount } from '@/lib/format';
 import { useLocale, useTranslations } from 'next-intl';
+import { MediaImage } from '@/components/ui/media-image';
 import { Link } from '@/i18n/navigation';
 import {
   clearRecentlyViewed,
@@ -52,13 +52,12 @@ export function RecentlyViewedStrip({ onNavigate }: { onNavigate: () => void }) 
             className="recently-viewed-card"
           >
             {item.mediaId ? (
-              <img
+              <MediaImage
                 src={`/api/media/${item.mediaId}?listing=${item.id}&variant=thumb`}
                 alt=""
                 width={56}
                 height={56}
-                loading="lazy"
-                decoding="async"
+                iconSize={18}
                 className="recently-viewed-thumb"
               />
             ) : (

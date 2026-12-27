@@ -26,7 +26,7 @@ export function GridSaveButton({ listingId }: { listingId: string }) {
       disabled={save.busy}
       onClick={() => save.toggle(listingId)}
     >
-      <Heart size={18} fill={isSaved ? 'currentColor' : 'none'} aria-hidden />
+      <Heart size={16} fill={isSaved ? 'currentColor' : 'none'} aria-hidden />
     </button>
   );
 }

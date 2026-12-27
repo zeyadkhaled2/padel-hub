@@ -1,11 +1,11 @@
-/* eslint-disable @next/next/no-img-element -- Authorization-checked equipment photos bypass the shared optimizer. */
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { Check, Compass, X } from 'lucide-react';
+import { Compass, X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
+import { MediaImage } from '@/components/ui/media-image';
 import { Link } from '@/i18n/navigation';
 import { formatAmount } from '@/lib/format';
 import type { FinderListing } from './finder-inventory';
@@ -105,7 +105,7 @@ export function FindMyRacketDialog() {
     <DialogPrimitive.Root open={open} onOpenChange={(next) => { if (next) setInventory(null); setOpen(next); }}>
       <DialogPrimitive.Trigger asChild>
         <button type="button" className="finder-trigger-btn">
-          <Compass size={15} aria-hidden />
+          <Compass size={18} aria-hidden />
           <span>{t('finderTrigger')}</span>
         </button>
       </DialogPrimitive.Trigger>
@@ -113,30 +113,30 @@ export function FindMyRacketDialog() {
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="compare-dialog-overlay" />
         <DialogPrimitive.Content className="compare-dialog-content finder-dialog-content">
-          <div className="compare-dialog-header">
-            <div>
+          <div className={`compare-dialog-header ${styles.finderHeader}`}>
+            <div className={styles.finderTitleRow}>
               <DialogPrimitive.Title className="compare-dialog-title">
                 {t('finderTitle')}
               </DialogPrimitive.Title>
-              <DialogPrimitive.Description className="compare-dialog-desc">
-                {t('finderSubtitle')}
-              </DialogPrimitive.Description>
+              <DialogPrimitive.Close asChild>
+                <button
+                  type="button"
+                  className={`compare-dialog-close ${styles.finderClose}`}
+                  aria-label={t('finderClose')}
+                >
+                  <X size={18} aria-hidden />
+                </button>
+              </DialogPrimitive.Close>
             </div>
-            <DialogPrimitive.Close asChild>
-              <button
-                type="button"
-                className="compare-dialog-close"
-                aria-label={t('finderClose')}
-              >
-                <X size={18} aria-hidden />
-              </button>
-            </DialogPrimitive.Close>
+            <DialogPrimitive.Description className={`compare-dialog-desc ${styles.finderDesc}`}>
+              {t('finderSubtitle')}
+            </DialogPrimitive.Description>
           </div>
 
           <div className="finder-questions">
             <div className="finder-group">
               <span className="finder-group-label">{t('finderExpLabel')}</span>
-              <div className="finder-pills" role="group" aria-label={t('finderExpLabel')}>
+              <div className={`finder-pills ${styles.finderGrid3}`} role="group" aria-label={t('finderExpLabel')}>
                 {(
                   [
                     ['beginner', t('finderExpBeginner')],
@@ -151,8 +151,7 @@ export function FindMyRacketDialog() {
                     className={`finder-pill ${styles.finderPill}`}
                     onClick={() => setExperience(val)}
                   >
-                    {experience === val && <Check size={14} aria-hidden />}
-                    {label}
+                    <span>{label}</span>
                   </button>
                 ))}
               </div>
@@ -160,7 +159,7 @@ export function FindMyRacketDialog() {
 
             <div className="finder-group">
               <span className="finder-group-label">{t('finderStyleLabel')}</span>
-              <div className="finder-pills" role="group" aria-label={t('finderStyleLabel')}>
+              <div className={`finder-pills ${styles.finderGrid3}`} role="group" aria-label={t('finderStyleLabel')}>
                 {(
                   [
                     ['control', t('finderStyleControl')],
@@ -175,8 +174,7 @@ export function FindMyRacketDialog() {
                     className={`finder-pill ${styles.finderPill}`}
                     onClick={() => setStyle(val)}
                   >
-                    {style === val && <Check size={14} aria-hidden />}
-                    {label}
+                    <span>{label}</span>
                   </button>
                 ))}
               </div>
@@ -184,7 +182,7 @@ export function FindMyRacketDialog() {
 
             <div className="finder-group">
               <span className="finder-group-label">{t('finderBudgetLabel')}</span>
-              <div className="finder-pills" role="group" aria-label={t('finderBudgetLabel')}>
+              <div className={`finder-pills ${styles.finderGrid4}`} role="group" aria-label={t('finderBudgetLabel')}>
                 {(
                   [
                     ['low', t('finderBudgetLow')],
@@ -200,8 +198,7 @@ export function FindMyRacketDialog() {
                     className={`finder-pill ${styles.finderPill}`}
                     onClick={() => setBudget(val)}
                   >
-                    {budget === val && <Check size={14} aria-hidden />}
-                    {label}
+                    <span>{label}</span>
                   </button>
                 ))}
               </div>
@@ -245,19 +242,26 @@ export function FindMyRacketDialog() {
 
                   return (
                     <li key={item.id} className="finder-match-card">
-                      {item.mediaIds[0] ? (
-                        <img
-                          src={`/api/media/${item.mediaIds[0]}?listing=${item.id}&variant=thumb`}
-                          alt=""
-                          width={56}
-                          height={56}
-                          loading="lazy"
-                          decoding="async"
-                          className="finder-match-thumb"
-                        />
-                      ) : (
-                        <span className="finder-match-thumb is-empty" aria-hidden />
-                      )}
+                      <Link
+                        href={`/equipment/${item.id}`}
+                        className="finder-match-thumb-link"
+                        tabIndex={-1}
+                        aria-hidden="true"
+                        onClick={() => setOpen(false)}
+                      >
+                        {item.mediaIds[0] ? (
+                          <MediaImage
+                            src={`/api/media/${item.mediaIds[0]}?listing=${item.id}&variant=thumb`}
+                            alt=""
+                            width={52}
+                            height={52}
+                            iconSize={18}
+                            className="finder-match-thumb"
+                          />
+                        ) : (
+                          <span className="finder-match-thumb is-empty" />
+                        )}
+                      </Link>
                       <div className="finder-match-body">
                         <Link
                           href={`/equipment/${item.id}`}
@@ -276,11 +280,6 @@ export function FindMyRacketDialog() {
                         )}
                       </div>
                       <div className="finder-match-actions">
-                        <Button asChild variant="secondary" size="sm">
-                          <Link href={`/equipment/${item.id}`} onClick={() => setOpen(false)}>
-                            {t('compareViewListing')}
-                          </Link>
-                        </Button>
                         <WhatsAppContactLink
                           listingId={item.id}
                           href={item.whatsappHref}
@@ -288,6 +287,13 @@ export function FindMyRacketDialog() {
                         >
                           {tBuyer('whatsapp')}
                         </WhatsAppContactLink>
+                        <Link
+                          href={`/equipment/${item.id}`}
+                          className={styles.finderViewLink}
+                          onClick={() => setOpen(false)}
+                        >
+                          {t('compareViewListing')}
+                        </Link>
                       </div>
                     </li>
                   );

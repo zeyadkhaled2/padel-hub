@@ -13,11 +13,13 @@ export async function PublicCard({
   listing,
   showUsedCondition = false,
   showSave = false,
+  priority = false,
   referenceTime,
 }: {
   listing: PublicListing;
   showUsedCondition?: boolean;
   showSave?: boolean;
+  priority?: boolean;
   referenceTime?: number;
 }) {
   const [t, b, e, a, f, locale] = await Promise.all([
@@ -64,6 +66,7 @@ export async function PublicCard({
           mediaIds={listing.media_ids}
           alt={listing.title}
           href={`/equipment/${listing.id}`}
+          priority={priority}
         />
       </div>
 

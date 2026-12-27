@@ -1,7 +1,6 @@
 .hub {
   --profile-gap: 16px;
   inline-size: 100%;
-  max-inline-size: 1120px;
   margin-inline: auto;
   gap: var(--profile-gap);
 }
@@ -205,27 +204,26 @@
 
 .hub :global(.profile-dubizzle-ad-card) {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: start;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
   border: 1px solid var(--border);
 }
 
 .adActions {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: minmax(0, 1fr) minmax(72px, auto);
+  display: flex;
+  flex-wrap: nowrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
-  padding-block-start: 8px;
-  border-block-start: 1px solid var(--border);
 }
 
 .adAction {
+  flex: none;
   min-inline-size: 0;
-  min-block-size: 44px;
-  white-space: normal;
+  min-block-size: 40px;
+  padding-inline: 14px;
+  white-space: nowrap;
   text-align: center;
-  overflow-wrap: anywhere;
 }
 
 .adStatus {
@@ -390,19 +388,36 @@
   overflow-wrap: anywhere;
 }
 
+@media (max-width: 639px) {
+  .hub :global(.profile-dubizzle-ad-card) {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .adActions {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-block-start: 8px;
+    border-block-start: 1px solid var(--border);
+  }
+
+  .adAction {
+    min-block-size: 44px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
 .hub :global(.profile-dubizzle-ad-card):has(.adActions > :only-child) {
   grid-template-columns: auto minmax(0, 1fr) auto;
 }
 
 .adActions:has(> :only-child) {
   grid-column: auto;
-  grid-template-columns: auto;
+  display: flex;
   border: none;
   padding: 0;
-}
-
-.adActions > :only-child {
-  grid-column: auto;
 }
 
 .accountHeading {

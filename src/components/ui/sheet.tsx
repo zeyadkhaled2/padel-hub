@@ -54,7 +54,7 @@ export function SheetContent({
         {children}
         <DialogPrimitive.Close
           aria-label={closeLabel}
-          className="absolute top-6 sm:top-3 end-3 inline-flex size-11 items-center justify-center rounded-[var(--radius-control)] text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-ring"
+          className="absolute top-5 sm:top-2 end-3 inline-flex size-11 items-center justify-center rounded-[var(--radius-control)] text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-ring"
         >
           <X size={18} aria-hidden />
         </DialogPrimitive.Close>
@@ -70,7 +70,7 @@ export function SheetHeader({
   return (
     <div
       className={cn(
-        'flex flex-col gap-1 border-b border-border/45 px-5 py-4 pe-14 text-start',
+        'flex min-h-13 flex-col justify-center gap-0.5 border-b border-border/45 px-5 py-3.5 pe-14 text-start',
         className,
       )}
       {...props}

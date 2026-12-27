@@ -34,7 +34,6 @@ import {
   User,
   UserCheck,
 } from 'lucide-react';
-import { FeedbackGroupCard } from '@/components/ui/feedback-group-card';
 import { FeatureAdButton, RedeemFeaturedSheet } from '@/features/featured/seller-featured-panel';
 import {
   canRedeemFeatured,
@@ -610,6 +609,7 @@ export function ProfileForm({
     formatted: formatAmount(p.likes_count, locale),
   });
   const activeListings = ownerListings.filter((ad) => ad.status === 'active');
+  const previewListings = activeListings.slice(0, 2);
   const openFeaturedIds = getOpenFeaturedListingIds(featuredDashboard, featured);
   const canFeature = canRedeemFeatured(featuredDashboard, !canEdit);
   const redeemListing = canFeature
@@ -785,17 +785,19 @@ export function ProfileForm({
           </section>
         )}
 
-        {rewardsData ? (
-          <ProfileRewardsCard
-            initial={rewardsData}
-            data={rewardsData}
-            busy={shareRewardBusy}
-            feedback={shareRewardFeedback}
-            onClaimShare={claimWeeklyShare}
-            onShareOutcome={handleShareOutcome}
-          />
-        ) : (
-          rewardsSlot
+        {p.account_type !== 'business' && (
+          rewardsData ? (
+            <ProfileRewardsCard
+              initial={rewardsData}
+              data={rewardsData}
+              busy={shareRewardBusy}
+              feedback={shareRewardFeedback}
+              onClaimShare={claimWeeklyShare}
+              onShareOutcome={handleShareOutcome}
+            />
+          ) : (
+            rewardsSlot
+          )
         )}
 
         <div className={styles.workspace}>
@@ -1117,9 +1119,9 @@ export function ProfileForm({
               </div>
               {ownerListingsUnavailable ? (
                 <p role="status" className="profile-inline-ads-empty">{t('activeListingsUnavailable')}</p>
-              ) : activeListings.length > 0 ? (
+              ) : previewListings.length > 0 ? (
                 <div className="profile-dubizzle-ads-rail">
-                  {activeListings.map((ad) => {
+                  {previewListings.map((ad) => {
                     const adTitle = ad.title || marketText(ad.category);
                     const adPrice =
                       ad.offerType === 'swap'
@@ -1230,7 +1232,6 @@ export function ProfileForm({
             )}
 
             {deletionSlot}
-            <FeedbackGroupCard variant="surface" />
           </aside>
         </div>
       </div>

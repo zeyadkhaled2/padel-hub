@@ -12,9 +12,7 @@ import {
   Layers,
   Plus,
   Sparkles,
-  UserRound,
 } from 'lucide-react';
-import { SellerAvatar } from '@/components/ui/seller-avatar';
 import { AnalyticsSummary } from '@/features/analytics/summary';
 import { localeValue } from '@/features/auth/types';
 import { fetchOwnerFeaturedLabels, fetchSellerFeaturedDashboard } from '@/features/featured/seller-server';
@@ -53,11 +51,12 @@ export default async function ListingIndex({
   const client = await verifiedClient();
   if (!client) redirect(`/${localeValue(locale)}/auth/signin`);
 
-  const [t, account, publicProfile, listingsResult, profileBundle, deletion, featured, featuredDashboard] =
+  const [t, account, publicProfile, featuredT, listingsResult, profileBundle, deletion, featured, featuredDashboard] =
     await Promise.all([
       getTranslations('listingEditor'),
       getTranslations('account'),
       getTranslations('publicProfile'),
+      getTranslations('featured'),
       fetchOwnerListings(client),
       fetchMyProfileBundle(client),
       fetchMyAccountDeletionRequest(client),
@@ -89,6 +88,19 @@ export default async function ListingIndex({
   const atListingLimit = Boolean(
     profile && !listingsResult.error && activePendingCount >= listingLimit,
   );
+  const isReturning = listingsResult.items.length > 0;
+  const hasFeaturedSection = Boolean(
+    featuredDashboard &&
+      (featuredDashboard.account_conversion_hold ||
+        featuredDashboard.eligible_business ||
+        featuredDashboard.credits.length > 0 ||
+        featuredDashboard.campaigns.length > 0 ||
+        featuredDashboard.transfers.length > 0),
+  );
+  const needsProfilePublic = Boolean(profile && !profile.is_public);
+  const needsWhatsAppSetup = Boolean(
+    profile && (!profile.public_contact_consent || !profile.whatsapp_e164),
+  );
 
   return (
     <main id="main" className="container seller-page">
@@ -97,156 +109,16 @@ export default async function ListingIndex({
           <ArrowLeft size={16} className="icon-directional" aria-hidden />
           <span>{t('account')}</span>
         </Link>
-        <div className="seller-top-links">
-          {profile && profile.is_public && profile.account_status === 'active' && (
-            <Button asChild variant="secondary" className="seller-compact-btn">
-              <Link
-                href={`/@${profile.username}`}
-                prefetch={false}
-              >
-                <ExternalLink size={15} aria-hidden />
-                <span>{publicProfile('view')}</span>
-              </Link>
-            </Button>
-          )}
-        </div>
       </div>
 
-      {/* Seller Dashboard Header + Prominent Create Listing Action */}
-      <div className={`seller-hero${listingsResult.items.length > 0 ? ' is-returning' : ''}`}>
-        <div className="seller-hero-identity">
-          <div className="seller-hero-title-row">
-            {profile ? (
-              <SellerAvatar
-                avatarPreset={profile.avatar_preset}
-                avatarMediaId={profile.pending_avatar_media_id ?? profile.avatar_media_id}
-                displayName={profile.display_name}
-                size={60}
-                className="avatar seller-hero-avatar"
-                priority
-              />
-            ) : (
-              <span className="avatar seller-hero-avatar" aria-hidden>
-                <UserRound size={24} />
-              </span>
-            )}
-            <div className="seller-hero-copy">
-              <p className="eyebrow">{t('dashboardEyebrow')}</p>
-              <h1>{t('myListings')}</h1>
-            </div>
+      {/* Compact My Ads Header + Primary New Ad Action */}
+      <div className={`seller-hero${isReturning ? ' is-returning' : ''}`}>
+        <div className="seller-hero-head-row">
+          <div className="seller-hero-copy">
+            <h1>{t('myListings')}</h1>
           </div>
 
-          {profile ? (
-            <div className="seller-identity-summary">
-              <div className="seller-identity-row">
-                <strong className="seller-identity-name">
-                  <bdi>{profile.display_name}</bdi>
-                </strong>
-                <span className="storefront-handle">
-                  <bdi>@{profile.username}</bdi>
-                </span>
-              </div>
-              <div className="seller-readiness-pills">
-                <span className={`seller-pill ${profile.is_public ? 'is-ready' : 'is-muted'}`}>
-                  {profile.is_public ? (
-                    <CheckCircle2 size={13} aria-hidden />
-                  ) : (
-                    <EyeOff size={13} aria-hidden />
-                  )}
-                  <span>{account(profile.is_public ? 'publicSelected' : 'privateSelected')}</span>
-                </span>
-                <span
-                  className={`seller-pill ${
-                    profile.public_contact_consent && profile.whatsapp_e164
-                      ? 'is-ready'
-                      : 'is-warn'
-                  }`}
-                >
-                  {profile.public_contact_consent && profile.whatsapp_e164 ? (
-                    <CheckCircle2 size={13} aria-hidden />
-                  ) : (
-                    <AlertTriangle size={13} aria-hidden />
-                  )}
-                  <span>
-                    {profile.public_contact_consent && profile.whatsapp_e164
-                      ? t('dashboardContactOn')
-                      : t('dashboardContactOff')}
-                  </span>
-                </span>
-                {!listingsResult.error && (
-                  <span className={`seller-pill ${atListingLimit ? 'is-warn' : 'is-muted'}`}>
-                    {atListingLimit ? (
-                      <AlertTriangle size={13} aria-hidden />
-                    ) : (
-                      <Layers size={13} aria-hidden />
-                    )}
-                    <span>
-                      {t('quotaSlots', { used: activePendingCount, limit: listingLimit })}
-                    </span>
-                  </span>
-                )}
-              </div>
-              {!profileReadyForPublic && !readOnly && (
-                <p className="seller-inline-hint">
-                  <Link href="/account" className="text-link seller-inline-link">
-                    {t('dashboardEnableProfileLink')}
-                  </Link>
-                </p>
-              )}
-            </div>
-          ) : !readOnly ? (
-            <div className="seller-profile-needed">
-              <p>{t('dashboardCreateProfileFirst')}</p>
-              <Button asChild variant="primary" className="seller-compact-btn">
-                <Link href="/account">
-                  {account('createProfile')}
-                </Link>
-              </Button>
-            </div>
-          ) : null}
-        </div>
-
-        {!readOnly && (
-          listingsResult.items.length === 0 ? (
-            <form action={createListing.bind(null, locale)} className="seller-create-card">
-              <div className="seller-first-time-prep">
-                <p className="seller-prep-title">{t('firstTimePrepTitle')}</p>
-                <p className="seller-prep-items">{t('firstTimePrepItems')}</p>
-              </div>
-              <h2 className="seller-launcher-heading">{t('launcherHeading')}</h2>
-              <div className="seller-launcher-grid">
-                {CATEGORY_LAUNCHER_ITEMS.map((item) => (
-                  <button
-                    key={item.category}
-                    type="submit"
-                    name="category"
-                    value={item.category}
-                    disabled={!profile}
-                    aria-label={t(`launcherAria.${item.category}`)}
-                    data-category={item.category}
-                    className="seller-launcher-card"
-                  >
-                    <span className="seller-launcher-plus" aria-hidden="true">
-                      <Plus size={20} strokeWidth={2.75} />
-                    </span>
-                    <span className="seller-launcher-art" aria-hidden="true">
-                      <Image
-                        src={item.image}
-                        alt=""
-                        width={1200}
-                        height={800}
-                        unoptimized
-                        draggable={false}
-                      />
-                    </span>
-                    <span className="seller-launcher-label">
-                      {t(`launcherTitle.${item.category}`)}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </form>
-          ) : (
+          {!readOnly && isReturning && (
             <details className="seller-create-disclosure">
               <summary className="seller-create-summary">
                 <Plus size={16} strokeWidth={2.5} aria-hidden />
@@ -287,7 +159,115 @@ export default async function ListingIndex({
                 </div>
               </form>
             </details>
-          )
+          )}
+        </div>
+
+        {profile ? (
+          <div className="seller-meta-strip">
+            <div className="seller-readiness-pills">
+              {!listingsResult.error && (
+                <span className={`seller-pill ${atListingLimit ? 'is-warn' : 'is-muted'}`}>
+                  {atListingLimit ? (
+                    <AlertTriangle size={13} aria-hidden />
+                  ) : (
+                    <Layers size={13} aria-hidden />
+                  )}
+                  <span>
+                    {t('quotaSlots', { used: activePendingCount, limit: listingLimit })}
+                  </span>
+                </span>
+              )}
+              {needsProfilePublic && (
+                <span className="seller-pill is-warn">
+                  <EyeOff size={13} aria-hidden />
+                  <span>{account('privateSelected')}</span>
+                </span>
+              )}
+              {needsWhatsAppSetup && (
+                <span className="seller-pill is-warn">
+                  <AlertTriangle size={13} aria-hidden />
+                  <span>{t('dashboardContactOff')}</span>
+                </span>
+              )}
+            </div>
+
+            <div className="seller-meta-actions">
+              {profile.is_public && profile.account_status === 'active' && (
+                <Link
+                  href={`/@${profile.username}`}
+                  prefetch={false}
+                  className="seller-meta-link"
+                >
+                  <ExternalLink size={14} aria-hidden />
+                  <span>{publicProfile('view')}</span>
+                </Link>
+              )}
+              {hasFeaturedSection && (
+                <a href="#seller-featured-section" className="seller-meta-link">
+                  <Sparkles size={14} aria-hidden />
+                  <span>{featuredT('dashboardTitle')}</span>
+                </a>
+              )}
+            </div>
+          </div>
+        ) : !readOnly ? (
+          <div className="seller-profile-needed">
+            <p>{t('dashboardCreateProfileFirst')}</p>
+            <Button asChild variant="primary" className="seller-compact-btn">
+              <Link href="/account">
+                {account('createProfile')}
+              </Link>
+            </Button>
+          </div>
+        ) : null}
+
+        {profile && !profileReadyForPublic && !readOnly && (
+          <p className="seller-inline-hint">
+            <Link href="/account" className="text-link seller-inline-link">
+              {t('dashboardEnableProfileLink')}
+            </Link>
+          </p>
+        )}
+
+        {!readOnly && !isReturning && (
+          <form action={createListing.bind(null, locale)} className="seller-create-card">
+            <div className="seller-first-time-prep">
+              <p className="seller-prep-title">{t('firstTimePrepTitle')}</p>
+              <p className="seller-prep-items">{t('firstTimePrepItems')}</p>
+            </div>
+            <h2 className="seller-launcher-heading">{t('launcherHeading')}</h2>
+            <div className="seller-launcher-grid">
+              {CATEGORY_LAUNCHER_ITEMS.map((item) => (
+                <button
+                  key={item.category}
+                  type="submit"
+                  name="category"
+                  value={item.category}
+                  disabled={!profile}
+                  aria-label={t(`launcherAria.${item.category}`)}
+                  data-category={item.category}
+                  className="seller-launcher-card"
+                >
+                  <span className="seller-launcher-plus" aria-hidden="true">
+                    <Plus size={20} strokeWidth={2.75} />
+                  </span>
+                  <span className="seller-launcher-art" aria-hidden="true">
+                    <Image
+                      src={item.image}
+                      alt=""
+                      width={1200}
+                      height={800}
+                      unoptimized
+                      draggable={false}
+                    />
+                  </span>
+                  <span className="seller-launcher-label">
+                    {t(`launcherTitle.${item.category}`)}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </form>
         )}
       </div>
 
@@ -352,8 +332,6 @@ export default async function ListingIndex({
           hasProfile={profile !== null}
           profileReadyForPublic={profileReadyForPublic}
           accountType={profile?.account_type ?? 'individual'}
-          activePendingCount={activePendingCount}
-          listingLimit={listingLimit}
           analyticsSlot={
             !listingsResult.error && listingsResult.items.length > 0 ? (
               <AnalyticsSummary compact />

@@ -1,4 +1,3 @@
-/* eslint-disable @next/next/no-img-element -- Authorization-checked saved thumbnails bypass the shared optimizer. */
 'use client';
 
 import {
@@ -18,6 +17,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { Link, useRouter } from '@/i18n/navigation';
+import { MediaImage } from '@/components/ui/media-image';
 import {
   EGYPT_GOVERNORATES,
   type EquipmentCategory,
@@ -26,13 +26,13 @@ import { RecentlyViewedStrip } from './recently-viewed-strip';
 import type { SavedPostPreview } from './feed-store';
 import type { MarketplaceSearchValues } from './types';
 
-const SIDEBAR_CATEGORIES: EquipmentCategory[] = ['rackets', 'accessories', 'shoes', 'balls'];
+const SIDEBAR_CATEGORIES: EquipmentCategory[] = ['rackets', 'balls', 'shoes', 'accessories'];
 
 function GearIcon({ category }: { category: EquipmentCategory }) {
-  if (category === 'accessories') return <ShoppingBag size={21} />;
+  if (category === 'accessories') return <ShoppingBag size={18} />;
   return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-      strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
       {category === 'rackets' ? (
         <g transform="rotate(40 12 12)">
           <ellipse cx="12" cy="8.5" rx="6" ry="7.2" />
@@ -221,12 +221,12 @@ export function FeedSavedSidebar({
                 >
                   <span className="feed-saved-thumb">
                     {post.mediaId ? (
-                      <img
+                      <MediaImage
                         src={`/api/media/${post.mediaId}?listing=${post.id}&variant=thumb`}
                         alt=""
                         width={64}
                         height={64}
-                        loading="lazy"
+                        iconSize={16}
                       />
                     ) : (
                       <LayoutGrid size={18} aria-hidden />
@@ -305,12 +305,12 @@ export function SavedPostsSheet({
                   >
                     <span className="feed-saved-thumb">
                       {post.mediaId ? (
-                        <img
+                        <MediaImage
                           src={`/api/media/${post.mediaId}?listing=${post.id}&variant=thumb`}
                           alt=""
                           width={64}
                           height={64}
-                          loading="lazy"
+                          iconSize={16}
                         />
                       ) : (
                         <LayoutGrid size={18} aria-hidden />

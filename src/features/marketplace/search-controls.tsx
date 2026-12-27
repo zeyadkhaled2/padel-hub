@@ -396,14 +396,14 @@ export function SearchControls({
   ];
 
   return (
-    <section className="search-panel my-3 sm:my-4" aria-label={labels.search}>
+    <section className="search-panel mt-1.5 mb-0 sm:my-3" aria-label={labels.search}>
       <Sheet open={open} onOpenChange={handleOpenChange}>
         <form
           id="marketplace-search"
           role="search"
           action="#equipment-heading"
           onSubmit={handleSearchSubmit}
-          className="relative flex items-center gap-0.5 rounded-2xl bg-card p-1 shadow-[0_2px_12px_-4px_rgba(14,22,41,0.08)] ring-1 ring-border/50 sm:flex-nowrap sm:gap-1.5 sm:p-1.5"
+          className="relative flex items-center gap-0.5 rounded-xl bg-card p-1 ring-1 ring-border/70 sm:flex-nowrap sm:gap-1.5 sm:rounded-2xl sm:p-1.5"
         >
           <div ref={searchWrapRef} className="flex min-w-0 flex-1 items-center gap-2 rounded-xl bg-transparent px-2 sm:relative sm:px-3">
             <Search size={18} className="shrink-0 text-muted-foreground" aria-hidden />
@@ -622,12 +622,12 @@ export function SearchControls({
             <SheetTitle>{labels.filtersTitle}</SheetTitle>
           </SheetHeader>
 
-          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-y-contain px-5 py-4">
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-y-contain px-4 py-3.5 sm:px-5 sm:py-4">
             <fieldset className="space-y-2">
               <legend className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
                 {labels.category}
               </legend>
-              <div className="flex flex-wrap gap-2">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {[{ value: '', label: labels.allCategories }, ...options.categories].map(
                   (opt) => {
                     const active = draft.category === opt.value;
@@ -638,10 +638,10 @@ export function SearchControls({
                         aria-pressed={active}
                         onClick={() => handleDraftCategory(opt.value)}
                         className={cn(
-                          'inline-flex min-h-10 items-center rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors',
+                          'inline-flex min-h-10 w-full items-center justify-center rounded-[var(--radius-control)] border px-2.5 py-1.5 text-center text-[13px] font-semibold transition-colors',
                           active
-                            ? 'bg-primary text-primary-foreground'
-                            : 'bg-secondary/70 text-foreground hover:bg-secondary',
+                            ? 'border-primary bg-primary text-primary-foreground'
+                            : 'border-border/70 bg-secondary/50 text-foreground hover:bg-secondary',
                         )}
                       >
                         {opt.label}
@@ -658,7 +658,7 @@ export function SearchControls({
                   <legend className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
                     {labels.condition}
                   </legend>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="grid grid-cols-3 gap-2">
                     {[{ value: '', label: labels.anyCondition }, ...options.conditions].map(
                       (opt) => {
                         const active = draft.condition === opt.value;
@@ -671,10 +671,10 @@ export function SearchControls({
                               setDraft((prev) => ({ ...prev, condition: opt.value }))
                             }
                             className={cn(
-                              'inline-flex min-h-10 items-center rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors',
+                              'inline-flex min-h-10 w-full items-center justify-center rounded-[var(--radius-control)] border px-2.5 py-1.5 text-center text-[13px] font-semibold transition-colors',
                               active
-                                ? 'bg-primary text-primary-foreground'
-                                : 'bg-secondary/70 text-foreground hover:bg-secondary',
+                                ? 'border-primary bg-primary text-primary-foreground'
+                                : 'border-border/70 bg-secondary/50 text-foreground hover:bg-secondary',
                             )}
                           >
                             {opt.label}
@@ -690,7 +690,7 @@ export function SearchControls({
                     <legend className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
                       {labels.offer}
                     </legend>
-                    <div className="flex flex-wrap gap-2">
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                       {[{ value: '', label: labels.anyOffer }, ...options.offers].map(
                         (opt) => {
                           const active = draft.offer === opt.value;
@@ -703,10 +703,10 @@ export function SearchControls({
                                 setDraft((prev) => ({ ...prev, offer: opt.value }))
                               }
                               className={cn(
-                                'inline-flex min-h-10 items-center rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors',
+                                'inline-flex min-h-10 w-full items-center justify-center rounded-[var(--radius-control)] border px-2.5 py-1.5 text-center text-[13px] font-semibold transition-colors',
                                 active
-                                  ? 'bg-primary text-primary-foreground'
-                                  : 'bg-secondary/70 text-foreground hover:bg-secondary',
+                                  ? 'border-primary bg-primary text-primary-foreground'
+                                  : 'border-border/70 bg-secondary/50 text-foreground hover:bg-secondary',
                               )}
                             >
                               {opt.label}
@@ -722,7 +722,7 @@ export function SearchControls({
                   <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
                     {labels.priceRange}
                   </p>
-                  <div className="flex flex-wrap gap-2" role="group" aria-label={labels.quickFilters}>
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="group" aria-label={labels.quickFilters}>
                     {budgetPills.map((pill) => {
                       const active = draft.min === pill.min && draft.max === pill.max;
                       return (
@@ -731,8 +731,10 @@ export function SearchControls({
                           type="button"
                           aria-pressed={active}
                           className={cn(
-                            'inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold',
-                            active ? 'bg-primary text-primary-foreground' : 'bg-secondary text-foreground',
+                            'inline-flex min-h-10 w-full items-center justify-center rounded-[var(--radius-control)] border px-2.5 py-1.5 text-center text-[13px] font-semibold transition-colors',
+                            active
+                              ? 'border-primary bg-primary text-primary-foreground'
+                              : 'border-border/70 bg-secondary/50 text-foreground hover:bg-secondary',
                           )}
                           onClick={() =>
                             setDraft((prev) => ({

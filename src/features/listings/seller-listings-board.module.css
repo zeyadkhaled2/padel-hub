@@ -167,12 +167,6 @@
     display: none;
   }
 
-  .board .publicAd:global(.seller-card-btn) {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--accent-text);
-  }
-
   .sheetBody .mobileStory:global(.seller-sheet-action-row) {
     display: flex;
   }

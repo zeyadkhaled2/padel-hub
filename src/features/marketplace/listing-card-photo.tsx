@@ -8,22 +8,34 @@ import {
   type MouseEvent,
   type TouchEvent,
 } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ImageOff } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { SkeletonPhotoIcon } from '@/components/ui/skeleton-photo-icon';
 import { Link } from '@/i18n/navigation';
+import {
+  resolveDomImageStatus,
+  resolveMediaImageStatus,
+  type MediaImageRecord,
+} from '@/lib/media-image-state';
 
 interface ListingCardPhotoProps {
   listingId: string;
   mediaIds: string[];
   alt: string;
   href?: string;
+  priority?: boolean;
 }
 
-export function ListingCardPhoto({ listingId, mediaIds, alt, href }: ListingCardPhotoProps) {
+export function ListingCardPhoto({
+  listingId,
+  mediaIds,
+  alt,
+  href,
+  priority = false,
+}: ListingCardPhotoProps) {
   const t = useTranslations('buyer');
   const [activeIndex, setActiveIndex] = useState(0);
-  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
+  const [photoRecord, setPhotoRecord] = useState<MediaImageRecord | null>(null);
   const imgRef = useRef<HTMLImageElement | null>(null);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const suppressClickRef = useRef(false);
@@ -31,14 +43,25 @@ export function ListingCardPhoto({ listingId, mediaIds, alt, href }: ListingCard
   const count = mediaIds.length;
   const safeIndex = count > 0 ? Math.min(activeIndex, count - 1) : 0;
   const activeMediaId = mediaIds[safeIndex] ?? mediaIds[0] ?? '';
-  const src = `/api/media/${activeMediaId}?listing=${listingId}&variant=card`;
-  const isLoaded = loadedSrc === src;
+  const src = activeMediaId
+    ? `/api/media/${activeMediaId}?listing=${listingId}&variant=card`
+    : null;
+  const status = resolveMediaImageStatus(src, photoRecord);
 
   useEffect(() => {
+    if (!src) return;
     const img = imgRef.current;
-    if (img && img.complete && img.naturalWidth > 0) {
-      setLoadedSrc(src);
-    }
+    if (!img) return;
+    const settled = resolveDomImageStatus(img.complete, img.naturalWidth);
+    if (!settled) return;
+    const frame = requestAnimationFrame(() => {
+      setPhotoRecord((prev) =>
+        prev && prev.src === src && prev.status === settled
+          ? prev
+          : { src, status: settled },
+      );
+    });
+    return () => cancelAnimationFrame(frame);
   }, [src]);
 
   function stepPhoto(delta: number) {
@@ -93,41 +116,53 @@ export function ListingCardPhoto({ listingId, mediaIds, alt, href }: ListingCard
     }
   }
 
-  const photoImg = (
-    <img
-      ref={imgRef}
-      src={src}
-      alt={alt}
-      width={640}
-      height={480}
-      loading="lazy"
-      decoding="async"
-      draggable={false}
-      className={`card-photo-img${isLoaded ? ' is-loaded' : ' is-loading'}`}
-      onLoad={() => setLoadedSrc(src)}
-      onError={() => setLoadedSrc(src)}
-    />
-  );
+  const photoContent =
+    status === 'empty' ? (
+      <span className="card-photo-fallback is-empty" aria-hidden="true">
+        <SkeletonPhotoIcon size={34} />
+      </span>
+    ) : status === 'error' ? (
+      <span className="card-photo-fallback is-error" aria-hidden="true">
+        <ImageOff size={28} />
+      </span>
+    ) : (
+      <img
+        key={src}
+        ref={imgRef}
+        src={src!}
+        alt={alt}
+        width={640}
+        height={480}
+        loading={priority ? 'eager' : 'lazy'}
+        fetchPriority={priority ? 'high' : undefined}
+        decoding="async"
+        draggable={false}
+        className={`card-photo-img${status === 'loaded' ? ' is-loaded' : ' is-loading'}`}
+        onLoad={() => setPhotoRecord({ src: src!, status: 'loaded' })}
+        onError={() => setPhotoRecord({ src: src!, status: 'error' })}
+      />
+    );
 
   return (
     <div
       className="card-photo-stage"
+      data-img-state={status}
       onTouchStart={count > 1 ? handleTouchStart : undefined}
       onTouchEnd={count > 1 ? handleTouchEnd : undefined}
       onTouchCancel={count > 1 ? () => { touchStartRef.current = null; } : undefined}
       onClickCapture={count > 1 ? handleStageClickCapture : undefined}
     >
-      {!isLoaded && (
+      {status === 'loading' && (
         <span className="card-photo-skeleton" aria-hidden="true">
           <SkeletonPhotoIcon size={36} />
         </span>
       )}
       {href ? (
         <Link href={href} prefetch={false} className="card-photo-link" tabIndex={-1} aria-hidden="true">
-          {photoImg}
+          {photoContent}
         </Link>
       ) : (
-        photoImg
+        photoContent
       )}
 
       {count > 1 && (

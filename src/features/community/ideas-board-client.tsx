@@ -23,6 +23,7 @@ import {
 } from './actions';
 import {
   COMMUNITY_IDEA_MAX_CHARS,
+  COMMUNITY_IDEA_MIN_CHARS,
   COMMUNITY_WEEKLY_SUBMISSION_LIMIT,
   formatRelativeTimeCompact,
   type MyCommunityIdeas,
@@ -130,6 +131,9 @@ export function IdeasBoardClient({
     : '';
   const limitReached = isAuthenticated && usedThisWeek >= weeklyLimit;
   const submissionsCount = myIdeas?.items.length ?? 0;
+  const trimmedLength = body.trim().length;
+  const lengthInvalid =
+    trimmedLength < COMMUNITY_IDEA_MIN_CHARS || trimmedLength > COMMUNITY_IDEA_MAX_CHARS;
 
   return (
     <div className={styles.ideasLayout}>
@@ -227,13 +231,17 @@ export function IdeasBoardClient({
                     className={styles.textarea}
                     value={body}
                     onChange={(e) => setBody(e.target.value)}
+                    minLength={COMMUNITY_IDEA_MIN_CHARS}
                     maxLength={COMMUNITY_IDEA_MAX_CHARS}
+                    aria-describedby="community-idea-length-hint"
                     placeholder={t('bodyPlaceholder')}
                     disabled={submitting || limitReached}
                     required
                   />
-                  <p className={`${styles.mutedText} ${styles.tabular}`}>
-                    <bdi dir="ltr">{t('charCount', { count: body.trim().length })}</bdi>
+                  <p id="community-idea-length-hint" className={`${styles.mutedText} ${styles.tabular}`}>
+                    <span>{t('minCharsHint', { min: COMMUNITY_IDEA_MIN_CHARS })}</span>
+                    {' · '}
+                    <bdi dir="ltr">{t('charCount', { count: trimmedLength })}</bdi>
                   </p>
                 </div>
 
@@ -261,7 +269,7 @@ export function IdeasBoardClient({
 
                 <p className={styles.mutedText}>{t('consentFootnote')}</p>
 
-                <Button type="submit" variant="primary" disabled={submitting || limitReached}>
+                <Button type="submit" variant="primary" disabled={submitting || limitReached || lengthInvalid}>
                   {submitting ? t('submitting') : t('submitCta')}
                 </Button>
               </form>

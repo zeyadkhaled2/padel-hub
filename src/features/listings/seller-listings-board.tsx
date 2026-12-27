@@ -1,6 +1,6 @@
 'use client';
 import { Button } from '@/components/ui/button';
-/* eslint-disable @next/next/no-img-element -- Owner listing thumbnails bypass the shared image optimizer. */
+import { MediaImage } from '@/components/ui/media-image';
 
 import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
@@ -109,8 +109,6 @@ export function SellerListingsBoard({
   hasProfile,
   profileReadyForPublic,
   accountType = 'individual',
-  activePendingCount = 0,
-  listingLimit = 5,
   analyticsSlot = null,
 }: {
   readOnly?: boolean;
@@ -121,8 +119,6 @@ export function SellerListingsBoard({
   hasProfile: boolean;
   profileReadyForPublic: boolean;
   accountType?: 'individual' | 'business';
-  activePendingCount?: number;
-  listingLimit?: number;
   analyticsSlot?: ReactNode;
 }) {
   const t = useTranslations('listingEditor');
@@ -520,12 +516,14 @@ export function SellerListingsBoard({
                       tabIndex={-1}
                     >
                       {item.cover_media_id ? (
-                        <img
+                        <MediaImage
                           src={`/api/media/${item.cover_media_id}?variant=card`}
                           alt=""
                           width={320}
                           height={240}
-                          loading={index < 6 ? 'eager' : 'lazy'}
+                          loading={index < 4 ? 'eager' : 'lazy'}
+                          iconSize={22}
+                          className="seller-thumb-media"
                         />
                       ) : (
                         <span className="seller-thumb-placeholder">
@@ -700,7 +698,7 @@ export function SellerListingsBoard({
                               />
                             )}
 
-                            <Button variant={canSelfServiceRedeem && !openFeaturedListingIds.has(item.id) ? 'secondary' : 'primary'} className={`seller-card-btn ${styles.desktopStory}`}
+                            <Button variant="secondary" className={`seller-card-btn ${styles.desktopStory}`}
                               type="button"
                               disabled={busy || storyBusyId === item.id}
                               onClick={() => handleExportStoryCard(item)}
@@ -903,15 +901,6 @@ export function SellerListingsBoard({
         </div>
       )}
 
-      {showFeaturedPanel && featuredDashboard && (
-        <SellerFeaturedPanel
-          dashboard={featuredDashboard}
-          canTransfer={canSelfServiceRedeem}
-          supportHref={supportHref}
-          onOpenTransfer={(transfer) => setActiveTransfer(transfer)}
-        />
-      )}
-
       {items.length === 0 ? (
         <div className="seller-empty-panel">
           <div className="seller-empty-head">
@@ -962,55 +951,6 @@ export function SellerListingsBoard({
         </div>
       ) : (
         <>
-          {accountType === 'business' && (
-            <section className="shop-overview-panel" aria-labelledby="shop-overview-heading">
-              <div className="shop-overview-head">
-                <h2 id="shop-overview-heading">{t('shopOverviewHeading')}</h2>
-                {analyticsSlot}
-              </div>
-              <div className="shop-overview-stats">
-                <button
-                  type="button"
-                  className="shop-stat-tile"
-                  onClick={() => {
-                    setOlderQueueOnly(false);
-                    setFilter('active');
-                  }}
-                >
-                  <span className="shop-stat-label">{t('shopOverviewActive')}</span>
-                  <strong className="shop-stat-value">{counts.active.toLocaleString(locale)}</strong>
-                </button>
-                <button
-                  type="button"
-                  className={`shop-stat-tile${counts.rejected + counts.draft > 0 ? ' is-attention' : ''}`}
-                  onClick={() => {
-                    setOlderQueueOnly(false);
-                    setFilter(counts.rejected > 0 ? 'rejected' : 'draft');
-                  }}
-                >
-                  <span className="shop-stat-label">{t('shopOverviewAttention')}</span>
-                  <strong className="shop-stat-value">
-                    {(counts.rejected + counts.draft).toLocaleString(locale)}
-                  </strong>
-                </button>
-                <button
-                  type="button"
-                  className={`shop-stat-tile${olderActiveCount > 0 ? ' is-warn' : ''}`}
-                  onClick={() => setOlderQueueOnly((prev) => !prev)}
-                >
-                  <span className="shop-stat-label">{t('shopOverviewOlder')}</span>
-                  <strong className="shop-stat-value">{olderActiveCount.toLocaleString(locale)}</strong>
-                </button>
-                <div className="shop-stat-tile is-static">
-                  <span className="shop-stat-label">{t('shopOverviewCapacity')}</span>
-                  <strong className="shop-stat-value" dir="ltr">
-                    {activePendingCount.toLocaleString(locale)} / {listingLimit.toLocaleString(locale)}
-                  </strong>
-                </div>
-              </div>
-            </section>
-          )}
-
           {(items.length >= 3 || accountType === 'business') && (
             <div className="seller-inventory-controls">
               <div className="seller-inventory-search">
@@ -1449,7 +1389,70 @@ export function SellerListingsBoard({
           }}
         />
       )}
-      {accountType !== 'business' && analyticsSlot}
+      <div className="seller-secondary-panels">
+        {showFeaturedPanel && featuredDashboard && (
+          <SellerFeaturedPanel
+            dashboard={featuredDashboard}
+            canTransfer={canSelfServiceRedeem}
+            supportHref={supportHref}
+            onOpenTransfer={(transfer) => setActiveTransfer(transfer)}
+          />
+        )}
+
+        {items.length > 0 && accountType === 'business' && (
+          <details className="shop-overview-disclosure">
+            <summary className="shop-overview-summary">
+              <span className="shop-overview-summary-main">
+                <span className="shop-overview-summary-title">{t('shopOverviewHeading')}</span>
+                {counts.rejected + counts.draft > 0 && (
+                  <span className="seller-pill is-warn">
+                    {t('shopOverviewAttention')}: {(counts.rejected + counts.draft).toLocaleString(locale)}
+                  </span>
+                )}
+                {olderActiveCount > 0 && (
+                  <span className="seller-pill is-muted">
+                    {t('shopOverviewOlder')}: {olderActiveCount.toLocaleString(locale)}
+                  </span>
+                )}
+              </span>
+              <ChevronDown size={16} className="shop-overview-chevron" aria-hidden />
+            </summary>
+
+            <div className="shop-overview-panel">
+              {analyticsSlot && <div className="shop-overview-head">{analyticsSlot}</div>}
+              <div className="shop-overview-stats is-compact">
+                <button
+                  type="button"
+                  className={`shop-stat-tile${counts.rejected + counts.draft > 0 ? ' is-attention' : ''}`}
+                  onClick={() => {
+                    setOlderQueueOnly(false);
+                    setFilter(counts.rejected > 0 ? 'rejected' : 'draft');
+                    boardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }}
+                >
+                  <span className="shop-stat-label">{t('shopOverviewAttention')}</span>
+                  <strong className="shop-stat-value">
+                    {(counts.rejected + counts.draft).toLocaleString(locale)}
+                  </strong>
+                </button>
+                <button
+                  type="button"
+                  className={`shop-stat-tile${olderActiveCount > 0 ? ' is-warn' : ''}`}
+                  onClick={() => {
+                    setOlderQueueOnly((prev) => !prev);
+                    boardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }}
+                >
+                  <span className="shop-stat-label">{t('shopOverviewOlder')}</span>
+                  <strong className="shop-stat-value">{olderActiveCount.toLocaleString(locale)}</strong>
+                </button>
+              </div>
+            </div>
+          </details>
+        )}
+
+        {accountType !== 'business' && analyticsSlot}
+      </div>
     </div>
   );
 }

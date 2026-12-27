@@ -1,4 +1,3 @@
-/* eslint-disable @next/next/no-img-element -- Authorization-checked equipment photos bypass the shared optimizer. */
 'use client';
 
 import { useState, useSyncExternalStore } from 'react';
@@ -6,6 +5,7 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { MessageCircle, Scale, Trash2, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
+import { MediaImage } from '@/components/ui/media-image';
 import { Link } from '@/i18n/navigation';
 import {
   clearCompareItems,
@@ -147,11 +147,12 @@ export function CompareTray() {
                     <th key={item.id} scope="col" className="compare-item-col">
                       <div className="compare-item-head">
                         {item.mediaId && (
-                          <img
+                          <MediaImage
                             src={`/api/media/${item.mediaId}?listing=${item.id}&variant=thumb`}
                             alt=""
-                            loading="lazy"
-                            decoding="async"
+                            width={48}
+                            height={48}
+                            iconSize={16}
                             className="compare-item-thumb"
                           />
                         )}

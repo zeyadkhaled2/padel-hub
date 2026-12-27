@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import {
   AlertTriangle,
   ArrowLeftRight,
+  ChevronDown,
   Info,
   MessageCircle,
   Sparkles,
@@ -79,63 +80,46 @@ export function SellerFeaturedPanel({
     () => dashboard.credits.find((c) => c.status === 'future' && c.valid_from) ?? null,
     [dashboard.credits],
   );
+  const hasActivity =
+    totalAvailable > 0 ||
+    totalFuture > 0 ||
+    dashboard.running_count > 0 ||
+    dashboard.paused_count > 0 ||
+    dashboard.transfers.length > 0;
+  const hasUrgentNotice =
+    dashboard.transfers.length > 0 ||
+    dashboard.account_conversion_hold ||
+    !dashboard.runtime_enabled;
+
+  const summaryParts: string[] = [];
+  if (totalAvailable > 0) {
+    summaryParts.push(t('summaryAvailableCredits', { count: totalAvailable.toLocaleString(locale) }));
+  }
+  if (dashboard.running_count > 0) {
+    summaryParts.push(t('summaryRunning', { count: dashboard.running_count.toLocaleString(locale) }));
+  }
+  if (dashboard.paused_count > 0) {
+    summaryParts.push(t('summaryPaused', { count: dashboard.paused_count.toLocaleString(locale) }));
+  }
 
   return (
     <section
+      id="seller-featured-section"
       className={styles.panel}
       aria-labelledby="seller-featured-dashboard-heading"
       data-seller-featured-dashboard
     >
-      <div className={styles.header}>
-        <div className={styles.headingRow}>
-          <span className={styles.headingIcon} aria-hidden>
-            <Sparkles size={16} />
-          </span>
-          <div>
-            <h2 id="seller-featured-dashboard-heading" className={styles.title}>
-              {t('dashboardTitle')}
-            </h2>
-            <p className={styles.subtitle}>{t('dashboardSubtitle')}</p>
-          </div>
-        </div>
-        {nearestExpiry && (
-          <p className={styles.metricMeta}>
-            {t('nearestCreditExpiry', { date: formatCairo(nearestExpiry, locale) })}
-          </p>
-        )}
-      </div>
-
-      {!dashboard.runtime_enabled && <p role="status">{t('deliveryOff')}</p>}
-      {dashboard.account_conversion_hold && <p role="status">{t('conversionHold')}</p>}
-      <dl className={styles.metrics}>
-        <div className={styles.metricCard} data-featured-metric="credits-3d">
-          <dt className={styles.metricLabel}>{t('metricCredits3d')}</dt>
-          <dd className={styles.metricValue}>{dashboard.available_3d.toLocaleString(locale)}</dd>
-        </div>
-        <div className={styles.metricCard} data-featured-metric="credits-7d">
-          <dt className={styles.metricLabel}>{t('metricCredits7d')}</dt>
-          <dd className={styles.metricValue}>{dashboard.available_7d.toLocaleString(locale)}</dd>
-        </div>
-        <div className={styles.metricCard} data-featured-metric="running">
-          <dt className={styles.metricLabel}>{t('metricRunning')}</dt>
-          <dd className={styles.metricValue}>{dashboard.running_count.toLocaleString(locale)}</dd>
-        </div>
-        <div className={styles.metricCard} data-featured-metric="paused">
-          <dt className={styles.metricLabel}>{t('metricPaused')}</dt>
-          <dd className={styles.metricValue}>{dashboard.paused_count.toLocaleString(locale)}</dd>
-        </div>
-      </dl>
-
-      {totalFuture > 0 && nextFutureCredit?.valid_from && (
-        <div className={`${styles.notice} ${styles.noticeInfo}`} data-featured-future-credits>
-          <Info size={16} aria-hidden />
-          <span>
-            {t('futureCreditsSummary', {
-              count: totalFuture,
-              date: formatCairo(nextFutureCredit.valid_from, locale),
-            })}
-          </span>
-        </div>
+      {!dashboard.runtime_enabled && (
+        <p role="status" className={`${styles.notice} ${styles.noticeWarning}`}>
+          <AlertTriangle size={16} aria-hidden />
+          <span>{t('deliveryOff')}</span>
+        </p>
+      )}
+      {dashboard.account_conversion_hold && (
+        <p role="status" className={`${styles.notice} ${styles.noticeWarning}`}>
+          <AlertTriangle size={16} aria-hidden />
+          <span>{t('conversionHold')}</span>
+        </p>
       )}
 
       {dashboard.transfers.length > 0 && (
@@ -176,27 +160,99 @@ export function SellerFeaturedPanel({
         </div>
       )}
 
-      {totalAvailable === 0 &&
-        totalFuture === 0 &&
-        dashboard.running_count === 0 &&
-        dashboard.paused_count === 0 &&
-        dashboard.transfers.length === 0 && (
-          <div className={styles.emptyCredits} data-featured-empty-credits>
-            <span>{t('noCreditsDashboardHint')}</span>
-            {supportHref ? (
-              <Button asChild variant="secondary">
-                <a href={supportHref} target="_blank" rel="noopener noreferrer">
-                  <MessageCircle size={15} aria-hidden />
-                  <span>{t('contactAdminForCredits')}</span>
-                </a>
-              </Button>
-            ) : (
-              <Button asChild variant="secondary">
-                <Link href="/plans">{t('viewPlansCta')}</Link>
-              </Button>
-            )}
-          </div>
-        )}
+      <details className={styles.disclosure} open={hasActivity || hasUrgentNotice}>
+        <summary className={styles.disclosureSummary}>
+          <span className={styles.headingRow}>
+            <span className={styles.headingIcon} aria-hidden>
+              <Sparkles size={15} />
+            </span>
+            <h2 id="seller-featured-dashboard-heading" className={styles.title}>
+              {t('dashboardTitle')}
+            </h2>
+          </span>
+
+          <span className={styles.summaryEnd}>
+            <span className={styles.summaryMeta}>
+              {summaryParts.length > 0 ? summaryParts.join(' · ') : t('summaryEmptyAction')}
+            </span>
+            <ChevronDown size={16} className={styles.chevron} aria-hidden />
+          </span>
+        </summary>
+
+        <div className={styles.disclosureBody}>
+          {hasActivity ? (
+            <>
+              <dl className={styles.metrics}>
+                <div className={styles.metricCard} data-featured-metric="credits-3d">
+                  <dt className={styles.metricLabel}>{t('metricCredits3d')}</dt>
+                  <dd className={styles.metricValue}>{dashboard.available_3d.toLocaleString(locale)}</dd>
+                </div>
+                <div className={styles.metricCard} data-featured-metric="credits-7d">
+                  <dt className={styles.metricLabel}>{t('metricCredits7d')}</dt>
+                  <dd className={styles.metricValue}>{dashboard.available_7d.toLocaleString(locale)}</dd>
+                </div>
+                <div className={styles.metricCard} data-featured-metric="running">
+                  <dt className={styles.metricLabel}>{t('metricRunning')}</dt>
+                  <dd className={styles.metricValue}>{dashboard.running_count.toLocaleString(locale)}</dd>
+                </div>
+                <div className={styles.metricCard} data-featured-metric="paused">
+                  <dt className={styles.metricLabel}>{t('metricPaused')}</dt>
+                  <dd className={styles.metricValue}>{dashboard.paused_count.toLocaleString(locale)}</dd>
+                </div>
+              </dl>
+
+              {nearestExpiry && (
+                <p className={styles.metricMeta}>
+                  {t('nearestCreditExpiry', { date: formatCairo(nearestExpiry, locale) })}
+                </p>
+              )}
+
+              {totalFuture > 0 && nextFutureCredit?.valid_from && (
+                <div className={`${styles.notice} ${styles.noticeInfo}`} data-featured-future-credits>
+                  <Info size={16} aria-hidden />
+                  <span>
+                    {t('futureCreditsSummary', {
+                      count: totalFuture,
+                      date: formatCairo(nextFutureCredit.valid_from, locale),
+                    })}
+                  </span>
+                </div>
+              )}
+
+              <div className={styles.supportRow}>
+                {supportHref ? (
+                  <Button asChild variant="secondary" size="sm">
+                    <a href={supportHref} target="_blank" rel="noopener noreferrer">
+                      <MessageCircle size={15} aria-hidden />
+                      <span>{t('contactAdminForCredits')}</span>
+                    </a>
+                  </Button>
+                ) : (
+                  <Button asChild variant="secondary" size="sm">
+                    <Link href="/plans">{t('viewPlansCta')}</Link>
+                  </Button>
+                )}
+              </div>
+            </>
+          ) : (
+            <div className={styles.emptyCredits} data-featured-empty-credits>
+              <span>{t('noCreditsDashboardHint')}</span>
+              {supportHref ? (
+                <Button asChild variant="secondary" size="sm">
+                  <a href={supportHref} target="_blank" rel="noopener noreferrer">
+                    <MessageCircle size={15} aria-hidden />
+                    <span>{t('contactAdminForCredits')}</span>
+                  </a>
+                </Button>
+              ) : (
+                <Button asChild variant="secondary" size="sm">
+                  <Link href="/plans">{t('viewPlansCta')}</Link>
+                </Button>
+              )}
+            </div>
+          )}
+        </div>
+      </details>
     </section>
   );
 }

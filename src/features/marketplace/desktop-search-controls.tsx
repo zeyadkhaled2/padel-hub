@@ -474,12 +474,12 @@ export function DesktopSearchControls({
                     <SheetTitle>{labels.filtersTitle}</SheetTitle>
                   </SheetHeader>
 
-                  <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-y-contain px-5 py-4">
+                  <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-y-contain px-4 py-3.5 sm:px-5 sm:py-4">
                     <fieldset className="space-y-2">
                       <legend className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
                         {labels.category}
                       </legend>
-                      <div className="flex flex-wrap gap-2">
+                      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                         {[{ value: '', label: labels.allCategories }, ...options.categories].map(
                           (opt) => {
                             const active = draft.category === opt.value;
@@ -490,10 +490,10 @@ export function DesktopSearchControls({
                                 aria-pressed={active}
                                 onClick={() => handleDraftCategory(opt.value)}
                                 className={cn(
-                                  'inline-flex min-h-10 items-center rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors',
+                                  'inline-flex min-h-10 w-full items-center justify-center rounded-[var(--radius-control)] border px-2.5 py-1.5 text-center text-[13px] font-semibold transition-colors',
                                   active
-                                    ? 'bg-primary text-primary-foreground'
-                                    : 'bg-secondary/70 text-foreground hover:bg-secondary',
+                                    ? 'border-primary bg-primary text-primary-foreground'
+                                    : 'border-border/70 bg-secondary/50 text-foreground hover:bg-secondary',
                                 )}
                               >
                                 {opt.label}
@@ -510,7 +510,7 @@ export function DesktopSearchControls({
                           <legend className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
                             {labels.condition}
                           </legend>
-                          <div className="flex flex-wrap gap-2">
+                          <div className="grid grid-cols-3 gap-2">
                             {[{ value: '', label: labels.anyCondition }, ...options.conditions].map(
                               (opt) => {
                                 const active = draft.condition === opt.value;
@@ -523,10 +523,10 @@ export function DesktopSearchControls({
                                       setDraft((prev) => ({ ...prev, condition: opt.value }))
                                     }
                                     className={cn(
-                                      'inline-flex min-h-10 items-center rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors',
+                                      'inline-flex min-h-10 w-full items-center justify-center rounded-[var(--radius-control)] border px-2.5 py-1.5 text-center text-[13px] font-semibold transition-colors',
                                       active
-                                        ? 'bg-primary text-primary-foreground'
-                                        : 'bg-secondary/70 text-foreground hover:bg-secondary',
+                                        ? 'border-primary bg-primary text-primary-foreground'
+                                        : 'border-border/70 bg-secondary/50 text-foreground hover:bg-secondary',
                                     )}
                                   >
                                     {opt.label}
@@ -542,7 +542,7 @@ export function DesktopSearchControls({
                             <legend className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
                               {labels.offer}
                             </legend>
-                            <div className="flex flex-wrap gap-2">
+                            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                               {[{ value: '', label: labels.all }, ...options.offers].map(
                                 (opt) => {
                                   const active = draft.offer === opt.value;
@@ -555,10 +555,10 @@ export function DesktopSearchControls({
                                         setDraft((prev) => ({ ...prev, offer: opt.value }))
                                       }
                                       className={cn(
-                                        'inline-flex min-h-10 items-center rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors',
+                                        'inline-flex min-h-10 w-full items-center justify-center rounded-[var(--radius-control)] border px-2.5 py-1.5 text-center text-[13px] font-semibold transition-colors',
                                         active
-                                          ? 'bg-primary text-primary-foreground'
-                                          : 'bg-secondary/70 text-foreground hover:bg-secondary',
+                                          ? 'border-primary bg-primary text-primary-foreground'
+                                          : 'border-border/70 bg-secondary/50 text-foreground hover:bg-secondary',
                                       )}
                                     >
                                       {opt.label}

@@ -15,10 +15,64 @@
   scroll-padding-inline-start: 12px;
 }
 
+.finderHeader {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  margin-block-end: 12px;
+}
+
+.finderTitleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  inline-size: 100%;
+}
+
+.finderClose {
+  flex: none;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+
+.finderClose:hover {
+  background: var(--surface-soft);
+  color: var(--text);
+}
+
+.finderDesc {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.finderGrid3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.finderGrid4 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (min-width: 520px) {
+  .finderGrid4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 .finderPill {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  justify-content: center;
+  inline-size: 100%;
+  text-align: center;
 }
 
 .finderPill[aria-pressed='true'] {
@@ -29,6 +83,30 @@
 
 :global([data-theme='dark']) .finderPill[aria-pressed='true'] {
   color: #0b0b0d;
+}
+
+.finderViewLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 30px;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.finderViewLink:hover {
+  background: var(--surface-soft);
+  color: var(--text);
+}
+
+.finderViewLink:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .finderEmpty {

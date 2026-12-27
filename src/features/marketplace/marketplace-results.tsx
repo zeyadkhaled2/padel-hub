@@ -148,8 +148,15 @@ export async function MarketplaceResults({ values, initialView }: { values: Mark
   const gridSlot =
     result.status === 'ok' && result.items.length > 0 ? (
       <div className="listing-grid">
-        {result.items.slice(featuredCount).map((listing) => (
-          <PublicCard key={listing.id} listing={listing} showUsedCondition showSave referenceTime={referenceTime} />
+        {result.items.slice(featuredCount).map((listing, index) => (
+          <PublicCard
+            key={listing.id}
+            listing={listing}
+            showUsedCondition
+            showSave
+            priority={index < 4}
+            referenceTime={referenceTime}
+          />
         ))}
       </div>
     ) : null;

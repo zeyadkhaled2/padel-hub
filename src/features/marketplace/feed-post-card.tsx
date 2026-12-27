@@ -20,6 +20,7 @@ import {
   ChevronRight,
   Heart,
   Image as ImageIcon,
+  ImageOff,
   MessageCircle,
   Share2,
 } from 'lucide-react';
@@ -285,24 +286,26 @@ export function FeedPostCard({ item, isSaved, busy, onSave, priority = false }: 
           />
           {!isLoaded && (
             <span className={isBroken ? 'feed-post-photo-unavailable' : 'card-photo-skeleton'} aria-hidden="true">
-              <SkeletonPhotoIcon size={40} />
+              {isBroken ? <ImageOff size={30} /> : <SkeletonPhotoIcon size={40} />}
             </span>
           )}
-          <img
-            key={src}
-            ref={imgRef}
-            src={src}
-            alt={item.title}
-            width={800}
-            height={600}
-            loading={priority ? 'eager' : 'lazy'}
-            fetchPriority={priority ? 'high' : 'auto'}
-            decoding="async"
-            draggable={false}
-            className={`feed-post-img${isBroken ? ' is-broken' : isLoaded ? ' is-loaded' : ' is-loading'}`}
-            onLoad={(event) => revealPhoto(event.currentTarget)}
-            onError={() => setPhoto({ src, backdrop: false, failed: true })}
-          />
+          {!isBroken && (
+            <img
+              key={src}
+              ref={imgRef}
+              src={src}
+              alt={item.title}
+              width={800}
+              height={600}
+              loading={priority ? 'eager' : 'lazy'}
+              fetchPriority={priority ? 'high' : 'auto'}
+              decoding="async"
+              draggable={false}
+              className={`feed-post-img${isLoaded ? ' is-loaded' : ' is-loading'}`}
+              onLoad={(event) => revealPhoto(event.currentTarget)}
+              onError={() => setPhoto({ src, backdrop: false, failed: true })}
+            />
+          )}
 
           {count > 1 && (
             <>

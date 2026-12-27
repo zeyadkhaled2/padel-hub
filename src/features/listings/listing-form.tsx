@@ -1,6 +1,6 @@
 'use client';
 import { Button } from '@/components/ui/button';
-/* eslint-disable @next/next/no-img-element -- Owner preview photos bypass the shared optimizer. */
+import { MediaImage } from '@/components/ui/media-image';
 
 import { useActionState, useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
@@ -1536,12 +1536,27 @@ export function ListingForm({
           <form
             id="listing-editor-form"
             ref={formRef}
+            onKeyDown={(event) => {
+              // Pressing Enter in an ordinary input must never accidentally submit for moderation.
+              if (
+                editable &&
+                event.key === 'Enter' &&
+                event.target instanceof HTMLInputElement &&
+                !['submit', 'button', 'reset'].includes(event.target.type)
+              ) {
+                event.preventDefault();
+              }
+            }}
             onReset={(event) => {
               // React resets uncontrolled fields after a form action, even on validation errors.
               if (editable) event.preventDefault();
             }}
             onSubmit={(event) => {
               const submitter = (event.nativeEvent as SubmitEvent).submitter;
+              if (editable && !submitter) {
+                event.preventDefault();
+                return;
+              }
               const intent =
                 submitter instanceof HTMLButtonElement || submitter instanceof HTMLInputElement
                   ? submitter.value
@@ -2225,131 +2240,158 @@ export function ListingForm({
                   )}
 
                   {/* Stage 2 (continued): Safe Buyer Preview & Submission Guidance */}
-                    <section className="editor-section editor-buyer-preview" aria-labelledby="buyer-preview-heading">
-                      <div className="editor-section-head">
-                        <h2 id="buyer-preview-heading">{t('buyerPreviewHeading')}</h2>
-                        <span
-                          className={`seller-pill ${
-                            effectiveProfile?.is_public &&
-                            effectiveProfile?.public_contact_consent &&
-                            effectiveProfile?.whatsapp_e164
-                              ? 'is-ready'
-                              : 'is-warn'
-                          }`}
-                        >
-                          {effectiveProfile?.is_public &&
+                    {(() => {
+                      const previewContactReady = Boolean(
+                        effectiveProfile?.is_public &&
                           effectiveProfile?.public_contact_consent &&
-                          effectiveProfile?.whatsapp_e164
-                            ? t('dashboardContactOn')
-                            : t('dashboardContactOff')}
-                        </span>
-                      </div>
-                      <p className="field-hint">
-                        {effectiveProfile?.is_public &&
-                        effectiveProfile?.public_contact_consent &&
-                        effectiveProfile?.whatsapp_e164
-                          ? t('buyerPreviewPublicNote')
-                          : t('buyerPreviewPrivateNote')}
-                      </p>
-                      <div className="editor-preview-card">
-                        {effectiveMediaIds[0] ? (
-                          <img
-                            src={`/api/media/${effectiveMediaIds[0]}?variant=card`}
-                            alt={displayTitle || photos(currentCategory)}
-                            width={112}
-                            height={112}
-                            className="editor-preview-thumb"
-                          />
-                        ) : (
-                          <div className="editor-preview-thumb is-empty" aria-hidden="true" />
-                        )}
-                        <div className="editor-preview-meta">
-                          <strong><bdi>{(livePatch?.title ?? displayTitle) || t(`newListingTitle.${currentCategory}`)}</bdi></strong>
-                          <p className="editor-preview-price">
-                            {(() => {
-                              const livePrice = livePatch ? livePatch.price_egp : (value('price_egp') ? Number(value('price_egp')) : null);
-                              if (currentOffer === 'swap') return t('swap');
-                              return livePrice !== null && !Number.isNaN(livePrice)
-                                ? market('price', { amount: formatAmount(livePrice, locale) })
-                                : t('dashboardPriceUnset');
-                            })()}
-                          </p>
-                          <p className="field-hint">
-                            {currentCondition ? t(currentCondition) : '—'}
-                            {currentGov ? ` · ${account(`governorates.${currentGov}`)}` : ''}
-                          </p>
-                          <div className="editor-preview-shortcuts">
-                            <button type="button" className="text-link editor-preview-edit-btn" onClick={() => setActiveStep(1)}>
-                              {t('stage1Title')}
-                            </button>
-                            <button type="button" className="text-link editor-preview-edit-btn" onClick={() => jumpToReadinessItem('offer')}>
-                              {t('rejectionJumpOffer')}
-                            </button>
+                          effectiveProfile?.whatsapp_e164,
+                      );
+                      const previewDetailsText = (
+                        livePatch?.condition_disclosure ||
+                        livePatch?.description ||
+                        value('condition_disclosure') ||
+                        value('description') ||
+                        ''
+                      ).trim();
+                      return (
+                        <section className="editor-section editor-buyer-preview" aria-labelledby="buyer-preview-heading">
+                          <div className="editor-section-head">
+                            <h2 id="buyer-preview-heading">{t('buyerPreviewHeading')}</h2>
+                            {!previewContactReady && (
+                              <span className="seller-pill is-warn">
+                                {t('dashboardContactOff')}
+                              </span>
+                            )}
                           </div>
-                        </div>
-                      </div>
-                      <details className="editor-preview-expand">
-                        <summary>{t('buyerPreviewExpand')}</summary>
-                        <div className="editor-preview-expand-body">
-                          <p className="field-hint">
-                            {livePatch?.condition_disclosure ||
-                              livePatch?.description ||
-                              value('condition_disclosure') ||
-                              value('description') ||
-                              t('draftVsSubmitHint')}
-                          </p>
-                        </div>
-                      </details>
-                      <p className="field-hint editor-draft-submit-hint">{t('draftVsSubmitHint')}</p>
-                    </section>
+                          {!previewContactReady && (
+                            <p className="field-hint">{t('buyerPreviewPrivateNote')}</p>
+                          )}
+                          <div className="editor-preview-card">
+                            {effectiveMediaIds[0] ? (
+                              <MediaImage
+                                src={`/api/media/${effectiveMediaIds[0]}?variant=card`}
+                                alt={displayTitle || photos(currentCategory)}
+                                width={112}
+                                height={112}
+                                iconSize={24}
+                                className="editor-preview-thumb"
+                              />
+                            ) : (
+                              <div className="editor-preview-thumb is-empty" aria-hidden="true" />
+                            )}
+                            <div className="editor-preview-meta">
+                              <strong><bdi>{(livePatch?.title ?? displayTitle) || t(`newListingTitle.${currentCategory}`)}</bdi></strong>
+                              <p className="editor-preview-price">
+                                {(() => {
+                                  const livePrice = livePatch ? livePatch.price_egp : (value('price_egp') ? Number(value('price_egp')) : null);
+                                  if (currentOffer === 'swap') return t('swap');
+                                  return livePrice !== null && !Number.isNaN(livePrice)
+                                    ? market('price', { amount: formatAmount(livePrice, locale) })
+                                    : t('dashboardPriceUnset');
+                                })()}
+                              </p>
+                              <p className="field-hint">
+                                {[
+                                  currentCondition ? t(currentCondition) : null,
+                                  currentOffer ? t(currentOffer) : null,
+                                  currentGov ? account(`governorates.${currentGov}`) : null,
+                                ]
+                                  .filter(Boolean)
+                                  .join(' · ') || '—'}
+                              </p>
+                              <div className="editor-preview-shortcuts">
+                                <button type="button" className="text-link editor-preview-edit-btn" onClick={() => setActiveStep(1)}>
+                                  {t('stage1Title')}
+                                </button>
+                                <button type="button" className="text-link editor-preview-edit-btn" onClick={() => jumpToReadinessItem('offer')}>
+                                  {t('rejectionJumpOffer')}
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                          {previewDetailsText && (
+                            <details className="editor-preview-expand">
+                              <summary>{t('buyerPreviewExpand')}</summary>
+                              <div className="editor-preview-expand-body">
+                                <p className="field-hint">{previewDetailsText}</p>
+                              </div>
+                            </details>
+                          )}
+                          <p className="field-hint editor-draft-submit-hint">{t('draftVsSubmitHint')}</p>
+                        </section>
+                      );
+                    })()}
                   </div>
 
                   <div className="editor-step-footer-nav">
                     {activeStep === 2 ? (
                       <>
-                        {!isDraftWizard && (
-                          <Button
+                        <Button
                           type="button"
                           variant="secondary"
                           onClick={() => setActiveStep(1)}
                         >
                           <span>{t('stepBack')}</span>
                         </Button>
-                        )}
+                        <div className="editor-step-footer-actions">
+                          <Button
+                            type="submit"
+                            variant="secondary"
+                            name="intent"
+                            value="save"
+                            formNoValidate
+                            disabled={formLocked}
+                          >
+                            <Save size={15} aria-hidden />
+                            <span>{t('save')}</span>
+                          </Button>
+                          {atListingLimit ? (
+                            <Button asChild variant="primary" className="editor-primary-submit-btn">
+                              <Link href="/plans">
+                                <Sparkles size={15} aria-hidden />
+                                <span>{t('quotaViewPlans')}</span>
+                              </Link>
+                            </Button>
+                          ) : (
+                            <Button
+                              type="submit"
+                              variant="primary"
+                              name="intent"
+                              value="submit"
+                              disabled={formLocked}
+                              className="editor-primary-submit-btn"
+                            >
+                              <Send size={15} aria-hidden />
+                              <span>{t('submit')}</span>
+                            </Button>
+                          )}
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        {!isDraftWizard ? (
+                          <Button
+                            type="submit"
+                            variant="secondary"
+                            name="intent"
+                            value="save"
+                            formNoValidate
+                            disabled={formLocked}
+                          >
+                            <Save size={15} aria-hidden />
+                            <span>{t('save')}</span>
+                          </Button>
+                        ) : <span aria-hidden="true" />}
                         <Button
-                          type="submit"
-                          variant="secondary"
-                          name="intent"
-                          value="save"
-                          formNoValidate
-                          disabled={formLocked}
+                          type="button"
+                          variant="primary"
+                          disabled={!canContinue}
+                          onClick={continueToOffer}
+                          className="editor-primary-submit-btn"
                         >
-                          <Save size={15} aria-hidden />
-                          <span>{t('save')}</span>
+                          <span>{t('stepContinue')}</span>
                         </Button>
                       </>
-                    ) : !isDraftWizard ? (
-                      <Button
-                        type="submit"
-                        variant="secondary"
-                        name="intent"
-                        value="save"
-                        formNoValidate
-                        disabled={formLocked}
-                      >
-                        <Save size={15} aria-hidden />
-                        <span>{t('save')}</span>
-                      </Button>
-                    ) : null}
-                    {activeStep === 1 && (
-                      <Button
-                        type="button"
-                        variant="primary"
-                        disabled={!canContinue}
-                        onClick={continueToOffer}
-                      >
-                        <span>{t('stepContinue')}</span>
-                      </Button>
                     )}
                   </div>
                 </div>
@@ -2537,11 +2579,12 @@ export function ListingForm({
                 <div className="editor-thumb-strip">
                   {effectiveMediaIds.map((mediaId, index) => (
                     <div key={mediaId} className="editor-thumb-item">
-                      <img
+                      <MediaImage
                         src={`/api/media/${mediaId}?variant=thumb`}
                         alt={photos('photoAlt', { number: index + 1 })}
                         width={120}
                         height={90}
+                        iconSize={18}
                       />
                     </div>
                   ))}
@@ -2563,44 +2606,75 @@ export function ListingForm({
 
           {editable && (
             <div id="editor-section-review" className="editor-summary-panel">
-              <div className="editor-summary-head">
-                <h2>{t('checklistTitle')}</h2>
-                <span
-                  dir="ltr"
-                  className={`editor-summary-count${readiness.readyToSubmit ? ' is-ready' : ''}`}
-                >
-                  {doneCount} / {orderedReadiness.length}
-                </span>
-              </div>
-
-              <ul className="editor-checklist">
-                {orderedReadiness.map((item) => {
-                  const labelText = t(`checklist.${item.key}`, {
-                    min: MIN_LISTING_PHOTOS,
-                    max: MAX_LISTING_PHOTOS,
-                  });
-                  return (
-                    <li key={item.key} className={item.done ? 'is-done' : ''}>
-                      {item.done ? (
+              {readiness.readyToSubmit ? (
+                <details className="editor-checklist-ready">
+                  <summary className="editor-checklist-ready-summary">
+                    <span className="editor-checklist-ready-main">
+                      <CheckCircle2 size={17} aria-hidden />
+                      <h2 className="editor-checklist-ready-title">{t('checklistReadyStatus')}</h2>
+                    </span>
+                    <span className="editor-checklist-ready-end">
+                      <span dir="ltr" className="editor-summary-count is-ready">
+                        {doneCount} / {orderedReadiness.length}
+                      </span>
+                      <ChevronDown size={15} className="editor-checklist-ready-chevron" aria-hidden />
+                    </span>
+                  </summary>
+                  <ul className="editor-checklist editor-checklist-collapsed-list">
+                    {orderedReadiness.map((item) => (
+                      <li key={item.key} className="is-done">
                         <div className="editor-checklist-done">
-                          <CheckCircle2 size={16} aria-hidden />
-                          <span>{labelText}</span>
+                          <CheckCircle2 size={15} aria-hidden />
+                          <span>
+                            {t(`checklist.${item.key}`, {
+                              min: MIN_LISTING_PHOTOS,
+                              max: MAX_LISTING_PHOTOS,
+                            })}
+                          </span>
                         </div>
-                      ) : (
-                        <button
-                          type="button"
-                          className="editor-checklist-btn"
-                          onClick={() => jumpToReadinessItem(item.key)}
-                        >
-                          <Circle size={16} aria-hidden />
-                          <span>{labelText}</span>
-                          <ChevronRight size={14} className="icon-directional" aria-hidden />
-                        </button>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              ) : (
+                <>
+                  <div className="editor-summary-head">
+                    <h2>{t('checklistTitle')}</h2>
+                    <span dir="ltr" className="editor-summary-count">
+                      {doneCount} / {orderedReadiness.length}
+                    </span>
+                  </div>
+
+                  <ul className="editor-checklist">
+                    {orderedReadiness.map((item) => {
+                      const labelText = t(`checklist.${item.key}`, {
+                        min: MIN_LISTING_PHOTOS,
+                        max: MAX_LISTING_PHOTOS,
+                      });
+                      return (
+                        <li key={item.key} className={item.done ? 'is-done' : ''}>
+                          {item.done ? (
+                            <div className="editor-checklist-done">
+                              <CheckCircle2 size={16} aria-hidden />
+                              <span>{labelText}</span>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              className="editor-checklist-btn"
+                              onClick={() => jumpToReadinessItem(item.key)}
+                            >
+                              <Circle size={16} aria-hidden />
+                              <span>{labelText}</span>
+                              <ChevronRight size={14} className="icon-directional" aria-hidden />
+                            </button>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </>
+              )}
 
               {feedbackText && (
                 <div
@@ -2668,33 +2742,6 @@ export function ListingForm({
                   </div>
                 </div>
               )}
-
-              <div className="editor-summary-actions">
-                {atListingLimit ? (
-                  <Button variant="secondary" className="editor-summary-submit"
-                    type="submit"
-                    form="listing-editor-form"
-                    name="intent"
-                    value="save"
-                    formNoValidate
-                    disabled={formLocked}
-                  >
-                    <Save size={15} aria-hidden />
-                    <span>{t('save')}</span>
-                  </Button>
-                ) : (
-                  <Button variant="primary" className="editor-summary-submit"
-                    type="submit"
-                    form="listing-editor-form"
-                    name="intent"
-                    value="submit"
-                    disabled={formLocked}
-                  >
-                    <Send size={15} aria-hidden />
-                    <span>{t('submit')}</span>
-                  </Button>
-                )}
-              </div>
             </div>
           )}
         </aside>
@@ -2765,12 +2812,33 @@ export function ListingForm({
           )}
 
           {/* Keep the clicked Continue button from becoming a submitter during the same click. */}
-          <div className="editor-island-actions" key={activeStep}>
+          <div
+            className={`editor-island-actions ${
+              activeStep === 1
+                ? isDraftWizard
+                  ? 'is-single'
+                  : 'is-pair'
+                : isDraftWizard
+                  ? 'is-pair'
+                  : 'is-triple'
+            }`}
+            key={activeStep}
+          >
             {activeStep === 1 ? (
               <>
+                <Button
+                  variant="primary"
+                  className="editor-island-submit"
+                  type="button"
+                  disabled={!canContinue}
+                  onClick={continueToOffer}
+                >
+                  <span>{t('stepContinue')}</span>
+                </Button>
                 {!isDraftWizard && (
                   <Button
                     variant="secondary"
+                    className="editor-island-secondary"
                     type="submit"
                     form="listing-editor-form"
                     name="intent"
@@ -2781,27 +2849,28 @@ export function ListingForm({
                     <span>{t('save')}</span>
                   </Button>
                 )}
-                <Button
-                  variant="primary"
-                  className="editor-island-submit"
-                  type="button"
-                  disabled={!canContinue}
-                  onClick={continueToOffer}
-                >
-                  <span>{t('stepContinue')}</span>
-                </Button>
               </>
             ) : atListingLimit ? (
               <>
-                {!isDraftWizard && (
-                  <Button variant="secondary"
-                  type="button"
-                  onClick={() => setActiveStep(1)}
-                >
-                  <span>{t('stepBack')}</span>
+                <Button asChild variant="primary" className="editor-island-submit">
+                  <Link href="/plans">
+                    <Sparkles size={15} aria-hidden />
+                    <span>{t('quotaViewPlans')}</span>
+                  </Link>
                 </Button>
+                {!isDraftWizard && (
+                  <Button
+                    variant="secondary"
+                    className="editor-island-secondary"
+                    type="button"
+                    onClick={() => setActiveStep(1)}
+                  >
+                    <span>{t('stepBack')}</span>
+                  </Button>
                 )}
-                <Button variant="secondary" className="editor-island-submit"
+                <Button
+                  variant="secondary"
+                  className="editor-island-secondary"
                   type="submit"
                   form="listing-editor-form"
                   name="intent"
@@ -2810,43 +2879,43 @@ export function ListingForm({
                   disabled={formLocked}
                 >
                   <span>{t('save')}</span>
-                </Button>
-                <Button asChild variant="primary" className="editor-island-submit">
-                  <Link href="/plans">
-                    <Sparkles size={14} aria-hidden />
-                    <span>{t('quotaViewPlans')}</span>
-                  </Link>
                 </Button>
               </>
             ) : (
               <>
-                {!isDraftWizard && (
-                  <Button
-                  variant="secondary"
-                  type="button"
-                  onClick={() => setActiveStep(1)}
-                >
-                  <span>{t('stepBack')}</span>
-                </Button>
-                )}
-                <Button variant="secondary"
-                  type="submit"
-                  form="listing-editor-form"
-                  name="intent"
-                  value="save"
-                  formNoValidate
-                  disabled={formLocked}
-                >
-                  <span>{t('save')}</span>
-                </Button>
-                <Button variant="primary" className="editor-island-submit"
+                <Button
+                  variant="primary"
+                  className="editor-island-submit"
                   type="submit"
                   form="listing-editor-form"
                   name="intent"
                   value="submit"
                   disabled={formLocked}
                 >
+                  <Send size={15} aria-hidden />
                   <span>{t('submit')}</span>
+                </Button>
+                {!isDraftWizard && (
+                  <Button
+                    variant="secondary"
+                    className="editor-island-secondary"
+                    type="button"
+                    onClick={() => setActiveStep(1)}
+                  >
+                    <span>{t('stepBack')}</span>
+                  </Button>
+                )}
+                <Button
+                  variant="secondary"
+                  className="editor-island-secondary"
+                  type="submit"
+                  form="listing-editor-form"
+                  name="intent"
+                  value="save"
+                  formNoValidate
+                  disabled={formLocked}
+                >
+                  <span>{t('save')}</span>
                 </Button>
               </>
             )}

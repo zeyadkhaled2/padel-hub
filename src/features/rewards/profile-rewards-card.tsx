@@ -64,7 +64,7 @@ export function ProfileRewardsCard({
   const busy = controlledBusy ?? localBusy;
   const feedback = controlledFeedback !== undefined ? controlledFeedback : localFeedback;
 
-  if (!data.has_profile) return null;
+  if (!data.has_profile || data.account_type === 'business') return null;
 
   const progress = computeNextRewardProgress(
     data.spendable_balance,
@@ -197,93 +197,87 @@ export function ProfileRewardsCard({
         </Link>
       </div>
 
-      {data.account_type === 'business' ? (
-        <p className={styles.mutedText}>{t('businessBannerBody')}</p>
-      ) : (
-        <>
-          <div className={styles.progressWrap}>
-            <div className={styles.progressGoalRow}>
-              <span className={styles.mutedText}>{progressText}</span>
-              {progress.ready && (
-                <Link href="/community?tab=rewards" className={styles.quietLink}>
-                  {t('progressReadyLink')}
-                </Link>
-              )}
-            </div>
-            <div
-              className={styles.progressTrack}
-              role="progressbar"
-              aria-valuenow={progress.currentPoints}
-              aria-valuemin={0}
-              aria-valuemax={progress.targetPoints}
-              aria-label={progressText}
-            >
-              <div
-                className={styles.progressFill}
-                style={{ inlineSize: `${progress.percent}%` }}
-              />
-            </div>
-          </div>
-
-          <div className={styles.profileRewardsWeeklyRow}>
-            {data.weekly_share.collected_this_week ? (
-              <span
-                className={styles.collectedLine}
-                data-rewards-collected="true"
-                data-rewards-next-reset
-              >
-                <CheckCircle2 size={15} aria-hidden />
-                <span>{t('shareCollectedCompact', { date: nextResetDate })}</span>
-              </span>
-            ) : data.weekly_share.eligible ? (
-              <div className={styles.actionRow} data-rewards-collected="false">
-                <Button
-                  type="button"
-                  variant="primary"
-                  disabled={busy}
-                  onClick={() => handleQuickShare('share_profile')}
-                >
-                  <Share2 size={15} aria-hidden />
-                  <span>{t('shareProfileEarnCta')}</span>
-                </Button>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  disabled={busy}
-                  onClick={() => handleQuickShare('copy_link')}
-                >
-                  <Link2 size={15} aria-hidden />
-                  <span>{t('shareActionCopyLink')}</span>
-                </Button>
-              </div>
-            ) : (
-              <p className={styles.mutedText} data-rewards-ineligible>
-                {data.weekly_share.ineligible_reason === 'profile_private'
-                  ? t('shareNeedPublicShort')
-                  : data.weekly_share.ineligible_reason === 'active_ad_required'
-                    ? t('shareNeedActiveAdShort')
-                    : t('shareNeedProfile')}
-              </p>
-            )}
-          </div>
-
-          {/* Always announce status changes to screen readers without duplicating collected UI. */}
-          <span className="sr-only" role="status" aria-live="polite" data-rewards-announcement>
-            {feedback?.text ?? ''}
-          </span>
-
-          {showVisibleFeedback && feedback && (
-            <p
-              role={feedback.tone === 'error' ? 'alert' : 'status'}
-              data-rewards-feedback={feedback.tone}
-              className={`${styles.statusMessage} ${
-                feedback.tone === 'error' ? styles.pillDanger : styles.pillNeutral
-              }`}
-            >
-              {feedback.text}
-            </p>
+      <div className={styles.progressWrap}>
+        <div className={styles.progressGoalRow}>
+          <span className={styles.mutedText}>{progressText}</span>
+          {progress.ready && (
+            <Link href="/community?tab=rewards" className={styles.quietLink}>
+              {t('progressReadyLink')}
+            </Link>
           )}
-        </>
+        </div>
+        <div
+          className={styles.progressTrack}
+          role="progressbar"
+          aria-valuenow={progress.currentPoints}
+          aria-valuemin={0}
+          aria-valuemax={progress.targetPoints}
+          aria-label={progressText}
+        >
+          <div
+            className={styles.progressFill}
+            style={{ inlineSize: `${progress.percent}%` }}
+          />
+        </div>
+      </div>
+
+      <div className={styles.profileRewardsWeeklyRow}>
+        {data.weekly_share.collected_this_week ? (
+          <span
+            className={styles.collectedLine}
+            data-rewards-collected="true"
+            data-rewards-next-reset
+          >
+            <CheckCircle2 size={15} aria-hidden />
+            <span>{t('shareCollectedCompact', { date: nextResetDate })}</span>
+          </span>
+        ) : data.weekly_share.eligible ? (
+          <div className={styles.actionRow} data-rewards-collected="false">
+            <Button
+              type="button"
+              variant="primary"
+              disabled={busy}
+              onClick={() => handleQuickShare('share_profile')}
+            >
+              <Share2 size={15} aria-hidden />
+              <span>{t('shareProfileEarnCta')}</span>
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={busy}
+              onClick={() => handleQuickShare('copy_link')}
+            >
+              <Link2 size={15} aria-hidden />
+              <span>{t('shareActionCopyLink')}</span>
+            </Button>
+          </div>
+        ) : (
+          <p className={styles.mutedText} data-rewards-ineligible>
+            {data.weekly_share.ineligible_reason === 'profile_private'
+              ? t('shareNeedPublicShort')
+              : data.weekly_share.ineligible_reason === 'active_ad_required'
+                ? t('shareNeedActiveAdShort')
+                : t('shareNeedProfile')}
+          </p>
+        )}
+      </div>
+
+      {/* Always announce status changes to screen readers without duplicating collected UI. */}
+      <span className="sr-only" role="status" aria-live="polite" data-rewards-announcement>
+        {feedback?.text ?? ''}
+      </span>
+
+      {showVisibleFeedback && feedback && (
+        <p
+          role={feedback.tone === 'error' ? 'alert' : 'status'}
+          data-rewards-feedback={feedback.tone}
+          className={`${styles.statusMessage} ${
+            feedback.tone === 'error' ? styles.pillDanger : styles.pillNeutral
+          }`}
+        >
+          {feedback.text}
+        </p>
       )}
     </section>
   );
