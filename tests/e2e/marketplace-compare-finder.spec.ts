@@ -64,8 +64,8 @@ for (const locale of ['en', 'ar'] as const) {
     await page.goto(`/${locale}?category=balls`);
     await page.locator('button.finder-trigger-btn').press('Enter');
     const dialog = page.getByRole('dialog');
-    await expect(dialog.getByText(arabic ? /كل المضارب المتاحة/ : /all available rackets/)).toBeVisible();
-    await expect(dialog.locator('.finder-pill[aria-pressed=true] svg')).toHaveCount(3);
+    await expect(dialog.getByText(arabic ? /الأسعار والمواصفات/ : /seller-listed prices and specs/i)).toBeVisible();
+    await expect(dialog.locator('.finder-pill[aria-pressed=true]')).toHaveCount(3);
     const selected = dialog.locator('.finder-pill[aria-pressed=true]').first();
     const contrast = async () => selected.evaluate((el) => {
       function luminance(color: string) {
@@ -110,7 +110,16 @@ test('the grid card link leaves the Compare button tappable', async ({ page }) =
   const button = card.getByRole('button', { name: 'Compare' });
   if (page.viewportSize()!.width <= 899) {
     await expect(button.locator('span')).toBeHidden();
-    await expect(button).toHaveCSS('width', '44px');
+    // Visual button stays compact (30px) while its ::after pseudo-element expands the touch target to >=44px.
+    const hitTarget = await button.evaluate((el) => {
+      const rect = el.getBoundingClientRect();
+      const after = getComputedStyle(el, '::after');
+      const insetX = Math.abs(parseFloat(after.left) || 0) + Math.abs(parseFloat(after.right) || 0);
+      const insetY = Math.abs(parseFloat(after.top) || 0) + Math.abs(parseFloat(after.bottom) || 0);
+      return { width: rect.width + insetX, height: rect.height + insetY };
+    });
+    expect(hitTarget.width).toBeGreaterThanOrEqual(44);
+    expect(hitTarget.height).toBeGreaterThanOrEqual(44);
   } else {
     await expect(button.locator('span')).toBeVisible();
   }

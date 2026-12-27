@@ -120,11 +120,12 @@ test('header, bottom navigation, and filter reset work cleanly', async ({ page }
     expect(islandMetrics.left).toBeGreaterThanOrEqual(8);
     expect(islandMetrics.bottom).toBeLessThan(islandMetrics.innerHeight);
   } else {
+    const headerActions = page.locator('.site-header .header-actions');
     await expect(
-      page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Sign in', exact: true }),
+      headerActions.getByRole('link', { name: 'Sign in', exact: true }),
     ).toBeVisible();
     await expect(
-      page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'My profile', exact: true }),
+      page.locator('.site-header').getByRole('link', { name: 'My profile', exact: true }),
     ).toHaveCount(0);
   }
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Browse padel gear');
