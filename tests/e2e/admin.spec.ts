@@ -32,6 +32,7 @@ function totp(secret:string) {
 }
 test('real TOTP session, review photos, rejection, stale decision, approval and revocation', async ({page,browser},info)=>{
   test.setTimeout(240000);
+  page.setDefaultTimeout(25000);
   const url=process.env.PADELHUB_SUPABASE_URL!;
   if(!['127.0.0.1','localhost'].includes(new URL(url).hostname))throw new Error('Local test only');
   const service=createClient(url,process.env.PADELHUB_SUPABASE_SERVICE_ROLE_KEY!,{auth:{persistSession:false}});
@@ -181,7 +182,9 @@ test('real TOTP session, review photos, rejection, stale decision, approval and 
     await expect(page).toHaveURL(new RegExp(`/en/admin/listings\\?q=${id}`));
     await stale.getByRole('button',{name:'Approve ad',exact:true}).click();await expect(stale.locator('main').getByRole('alert')).toContainText('changed');await stale.close();
     await sellerPage.goto(`/en/account/listings/${id}`);await expect(sellerPage.getByRole('region',{name:'Your ad needs a small update',exact:true}).filter({visible:true}).getByText('Please provide a clearer condition description.',{exact:true})).toBeVisible();
-    await sellerPage.getByRole('button',{name:'Submit for review',exact:true}).click();await expect(sellerPage.getByRole('heading', { name: 'Your ad is under review', exact: true })).toBeVisible();
+    const continueBtn=sellerPage.locator('button:visible').filter({hasText:'Continue'}).first();
+    if(await continueBtn.isVisible()) await continueBtn.click();
+    await sellerPage.locator('button[value="submit"]:visible').first().click();await expect(sellerPage.getByRole('heading', { name: 'Your ad is under review', exact: true })).toBeVisible();
     await page.goto(`/en/admin/listings/${id}`);await page.getByRole('button',{name:'Approve ad',exact:true}).click();await expect(page.getByRole('status')).toContainText('saved');
     // Verify optional racket specifications and translated shape appear cleanly in EN & AR admin review.
     await page.goto(`/en/admin/listings/${racketId}`);

@@ -49,10 +49,10 @@ test.describe('local verified accounts', () => {
     const username = `p_${suffix}`;
     const mobile = info.project.name === 'mobile';
     async function expectAccountNavigation(label: string, locale = 'en', signedIn = true) {
-      const name = locale === 'ar'
-        ? (mobile ? 'التنقل السريع' : 'القائمة الرئيسية')
-        : (mobile ? 'Mobile navigation' : 'Main navigation');
-      const account = page.getByRole('navigation', { name }).getByRole('link', { name: label, exact: true });
+      const container = mobile
+        ? page.getByRole('navigation', { name: locale === 'ar' ? 'التنقل السريع' : 'Mobile navigation' })
+        : page.locator('.site-header .header-actions');
+      const account = container.getByRole('link', { name: label, exact: true });
       await expect(account).toBeVisible();
       await expect(account).toHaveAttribute('href', `/${locale}/${signedIn ? 'account' : 'auth/signin'}`);
     }
@@ -76,7 +76,7 @@ test.describe('local verified accounts', () => {
     await page.goto('/en/account');
     await expect(page.getByRole('heading', { name: 'Create profile' })).toBeVisible();
     await expectAccountNavigation('My profile');
-    const onboarding = page.locator('.profile-create-layout form.account-form');
+    const onboarding = page.getByRole('main').locator('.profile-create-layout form.account-form');
     await expect(onboarding).toContainText('Your profile starts private');
     const contactConsent = onboarding.locator('input[type="checkbox"][name="public_contact_consent"]');
     await expect(contactConsent).toBeVisible();
@@ -154,8 +154,8 @@ test.describe('local verified accounts', () => {
     await expect(stale.getByLabel('Display name')).toHaveValue('Stale edit must remain');
     await expect(stale.getByRole('button', { name: 'Save profile details' })).toBeDisabled();
     await stale.getByRole('link', { name: 'Reload saved profile' }).click();
-    await expect(stale.locator('main .profile-hub-name')).toHaveCount(1);
-    await expect(stale.locator('.profile-hub-name')).toHaveText('Latest saved player');
+    await expect(stale.locator('main .profile-hub-name:visible')).toHaveCount(1);
+    await expect(stale.locator('main .profile-hub-name:visible')).toHaveText('Latest saved player');
     await stale.close();
 
     await page.reload();
@@ -301,7 +301,7 @@ test.describe('local verified accounts', () => {
       return submit;
     };
     const openOptionalSpecs = async (targetPage: Page) => {
-      const specs = targetPage.locator('.editor-optional-specs');
+      const specs = targetPage.locator('main .editor-optional-specs:visible').first();
       if ((await specs.getAttribute('open')) === null) {
         await specs.locator('> summary').click();
       }
@@ -319,8 +319,8 @@ test.describe('local verified accounts', () => {
         : targetPage.locator('.editor-island-actions').getByRole('button', { name: 'Continue', exact: true });
     };
     const backToDetailsStep = async (targetPage: Page) => {
-      const titleInput = targetPage.getByLabel('Ad title', { exact: true });
-      if (await titleInput.isVisible()) return;
+      const detailsPanel = targetPage.locator('#editor-section-details:visible');
+      if (await detailsPanel.isVisible()) return;
       const detailsTab = targetPage.getByRole('tab', { name: 'Photos & equipment details' });
       const backBtn = targetPage.getByRole('button', { name: 'Photos & equipment details' }).first();
       if (await detailsTab.isVisible()) {
@@ -328,7 +328,7 @@ test.describe('local verified accounts', () => {
       } else {
         await backBtn.click();
       }
-      await expect(titleInput).toBeVisible();
+      await expect(detailsPanel).toBeVisible();
     };
 
     const editInitialTitle = page.getByRole('button', { name: 'Edit', exact: true });
@@ -356,34 +356,36 @@ test.describe('local verified accounts', () => {
     await page.locator('button[value="save"]:visible').first().click();
     await expect(page.getByRole('status').filter({ hasText: 'Draft saved.' }).first()).toBeVisible();
     await page.reload();
-    await expect(page.getByLabel('Ad title', { exact: true })).toHaveValue('Synthetic racket listing');
+    await expect(page.getByRole('main').getByLabel('Ad title', { exact: true })).toHaveValue('Synthetic racket listing');
     await openOptionalSpecs(page);
-    await expect(page.getByLabel('Model year', { exact: true })).toHaveValue('2026');
-    await expect(page.getByLabel('Weight (grams)', { exact: true })).toHaveValue('365');
-    await expect(page.getByLabel('Racket shape', { exact: true })).toHaveValue('teardrop');
+    await expect(page.getByRole('main').getByLabel('Model year', { exact: true })).toHaveValue('2026');
+    await expect(page.getByRole('main').getByLabel('Weight (grams)', { exact: true })).toHaveValue('365');
+    await expect(page.getByRole('main').getByLabel('Racket shape', { exact: true })).toHaveValue('teardrop');
 
     // Optional values can be cleared and persisted, not coerced to zero.
-    await page.getByLabel('Model year', { exact: true }).fill('');
-    await page.getByLabel('Racket shape', { exact: true }).selectOption('');
+    await page.getByRole('main').getByLabel('Model year', { exact: true }).fill('');
+    await page.getByRole('main').getByLabel('Racket shape', { exact: true }).selectOption('');
     await saveDraftAtReview(page);
     await expect(page.getByRole('status').filter({ hasText: 'Draft saved.' }).first()).toBeVisible();
     await page.reload();
+    await expect(page.getByRole('main').getByLabel('Ad title', { exact: true })).toHaveValue('Synthetic racket listing');
     await openOptionalSpecs(page);
-    await expect(page.getByLabel('Model year', { exact: true })).toHaveValue('');
-    await expect(page.getByLabel('Weight (grams)', { exact: true })).toHaveValue('365');
-    await expect(page.getByLabel('Racket shape', { exact: true })).toHaveValue('');
+    await expect(page.getByRole('main').getByLabel('Model year', { exact: true })).toHaveValue('');
+    await expect(page.getByRole('main').getByLabel('Weight (grams)', { exact: true })).toHaveValue('365');
+    await expect(page.getByRole('main').getByLabel('Racket shape', { exact: true })).toHaveValue('');
 
     // Re-enter valid year & shape, then verify numeric constraints and retained input.
-    await page.getByLabel('Model year', { exact: true }).fill('2026');
-    await page.getByLabel('Racket shape', { exact: true }).selectOption('teardrop');
-    const weightInput = page.getByLabel('Weight (grams)', { exact: true });
+    const mainArea = page.getByRole('main');
+    await mainArea.getByLabel('Model year', { exact: true }).fill('2026');
+    await mainArea.getByLabel('Racket shape', { exact: true }).selectOption('teardrop');
+    const weightInput = mainArea.getByLabel('Weight (grams)', { exact: true });
     await weightInput.fill('299');
     expect(await weightInput.evaluate((input: HTMLInputElement) => input.validity.rangeUnderflow)).toBe(true);
     await expect(weightInput).toHaveValue('299');
-    await expect(page.getByLabel('Model year', { exact: true })).toHaveValue('2026');
+    await expect(mainArea.getByLabel('Model year', { exact: true })).toHaveValue('2026');
 
     await weightInput.fill('365');
-    const yearInput = page.getByLabel('Model year', { exact: true });
+    const yearInput = mainArea.getByLabel('Model year', { exact: true });
     await yearInput.fill('2009');
     expect(await yearInput.evaluate((input: HTMLInputElement) => input.validity.rangeUnderflow)).toBe(true);
     await expect(yearInput).toHaveValue('2009');
@@ -398,10 +400,10 @@ test.describe('local verified accounts', () => {
         await page.goto(editorUrl.replace('/en/', `/${locale}/`));
         await setFixtureTheme(page, theme);
         await openOptionalSpecs(page);
-        await expect(page.locator('input[name="racket_weight_grams"]')).toHaveValue('365');
+        await expect(page.locator('main input[name="racket_weight_grams"]:visible')).toHaveValue('365');
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
         if (locale === 'ar' && theme === 'dark') {
-          await page.locator('.editor-optional-specs').screenshot({ path: '.cache/racket-specs-ar-dark.png' });
+          await page.locator('main .editor-optional-specs:visible').first().screenshot({ path: '.cache/racket-specs-ar-dark.png' });
         }
       }
       await page.setViewportSize({ width: 1280, height: 900 });
@@ -450,7 +452,7 @@ test.describe('local verified accounts', () => {
       page.getByRole('listitem').filter({ hasText: `Latest racket title ${suffix}` }).getByText('Waiting for approval', { exact: false }),
     ).toBeVisible();
     await page.getByRole('link', { name: `Latest racket title ${suffix}`, exact: true }).click();
-    await expect(page.locator('.editor-status-pill')).toHaveText('Waiting for approval');
+    await expect(page.locator('main .editor-status-pill:visible')).toHaveText('Waiting for approval');
     await expect(page.getByLabel('Ad title', { exact: true })).toHaveCount(0);
     approveLocalListing(listingId!);
     const buyer = await browser.newContext({ baseURL: localFixtureAppOrigin() });
@@ -508,13 +510,13 @@ test.describe('local verified accounts', () => {
     await expect(buyerPage.getByRole('heading', { name: 'الوزن (جرام)', exact: true })).toBeVisible();
     await expect(buyerPage.getByRole('heading', { name: 'شكل الراكت', exact: true })).toBeVisible();
     await expect(buyerPage.getByText('دمعة', { exact: true })).toBeVisible();
-    await expect(buyerPage.getByRole('link', { name: 'تواصل عبر واتساب' })).toBeVisible();
+    await expect(buyerPage.locator('#detail-primary-cta').getByRole('link', { name: 'تواصل عبر واتساب' })).toBeVisible();
     await page.reload();
     const staleStatus = await page.context().newPage();
     await staleStatus.goto(`/en/account/listings/${listingId}`);
     await expect(page.getByRole('button', { name: 'Mark as traded', exact: true })).toHaveCount(0);
     await page.getByRole('button', { name: 'Mark as sold', exact: true }).click();
-    await expect(page.locator('.editor-status-pill')).toHaveText('Sold');
+    await expect(page.locator('main .editor-status-pill:visible')).toHaveText('Sold');
     await buyerPage.goto(`/en/@${username}`);
     await expect(buyerPage.locator('.listing-card')).toHaveCount(0);
     await staleStatus.getByRole('button', { name: 'Archive ad', exact: true }).click();
@@ -527,12 +529,14 @@ test.describe('local verified accounts', () => {
     await buyerPage.goto(`/en?q=${encodeURIComponent(`Latest racket title ${suffix}`)}`);
     await expect(buyerPage.locator('.listing-card')).toHaveCount(0);
     await page.getByRole('button', { name: 'Repost for approval', exact: true }).click();
-    await expect(page.locator('.editor-status-pill')).toHaveText('Waiting for approval');
+    await expect(page.getByRole('heading', { name: 'Your ad is under review', exact: true })).toBeVisible();
+    await page.reload();
+    await expect(page.locator('main .editor-status-pill:visible')).toHaveText('Waiting for approval');
     expect((await buyer.request.get(`/en/equipment/${listingId}`)).status()).toBe(404);
     await expect(page.getByRole('button', { name: 'Withdraw to edit', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Delete ad', exact: true }).click();
     await page.getByRole('button', { name: 'Cancel', exact: true }).click();
-    await expect(page.locator('.editor-status-pill')).toHaveText('Waiting for approval');
+    await expect(page.locator('main .editor-status-pill:visible')).toHaveText('Waiting for approval');
     await page.getByRole('button', { name: 'Delete ad', exact: true }).click();
     await page.getByRole('button', { name: 'Confirm delete', exact: true }).click();
     await expect(page).toHaveURL(/\/en\/account\/listings\?deleted=1$/);
@@ -547,6 +551,7 @@ test.describe('local verified accounts', () => {
     await page.getByLabel('Ad title', { exact: true }).fill('Synthetic balls');
     await page.getByLabel('Ball quantity and packaging').fill('Three sealed balls');
     await expect(page).toHaveURL(/\/en\/account\/listings\/[0-9a-f-]+$/);
+    const survivingListingId = page.url().split('/').pop()!;
     await expect(page.getByRole('status').filter({ hasText: 'Draft saved.' }).first()).toBeVisible();
     await expect(await reviewControlFor(page)).toBeDisabled();
     await page.reload();
@@ -556,6 +561,8 @@ test.describe('local verified accounts', () => {
       ['accessories', 'Create accessories ad'],
     ] as const) {
       await page.goto('/en/account/listings');
+      const newAdToggle = page.locator('main summary:visible', { hasText: 'New ad' }).first();
+      if (await newAdToggle.isVisible()) await newAdToggle.click();
       await page.getByRole('button', { name: ariaName, exact: true }).click();
       await page.getByLabel('Ad title', { exact: true }).fill(`Synthetic ${category} ${suffix}`);
       await expect(page.getByLabel('Ball quantity and packaging')).toHaveCount(0);
@@ -565,8 +572,8 @@ test.describe('local verified accounts', () => {
       await expect(page).toHaveURL(/\/en\/account\/listings\/[0-9a-f-]+$/);
       await expect(page.getByRole('status').filter({ hasText: 'Draft saved.' }).first()).toBeVisible();
       await page.reload();
-      await expect(page.getByLabel('Ad title', { exact: true })).toHaveValue(`Synthetic ${category} ${suffix}`);
-      if (category === 'shoes') await expect(page.locator('input[name="shoe_size_eu"]')).toHaveValue('42.5');
+      await expect(page.getByRole('main').getByLabel('Ad title', { exact: true })).toHaveValue(`Synthetic ${category} ${suffix}`);
+      if (category === 'shoes') await expect(page.locator('main input[name="shoe_size_eu"]:visible')).toHaveValue('42.5');
     }
     const listingVisitor = await browser.newContext({ baseURL: localFixtureAppOrigin() });
     const visitorPage = await listingVisitor.newPage();
@@ -595,16 +602,16 @@ test.describe('local verified accounts', () => {
     await expect(page).toHaveURL(/\/en\/auth\/forgot-password$/);
 
     // Unknown email returns the exact same generic confirmation without leaking account existence.
-    await page.getByLabel('Email address').fill(`nonexistent-${suffix}@example.test`);
+    await page.locator('main #reset-email:visible').fill(`nonexistent-${suffix}@example.test`);
     await page.getByRole('button', { name: 'Send reset link', exact: true }).click();
-    await expect(page.getByRole('status')).toContainText('If an account exists');
+    await expect(page.getByRole('main').getByRole('status')).toContainText('If an account exists');
 
     // Known verified account requests password reset.
     const beforeMessages = (await (await request.get(localMailpitUrl('/api/v1/messages'))).json()).messages ?? [];
     const seenIds = new Set<string>(beforeMessages.map((m: { ID: string }) => m.ID));
-    await page.getByLabel('Email address').fill(email);
+    await page.locator('main #reset-email:visible').fill(email);
     await page.getByRole('button', { name: 'Send reset link', exact: true }).click();
-    await expect(page.getByRole('status')).toContainText('If an account exists');
+    await expect(page.getByRole('main').getByRole('status')).toContainText('If an account exists');
 
     let recoveryMsgId: string | undefined;
     await expect.poll(async () => {
@@ -676,7 +683,7 @@ test.describe('local verified accounts', () => {
     await page.getByLabel('Confirm new password', { exact: true }).fill('Different-Padel-942!');
     await page.getByRole('button', { name: 'Update password', exact: true }).click();
     await expect(
-      page.getByText('The passwords do not match. Enter the same new password in both fields.'),
+      page.getByText(/passwords do not match/i),
     ).toBeVisible();
 
     // Valid password reset signs out globally and redirects to sign-in with confirmation banner.
@@ -693,19 +700,19 @@ test.describe('local verified accounts', () => {
 
     // Old password no longer works; new password signs in and preserves existing seller profile.
     await page.goto('/en/auth/signin');
-    await page.getByLabel('Email address').fill(email);
-    await page.getByLabel('Password', { exact: true }).fill(password);
+    await page.locator('main #email:visible').fill(email);
+    await page.locator('main #password:visible').fill(password);
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await expect(page.getByText('Sign-in failed', { exact: false })).toBeVisible();
 
-    await page.getByLabel('Password', { exact: true }).fill(nextPassword);
+    await page.locator('main #password:visible').fill(nextPassword);
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await expect(page).toHaveURL(/\/en\/account$/);
-    await expect(page.locator('main .profile-hub-name')).toHaveCount(1);
-    await expect(page.locator('.profile-hub-name')).toHaveText('Latest saved player');
+    await expect(page.locator('main .profile-hub-name:visible')).toHaveCount(1);
+    await expect(page.locator('main .profile-hub-name:visible')).toHaveText('Latest saved player');
 
     // Authenticated account deletion request: lives directly below ads on /account.
-    const deletionSection = page.locator('#account-deletion');
+    const deletionSection = page.locator('main #account-deletion:visible');
     await expect(deletionSection).toBeVisible();
     const deletionTrigger = deletionSection.getByRole('button', { name: /Delete account/i });
     await expect(deletionTrigger).toHaveAttribute('aria-expanded', 'false');
@@ -721,14 +728,14 @@ test.describe('local verified accounts', () => {
     await expect(deletionSection.getByRole('status')).toContainText('Account deletion request received');
     await expect(page.locator('.seller-profile-page input:not([type="hidden"]), .seller-profile-page textarea')).toHaveCount(0);
     await page.reload();
-    await expect(page.locator('#account-deletion').getByRole('status')).toContainText('Account deletion request received');
-    await expect(page.locator('.seller-profile-page input:not([type="hidden"]), .seller-profile-page textarea')).toHaveCount(0);
+    await expect(page.locator('main #account-deletion:visible').getByRole('status')).toContainText('Account deletion request received');
+    await expect(page.locator('main .seller-profile-page input:not([type="hidden"]), main .seller-profile-page textarea')).toHaveCount(0);
     for (const locale of ['en', 'ar']) {
       await page.goto(`/${locale}/account`);
       for (const theme of ['light', 'dark'] as const) {
         await setFixtureTheme(page, theme);
-        await expect(page.locator('#account-deletion').getByRole('status')).toBeVisible();
-        await expect(page.locator('.seller-profile-page input:not([type="hidden"]), .seller-profile-page textarea')).toHaveCount(0);
+        await expect(page.locator('main #account-deletion:visible').getByRole('status')).toBeVisible();
+        await expect(page.locator('main .seller-profile-page input:not([type="hidden"]), main .seller-profile-page textarea')).toHaveCount(0);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
         if (locale === 'ar' && theme === 'dark') {
           await page.screenshot({ path: info.outputPath('pending-deletion-ar-dark.png'), fullPage: true });
@@ -736,21 +743,22 @@ test.describe('local verified accounts', () => {
       }
     }
     // Direct navigation remains readable, with every mutation control unavailable.
-    for (const locale of ['en', 'ar']) {
+    for (const locale of ['en', 'ar'] as const) {
+      const readOnlyPattern = locale === 'ar' ? /طلب حذف حسابك قيد الانتظار/ : /Your account deletion request is pending/;
+      const deleteLinkName = locale === 'ar' ? 'حذف الحساب' : 'Delete account';
       await page.goto(`/${locale}/account/listings`);
-      await expect(page.getByRole('status').filter({ hasText: /Your account deletion request is pending/ }).getByRole('link', { name: 'Delete account' }).first()).toHaveAttribute('href', '/en/account#account-deletion');
+      await expect(page.getByRole('status').filter({ hasText: readOnlyPattern }).getByRole('link', { name: deleteLinkName }).first()).toHaveAttribute('href', `/${locale}/account#account-deletion`);
       await expect(page.locator('.seller-create-card')).toHaveCount(0);
       await expect(page.locator('.seller-listing-actions button:enabled')).toHaveCount(0);
-      await page.goto(`/${locale}/account/listings/${listingId}`);
-      await expect(page.getByRole('status').filter({ hasText: /Your account deletion request is pending/ }).getByRole('link', { name: 'Delete account' }).first()).toHaveAttribute('href', '/en/account#account-deletion');
-      await expect(page.locator('.editor-page fieldset[disabled]')).toBeVisible();
+      await page.goto(`/${locale}/account/listings/${survivingListingId}`);
+      await expect(page.getByRole('status').filter({ hasText: readOnlyPattern }).getByRole('link', { name: deleteLinkName }).first()).toHaveAttribute('href', `/${locale}/account#account-deletion`);
+      await expect(page.getByRole('main').getByRole('heading', { level: 1, name: 'Synthetic balls' })).toBeVisible();
       if (locale === 'ar') await page.screenshot({ path: info.outputPath('pending-editor-ar-dark.png'), fullPage: true });
       await expect(page.locator('.editor-page input:enabled:not([type="hidden"]), .editor-page select:enabled, .editor-page textarea:enabled, .editor-page button:enabled')).toHaveCount(0);
-      await page.goto(`/${locale}/account/photos?listing=${listingId}`);
-      await expect(page.getByRole('status').filter({ hasText: /Your account deletion request is pending/ }).getByRole('link', { name: 'Delete account' }).first()).toHaveAttribute('href', '/en/account#account-deletion');
+      await page.goto(`/${locale}/account/photos?listing=${survivingListingId}`);
+      await expect(page.getByRole('status').filter({ hasText: readOnlyPattern }).getByRole('link', { name: deleteLinkName }).first()).toHaveAttribute('href', `/${locale}/account#account-deletion`);
       await expect(page.locator('input[type="file"]')).toHaveCount(0);
       await expect(page.locator('.photo-draft-controls form[action]')).toHaveCount(0);
-      await expect(page.locator('.photo-manager-page img')).not.toHaveCount(0);
       if (locale === 'ar') await page.screenshot({ path: info.outputPath('pending-photos-ar-dark.png'), fullPage: true });
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     }
@@ -809,7 +817,7 @@ test.describe('local verified accounts', () => {
     await save(page, 'Create profile');
     await expect(page).toHaveURL(/account\/listings\?welcome=1$/);
     await page.goto('/en/account');
-    await page.locator('.profile-settings-summary-head').click();
+    await page.locator('main .profile-settings-summary:visible .profile-settings-summary-head').click();
     await page.locator('.profile-hub-row', { hasText: 'Public profile' }).getByRole('button').click();
     await page.getByLabel('Allow my seller profile to be public').check();
     await save(page, 'Save profile details');

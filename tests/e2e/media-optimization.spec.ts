@@ -246,7 +246,7 @@ test.describe('Media Optimization V1 — Client Prep, HEIC, Queue, Idempotency &
       });
 
       await page.goto(`/en/account/photos?listing=${draft1.id}`);
-      await expect(page.locator('.photo-counter-heading')).toHaveText('0 of 4 photos');
+      await expect(page.locator('.photo-counter-heading:visible').first()).toHaveText('0 of 4 photos');
 
       // Verify >4,000,000 byte direct API bypass is still rejected by server with 413!
       const directOversize = await page.request.post(`/api/listings/${draft1.id}/photos`, {
@@ -473,7 +473,7 @@ test.describe('Media Optimization V1 — Client Prep, HEIC, Queue, Idempotency &
       createdListings.push(draft2.id);
 
       await page.goto(`/en/account/photos?listing=${draft2.id}`);
-      await expect(page.locator('.photo-counter-heading')).toHaveText('0 of 4 photos');
+      await expect(page.locator('.photo-counter-heading:visible').first()).toHaveText('0 of 4 photos');
 
       // 2A. Select 4 photos simultaneously (48 MP + passthrough WebP + 2 JPEGs):
       //     Intercept 2nd upload to fail (network abort), 3rd upload to simulate AMBIGUOUS response
@@ -619,7 +619,7 @@ test.describe('Media Optimization V1 — Client Prep, HEIC, Queue, Idempotency &
       createdListings.push(draft3.id);
 
       await page.goto(`/en/account/photos?listing=${draft3.id}`);
-      await expect(page.locator('.photo-counter-heading')).toHaveText('0 of 4 photos');
+      await expect(page.locator('.photo-counter-heading:visible').first()).toHaveText('0 of 4 photos');
 
       // 3A. Select two large photos simultaneously (48 MP + >4.5 MB), immediately cancel one during
       //     serial preparation, and confirm the remaining large photo prepares & uploads cleanly!
@@ -909,7 +909,7 @@ test.describe('Media Optimization V1 — Client Prep, HEIC, Queue, Idempotency &
         const fourthPhoto = page.locator('.photo-grid .photo-detach-btn').nth(3);
         await expect(fourthPhoto).toHaveAccessibleName(/إزالة الصورة رقم 4 من المسودة$/);
         await fourthPhoto.click();
-        await expect(page.locator('.photo-counter-heading')).toHaveText('3 من 4 صور', { timeout: 15_000 });
+        await expect(page.locator('.photo-counter-heading:visible').first()).toHaveText('3 من 4 صور', { timeout: 15_000 });
         await page.getByLabel('اختيار صور المعدات').setInputFiles({
           name: 'IMG_AR_TEST.HEIC',
           mimeType: '',

@@ -592,7 +592,18 @@ test.describe('live buyer experience (UI-B)', () => {
           await expect
             .poll(async () =>
               targetPage.evaluate(() => {
-                const imgs = Array.from(document.querySelectorAll('img'));
+                const imgs = Array.from(document.querySelectorAll('img')).filter((img) => {
+                  const rect = img.getBoundingClientRect();
+                  if (rect.width === 0 || rect.height === 0) return false;
+                  const clippedByScroll = img.closest('.gallery-track');
+                  if (clippedByScroll && img.loading === 'lazy') return false;
+                  const inViewport =
+                    rect.right > 0 &&
+                    rect.left < window.innerWidth &&
+                    rect.bottom > 0 &&
+                    rect.top < window.innerHeight;
+                  return img.loading !== 'lazy' || inViewport;
+                });
                 return imgs.every((img) => img.complete && img.naturalWidth > 0);
               }),
             )
@@ -650,7 +661,7 @@ test.describe('live buyer experience (UI-B)', () => {
         ).toBe('rgba(0, 0, 0, 0)');
         await expect.poll(() =>
           page.locator('.share-action-btn').first().evaluate((el) => getComputedStyle(el).color),
-        ).toBe('rgb(20, 35, 75)');
+        ).toBe('rgb(23, 23, 27)');
         await waitForImages(page);
         await page.screenshot({ path: join(shotsDir, '5-seller-storefront-desktop.png'), fullPage: true });
 
@@ -676,7 +687,7 @@ test.describe('live buyer experience (UI-B)', () => {
         ).toBe('rgba(0, 0, 0, 0)');
         await expect.poll(() =>
           page.locator('.share-action-btn').first().evaluate((el) => getComputedStyle(el).color),
-        ).toBe('rgb(20, 35, 75)');
+        ).toBe('rgb(23, 23, 27)');
         await waitForImages(page);
         await page.screenshot({ path: join(shotsDir, '6-seller-storefront-mobile.png'), fullPage: true });
 

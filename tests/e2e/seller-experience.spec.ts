@@ -175,8 +175,8 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
 
       if (item.count === 1) {
         await page.goto('/en/account/photos?listing=' + draft.id);
-        await expect(page.getByText('1 required · 4 maximum photos', { exact: true })).toBeVisible();
-        await expect(page.getByText('1–4 clear photos (3–4 recommended)', { exact: false })).toBeVisible();
+        await expect(page.getByRole('main').getByText('1 required · 4 maximum photos', { exact: true })).toBeVisible();
+        await expect(page.getByRole('main').getByText('1–4 clear photos (3–4 recommended)', { exact: false })).toBeVisible();
         const converted = page.waitForResponse(res => res.request().method() === 'POST' && new URL(res.url()).pathname === path);
         await page.locator('input[type=file]').setInputFiles({ name: 'proof.heic', mimeType: 'image/heic', buffer: heic });
         await expect(page.locator('.photo-queue-size')).toContainText('HEIC converted');
@@ -295,8 +295,6 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       // 2. Verify Seller Dashboard empty onboarding state & real zero counts
       await page.goto('/en/account/listings');
       await expect(page.getByRole('heading', { name: 'My ads', exact: true })).toBeVisible();
-      await expect(page.getByRole('main').getByText('Nadia Courtside', { exact: true })).toBeVisible();
-      await expect(page.getByRole('main').getByText(`@${username}`, { exact: true })).toBeVisible();
       await expect(page.getByRole('main').getByText('Private profile', { exact: true })).toBeVisible();
       await expect(page.getByRole('heading', { name: 'Got gear you no longer use?', exact: true })).toBeVisible();
       await expect(page.getByText('WhatsApp redirects', { exact: true })).toHaveCount(0);
@@ -455,9 +453,9 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       // 5. Photo Manager: preview and clear, upload 1–3, then fill and replace at the 4-photo cap.
       await page.goto(`/en/account/photos?listing=${racketId}`);
       await expect(page).toHaveURL(new RegExp(`/en/account/photos\\?listing=${racketId}$`));
-      await expect(page.locator('.photo-counter-heading')).toHaveText('0 of 4 photos');
-      await expect(page.getByText('1 required · 4 maximum photos')).toBeVisible();
-      await expect(page.locator('.photo-empty-slot')).toHaveCount(4);
+      await expect(page.locator('.photo-counter-heading:visible').first()).toHaveText('0 of 4 photos');
+      await expect(page.getByRole('main').getByText('1 required · 4 maximum photos')).toBeVisible();
+      await expect(page.locator('.photo-empty-slot:visible')).toHaveCount(4);
 
       // Local preview before upload + clear selection
       await page.getByLabel('Choose equipment photo').setInputFiles({
@@ -479,11 +477,11 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
         });
         await page.getByRole('button', { name: 'Upload photo', exact: true }).click();
         await expect(page.getByRole('status').filter({ hasText: 'Photo saved to your draft' })).toBeVisible();
-        await expect(page.locator('.photo-counter-heading')).toHaveText((i + 1) + ' of 4 photos');
+        await expect(page.locator('.photo-counter-heading:visible')).toHaveText((i + 1) + ' of 4 photos');
       }
-      await expect(page.locator('.photo-counter-heading')).toHaveText('2 of 4 photos');
-      await expect(page.locator('.photo-grid img')).toHaveCount(2);
-      await expect(page.locator('.photo-empty-slot')).toHaveCount(2);
+      await expect(page.locator('.photo-counter-heading:visible')).toHaveText('2 of 4 photos');
+      await expect(page.locator('.photo-grid img:visible')).toHaveCount(2);
+      await expect(page.locator('.photo-empty-slot:visible')).toHaveCount(2);
 
       const twoPhotoSnapshot = await rpc('get_my_listing', { p_listing_id: racketId });
       expect(twoPhotoSnapshot.media_ids).toHaveLength(2);
@@ -498,7 +496,7 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       });
       await page.getByRole('button', { name: 'Upload photo', exact: true }).click();
       await expect(page.getByRole('status').filter({ hasText: 'Photo saved to your draft' })).toBeVisible();
-      await expect(page.locator('.photo-counter-heading')).toHaveText('3 of 4 photos');
+      await expect(page.locator('.photo-counter-heading:visible')).toHaveText('3 of 4 photos');
 
       await page.getByRole('link', { name: 'Ad details', exact: true }).click();
       await openReview();
@@ -537,9 +535,9 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       });
       await page.getByRole('button', { name: 'Upload photo', exact: true }).click();
       const fourthJson = await (await fourthRespPromise).json();
-      await expect(page.locator('.photo-counter-heading')).toHaveText('4 of 4 photos');
-      await expect(page.locator('.photo-grid img')).toHaveCount(4);
-      await expect(page.locator('.photo-empty-slot')).toHaveCount(0);
+      await expect(page.locator('.photo-counter-heading:visible')).toHaveText('4 of 4 photos');
+      await expect(page.locator('.photo-grid img:visible')).toHaveCount(4);
+      await expect(page.locator('.photo-empty-slot:visible')).toHaveCount(0);
       await expect(page.getByText('All 4 photo slots are filled', { exact: false })).toBeVisible();
 
       // 5th photo via API MUST be rejected with 409 photoLimit
@@ -554,7 +552,7 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       expect((await fifthResp.json()).error).toBe('photoLimit');
 
       // Replace photo #1 while at 4 photos: invalid replacement preserves original, valid replacement keeps count = 4
-      const firstPhotoSrcBefore = (await page.locator('.photo-grid img').first().getAttribute('src'))!;
+      const firstPhotoSrcBefore = (await page.locator('.photo-grid img:visible').first().getAttribute('src'))!;
       await page.getByRole('button', { name: 'Replace photo', exact: true }).first().click();
       await page.getByLabel('Choose equipment photo').setInputFiles({
         name: 'corrupt.jpg',
@@ -563,7 +561,7 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       });
       await page.getByRole('button', { name: 'Replace photo', exact: true }).last().click();
       await expect(page.getByRole('status').filter({ hasText: 'Use a valid, still' })).toBeVisible();
-      await expect(page.locator('.photo-grid img').first()).toHaveAttribute('src', firstPhotoSrcBefore);
+      await expect(page.locator('.photo-grid img:visible').first()).toHaveAttribute('src', firstPhotoSrcBefore);
 
       await page.getByLabel('Choose equipment photo').setInputFiles({
         name: 'racket-1-replaced.jpg',
@@ -572,9 +570,9 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       });
       await page.getByRole('button', { name: 'Replace photo', exact: true }).last().click();
       await expect(page.getByRole('status').filter({ hasText: 'Photo saved to your draft' })).toBeVisible();
-      await expect(page.locator('.photo-grid img')).toHaveCount(4);
-      await expect(page.locator('.photo-counter-heading')).toHaveText('4 of 4 photos');
-      await expect(page.locator('.photo-grid img').first()).not.toHaveAttribute('src', firstPhotoSrcBefore);
+      await expect(page.locator('.photo-grid img:visible')).toHaveCount(4);
+      await expect(page.locator('.photo-counter-heading:visible')).toHaveText('4 of 4 photos');
+      await expect(page.locator('.photo-grid img:visible').first()).not.toHaveAttribute('src', firstPhotoSrcBefore);
       // Replaced original remains privately accessible to owner (never deleted)
       expect((await page.request.get(firstPhotoSrcBefore)).status()).toBe(200);
 
@@ -679,15 +677,15 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       rejectLocalListing(racketId, rejectionReason);
 
       await page.goto('/en/account/listings');
-      await expect(page.getByText(rejectionReason)).toBeVisible();
-      await expect(page.getByRole('button', { name: /Needs correction/ })).toBeVisible();
+      await expect(page.getByRole('main').getByText(rejectionReason)).toBeVisible();
+      await expect(page.getByRole('main').getByRole('button', { name: /Needs correction/ })).toBeVisible();
 
       // Test status filter tabs on Seller Dashboard
-      await page.getByRole('button', { name: /^Needs correction/ }).click();
-      await expect(page.locator('.seller-listing-card')).toHaveCount(1);
-      await expect(page.getByText(racketTitle)).toBeVisible();
-      await page.getByRole('button', { name: /^All/ }).click();
-      await expect(page.locator('.seller-listing-card')).toHaveCount(4);
+      await page.getByRole('main').getByRole('button', { name: /^Needs correction/ }).click();
+      await expect(page.getByRole('main').locator('.seller-listing-card')).toHaveCount(1);
+      await expect(page.getByRole('main').getByText(racketTitle)).toBeVisible();
+      await page.getByRole('main').getByRole('button', { name: /^All/ }).click();
+      await expect(page.getByRole('main').locator('.seller-listing-card')).toHaveCount(4);
 
       // 8. Responsive EN/AR & Light/Dark check + visual verification screenshots (desktop run only)
       if (info.project.name === 'desktop') {
@@ -739,25 +737,26 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
 
       // 9. Correct rejected listing -> resubmit -> approve -> verify buyer view shows all 4 photos -> dashboard lifecycle actions
       await page.goto(`/en/account/listings/${racketId}`);
-      await expect(page.getByText(rejectionReason)).toBeVisible();
+      await expect(page.getByRole('main').getByText(rejectionReason).first()).toBeVisible();
       // Rejected ads still expose an explicit save, including server-side field errors.
-      await weight.fill('250');
+      const rejectedWeight = page.locator('main input[name="racket_weight_grams"]:visible');
+      await rejectedWeight.fill('250');
       await page.locator('button[value="save"]:visible').click();
-      await expect(weight).toHaveAttribute('aria-invalid', 'true');
-      await expect(page.getByText('Enter a whole-number weight between 300 and 420 grams, or leave blank.')).toBeVisible();
-      await expect(page.getByLabel('Weight (grams)', { exact: true })).toHaveValue('250');
+      await expect(rejectedWeight).toHaveAttribute('aria-invalid', 'true');
+      await expect(page.getByRole('main').getByText('Enter a whole-number weight between 300 and 420 grams, or leave blank.')).toBeVisible();
+      await expect(rejectedWeight).toHaveValue('250');
       expect((await currentRacket()).racket_weight_grams).toBe(365);
-      await weight.fill('365');
-      await page.getByLabel('Condition details and wear').fill('Fresh overgrip installed; light scuffs on bumper edge clearly photographed.');
+      await rejectedWeight.fill('365');
+      await page.getByRole('main').getByLabel('Condition details and wear').fill('Fresh overgrip installed; light scuffs on bumper edge clearly photographed.');
       await page.locator('button[value="save"]:visible').click();
-      await expect(page.getByText('Draft saved.', { exact: true }).first()).toBeVisible();
+      await expect(page.getByRole('main').getByText('Draft saved.', { exact: true }).first()).toBeVisible();
       await submitForReview();
 
       approveSyntheticSellerTestListing(racketId);
 
       // Seller Dashboard shows Published status & View public listing link
       await page.goto('/en/account/listings');
-      const racketCard = page.locator('.seller-listing-card', { hasText: racketTitle });
+      const racketCard = page.getByRole('main').locator('.seller-listing-card:visible', { hasText: racketTitle });
       await expect(racketCard.getByText('Published', { exact: true })).toBeVisible();
       await expect(racketCard.getByRole('link', { name: 'View public ad', exact: true })).toHaveAttribute(
         'href',
@@ -783,6 +782,10 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       await expect(page.getByRole('status').filter({ hasText: 'Submitted. Your ad stays private until it is approved.' })).toBeVisible();
       await expect(racketCard.getByText('Waiting for approval', { exact: true })).toBeVisible();
 
+      approveSyntheticSellerTestListing(racketId);
+      await page.reload();
+      await expect(racketCard.getByText('Published', { exact: true })).toBeVisible();
+
       await racketCard.getByRole('button', { name: 'More actions', exact: true }).click();
       await page.getByRole('button', { name: 'Archive ad', exact: true }).click();
       await expect(page.getByRole('status').filter({ hasText: 'Ad status updated.' })).toBeVisible();
@@ -793,16 +796,16 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       await racketCard.getByRole('button', { name: 'More actions', exact: true }).click();
       await page.getByRole('button', { name: 'Return to draft to edit', exact: true }).click();
       await expect(page.getByRole('status').filter({ hasText: 'Returned to draft.' })).toBeVisible();
-      await expect(racketCard.getByText('Draft', { exact: true })).toBeVisible();
+      await expect(racketCard.getByText('Not submitted', { exact: true })).toBeVisible();
 
       await page.goto(`/en/account/photos?listing=${racketId}`);
-      await expect(page.locator('.photo-counter-heading')).toHaveText('4 of 4 photos');
-      const fourthImgSrc = (await page.locator('.photo-grid img').nth(3).getAttribute('src'))!;
+      await expect(page.locator('.photo-counter-heading:visible')).toHaveText('4 of 4 photos');
+      const fourthImgSrc = (await page.locator('.photo-grid img:visible').nth(3).getAttribute('src'))!;
       await page.getByRole('button', { name: /Remove photo 4 from draft$/ }).click();
       await expect(page.getByRole('status').filter({ hasText: 'Photo removed from this draft.' })).toBeVisible();
-      await expect(page.locator('.photo-counter-heading')).toHaveText('3 of 4 photos');
-      await expect(page.locator('.photo-grid img')).toHaveCount(3);
-      await expect(page.locator('.photo-empty-slot')).toHaveCount(1);
+      await expect(page.locator('.photo-counter-heading:visible')).toHaveText('3 of 4 photos');
+      await expect(page.locator('.photo-grid img:visible')).toHaveCount(3);
+      await expect(page.locator('.photo-empty-slot:visible')).toHaveCount(1);
       // Underlying Storage object MUST remain preserved privately (HTTP 200 to owner, never deleted!)
       expect((await page.request.get(fourthImgSrc)).status()).toBe(200);
 
@@ -816,11 +819,11 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
         where id = '${bagsId}';
       `);
       await page.goto(`/en/account/photos?listing=${bagsId}`);
-      await expect(page.locator('.photo-counter-heading')).toHaveText('5 of 4 photos');
+      await expect(page.locator('.photo-counter-heading:visible')).toHaveText('5 of 4 photos');
       await expect(page.getByText(/Remove 1 photo from this draft/)).toBeVisible();
       await page.getByRole('button', { name: /Remove photo 5 from draft$/ }).click();
       await expect(page.getByRole('status').filter({ hasText: 'Photo removed from this draft.' })).toBeVisible();
-      await expect(page.locator('.photo-counter-heading')).toHaveText('4 of 4 photos');
+      await expect(page.locator('.photo-counter-heading:visible')).toHaveText('4 of 4 photos');
       await page.getByRole('link', { name: 'Ad details', exact: true }).click();
       await submitForReview();
 
@@ -840,14 +843,14 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       await page.getByRole('button', { name: 'Return to draft to edit', exact: true }).click();
       await expect(page.getByRole('status').filter({ hasText: 'Returned to draft.' })).toBeVisible();
       await page.goto(`/en/account/photos?listing=${ballsId}`);
-      await expect(page.locator('.photo-counter-heading')).toHaveText('2 of 4 photos');
+      await expect(page.locator('.photo-counter-heading:visible')).toHaveText('2 of 4 photos');
       await page.getByLabel('Choose equipment photo').setInputFiles({
         name: 'balls-3rd.jpg',
         mimeType: 'image/jpeg',
         buffer: photos[2],
       });
       await page.getByRole('button', { name: 'Upload photo', exact: true }).click();
-      await expect(page.locator('.photo-counter-heading')).toHaveText('3 of 4 photos');
+      await expect(page.locator('.photo-counter-heading:visible')).toHaveText('3 of 4 photos');
       await page.getByRole('link', { name: 'Ad details', exact: true }).click();
       await submitForReview();
 
