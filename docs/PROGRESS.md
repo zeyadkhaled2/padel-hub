@@ -1,8 +1,24 @@
 # PadelHub progress
 
-## 2026-12-27 — Raketna Welcome Gift | 250 Points (`feat/welcome-gift-250`, local only — ready for owner review)
+## 2026-12-27 — Production Rollout: Raketna Welcome Gift | 250 Points + True HTTP 404 Fix (`456195c` LIVE at `https://raketna.com`)
 
-Implemented the approved one-time 250-point Welcome Gift experience on dedicated branch `feat/welcome-gift-250` branched off latest `origin/main` (`cd40b24`), faithfully reproducing `Raketna-Welcome.html` while converting welcome-bonus granting from automatic dashboard credit to explicit, server-authorized claiming. **No push, deployment, remote migration, or live promotion enablement performed.** `public.platform_settings.rewards_welcome_grant_enabled` remains **OFF** by default.
+Completed authorized production rollout of `feat/welcome-gift-250` (`456195c`) to both staging and production Supabase projects and Vercel Production (`https://raketna.com`).
+
+- **Remote Supabase migrations applied**:
+  - **`padelhub-staging` (`sxghreukdkxclymysryp`)**: Applied `welcome_gift_explicit_claim` (recorded version `20261227211344`).
+  - **`padelhub-prod` (`ernfqdooxvopxslotebs`)**: Applied `welcome_gift_explicit_claim` (recorded version `20261227211422`).
+  - Verified live on `padelhub-prod`: `get_my_rewards_dashboard` (`stable`, `authenticated` only), `get_welcome_gift_state` (`stable`, `anon` + `authenticated`), and `claim_welcome_gift` (`volatile`, `authenticated` only) all carry `security definer`, `search_path=""`, `TimeZone=UTC`, and zero `PUBLIC` grants; `get_advisors(security)` reports zero new errors; owner's pre-existing `public.platform_settings` (`rewards_welcome_grant_enabled = true`, `rewards_welcome_grant_points = 250`) preserved untouched; rolled-back `anon` check returned `{"enabled":true,"points":250,"audience":"guest","eligible":true,"claimed":false,"account_key":null}`.
+- **Deploy & Production Smoke (`https://raketna.com`, `origin/main` @ `456195c`)**:
+  - Fast-forward merged `feat/welcome-gift-250` (`cd40b24..456195c`) into `main` and pushed to `origin/main` (preserving all unrelated local untracked files).
+  - **Live read-only HTTP & Playwright smoke checks on `https://raketna.com`**:
+    - True HTTP `404` restored on `/en/does-not-exist`, `/en/@nonexistent_smoke_check_xyz`, `/en/sellers/nonexistent_smoke_check_xyz`, and `/en/equipment/00000000-0000-0000-0000-000000000000`.
+    - Admin fail-closed: `/en/admin` and `/en/admin/community` return `307 -> /en/auth/signin`.
+    - EN Desktop (`1440×900`): Welcome Gift guest modal (`Welcome gift`, `250 points`, `Sign up to claim`) renders cleanly; CTA opens `/en/auth/signup?gift=welcome` with contextual notice (`Create a Personal account to claim your 250 welcome points.`); dismissing modal reveals homepage with `31/31` listing photos decoded (`0` broken); `/en/community` and `/en/community?tab=rewards` load with `0` browser `pageerror`s.
+    - AR Mobile (`390×844`): Welcome Gift guest modal (`هدية الترحيب`, `250 نقطة`, `سجّل لاستلام الهدية`) renders cleanly in RTL with `0` horizontal overflow and `0` browser `pageerror`s.
+
+## 2026-12-27 — Raketna Welcome Gift | 250 Points (`feat/welcome-gift-250`, merged to `main` in `456195c`)
+
+Implemented the approved one-time 250-point Welcome Gift experience on dedicated branch `feat/welcome-gift-250` branched off latest `origin/main` (`cd40b24`), faithfully reproducing `Raketna-Welcome.html` while converting welcome-bonus granting from automatic dashboard credit to explicit, server-authorized claiming. Local verification fixtures kept `public.platform_settings.rewards_welcome_grant_enabled = false` by default.
 
 - **Critical backend change — forward-only migration (`supabase/migrations/20261227152538_welcome_gift_explicit_claim.sql`)**:
   - Replaced `public.get_my_rewards_dashboard()` as strictly read-only (`stable`), removing automatic `welcome_grant` insertion on Rewards/Profile loads and adding `welcome_claimed` and `welcome_eligible`.
@@ -27,7 +43,7 @@ Implemented the approved one-time 250-point Welcome Gift experience on dedicated
     - **Confirmed & fixed real production HTTP 404 regression**: Removed `src/app/[locale]/[handle]/loading.tsx`, `src/app/[locale]/sellers/[username]/loading.tsx`, and orphaned `src/app/[locale]/equipment/[id]/loading.tsx` — in Next.js 16, `loading.tsx` wraps the route in `<Suspense>` and flushes HTTP `200 OK` headers before `notFound()` executes, turning hidden/suspended seller profiles (`/@username`), removed/missing ads (`/equipment/:id`), and unknown single-segment paths into HTTP `200` soft-404s. Removing those 3 `loading.tsx` files restored immediate true HTTP `404` revocation across all 5 public surfaces (`admin-sellers.spec.ts`, `admin.spec.ts`, `account.spec.ts`).
     - Aligned stale post-UX-declutter & Next.js 16 `<Activity mode="hidden">` selectors in `tests/e2e/{account,admin,buyer-experience,media-optimization,seller-experience}.spec.ts` (`getByRole('main')`/`:visible` scoping, Step-2 submit navigation, `New ad` disclosure, `Not submitted` draft badge, current light `--ink` token, and offscreen lazy-loaded gallery exclusion).
     - Verified **24/24 PASS** (`account` ×8, `admin` ×2, `admin-growth` ×2, `admin-review-workbench` ×2, `admin-sellers` ×2, `buyer-experience` ×2, `media-optimization` ×2, `seller-experience` ×4), followed by clean `npm run check` + `193/193` unit + `56/56` CI E2E.
-- **Next**: Ready for owner go-ahead to apply `20261227152538_welcome_gift_explicit_claim.sql` to staging/production, merge `feat/welcome-gift-250` into `main`, and deploy (keeping welcome grant OFF until enabled in Admin).
+- **Status**: Applied to staging (`20261227211344`) and production (`20261227211422`), merged into `main`, and verified live at `https://raketna.com` (see rollout entry above).
 
 ## 2026-12-27 — Production SEO Favicon Fix (`public/favicon-96x96.png` & stable root icons)
 
