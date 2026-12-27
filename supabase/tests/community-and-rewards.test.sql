@@ -6,7 +6,7 @@ begin;
 create schema if not exists extensions;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(90);
+select plan(107);
 grant usage on schema extensions to anon, authenticated, service_role;
 
 -- Fixtures: Personal A (private), Personal B (public), Business C (public), Admin D (MFA).
@@ -178,31 +178,88 @@ set local request.jwt.claims = '{"sub":"bbbbbbbb-2222-4222-8222-222222222222","r
 select is((public.get_my_rewards_dashboard()->>'spendable_balance')::integer, 150, '150-point idea reward grant record and balance are preserved after idea removal');
 reset role;
 
--- 8. Welcome grant when explicitly enabled: 250 pts once, never duplicated on repeat or account switch.
+-- 8. Welcome Gift (explicit claim ONLY: never auto-granted on dashboard read, once per user).
+-- 8a. While disabled: anon sees enabled=false; Personal B claim returns status='disabled'.
+set local role anon;
+select is((public.get_welcome_gift_state()->>'enabled')::boolean, false, 'anon sees welcome gift disabled while toggle is off');
+reset role;
+
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"bbbbbbbb-2222-4222-8222-222222222222","role":"authenticated","session_id":"00000000-0000-4000-8000-00000000000b","amr":[{"method":"password","timestamp":1795000000}]}';
+select is((public.claim_welcome_gift()->>'status'), 'disabled', 'explicit welcome claim is rejected cleanly while campaign is disabled');
+reset role;
+
+-- 8b. Admin enables welcome grant.
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"dddddddd-4444-4444-8444-444444444444","role":"authenticated","aal":"aal2","session_id":"00000000-0000-4000-8000-00000000000d","amr":[{"method":"password","timestamp":1795000000},{"method":"totp","timestamp":1795000001}]}';
 select is((public.admin_set_rewards_welcome_grant(true, 'Owner approved welcome bonus for testing')->>'rewards_welcome_grant_enabled')::boolean, true, 'admin can explicitly enable welcome grant');
 reset role;
 
-set local role authenticated;
-set local request.jwt.claims = '{"sub":"bbbbbbbb-2222-4222-8222-222222222222","role":"authenticated","session_id":"00000000-0000-4000-8000-00000000000b","amr":[{"method":"password","timestamp":1795000000}]}';
-select is((public.get_my_rewards_dashboard()->>'spendable_balance')::integer, 400, 'first rewards access after enabling welcome grant credits 250 points (150 + 250 = 400)');
-select is((public.get_my_rewards_dashboard()->>'spendable_balance')::integer, 400, 'second rewards access does not duplicate welcome grant');
+-- 8c. Guest sees only public campaign info and cannot execute claim_welcome_gift().
+set local role anon;
+set local request.jwt.claims = '';
+select is((public.get_welcome_gift_state()->>'audience'), 'guest', 'anon sees guest audience when welcome gift is enabled');
+select is((public.get_welcome_gift_state()->>'points')::integer, 250, 'anon sees server-configured welcome points amount');
+select throws_ok($$select public.claim_welcome_gift()$$, '42501', null, 'anon cannot invoke claim_welcome_gift');
 reset role;
 
--- Switch Personal B -> Business -> Personal and verify welcome grant does NOT duplicate.
+-- 8d. Reading Rewards dashboard MUST NOT automatically grant welcome points.
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"bbbbbbbb-2222-4222-8222-222222222222","role":"authenticated","session_id":"00000000-0000-4000-8000-00000000000b","amr":[{"method":"password","timestamp":1795000000}]}';
+select is((public.get_my_rewards_dashboard()->>'spendable_balance')::integer, 150, 'reading rewards dashboard never auto-grants welcome points');
+select is((public.get_my_rewards_dashboard()->>'welcome_eligible')::boolean, true, 'dashboard marks eligible Personal user as welcome_eligible before claim');
+select is((public.get_my_rewards_dashboard()->>'welcome_claimed')::boolean, false, 'dashboard marks welcome_claimed = false before explicit claim');
+select is((public.get_welcome_gift_state()->>'audience'), 'member', 'eligible Personal user sees member audience on welcome gift state');
+select is((public.get_welcome_gift_state()->>'eligible')::boolean, true, 'eligible Personal user sees eligible = true before claim');
+
+-- 8e. Explicit claim awards exactly 250 points once (150 + 250 = 400).
+do $$
+declare r jsonb;
+begin
+  r := public.claim_welcome_gift();
+  if coalesce((r->>'awarded')::boolean, false) is not true then
+    raise exception 'Expected awarded=true, got %', r;
+  end if;
+end $$;
+select is((public.get_my_rewards_dashboard()->>'spendable_balance')::integer, 400, 'explicit claim_welcome_gift credits 250 points (150 + 250 = 400)');
+select is((public.get_my_rewards_dashboard()->>'lifetime_earned')::integer, 400, 'explicit claim_welcome_gift updates lifetime_earned atomically');
+select is((public.get_my_rewards_dashboard()->>'welcome_claimed')::boolean, true, 'dashboard marks welcome_claimed = true after claim');
+select is((public.get_welcome_gift_state()->>'eligible')::boolean, false, 'welcome gift state becomes ineligible immediately after claim');
+select is((public.claim_welcome_gift()->>'already_claimed')::boolean, true, 'second explicit claim returns already_claimed = true');
+select is((public.get_my_rewards_dashboard()->>'spendable_balance')::integer, 400, 'second explicit claim does not duplicate welcome grant');
+reset role;
+
+-- 8f. Switch Personal B -> Business -> Personal AND toggle campaign OFF -> ON: never resets eligibility.
 update public.seller_profiles set account_type = 'business' where user_id = 'bbbbbbbb-2222-4222-8222-222222222222';
 update public.seller_profiles set account_type = 'individual' where user_id = 'bbbbbbbb-2222-4222-8222-222222222222';
 
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"bbbbbbbb-2222-4222-8222-222222222222","role":"authenticated","session_id":"00000000-0000-4000-8000-00000000000b","amr":[{"method":"password","timestamp":1795000000}]}';
-select is((public.get_my_rewards_dashboard()->>'spendable_balance')::integer, 400, 'account type switch Personal -> Business -> Personal never duplicates welcome grant');
+set local request.jwt.claims = '{"sub":"dddddddd-4444-4444-8444-444444444444","role":"authenticated","aal":"aal2","session_id":"00000000-0000-4000-8000-00000000000d","amr":[{"method":"password","timestamp":1795000000},{"method":"totp","timestamp":1795000001}]}';
+select public.admin_set_rewards_welcome_grant(false, 'Pause welcome gift');
+select public.admin_set_rewards_welcome_grant(true, 'Resume welcome gift');
 reset role;
 
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"cccccccc-3333-4333-8333-333333333333","role":"authenticated","session_id":"00000000-0000-4000-8000-00000000000c","amr":[{"method":"password","timestamp":1795000000}]}';
-select is((public.get_my_rewards_dashboard()->>'spendable_balance')::integer, 0, 'business accounts do not receive Personal welcome grant');
+set local request.jwt.claims = '{"sub":"bbbbbbbb-2222-4222-8222-222222222222","role":"authenticated","session_id":"00000000-0000-4000-8000-00000000000b","amr":[{"method":"password","timestamp":1795000000}]}';
+select is((public.claim_welcome_gift()->>'already_claimed')::boolean, true, 'account switch and campaign toggle never reset welcome gift eligibility');
 reset role;
+
+-- 8g. Business accounts cannot see or claim the Personal welcome gift.
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"cccccccc-3333-4333-8333-333333333333","role":"authenticated","session_id":"00000000-0000-4000-8000-00000000000c","amr":[{"method":"password","timestamp":1795000000}]}';
+select is((public.get_welcome_gift_state()->>'eligible')::boolean, false, 'business accounts are ineligible for welcome gift');
+select is((public.claim_welcome_gift()->>'status'), 'personal_only', 'business accounts cannot claim welcome gift');
+reset role;
+
+-- 8h. Accounts with pending deletion cannot see or claim the welcome gift.
+insert into private.account_deletion_requests(user_id, status, reason)
+values ('aaaaaaaa-1111-4111-8111-111111111111', 'pending', 'Testing deletion gate');
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"aaaaaaaa-1111-4111-8111-111111111111","role":"authenticated","session_id":"00000000-0000-4000-8000-00000000000a","amr":[{"method":"password","timestamp":1795000000}]}';
+select is((public.get_welcome_gift_state()->>'eligible')::boolean, false, 'pending deletion account is ineligible for welcome gift');
+select throws_ok($$select public.claim_welcome_gift()$$, '42501', null, 'pending deletion account cannot claim welcome gift');
+reset role;
+delete from private.account_deletion_requests where user_id = 'aaaaaaaa-1111-4111-8111-111111111111';
 
 -- 9. Weekly Share & Earn (50 pts combined allowance, Cairo Saturday 00:00 + DST transitions, private profile untouched).
 set local role authenticated;

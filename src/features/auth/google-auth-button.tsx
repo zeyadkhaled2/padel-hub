@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { continueWithGoogle } from './actions';
 import { AuthNotice, AuthSpinner } from './auth-notice';
 
-export function GoogleAuthButton() {
+export function GoogleAuthButton({ gift }: { gift?: 'welcome' }) {
   const t = useTranslations('account');
   const locale = useLocale();
   const [state, action, pending] = useActionState(continueWithGoogle.bind(null, locale), {});
@@ -14,6 +14,7 @@ export function GoogleAuthButton() {
   return (
     <div className="auth-oauth-block">
       <form action={action} className="auth-oauth-form">
+        {gift === 'welcome' && <input type="hidden" name="gift" value="welcome" />}
         <Button variant="secondary" className="auth-google-button"
           type="submit"
           disabled={pending}

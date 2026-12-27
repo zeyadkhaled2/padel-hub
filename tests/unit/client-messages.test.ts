@@ -19,7 +19,7 @@ for (const locale of ['en', 'ar'] as const) {
     }
 
     // Required public slices remain intact.
-    assert.ok(pub.shell && pub.market && pub.buyer && pub.feed && pub.publicProfile);
+    assert.ok(pub.shell && pub.market && pub.buyer && pub.feed && pub.publicProfile && pub.welcomeGift);
     assert.deepEqual(Object.keys(pub.featured as Record<string, unknown>).sort(), [
       'badge',
       'contact',

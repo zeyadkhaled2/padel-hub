@@ -21,14 +21,22 @@ const AUTH_COMMUNITY_AVATARS = [
 export async function AuthPage({
   locale,
   mode,
+  gift,
   bannerNotice = null,
 }: {
   locale: string;
   mode: 'signin' | 'signup';
+  gift?: 'welcome';
   bannerNotice?: AuthBannerNotice | null;
 }) {
   const t = await getTranslations('account');
-  if (await verifiedClient()) redirect(`/${localeValue(locale)}/account`);
+  if (await verifiedClient()) {
+    redirect(
+      gift === 'welcome'
+        ? `/${localeValue(locale)}?welcome_gift=1`
+        : `/${localeValue(locale)}/account`,
+    );
+  }
   const config = authConfig();
   const providerSettings = config
     ? await readAuthProviderSettings(config.url, config.key)
@@ -107,6 +115,7 @@ export async function AuthPage({
             <AuthForm
               key={mode}
               mode={mode}
+              gift={gift}
               bannerNotice={bannerNotice}
               googleEnabled={googleEnabled}
             />

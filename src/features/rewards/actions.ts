@@ -2,13 +2,87 @@
 
 import { revalidatePath } from 'next/cache';
 import { verifiedClient } from '@/server/supabase/server';
-import { mapRewardsRpcError, SHARE_ACTIONS, type ShareActionType } from './types';
+import {
+  mapRewardsRpcError,
+  parseWelcomeGiftClaimResponse,
+  SHARE_ACTIONS,
+  type RewardActivityItem,
+  type ShareActionType,
+} from './types';
 
 function revalidateRewardsPaths() {
   revalidatePath('/en/community');
   revalidatePath('/ar/community');
   revalidatePath('/en/account');
   revalidatePath('/ar/account');
+}
+
+export type ClaimWelcomeGiftActionResult =
+  | {
+      ok: true;
+      status: 'claimed' | 'already_claimed';
+      awarded: boolean;
+      alreadyClaimed: boolean;
+      pointsAwarded: number;
+      spendableBalance: number;
+      lifetimeEarned: number;
+      ledgerEntry?: RewardActivityItem;
+    }
+  | {
+      ok: false;
+      status: 'disabled' | 'profile_required' | 'ineligible' | 'personal_only' | 'error';
+      error: string;
+    };
+
+export async function claimWelcomeGiftAction(): Promise<ClaimWelcomeGiftActionResult> {
+  const client = await verifiedClient();
+  if (!client) {
+    return { ok: false, status: 'error', error: 'signinRequired' };
+  }
+
+  const { data, error } = await client.rpc('claim_welcome_gift');
+  if (error) {
+    return { ok: false, status: 'error', error: mapRewardsRpcError(error) };
+  }
+
+  const parsed = parseWelcomeGiftClaimResponse(data);
+  if (!parsed) {
+    return { ok: false, status: 'error', error: 'actionFailed' };
+  }
+
+  if (!parsed.ok) {
+    if (parsed.status === 'disabled') {
+      revalidatePath('/en');
+      revalidatePath('/ar');
+      revalidateRewardsPaths();
+      return { ok: false, status: 'disabled', error: 'welcomeGiftDisabled' };
+    }
+    return {
+      ok: false,
+      status: parsed.status === 'claimed' || parsed.status === 'already_claimed' ? 'error' : parsed.status,
+      error:
+        parsed.status === 'personal_only'
+          ? 'personalOnly'
+          : parsed.status === 'profile_required'
+            ? 'profileNotReady'
+            : 'notEligible',
+    };
+  }
+
+  revalidatePath('/en');
+  revalidatePath('/ar');
+  revalidateRewardsPaths();
+
+  return {
+    ok: true,
+    status: parsed.already_claimed ? 'already_claimed' : 'claimed',
+    awarded: parsed.awarded,
+    alreadyClaimed: parsed.already_claimed,
+    pointsAwarded: parsed.points_awarded,
+    spendableBalance: parsed.spendable_balance,
+    lifetimeEarned: parsed.lifetime_earned,
+    ledgerEntry: parsed.ledger_entry,
+  };
 }
 
 export async function dismissRewardsWelcomeAction(): Promise<{ ok: boolean }> {
@@ -239,8 +313,11 @@ export async function toggleWelcomeGrantAction(
   });
   if (error) return { ok: false, error: mapRewardsRpcError(error) };
 
+  revalidatePath('/en');
+  revalidatePath('/ar');
   revalidatePath('/en/admin/community');
   revalidatePath('/ar/admin/community');
+  revalidateRewardsPaths();
   return { ok: true, message: 'settingUpdated' };
 }
 

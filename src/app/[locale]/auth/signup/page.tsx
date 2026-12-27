@@ -1,6 +1,6 @@
 import { AuthPage } from '@/features/auth/auth-page';
 import { accountMetadata } from '@/features/auth/metadata';
-import { parseAuthBannerNotice } from '@/features/auth/validation';
+import { isWelcomeGiftIntent, parseAuthBannerNotice } from '@/features/auth/validation';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return accountMetadata((await params).locale, 'signup');
@@ -13,14 +13,15 @@ export default async function Page({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; gift?: string }>;
 }) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);
   return (
     <AuthPage
       locale={locale}
       mode="signup"
-      bannerNotice={parseAuthBannerNotice(query)}
+      gift={isWelcomeGiftIntent(query.gift) ? 'welcome' : undefined}
+      bannerNotice={parseAuthBannerNotice(query, 'signup')}
     />
   );
 }

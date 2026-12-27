@@ -281,6 +281,8 @@
     "updatePassword": "Update password",
     "passwordUpdated": "Your password has been updated. Sign in with your new password.",
     "saveRequiresSignIn": "Sign in to save ads and find them anytime.",
+    "welcomeGiftSignUpNotice": "Create a Personal account to claim your 250 welcome points.",
+    "welcomeGiftSignInNotice": "Sign in to your Personal account to claim your 250 welcome points.",
     "recoveryLinkInvalid": "This password reset link is invalid, expired, or has already been used.",
     "recoverySessionMissing": "A verified password reset link is required before setting a new password.",
     "requestNewReset": "Request a new reset link",
@@ -2573,5 +2575,20 @@
     "pageOf": "Page {page} of {pages}",
     "previousPage": "Previous",
     "nextPage": "Next"
+  },
+  "welcomeGift": {
+    "title": "Welcome gift",
+    "pointsUnit": "points",
+    "claimCta": "Claim gift",
+    "claiming": "Claiming…",
+    "retryCta": "Try again",
+    "signUpCta": "Sign up to claim",
+    "signInCta": "Sign in",
+    "close": "Close",
+    "toastAdded": "{points} points added",
+    "toastViewRewards": "View rewards",
+    "claimError": "Could not claim your gift right now. Please try again.",
+    "rewardsEntryTitle": "Welcome gift",
+    "rewardsEntrySubtitle": "{points} points available to claim once"
   }
 }

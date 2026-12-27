@@ -34,7 +34,12 @@ export type SessionAmrClass =
   | 'restricted';
 
 const MAX_AUTH_PARAM_LENGTH = 2048;
+export const WELCOME_GIFT_INTENT_COOKIE = 'raketna_welcome_gift_intent';
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isWelcomeGiftIntent(value: unknown): value is 'welcome' {
+  return value === 'welcome';
+}
 const PRIMARY_AMR_METHODS = new Set(['password', 'oauth', 'sso/saml', 'webauthn']);
 const RESTRICTED_AMR_METHODS = new Set(['otp', 'email/signup', 'recovery', 'magiclink', 'invite']);
 const HARD_RESTRICTED_AMR_METHODS = new Set(['recovery', 'magiclink', 'invite']);
@@ -123,11 +128,15 @@ export function mapResetPasswordError(error: {
   return 'resetFailed';
 }
 
-export function parseAuthBannerNotice(params: {
-  error?: string;
-  reset?: string;
-  reason?: string;
-}): AuthBannerNotice | null {
+export function parseAuthBannerNotice(
+  params: {
+    error?: string;
+    reset?: string;
+    reason?: string;
+    gift?: string;
+  },
+  mode: AuthMode = 'signin',
+): AuthBannerNotice | null {
   if (params.error) {
     if (params.error === 'oauth_cancelled') {
       return { kind: 'alert', message: 'oauthCancelled' };
@@ -142,6 +151,12 @@ export function parseAuthBannerNotice(params: {
   }
   if (params.reason === 'save') {
     return { kind: 'status', message: 'saveRequiresSignIn' };
+  }
+  if (isWelcomeGiftIntent(params.gift)) {
+    return {
+      kind: 'status',
+      message: mode === 'signup' ? 'welcomeGiftSignUpNotice' : 'welcomeGiftSignInNotice',
+    };
   }
   return null;
 }

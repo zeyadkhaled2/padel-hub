@@ -3812,6 +3812,14 @@ html[data-theme="light"] .language.theme-switch {
   color: var(--status-danger-text);
   border-color: color-mix(in srgb, var(--status-danger-text) 24%, transparent);
 }
+.form-notice-info {
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+.form-notice-info .form-notice-icon {
+  color: var(--accent);
+}
 @keyframes auth-spin {
   to {
     transform: rotate(360deg);

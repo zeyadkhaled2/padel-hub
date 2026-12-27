@@ -10,6 +10,7 @@ const PUBLIC_FULL_NAMESPACES = [
   'clarityConsent',
   'feedbackGroup',
   'iosInterest',
+  'welcomeGift',
   'categoryPreview',
   'categoryShowcase',
 ] as const;

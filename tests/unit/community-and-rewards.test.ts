@@ -8,11 +8,20 @@ import {
 import {
   computeNextRewardProgress,
   formatCairoWeekdayDate,
+  getWelcomeGiftDismissKey,
+  isWelcomeGiftDismissed,
   mapRewardsRpcError,
   parseRewardsDashboard,
+  parseWelcomeGiftClaimResponse,
+  parseWelcomeGiftState,
   resolveAdminRewardErrorKey,
   resolveAdminSuccessMessageKey,
+  WELCOME_GIFT_DISMISS_TTL_MS,
 } from '@/features/rewards/types';
+import {
+  isWelcomeGiftIntent,
+  parseAuthBannerNotice,
+} from '@/features/auth/validation';
 import {
   ownerFeaturedBoostSchema,
   resolveFeaturedStatusKey,
@@ -279,7 +288,7 @@ test('EN and AR community/rewards messages have exact parity and exclude banned 
   const en = JSON.parse(readFileSync('messages/en.json', 'utf8')) as Record<string, unknown>;
   const ar = JSON.parse(readFileSync('messages/ar.json', 'utf8')) as Record<string, unknown>;
 
-  for (const ns of ['community', 'rewards', 'featured'] as const) {
+  for (const ns of ['community', 'rewards', 'featured', 'welcomeGift'] as const) {
     const enKeys = Object.keys(en[ns] as Record<string, unknown>).sort();
     const arKeys = Object.keys(ar[ns] as Record<string, unknown>).sort();
     assert.deepEqual(enKeys, arKeys, `${ns} EN/AR key parity mismatch`);
@@ -474,4 +483,114 @@ test('formatCairoWeekdayDate formats Africa/Cairo Saturday reset date cleanly in
   assert.ok(arDate.includes('السبت'));
   assert.ok(arDate.includes('2'));
   assert.ok(arDate.includes('يناير'));
+});
+
+test('Welcome Gift state and claim parsers handle all server outcomes safely', () => {
+  assert.equal(parseWelcomeGiftState(null), null);
+
+  const guest = parseWelcomeGiftState({
+    enabled: true,
+    points: 250,
+    audience: 'guest',
+    eligible: true,
+    claimed: false,
+    account_key: null,
+  });
+  assert.ok(guest);
+  assert.equal(guest.audience, 'guest');
+  assert.equal(guest.points, 250);
+  assert.equal(guest.eligible, true);
+
+  const member = parseWelcomeGiftState({
+    enabled: true,
+    points: 250,
+    audience: 'member',
+    eligible: true,
+    claimed: false,
+    account_key: '11111111-1111-4111-8111-111111111111',
+  });
+  assert.ok(member);
+  assert.equal(member.audience, 'member');
+  assert.equal(member.account_key, '11111111-1111-4111-8111-111111111111');
+
+  const claimed = parseWelcomeGiftClaimResponse({
+    ok: true,
+    status: 'claimed',
+    awarded: true,
+    already_claimed: false,
+    points_awarded: 250,
+    spendable_balance: 400,
+    lifetime_earned: 400,
+    ledger_entry: {
+      id: '22222222-2222-4222-8222-222222222222',
+      entry_type: 'welcome_grant',
+      points_delta: 250,
+      counts_toward_lifetime: true,
+      share_action: null,
+      week_key: null,
+      reason: 'Welcome gift claimed',
+      created_at: '2026-12-27T12:00:00Z',
+    },
+  });
+  assert.ok(claimed && claimed.ok && claimed.awarded);
+  assert.equal(claimed.points_awarded, 250);
+  assert.equal(claimed.ledger_entry?.entry_type, 'welcome_grant');
+
+  const already = parseWelcomeGiftClaimResponse({
+    ok: true,
+    status: 'already_claimed',
+    awarded: false,
+    already_claimed: true,
+    points_awarded: 0,
+    spendable_balance: 400,
+    lifetime_earned: 400,
+  });
+  assert.ok(already && already.already_claimed && !already.awarded);
+
+  const disabled = parseWelcomeGiftClaimResponse({
+    ok: false,
+    status: 'disabled',
+    awarded: false,
+    already_claimed: false,
+    points_awarded: 0,
+    spendable_balance: 0,
+    lifetime_earned: 0,
+  });
+  assert.ok(disabled && !disabled.ok && disabled.status === 'disabled');
+});
+
+test('Welcome Gift 7-day dismissal keys isolate guest vs member and expire cleanly', () => {
+  const guestKey = getWelcomeGiftDismissKey('guest', null);
+  const memberA = getWelcomeGiftDismissKey('member', '11111111-1111-4111-8111-111111111111');
+  const memberB = getWelcomeGiftDismissKey('member', '22222222-2222-4222-8222-222222222222');
+  assert.equal(guestKey, 'raketna:welcome-gift:dismissed:guest');
+  assert.notEqual(guestKey, memberA);
+  assert.notEqual(memberA, memberB);
+  assert.equal(getWelcomeGiftDismissKey('member', null), null);
+
+  const now = 1_800_000_000_000;
+  assert.equal(isWelcomeGiftDismissed(null, now), false);
+  assert.equal(isWelcomeGiftDismissed('not-a-timestamp', now), false);
+  assert.equal(isWelcomeGiftDismissed(String(now - WELCOME_GIFT_DISMISS_TTL_MS + 1000), now), true);
+  assert.equal(isWelcomeGiftDismissed(String(now - WELCOME_GIFT_DISMISS_TTL_MS), now), false);
+});
+
+test('Welcome Gift auth intent uses strict allowlist and contextual signup/signin notices', () => {
+  assert.equal(isWelcomeGiftIntent('welcome'), true);
+  assert.equal(isWelcomeGiftIntent('https://evil.example'), false);
+  assert.equal(isWelcomeGiftIntent(''), false);
+
+  assert.deepEqual(parseAuthBannerNotice({ gift: 'welcome' }, 'signup'), {
+    kind: 'status',
+    message: 'welcomeGiftSignUpNotice',
+  });
+  assert.deepEqual(parseAuthBannerNotice({ gift: 'welcome' }, 'signin'), {
+    kind: 'status',
+    message: 'welcomeGiftSignInNotice',
+  });
+  assert.equal(parseAuthBannerNotice({ gift: 'other' }, 'signup'), null);
+  assert.deepEqual(parseAuthBannerNotice({ error: 'oauth', gift: 'welcome' }, 'signin'), {
+    kind: 'alert',
+    message: 'oauthFailed',
+  });
 });

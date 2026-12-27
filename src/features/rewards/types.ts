@@ -99,6 +99,8 @@ export const rewardsDashboardSchema = z.object({
   welcome_grant_enabled: z.boolean(),
   welcome_grant_points: z.number().int().nonnegative(),
   welcome_granted_now: z.boolean(),
+  welcome_claimed: z.boolean().optional().default(false),
+  welcome_eligible: z.boolean().optional().default(false),
   welcome_notice_dismissed: z.boolean(),
   featured_enabled: z.boolean(),
   featured_inventory_eligible: z.boolean(),
@@ -146,6 +148,60 @@ export const adminPendingAvatarsPageSchema = z.object({
   items: z.array(adminPendingAvatarItemSchema),
 });
 export type AdminPendingAvatarsPage = z.infer<typeof adminPendingAvatarsPageSchema>;
+
+export const welcomeGiftStateSchema = z.object({
+  enabled: z.boolean(),
+  points: z.number().int().nonnegative(),
+  audience: z.enum(['none', 'guest', 'member', 'needs_profile', 'ineligible']),
+  eligible: z.boolean(),
+  claimed: z.boolean(),
+  account_key: uuidSchema.nullable(),
+});
+export type WelcomeGiftState = z.infer<typeof welcomeGiftStateSchema>;
+
+export const welcomeGiftClaimResponseSchema = z.object({
+  ok: z.boolean(),
+  status: z.enum(['claimed', 'already_claimed', 'disabled', 'profile_required', 'ineligible', 'personal_only']),
+  awarded: z.boolean(),
+  already_claimed: z.boolean(),
+  points_awarded: z.number().int().nonnegative(),
+  spendable_balance: z.number().int().nonnegative(),
+  lifetime_earned: z.number().int().nonnegative(),
+  ledger_entry: rewardActivityItemSchema.optional(),
+});
+export type WelcomeGiftClaimResponse = z.infer<typeof welcomeGiftClaimResponseSchema>;
+
+export function parseWelcomeGiftState(raw: unknown): WelcomeGiftState | null {
+  const parsed = welcomeGiftStateSchema.safeParse(raw);
+  return parsed.success ? parsed.data : null;
+}
+
+export function parseWelcomeGiftClaimResponse(raw: unknown): WelcomeGiftClaimResponse | null {
+  const parsed = welcomeGiftClaimResponseSchema.safeParse(raw);
+  return parsed.success ? parsed.data : null;
+}
+
+export const WELCOME_GIFT_DISMISS_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+export const WELCOME_GIFT_REWARDS_SYNC_EVENT = 'raketna:rewards-balance-sync';
+
+export function getWelcomeGiftDismissKey(
+  audience: 'guest' | 'member',
+  accountKey: string | null,
+): string | null {
+  if (audience === 'guest') return 'raketna:welcome-gift:dismissed:guest';
+  if (!accountKey) return null;
+  return `raketna:welcome-gift:dismissed:member:${accountKey}`;
+}
+
+export function isWelcomeGiftDismissed(
+  storedValue: string | null | undefined,
+  nowMs: number = Date.now(),
+): boolean {
+  if (!storedValue) return false;
+  const parsed = Number(storedValue);
+  if (!Number.isFinite(parsed) || parsed <= 0) return false;
+  return nowMs - parsed < WELCOME_GIFT_DISMISS_TTL_MS;
+}
 
 export function parseRewardsDashboard(raw: unknown): RewardsDashboard | null {
   const parsed = rewardsDashboardSchema.safeParse(raw);

@@ -257,7 +257,24 @@ try {
   const finalWithAdj = sql(`select spendable_balance || ':' || lifetime_earned from private.reward_accounts where user_id='${u1}';`).trim();
   if (finalWithAdj !== "170:1670") throw new Error(`Expected final 170:1670 after admin adjustment races, got ${finalWithAdj}`);
 
-  console.log("ALL 6 CONCURRENCY RACE TESTS PASSED (final spendable=170, lifetime=1670).");
+  // Race 7: Simultaneous explicit claim_welcome_gift() calls across two tabs -> exactly ONE 250-pt grant!
+  sql(`begin; ${adminAuth} select public.admin_set_rewards_welcome_grant(true, 'Enable welcome gift for concurrency race'); commit;`);
+  await runLockRace(
+    "concurrent_welcome_gift_claim",
+    `${userAuth}\nselect public.claim_welcome_gift();`,
+    `${userAuth}\nselect public.claim_welcome_gift();`,
+    (r2) => {
+      if (r2.code !== 0 || !r2.stdout.includes('"already_claimed": true')) {
+        throw new Error(`Expected already_claimed=true on second welcome claim race, got code=${r2.code} out=${r2.stdout} err=${r2.stderr}`);
+      }
+    },
+  );
+  const welcomeCount = sql(`select count(*) from private.reward_ledger where user_id='${u1}' and entry_type='welcome_grant';`).trim();
+  if (welcomeCount !== "1") throw new Error(`Expected exactly 1 welcome_grant ledger entry, got ${welcomeCount}`);
+  const finalAfterWelcome = sql(`select spendable_balance || ':' || lifetime_earned from private.reward_accounts where user_id='${u1}';`).trim();
+  if (finalAfterWelcome !== "420:1920") throw new Error(`Expected final 420:1920 after welcome race, got ${finalAfterWelcome}`);
+
+  console.log("ALL 7 CONCURRENCY RACE TESTS PASSED (final spendable=420, lifetime=1920).");
 } finally {
   if (created) {
     try {

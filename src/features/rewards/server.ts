@@ -1,13 +1,54 @@
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { cookies } from 'next/headers';
+import { hasSupabaseAuthCookie } from '@/features/auth/validation';
+import { anonClient } from '@/server/supabase/clients';
+import { verifiedClient } from '@/server/supabase/server';
 import {
   parseAdminPendingAvatars,
   parseAdminRewardLookup,
   parseRewardsDashboard,
+  parseWelcomeGiftState,
   type AdminPendingAvatarsPage,
   type AdminRewardLookup,
   type RewardsDashboard,
+  type WelcomeGiftState,
 } from './types';
+
+const DISABLED_WELCOME_GIFT: WelcomeGiftState = {
+  enabled: false,
+  points: 0,
+  audience: 'none',
+  eligible: false,
+  claimed: false,
+  account_key: null,
+};
+
+/**
+ * Fetches server-resolved Welcome Gift eligibility for the homepage.
+ * Uses the authenticated client only when an auth cookie exists, avoiding
+ * unnecessary auth work for guests while preventing guest-state flashes.
+ */
+export async function fetchWelcomeGiftState(): Promise<WelcomeGiftState> {
+  try {
+    const store = await cookies();
+    const hasAuth = hasSupabaseAuthCookie(store.getAll());
+    let client: SupabaseClient | null = null;
+    if (hasAuth) {
+      client = await verifiedClient();
+    }
+    if (!client) {
+      client = anonClient();
+    }
+    if (!client) return DISABLED_WELCOME_GIFT;
+
+    const { data, error } = await client.rpc('get_welcome_gift_state');
+    if (error) return DISABLED_WELCOME_GIFT;
+    return parseWelcomeGiftState(data) ?? DISABLED_WELCOME_GIFT;
+  } catch {
+    return DISABLED_WELCOME_GIFT;
+  }
+}
 
 export async function fetchMyRewardsDashboard(
   client: SupabaseClient,

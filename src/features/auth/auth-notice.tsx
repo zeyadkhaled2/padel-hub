@@ -1,12 +1,18 @@
 import type { ReactNode } from 'react';
+import { Gift } from 'lucide-react';
 
-export type AuthNoticeTone = 'success' | 'warning' | 'danger';
+export type AuthNoticeTone = 'success' | 'info' | 'warning' | 'danger';
 
 const SUCCESS_MESSAGES = new Set([
   'checkEmail',
   'confirmationResent',
   'resetEmailSent',
   'passwordUpdated',
+]);
+
+const INFO_MESSAGES = new Set([
+  'welcomeGiftSignUpNotice',
+  'welcomeGiftSignInNotice',
 ]);
 
 const WARNING_MESSAGES = new Set([
@@ -18,6 +24,7 @@ const WARNING_MESSAGES = new Set([
 
 export function getAuthNoticeTone(message: string): AuthNoticeTone {
   if (SUCCESS_MESSAGES.has(message)) return 'success';
+  if (INFO_MESSAGES.has(message)) return 'info';
   if (WARNING_MESSAGES.has(message)) return 'warning';
   return 'danger';
 }
@@ -33,12 +40,13 @@ export function AuthNotice({
 }) {
   const tone = getAuthNoticeTone(message);
   const resolvedRole =
-    role ?? (tone === 'success' || message === 'unavailable' ? 'status' : 'alert');
+    role ?? (tone === 'success' || tone === 'info' || message === 'unavailable' ? 'status' : 'alert');
 
   return (
     <div
       role={resolvedRole}
       className={`form-notice form-notice-rich form-notice-${tone}`}
+      data-auth-notice={message}
     >
       <AuthNoticeIcon tone={tone} />
       <span className="form-notice-body">{children}</span>
@@ -47,6 +55,10 @@ export function AuthNotice({
 }
 
 function AuthNoticeIcon({ tone }: { tone: AuthNoticeTone }) {
+  if (tone === 'info') {
+    return <Gift className="form-notice-icon" size={18} aria-hidden="true" focusable="false" />;
+  }
+
   if (tone === 'success') {
     return (
       <svg

@@ -1,9 +1,11 @@
 'use server';
 
+import { cookies } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { getLocale } from 'next-intl/server';
 import { localeValue } from '@/features/auth/types';
+import { WELCOME_GIFT_INTENT_COOKIE } from '@/features/auth/validation';
 import { getSiteOrigin } from '@/lib/seo';
 import { readFormStrings, usernameSchema, uuidSchema } from '@/lib/validation/shared';
 import { scheduleAdminTelegramAlert } from '@/server/notifications/telegram';
@@ -234,6 +236,12 @@ export async function saveProfile(
   }
   if (command.rpc === 'create_seller_profile') {
     const targetLocale = localeValue(await getLocale());
+    const cookieJar = await cookies();
+    const hasWelcomeGiftIntent = cookieJar.get(WELCOME_GIFT_INTENT_COOKIE)?.value === '1';
+    if (hasWelcomeGiftIntent) {
+      cookieJar.delete(WELCOME_GIFT_INTENT_COOKIE);
+      redirect(`/${targetLocale}?welcome_gift=1`);
+    }
     redirect(`/${targetLocale}/account/listings?welcome=1`);
   }
   return {

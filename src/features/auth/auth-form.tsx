@@ -12,10 +12,12 @@ import type { AuthBannerNotice, ResendConfirmationMessage } from './types';
 
 export function AuthForm({
   mode,
+  gift,
   bannerNotice = null,
   googleEnabled = false,
 }: {
   mode: 'signin' | 'signup';
+  gift?: 'welcome';
   bannerNotice?: AuthBannerNotice | null;
   googleEnabled?: boolean;
 }) {
@@ -54,7 +56,7 @@ export function AuthForm({
     const email = state.email;
     if (!email || resendPending || cooldownSeconds > 0) return;
     startResendTransition(async () => {
-      const result = await resendConfirmationEmail(locale, email);
+      const result = await resendConfirmationEmail(locale, email, gift);
       if (result.message) {
         setResendFeedback({ email, message: result.message });
         if (result.message === 'confirmationResent' || result.message === 'rateLimited') {
@@ -70,8 +72,9 @@ export function AuthForm({
           {t(bannerNotice.message)}
         </AuthNotice>
       )}
-      {googleEnabled && <GoogleAuthButton />}
+      {googleEnabled && <GoogleAuthButton gift={gift} />}
       <form action={action} className="account-form auth-form">
+        {gift === 'welcome' && <input type="hidden" name="gift" value="welcome" />}
         <div className="auth-field">
           <label htmlFor="email">{t('email')}</label>
           <input
@@ -159,7 +162,7 @@ export function AuthForm({
               {t(state.message)}
               {state.message === 'emailAlreadyRegistered' && (
                 <span className="auth-inline-link">
-                  {' '}<Link href="/auth/signin">{t('signin')}</Link>
+                  {' '}<Link href={gift === 'welcome' ? '/auth/signin?gift=welcome' : '/auth/signin'}>{t('signin')}</Link>
                   {' · '}<Link href="/auth/forgot-password">{t('forgotPasswordLink')}</Link>
                 </span>
               )}
@@ -205,7 +208,7 @@ export function AuthForm({
       </form>
       <p className="account-switch auth-switch">
         <span>{t(mode === 'signin' ? 'newAccountPrompt' : 'haveAccountPrompt')}</span>{' '}
-        <Link href={`/auth/${mode === 'signin' ? 'signup' : 'signin'}`}>
+        <Link href={`/auth/${mode === 'signin' ? 'signup' : 'signin'}${gift === 'welcome' ? '?gift=welcome' : ''}`}>
           {t(mode === 'signin' ? 'newAccountAction' : 'haveAccountAction')}
         </Link>
       </p>

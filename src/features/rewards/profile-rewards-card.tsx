@@ -1,6 +1,7 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { CheckCircle2, Link2, Share2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -9,6 +10,7 @@ import { claimWeeklyShareRewardAction } from './actions';
 import {
   computeNextRewardProgress,
   formatCairoWeekdayDate,
+  WELCOME_GIFT_REWARDS_SYNC_EVENT,
   type RewardsDashboard,
   type ShareActionType,
 } from './types';
@@ -54,11 +56,35 @@ export function ProfileRewardsCard({
   const t = useTranslations('rewards');
   const publicT = useTranslations('publicProfile');
   const locale = useLocale();
+  const router = useRouter();
+  const [prevInitial, setPrevInitial] = useState(initial);
   const [localData, setLocalData] = useState(initial);
   const [localBusy, setLocalBusy] = useState(false);
   const [localFeedback, setLocalFeedback] = useState<ShareRewardFeedback | null>(null);
   const inFlightRef = useRef(false);
   const seqRef = useRef(0);
+
+  if (prevInitial !== initial) {
+    setPrevInitial(initial);
+    setLocalData(initial);
+  }
+
+  useEffect(() => {
+    const sync = () => {
+      router.refresh();
+    };
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === WELCOME_GIFT_REWARDS_SYNC_EVENT) {
+        sync();
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    window.addEventListener(WELCOME_GIFT_REWARDS_SYNC_EVENT, sync);
+    return () => {
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener(WELCOME_GIFT_REWARDS_SYNC_EVENT, sync);
+    };
+  }, [router]);
 
   const data = controlledData ?? localData;
   const busy = controlledBusy ?? localBusy;

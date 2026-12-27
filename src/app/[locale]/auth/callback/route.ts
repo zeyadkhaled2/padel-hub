@@ -13,9 +13,11 @@ import {
   classifySessionAmr,
   extractJwtSessionId,
   isSignupSessionCandidate,
+  isWelcomeGiftIntent,
   mapOAuthCallbackErrorParam,
   parseCallbackCode,
   parseCallbackTokenParams,
+  WELCOME_GIFT_INTENT_COOKIE,
 } from '@/features/auth/validation';
 
 export async function GET(
@@ -26,12 +28,19 @@ export async function GET(
   const config = authConfig();
   const origin = config?.origin ?? request.nextUrl.origin;
 
+  const hasWelcomeGiftIntent =
+    isWelcomeGiftIntent(request.nextUrl.searchParams.get('gift')) ||
+    request.cookies.get(WELCOME_GIFT_INTENT_COOKIE)?.value === '1';
+
   // Handle OAuth provider error or cancellation without reflecting untrusted descriptions.
   const oauthError = request.nextUrl.searchParams.get('error');
   if (oauthError) {
     const mapped = mapOAuthCallbackErrorParam(oauthError);
     const response = NextResponse.redirect(
-      new URL(`/${locale}/auth/signin?error=${mapped}`, origin),
+      new URL(
+        `/${locale}/auth/signin?error=${mapped}${hasWelcomeGiftIntent ? '&gift=welcome' : ''}`,
+        origin,
+      ),
     );
     response.headers.set('Cache-Control', 'private, no-store');
     response.headers.set('Referrer-Policy', 'no-referrer');
@@ -47,6 +56,7 @@ export async function GET(
   const code = parseCallbackCode(request.nextUrl.searchParams);
   let success = false;
   let newUserProvider: 'email' | 'google' | null = null;
+  let hasExistingProfile = false;
 
   if (config) {
     const client = await serverClient();
@@ -99,6 +109,15 @@ export async function GET(
               }
             }
           }
+
+          if (success && hasWelcomeGiftIntent) {
+            const { data: profileRow } = await client
+              .from('seller_profiles')
+              .select('user_id')
+              .eq('user_id', user.id)
+              .maybeSingle();
+            hasExistingProfile = Boolean(profileRow);
+          }
         }
 
         if (!success) {
@@ -118,10 +137,24 @@ export async function GET(
     );
   }
 
-  // Fixed destination: never trust next, redirect_to, or request Host for navigation.
-  const response = NextResponse.redirect(
-    new URL(`/${locale}/${success ? 'account' : 'auth/signin?error=confirmation'}`, origin),
-  );
+  // Fixed destination allowlist: never trust next, redirect_to, or request Host for navigation.
+  const targetPath = !success
+    ? `/${locale}/auth/signin?error=confirmation${hasWelcomeGiftIntent ? '&gift=welcome' : ''}`
+    : hasWelcomeGiftIntent && hasExistingProfile
+      ? `/${locale}?welcome_gift=1`
+      : `/${locale}/account`;
+  const response = NextResponse.redirect(new URL(targetPath, origin));
+  if (success && hasWelcomeGiftIntent && hasExistingProfile) {
+    response.cookies.delete(WELCOME_GIFT_INTENT_COOKIE);
+  } else if (success && hasWelcomeGiftIntent && !hasExistingProfile) {
+    response.cookies.set(WELCOME_GIFT_INTENT_COOKIE, '1', {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      maxAge: 60 * 60,
+      path: '/',
+    });
+  }
   response.headers.set('Cache-Control', 'private, no-store');
   response.headers.set('Referrer-Policy', 'no-referrer');
   return response;

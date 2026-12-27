@@ -1,11 +1,13 @@
 'use client';
 
-import { useActionState, useState, useTransition } from 'react';
+import { useActionState, useCallback, useEffect, useRef, useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   CheckCircle2,
   ChevronDown,
   Clock,
+  Gift,
   Image as ImageIcon,
   Link2,
   QrCode,
@@ -18,6 +20,7 @@ import { buildRaketnaQrCardDataUrl, shareProfileQrCard } from '@/features/profil
 import { Link } from '@/i18n/navigation';
 import {
   claimWeeklyShareRewardAction,
+  claimWelcomeGiftAction,
   dismissRewardsWelcomeAction,
   redeemRewardBoostAction,
   unlockCustomAvatarAction,
@@ -28,10 +31,13 @@ import {
   formatCairoDateShort,
   formatCairoDateTime,
   REWARD_COSTS,
+  WELCOME_GIFT_REWARDS_SYNC_EVENT,
   type RewardsDashboard,
   type ShareActionType,
 } from './types';
+import { WelcomeGiftToast } from './welcome-gift-toast';
 import styles from '../community/community.module.css';
+import giftStyles from './welcome-gift.module.css';
 
 function errorKeyForRewards(code: string | undefined): string {
   switch (code) {
@@ -75,15 +81,93 @@ export function RewardsPanelClient({
   initial: RewardsDashboard;
 }) {
   const t = useTranslations('rewards');
+  const tGift = useTranslations('welcomeGift');
   const publicT = useTranslations('publicProfile');
   const locale = useLocale();
+  const router = useRouter();
   const [prevInitial, setPrevInitial] = useState<RewardsDashboard>(initial);
   const [dashboard, setDashboard] = useState<RewardsDashboard>(initial);
   const [welcomeDismissed, setWelcomeDismissed] = useState(initial.welcome_notice_dismissed);
+  const [giftClaiming, setGiftClaiming] = useState(false);
+  const [giftError, setGiftError] = useState<string | null>(null);
+  const [giftToastPoints, setGiftToastPoints] = useState<number | null>(null);
+  const giftClaimInFlightRef = useRef(false);
 
   if (prevInitial !== initial) {
     setPrevInitial(initial);
     setDashboard(initial);
+  }
+
+  useEffect(() => {
+    const syncFromOtherTab = () => {
+      router.refresh();
+    };
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === WELCOME_GIFT_REWARDS_SYNC_EVENT) {
+        syncFromOtherTab();
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    window.addEventListener(WELCOME_GIFT_REWARDS_SYNC_EVENT, syncFromOtherTab);
+    return () => {
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener(WELCOME_GIFT_REWARDS_SYNC_EVENT, syncFromOtherTab);
+    };
+  }, [router]);
+
+  const handleDismissGiftToast = useCallback(() => {
+    setGiftToastPoints(null);
+  }, []);
+
+  async function handleClaimWelcomeGift() {
+    if (giftClaimInFlightRef.current) return;
+    giftClaimInFlightRef.current = true;
+    setGiftClaiming(true);
+    setGiftError(null);
+
+    try {
+      const res = await claimWelcomeGiftAction();
+      if (res.ok) {
+        setDashboard((curr) => ({
+          ...curr,
+          spendable_balance: res.spendableBalance,
+          lifetime_earned: res.lifetimeEarned,
+          welcome_claimed: true,
+          welcome_eligible: false,
+          recent_activity:
+            res.ledgerEntry && !curr.recent_activity.some((item) => item.id === res.ledgerEntry!.id)
+              ? [res.ledgerEntry, ...curr.recent_activity]
+              : curr.recent_activity,
+        }));
+        try {
+          window.localStorage.setItem(WELCOME_GIFT_REWARDS_SYNC_EVENT, String(Date.now()));
+        } catch {
+          // Ignore storage failures.
+        }
+        router.refresh();
+        if (res.awarded && res.pointsAwarded > 0) {
+          setGiftToastPoints(res.pointsAwarded);
+        }
+        return;
+      }
+
+      if (res.status === 'disabled' || res.status === 'ineligible' || res.status === 'personal_only') {
+        setDashboard((curr) => ({
+          ...curr,
+          welcome_eligible: false,
+          welcome_grant_enabled: res.status === 'disabled' ? false : curr.welcome_grant_enabled,
+        }));
+        router.refresh();
+        return;
+      }
+
+      setGiftError(tGift('claimError'));
+    } catch {
+      setGiftError(tGift('claimError'));
+    } finally {
+      giftClaimInFlightRef.current = false;
+      setGiftClaiming(false);
+    }
   }
   const [shareFeedback, setShareFeedback] = useState<{
     tone: 'success' | 'neutral' | 'error';
@@ -322,6 +406,54 @@ export function RewardsPanelClient({
           <p className={styles.mutedText}>{t('businessBannerBody')}</p>
         </section>
       )}
+
+      {dashboard.welcome_eligible &&
+        !dashboard.welcome_claimed &&
+        dashboard.welcome_grant_enabled &&
+        dashboard.welcome_grant_points > 0 && (
+          <section
+            className={giftStyles.rewardsEntry}
+            aria-labelledby="rewards-welcome-gift-heading"
+            data-rewards-welcome-gift-entry
+          >
+            <div className={giftStyles.rewardsEntryLead}>
+              <span className={giftStyles.rewardsEntryIcon} aria-hidden="true">
+                <Gift size={18} />
+              </span>
+              <div className={giftStyles.rewardsEntryCopy}>
+                <h2 id="rewards-welcome-gift-heading" className={giftStyles.rewardsEntryTitle}>
+                  {tGift('rewardsEntryTitle')}
+                </h2>
+                <p className={giftStyles.rewardsEntrySub}>
+                  {tGift('rewardsEntrySubtitle', {
+                    points: dashboard.welcome_grant_points.toLocaleString('en-US'),
+                  })}
+                </p>
+              </div>
+            </div>
+            <div className={giftStyles.rewardsEntryActions}>
+              <button
+                type="button"
+                className={giftStyles.rewardsEntryBtn}
+                disabled={giftClaiming}
+                aria-busy={giftClaiming}
+                onClick={() => void handleClaimWelcomeGift()}
+                data-rewards-welcome-gift-claim
+              >
+                {giftClaiming
+                  ? tGift('claiming')
+                  : giftError
+                    ? tGift('retryCta')
+                    : tGift('claimCta')}
+              </button>
+              {giftError && (
+                <p role="alert" className={giftStyles.rewardsEntryError}>
+                  {giftError}
+                </p>
+              )}
+            </div>
+          </section>
+        )}
 
       {/* Compact Top Summary: Balance + Secondary Lifetime + Next Reward Progress */}
       <section className={styles.card} aria-labelledby="rewards-balance-heading">
@@ -810,6 +942,15 @@ export function RewardsPanelClient({
           )}
         </div>
       </details>
+
+      {giftToastPoints !== null && (
+        <WelcomeGiftToast
+          message={tGift('toastAdded', { points: giftToastPoints.toLocaleString('en-US') })}
+          actionLabel={tGift('toastViewRewards')}
+          showAction={false}
+          onDismiss={handleDismissGiftToast}
+        />
+      )}
     </div>
   );
 }

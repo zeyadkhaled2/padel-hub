@@ -281,6 +281,8 @@
     "updatePassword": "تحديث كلمة المرور",
     "passwordUpdated": "تم تحديث كلمة المرور بنجاح. سجّل الدخول بكلمة المرور الجديدة.",
     "saveRequiresSignIn": "سجّل دخولك لحفظ الإعلانات والرجوع لها في أي وقت.",
+    "welcomeGiftSignUpNotice": "اعمل حساب شخصي واستلم 250 نقطة هدية.",
+    "welcomeGiftSignInNotice": "سجّل دخولك بحسابك الشخصي عشان تستلم 250 نقطة هدية.",
     "recoveryLinkInvalid": "رابط إعادة تعيين كلمة المرور غير صالح أو منتهي الصلاحية أو تم استخدامه بالفعل.",
     "recoverySessionMissing": "يجب فتح رابط إعادة تعيين صالح قبل تغيير كلمة المرور.",
     "requestNewReset": "طلب رابط إعادة تعيين جديد",
@@ -2573,5 +2575,20 @@
     "pageOf": "صفحة {page} من {pages}",
     "previousPage": "السابق",
     "nextPage": "التالي"
+  },
+  "welcomeGift": {
+    "title": "هدية الترحيب",
+    "pointsUnit": "نقطة",
+    "claimCta": "استلم هديتك",
+    "claiming": "بنضيف النقاط…",
+    "retryCta": "جرّب تاني",
+    "signUpCta": "سجّل لاستلام الهدية",
+    "signInCta": "تسجيل الدخول",
+    "close": "إغلاق",
+    "toastAdded": "ضفنا {points} نقطة لرصيدك",
+    "toastViewRewards": "المكافآت",
+    "claimError": "معرفناش نضيف الهدية دلوقتي. جرّب تاني.",
+    "rewardsEntryTitle": "هدية الترحيب",
+    "rewardsEntrySubtitle": "{points} نقطة متاحة للاستلام مرة واحدة"
   }
 }

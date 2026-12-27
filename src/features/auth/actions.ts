@@ -1,5 +1,6 @@
 'use server';
 
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { authConfig } from '@/server/supabase/config';
 import { serverClient } from '@/server/supabase/server';
@@ -19,6 +20,7 @@ import {
 } from './types';
 import {
   isTrustedOAuthRedirectUrl,
+  isWelcomeGiftIntent,
   mapAuthSignInError,
   mapAuthSignUpError,
   mapAuthSignUpUser,
@@ -28,9 +30,26 @@ import {
   parseForgotPasswordEmail,
   parseResendConfirmationEmail,
   parseResetPasswordInput,
+  WELCOME_GIFT_INTENT_COOKIE,
 } from './validation';
 
 const TOTP_CODE_RE = /^\d{6}$/;
+
+async function setWelcomeGiftIntentCookie() {
+  const jar = await cookies();
+  jar.set(WELCOME_GIFT_INTENT_COOKIE, '1', {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    maxAge: 60 * 60,
+    path: '/',
+  });
+}
+
+async function clearWelcomeGiftIntentCookie() {
+  const jar = await cookies();
+  jar.delete(WELCOME_GIFT_INTENT_COOKIE);
+}
 
 export async function authenticate(
   locale: string,
@@ -48,13 +67,21 @@ export async function authenticate(
   const { email } = credentials.data;
   if (!client || !config) return { email, message: 'unavailable' };
 
+  const welcomeGift = isWelcomeGiftIntent(form.get('gift'));
+  const safeLocale = localeValue(locale);
+  const callbackUrl = `${config.origin}/${safeLocale}/auth/callback${welcomeGift ? '?gift=welcome' : ''}`;
+
   if (mode === 'signup') {
     const settings = await readAuthProviderSettings(config.url, config.key);
     if (!settings?.emailConfirmationEnforced) return { email, message: 'unavailable' };
 
+    if (welcomeGift) {
+      await setWelcomeGiftIntentCookie();
+    }
+
     const { data, error } = await client.auth.signUp({
       ...credentials.data,
-      options: { emailRedirectTo: `${config.origin}/${localeValue(locale)}/auth/callback` },
+      options: { emailRedirectTo: callbackUrl },
     });
     if (error) return { email, message: mapAuthSignUpError(error) };
     return { email, message: mapAuthSignUpUser(data.user) };
@@ -69,10 +96,28 @@ export async function authenticate(
     return { email, message: 'confirmFirst' };
   }
 
-  redirect(`/${localeValue(locale)}/account`);
+  if (welcomeGift) {
+    const { data: profileRow } = await client
+      .from('seller_profiles')
+      .select('user_id')
+      .eq('user_id', data.user.id)
+      .maybeSingle();
+    if (profileRow) {
+      await clearWelcomeGiftIntentCookie();
+      redirect(`/${safeLocale}?welcome_gift=1`);
+    }
+    await setWelcomeGiftIntentCookie();
+    redirect(`/${safeLocale}/account`);
+  }
+
+  redirect(`/${safeLocale}/account`);
 }
 
-export async function continueWithGoogle(locale: string): Promise<GoogleAuthState> {
+export async function continueWithGoogle(
+  locale: string,
+  _previous?: GoogleAuthState,
+  form?: FormData,
+): Promise<GoogleAuthState> {
   const client = await serverClient();
   const config = authConfig();
   if (!client || !config) return { message: 'unavailable' };
@@ -82,10 +127,15 @@ export async function continueWithGoogle(locale: string): Promise<GoogleAuthStat
   if (!settings.googleEnabled) return { message: 'googleUnavailable' };
 
   const safeLocale = localeValue(locale);
+  const welcomeGift = isWelcomeGiftIntent(form?.get('gift'));
+  if (welcomeGift) {
+    await setWelcomeGiftIntentCookie();
+  }
+
   const { data, error } = await client.auth.signInWithOAuth({
     provider: 'google',
     options: {
-      redirectTo: `${config.origin}/${safeLocale}/auth/callback`,
+      redirectTo: `${config.origin}/${safeLocale}/auth/callback${welcomeGift ? '?gift=welcome' : ''}`,
       // Minimal Google identity scopes only — never Gmail, Drive, or Calendar.
       scopes: 'openid email profile',
       queryParams: { prompt: 'select_account' },
@@ -189,6 +239,7 @@ export async function cancelRecovery(locale: string) {
 export async function resendConfirmationEmail(
   locale: string,
   email: string,
+  gift?: 'welcome',
 ): Promise<ResendConfirmationState> {
   const parsedEmail = parseResendConfirmationEmail(email);
   if (!parsedEmail) return { message: 'resendFailed' };
@@ -200,11 +251,12 @@ export async function resendConfirmationEmail(
   const settings = await readAuthProviderSettings(config.url, config.key);
   if (!settings?.emailConfirmationEnforced) return { message: 'unavailable' };
 
+  const welcomeGift = isWelcomeGiftIntent(gift);
   const { error } = await client.auth.resend({
     type: 'signup',
     email: parsedEmail,
     options: {
-      emailRedirectTo: `${config.origin}/${localeValue(locale)}/auth/callback`,
+      emailRedirectTo: `${config.origin}/${localeValue(locale)}/auth/callback${welcomeGift ? '?gift=welcome' : ''}`,
     },
   });
   if (error) return { message: mapResendConfirmationError(error) };
@@ -212,6 +264,7 @@ export async function resendConfirmationEmail(
 }
 
 export async function signOut(locale: string) {
+  await clearWelcomeGiftIntentCookie();
   const client = await serverClient();
   if (client) await client.auth.signOut({ scope: 'local' });
   redirect(`/${localeValue(locale)}/auth/signin`);

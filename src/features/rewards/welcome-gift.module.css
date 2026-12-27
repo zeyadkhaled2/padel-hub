@@ -1,0 +1,449 @@
+/* Approved Welcome Gift modal & toast styling — faithfully reproduces Raketna-Welcome.html.
+   Always remains dark and premium across both light and dark site themes. */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(6, 9, 16, 0.72);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.content {
+  position: fixed;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  z-index: 61;
+  transform: translate(-50%, -50%);
+  inline-size: min(384px, calc(100vw - 24px));
+  max-block-size: calc(100svh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overflow-x: hidden;
+  text-align: center;
+  color: #ffffff;
+  background: radial-gradient(ellipse 70% 40% at 50% 29%, #354c7a, #182339 54%, #10131b 100%);
+  border-radius: 26px;
+  box-shadow:
+    0 24px 80px rgba(0, 0, 0, 0.48),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.133);
+}
+
+:global([dir='rtl']) .content {
+  inset-inline-start: auto;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.content:focus {
+  outline: none;
+}
+
+.close {
+  position: absolute;
+  inset-inline-end: 12px;
+  inset-block-start: 12px;
+  inline-size: 44px;
+  block-size: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: #e0e8ff;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: color 0.16s ease, background-color 0.16s ease;
+}
+
+.close:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.close:focus-visible {
+  outline: 3px solid #89adff;
+  outline-offset: 2px;
+}
+
+.art {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  margin: 0 0 1px;
+}
+
+.body {
+  padding: 0 24px 25px;
+}
+
+.title {
+  margin: 0;
+  font-size: 16px;
+  letter-spacing: 0.05px;
+  font-weight: 600;
+  color: #c2cce0;
+}
+
+.amount {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 9px;
+  margin: 4px 0 22px;
+  font-variant-numeric: tabular-nums;
+}
+
+.amountValue {
+  font-size: 66px;
+  font-weight: 700;
+  letter-spacing: -4px;
+  line-height: 1.08;
+  color: #ffffff;
+}
+
+.amountUnit {
+  font-size: 25px;
+  letter-spacing: -1px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+:global([dir='rtl']) .title,
+:global([dir='rtl']) .amountUnit {
+  letter-spacing: 0;
+}
+
+:global([dir='rtl']) .amountValue {
+  letter-spacing: -2px;
+}
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 100%;
+  min-block-size: 50px;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 14px;
+  background: #2962ea;
+  color: #ffffff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  transition: background-color 0.16s ease, opacity 0.16s ease;
+}
+
+.cta:hover:not(:disabled) {
+  background: #356efa;
+}
+
+.cta:focus-visible {
+  outline: 3px solid #89adff;
+  outline-offset: 3px;
+}
+
+.cta:disabled {
+  opacity: 0.75;
+  cursor: progress;
+}
+
+.secondaryLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 100%;
+  min-block-size: 44px;
+  margin-block-start: 6px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #acc8ff;
+  font-size: 14.5px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.secondaryLink:hover {
+  text-decoration: underline;
+  color: #d0e1ff;
+}
+
+.secondaryLink:focus-visible {
+  outline: 3px solid #89adff;
+  outline-offset: 2px;
+}
+
+.errorBox {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(239, 68, 68, 0.16);
+  border: 1px solid rgba(248, 113, 113, 0.35);
+  color: #fecaca;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+/* Compact dark success toast */
+.toastViewport {
+  position: fixed;
+  inset-inline: 12px;
+  inset-block-end: max(20px, calc(env(safe-area-inset-bottom) + 12px));
+  z-index: 65;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+@media (max-width: 700px) {
+  .toastViewport {
+    inset-block-end: calc(74px + env(safe-area-inset-bottom));
+  }
+}
+
+.toast {
+  pointer-events: auto;
+  inline-size: min(384px, 100%);
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 14px 16px;
+  border-radius: 17px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: #1d212b;
+  color: #ffffff;
+  text-align: start;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.36);
+}
+
+.toastIcon {
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 50%;
+  background: #80e9c9;
+  color: #10362c;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.toastMessage {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #ffffff;
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.toastAction {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 36px;
+  padding-inline: 6px;
+  margin-inline-start: auto;
+  color: #91b7ff;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.toastAction:hover {
+  text-decoration: underline;
+  color: #c2d7ff;
+}
+
+.toastAction:focus-visible {
+  outline: 2px solid #89adff;
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Compact unclaimed gift entry inside Rewards page */
+.rewardsEntry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding: 14px 16px;
+  border-radius: var(--radius-card);
+  background: radial-gradient(ellipse 65% 120% at 12% 50%, #2a406b, #151e31 60%, #10131b 100%);
+  border: 1px solid rgba(137, 173, 255, 0.24);
+  color: #ffffff;
+}
+
+.rewardsEntryLead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-inline-size: 0;
+  flex: 1 1 200px;
+}
+
+.rewardsEntryIcon {
+  inline-size: 38px;
+  block-size: 38px;
+  border-radius: 10px;
+  background: rgba(41, 98, 234, 0.28);
+  border: 1px solid rgba(137, 173, 255, 0.3);
+  color: #acc8ff;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.rewardsEntryCopy {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+.rewardsEntryTitle {
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.rewardsEntrySub {
+  font-size: 0.82rem;
+  color: #c2cce0;
+  font-variant-numeric: tabular-nums;
+}
+
+.rewardsEntryActions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.rewardsEntryBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 44px;
+  padding: 8px 18px;
+  border: 0;
+  border-radius: 11px;
+  background: #2962ea;
+  color: #ffffff;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  transition: background-color 0.16s ease, opacity 0.16s ease;
+}
+
+.rewardsEntryBtn:hover:not(:disabled) {
+  background: #356efa;
+}
+
+.rewardsEntryBtn:disabled {
+  opacity: 0.75;
+  cursor: progress;
+}
+
+.rewardsEntryBtn:focus-visible {
+  outline: 3px solid #89adff;
+  outline-offset: 2px;
+}
+
+.rewardsEntryError {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #fecaca;
+}
+
+@media (max-width: 520px) {
+  .rewardsEntryActions {
+    inline-size: 100%;
+    align-items: stretch;
+  }
+
+  .rewardsEntryBtn {
+    inline-size: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .overlay[data-state='open'] {
+    animation: wgFadeIn 200ms ease-out;
+  }
+
+  .overlay[data-state='closed'] {
+    animation: wgFadeOut 160ms ease-in;
+  }
+
+  .content[data-state='open'] {
+    animation: wgModalIn 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .content[data-state='closed'] {
+    animation: wgModalOut 160ms ease-in;
+  }
+
+  .toast {
+    animation: wgToastPop 240ms ease-out;
+  }
+}
+
+@keyframes wgFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes wgFadeOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes wgModalIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes wgModalOut {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -49%) scale(0.97);
+  }
+}
+
+@keyframes wgToastPop {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
