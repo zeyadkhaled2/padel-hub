@@ -886,7 +886,9 @@ html[data-theme="light"] .language.theme-switch {
   font-weight: 600;
   line-height: 1.5;
   text-align: center;
-  transition: background-color 0.18s var(--ease-calm), border-color 0.18s var(--ease-calm), color 0.18s var(--ease-calm), transform 0.14s var(--ease-calm);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.18s var(--ease-calm), border-color 0.18s var(--ease-calm), color 0.18s var(--ease-calm), transform 0.12s var(--ease-calm);
 }
 
 .button.button-size-sm {
@@ -2010,7 +2012,17 @@ html[data-theme="light"] .language.theme-switch {
   color: var(--muted);
   cursor: pointer;
   pointer-events: auto;
-  transition: color 0.15s var(--ease-calm), background-color 0.15s var(--ease-calm), border-color 0.15s var(--ease-calm);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 0.15s var(--ease-calm), background-color 0.15s var(--ease-calm), border-color 0.15s var(--ease-calm), transform 0.12s var(--ease-calm);
+}
+
+.grid-card-save-btn svg {
+  transition: transform 0.16s var(--ease-calm);
+}
+
+.grid-card-save-btn:active:not(:disabled) {
+  transform: scale(0.9);
 }
 
 .grid-card-save-btn::after {
@@ -2028,6 +2040,10 @@ html[data-theme="light"] .language.theme-switch {
   color: var(--accent);
   background: var(--surface);
   border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+}
+
+.grid-card-save-btn[aria-pressed='true'] svg {
+  transform: scale(1.12);
 }
 
 .grid-card-save-btn:focus-visible {
@@ -16900,4 +16916,44 @@ body {
 .seller-inventory-select:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* Instant tactile press feedback across custom controls */
+button:not(:disabled),
+a.button {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.category-chip-pill,
+.feed-cat-btn,
+.feed-sidebar-cond-pill,
+.view-switcher-btn,
+.feed-saved-mobile-btn {
+  transition:
+    color 0.14s var(--ease-calm),
+    background-color 0.14s var(--ease-calm),
+    border-color 0.14s var(--ease-calm),
+    transform 0.12s var(--ease-calm);
+}
+
+.category-chip-pill:active:not(:disabled),
+.feed-cat-btn:active:not(:disabled),
+.feed-sidebar-cond-pill:active:not(:disabled),
+.view-switcher-btn:active:not(:disabled),
+.feed-saved-mobile-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button:active:not(:disabled),
+  .grid-card-save-btn:active:not(:disabled),
+  .grid-card-save-btn[aria-pressed='true'] svg,
+  .category-chip-pill:active:not(:disabled),
+  .feed-cat-btn:active:not(:disabled),
+  .feed-sidebar-cond-pill:active:not(:disabled),
+  .view-switcher-btn:active:not(:disabled),
+  .feed-saved-mobile-btn:active:not(:disabled) {
+    transform: none;
+  }
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import {
   ArrowRight,
   ShoppingBag,
@@ -89,11 +90,21 @@ export function FeedLeftSidebar({ values }: { values: MarketplaceSearchValues })
   const tMarket = useTranslations('market');
   const tAccount = useTranslations('account');
   const tEditor = useTranslations('listingEditor');
+  const [pendingPatch, setPendingPatch] = useState<Partial<MarketplaceSearchValues> | null>(null);
+  const [prevValuesKey, setPrevValuesKey] = useState(() => JSON.stringify(values));
 
-  const isSwapOpen = values.offer === 'swap';
+  const valuesKey = JSON.stringify(values);
+  if (prevValuesKey !== valuesKey) {
+    setPrevValuesKey(valuesKey);
+    setPendingPatch(null);
+  }
+
+  const effective = pendingPatch ? { ...values, ...pendingPatch } : values;
+  const isSwapOpen = effective.offer === 'swap';
 
   function applyPatch(patch: Partial<MarketplaceSearchValues>) {
-    router.push(buildFeedFilterHref(values, patch));
+    setPendingPatch((prev) => ({ ...(prev ?? {}), ...patch }));
+    router.push(buildFeedFilterHref(effective, patch));
   }
 
   return (
@@ -103,8 +114,8 @@ export function FeedLeftSidebar({ values }: { values: MarketplaceSearchValues })
         <nav className="feed-category-list" aria-label={tFeed('categoriesHeading')}>
           <button
             type="button"
-            className={`feed-cat-btn${values.category === '' ? ' is-active' : ''}`}
-            aria-pressed={values.category === ''}
+            className={`feed-cat-btn${effective.category === '' ? ' is-active' : ''}`}
+            aria-pressed={effective.category === ''}
             onClick={() => applyPatch({ category: '' })}
           >
             <span className="feed-cat-icon" aria-hidden>
@@ -114,7 +125,7 @@ export function FeedLeftSidebar({ values }: { values: MarketplaceSearchValues })
           </button>
 
           {SIDEBAR_CATEGORIES.map((cat) => {
-            const active = values.category === cat;
+            const active = effective.category === cat;
             return (
               <button
                 key={cat}
@@ -139,7 +150,7 @@ export function FeedLeftSidebar({ values }: { values: MarketplaceSearchValues })
           <select
             aria-label={tFeed('locationFilter')}
             className="feed-sidebar-select"
-            value={values.governorate}
+            value={effective.governorate}
             onChange={(event) => applyPatch({ governorate: event.target.value })}
           >
             <option value="">{tFeed('allEgypt')}</option>
@@ -151,7 +162,7 @@ export function FeedLeftSidebar({ values }: { values: MarketplaceSearchValues })
           </select>
         </label>
 
-        {(!values.category || values.category === 'rackets') && <label className="feed-sidebar-check">
+        {(!effective.category || effective.category === 'rackets') && <label className="feed-sidebar-check">
           <input
             type="checkbox"
             checked={isSwapOpen}
@@ -164,7 +175,7 @@ export function FeedLeftSidebar({ values }: { values: MarketplaceSearchValues })
 
         <div className="feed-sidebar-conditions" role="group" aria-label={tFeed('conditionFilter')}>
           {(['new', 'used'] as const).map((cond) => {
-            const active = values.condition === cond;
+            const active = effective.condition === cond;
             return (
               <button
                 key={cond}

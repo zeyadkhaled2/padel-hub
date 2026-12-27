@@ -1,11 +1,11 @@
 import { getTranslations } from 'next-intl/server';
-import { Award, Lightbulb } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
 import { verifiedClient } from '@/server/supabase/server';
 import { fetchMyRewardsDashboard } from '@/features/rewards/server';
 import { RewardsPanelClient } from '@/features/rewards/rewards-panel-client';
 import { fetchMyCommunityIdeas, fetchPublicCommunityIdeas } from './server';
+import { CommunityTabs } from './community-tabs';
 import { IdeasBoardClient } from './ideas-board-client';
 import styles from './community.module.css';
 
@@ -67,24 +67,12 @@ export async function CommunityPage({
         <div className={styles.titleRow}>
           <h1 className={styles.title}>{t('title')}</h1>
 
-          <nav className={styles.tabBar} aria-label={t('tabsLabel')}>
-            <Link
-              href="/community"
-              className={styles.tabLink}
-              aria-current={activeTab === 'ideas' ? 'page' : undefined}
-            >
-              <Lightbulb size={16} aria-hidden />
-              <span>{t('tabIdeas')}</span>
-            </Link>
-            <Link
-              href="/community?tab=rewards"
-              className={styles.tabLink}
-              aria-current={activeTab === 'rewards' ? 'page' : undefined}
-            >
-              <Award size={16} aria-hidden />
-              <span>{t('tabRewards')}</span>
-            </Link>
-          </nav>
+          <CommunityTabs
+            activeTab={activeTab}
+            tabsLabel={t('tabsLabel')}
+            ideasLabel={t('tabIdeas')}
+            rewardsLabel={t('tabRewards')}
+          />
         </div>
       </header>
 

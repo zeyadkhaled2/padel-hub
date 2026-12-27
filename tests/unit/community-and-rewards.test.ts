@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
+  applyOptimisticVote,
   parsePublicCommunityIdeas,
   validateCommunityIdeaInput,
 } from '@/features/community/types';
@@ -41,6 +42,33 @@ test('validateCommunityIdeaInput enforces 10-1000 trimmed character bounds', () 
     ok: true,
     body: 'Add racket balance filters',
   });
+});
+
+test('applyOptimisticVote toggles, switches, and clamps vote counts immediately', () => {
+  const base = { id: 'idea-1', viewer_vote: 0 as -1 | 0 | 1, upvotes_count: 3, downvotes_count: 1 };
+
+  // Neutral -> Upvote
+  const up = applyOptimisticVote(base, 1);
+  assert.equal(up.nextVote, 1);
+  assert.deepEqual(up.nextIdea, { id: 'idea-1', viewer_vote: 1, upvotes_count: 4, downvotes_count: 1 });
+
+  // Upvote -> Switch to Downvote
+  const switched = applyOptimisticVote(up.nextIdea, -1);
+  assert.equal(switched.nextVote, -1);
+  assert.deepEqual(switched.nextIdea, { id: 'idea-1', viewer_vote: -1, upvotes_count: 3, downvotes_count: 2 });
+
+  // Downvote -> Toggle off back to Neutral
+  const cleared = applyOptimisticVote(switched.nextIdea, -1);
+  assert.equal(cleared.nextVote, 0);
+  assert.deepEqual(cleared.nextIdea, { id: 'idea-1', viewer_vote: 0, upvotes_count: 3, downvotes_count: 1 });
+
+  // Clamps at 0 even if counts were already zero
+  const zeroClamped = applyOptimisticVote(
+    { id: 'idea-2', viewer_vote: 1 as const, upvotes_count: 0, downvotes_count: 0 },
+    1,
+  );
+  assert.equal(zeroClamped.nextVote, 0);
+  assert.equal(zeroClamped.nextIdea.upvotes_count, 0);
 });
 
 test('parsePublicCommunityIdeas strips unknown author/contact/consent fields', () => {

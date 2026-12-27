@@ -72,10 +72,15 @@ export function MarketplaceFeedShell({
 
   const router = useRouter();
   const [saved, setSaved] = useState(initialSaved);
-  const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<'saveError' | 'inactive' | null>(null);
   const revision = useRef(0);
+  const confirmedSavedPostRef = useRef<Map<string, (typeof initialSaved.posts)[number] | null>>(
+    new Map(),
+  );
+  const pendingSaveTargetRef = useRef<Map<string, boolean>>(new Map());
+  const inFlightSaveIdsRef = useRef<Set<string>>(new Set());
   const savedPosts = saved.posts;
+  const busy = false;
   const mobileSwitcher = useRef<HTMLButtonElement>(null);
   const restoreSwitcherFocus = useRef(false);
   const nextView: MarketplaceView = view === 'feed' ? 'grid' : 'feed';
@@ -94,14 +99,16 @@ export function MarketplaceFeedShell({
   }, [view]);
 
   useEffect(() => {
-    if (busy || saved.status === 'guest') return;
+    if (saved.status === 'guest') return;
     let disposed = false;
     const refresh = async () => {
-      if (document.hidden) return;
+      if (document.hidden || inFlightSaveIdsRef.current.size > 0) return;
       const ticket = ++revision.current;
       try {
         const latest = await readSavedPosts();
-        if (!disposed && ticket === revision.current) setSaved(latest);
+        if (!disposed && ticket === revision.current && inFlightSaveIdsRef.current.size === 0) {
+          setSaved(latest);
+        }
       } catch {
         if (!disposed && ticket === revision.current) setMessage('saveError');
       }
@@ -113,35 +120,121 @@ export function MarketplaceFeedShell({
       window.removeEventListener('focus', refresh);
       window.removeEventListener('pageshow', refresh);
     };
-  }, [busy, saved.status]);
+  }, [saved.status]);
 
-  async function changeSaved(id: string, next: boolean) {
-    if (busy) return;
-    if (saved.status === 'guest') return router.push('/auth/signin?reason=save');
-    revision.current++;
-    setBusy(true);
-    setMessage(null);
+  function applySavedListUpdate(
+    id: string,
+    shouldSave: boolean,
+    fallbackPost: (typeof initialSaved.posts)[number] | null,
+  ) {
+    setSaved((curr) => {
+      if (curr.status === 'guest') return curr;
+      const rest = curr.posts.filter((post) => post.id !== id);
+      if (shouldSave) {
+        const existing = curr.posts.find((post) => post.id === id);
+        const item = feedItems.find((post) => post.id === id);
+        const entry =
+          existing ??
+          fallbackPost ??
+          (item
+            ? {
+                id,
+                title: item.title,
+                locationLabel: item.locationLabel,
+                priceLabel: item.priceLabel,
+                mediaId: item.mediaIds[0] ?? null,
+              }
+            : null);
+        if (entry) rest.unshift(entry);
+      }
+      return { status: 'ready', posts: rest };
+    });
+  }
+
+  async function drainSaveQueue(id: string) {
+    if (inFlightSaveIdsRef.current.has(id)) return;
+    inFlightSaveIdsRef.current.add(id);
+
     try {
-      const result = await setPostSaved(id, next);
-      if (result === 'guest') {
-        setSaved({ status: 'guest', posts: [] });
-        router.push('/auth/signin?reason=save');
-        return;
+      while (pendingSaveTargetRef.current.has(id)) {
+        const next = pendingSaveTargetRef.current.get(id)!;
+        pendingSaveTargetRef.current.delete(id);
+
+        let result: Awaited<ReturnType<typeof setPostSaved>>;
+        try {
+          result = await setPostSaved(id, next);
+        } catch {
+          result = 'error';
+        }
+
+        if (result === 'guest') {
+          pendingSaveTargetRef.current.delete(id);
+          confirmedSavedPostRef.current.delete(id);
+          setSaved({ status: 'guest', posts: [] });
+          router.push('/auth/signin?reason=save');
+          return;
+        }
+
+        if (result === 'ok') {
+          if (next) {
+            const item = feedItems.find((post) => post.id === id);
+            const currentConfirmed = confirmedSavedPostRef.current.get(id);
+            confirmedSavedPostRef.current.set(
+              id,
+              currentConfirmed ??
+                (item
+                  ? {
+                      id,
+                      title: item.title,
+                      locationLabel: item.locationLabel,
+                      priceLabel: item.priceLabel,
+                      mediaId: item.mediaIds[0] ?? null,
+                    }
+                  : null),
+            );
+          } else {
+            confirmedSavedPostRef.current.set(id, null);
+          }
+          continue;
+        }
+
+        if (result === 'inactive') {
+          confirmedSavedPostRef.current.set(id, null);
+          if (!pendingSaveTargetRef.current.has(id)) {
+            applySavedListUpdate(id, false, null);
+            setMessage('inactive');
+          }
+          continue;
+        }
+
+        // Transient error: if no newer user toggle is queued, revert this listing cleanly.
+        if (!pendingSaveTargetRef.current.has(id)) {
+          const confirmedPost = confirmedSavedPostRef.current.get(id) ?? null;
+          applySavedListUpdate(id, Boolean(confirmedPost), confirmedPost);
+          setMessage('saveError');
+        }
       }
-      if (result === 'error') return setMessage('saveError');
-      if (result === 'inactive') setMessage('inactive');
-      const item = feedItems.find((post) => post.id === id);
-      const rest = savedPosts.filter((post) => post.id !== id);
-      if (result === 'ok' && next && item) {
-        rest.unshift({ id, title: item.title, locationLabel: item.locationLabel,
-          priceLabel: item.priceLabel, mediaId: item.mediaIds[0] ?? null });
-      }
-      setSaved({ status: 'ready', posts: rest });
-    } catch {
-      setMessage('saveError');
     } finally {
-      setBusy(false);
+      inFlightSaveIdsRef.current.delete(id);
     }
+  }
+
+  function changeSaved(id: string, next: boolean) {
+    if (saved.status === 'guest') {
+      router.push('/auth/signin?reason=save');
+      return;
+    }
+
+    if (!confirmedSavedPostRef.current.has(id)) {
+      const existing = savedPosts.find((post) => post.id === id) ?? null;
+      confirmedSavedPostRef.current.set(id, existing);
+    }
+
+    revision.current++;
+    setMessage(null);
+    applySavedListUpdate(id, next, confirmedSavedPostRef.current.get(id) ?? null);
+    pendingSaveTargetRef.current.set(id, next);
+    void drainSaveQueue(id);
   }
 
   const savedIds = new Set(savedPosts.map((post) => post.id));

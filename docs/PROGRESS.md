@@ -1,5 +1,26 @@
 # PadelHub progress
 
+## 2026-12-28 — Instant Optimistic Feedback for Community Voting, Marketplace Save, Tabs, Filters & Buttons (local commit on `main`)
+
+Eliminated server-wait lag on interactive toggles and navigation buttons so UI feedback renders at `0ms` while backend sync runs safely in the background (preserving server-authoritative confirmation for points/rewards/redemptions/auth/moderation).
+
+- **Community Upvote / Downvote (`src/features/community/ideas-board-client.tsx`, `types.ts`, `community.module.css`)**:
+  - Added pure `applyOptimisticVote` helper and zero-latency optimistic updates for `viewer_vote`, `upvotes_count`, `downvotes_count`, and filled thumb icons — removing the button disable during network requests.
+  - Serialized per-idea background sync queue (`pendingVoteTargetRef` + `inFlightVotesRef` + `confirmedVotesRef`) so rapid clicks converge cleanly to the final choice with automatic rollback + inline error notice on failure.
+- **Community Ideas / Rewards Tab Switch (`src/features/community/community-tabs.tsx`, `community-page.tsx`)**:
+  - Added client `CommunityTabs` using `useTransition` + optimistic `pendingTab` so active tab underline/color flips immediately on tap while the next tab loads.
+- **Marketplace Save / Heart (`src/features/marketplace/marketplace-feed-shell.tsx`, `featured-row.module.css`, `globals.css`)**:
+  - Converted Save/Unsave across Grid cards, Feed posts, Featured row, Saved badge, and Saved sidebar/sheet to instant `0ms` optimistic updates with per-listing serialized sync and automatic per-listing rollback on failure (removing the global `busy` freeze across all cards).
+- **Category Tabs & Sidebar Filters (`src/features/marketplace/search-controls.tsx`, `feed-sidebars.tsx`)**:
+  - Added instant optimistic active state (`pendingCategory` / `pendingPatch`) so mobile category tabs and desktop sidebar category/condition/swap controls highlight immediately while `router.push` loads results.
+- **Global Button Tactile Feedback (`src/components/ui/button.tsx`, `src/app/globals.css`, `community.module.css`, `featured-row.module.css`)**:
+  - Added `touch-action: manipulation`, subtle `:active:not(:disabled)` press scale (`0.94–0.975`), and icon active pop transitions across site buttons, utility buttons, vote/save/compare/tab/filter controls, all respecting `@media (prefers-reduced-motion: reduce)`.
+- **Verification**:
+  - `npm run check` (`eslint .`, `next typegen && tsc --noEmit`, `next build --webpack` 55/55 routes): **PASS**.
+  - `npm run test:unit`: **194/194 PASS** (added `applyOptimisticVote` toggle/switch/clamp tests in `tests/unit/community-and-rewards.test.ts`).
+  - `CI=1 npx playwright test tests/e2e/foundation.spec.ts tests/e2e/feed.spec.ts tests/e2e/marketplace-compare-finder.spec.ts`: **42/42 PASS** (`0` failed, `0` flaky).
+- **Next**: Ready to push to `origin/main` and deploy on owner confirmation.
+
 ## 2026-12-27 — Production Rollout: Community/Rewards, Profile, PDP, Storefront, Footer Badges & Mobile Nav UX Polish
 
 Ported all 8 approved UX polish commits from `feat/ux-declutter-pass` (`2e5dc61..03fd466`) onto `main` while preserving Welcome Gift 250 Points (`WelcomeGiftSlot`, unclaimed Rewards entry, toast, i18n keys) and the true HTTP `404` dynamic-route fix.

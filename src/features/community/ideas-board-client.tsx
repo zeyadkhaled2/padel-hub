@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useRef, useState, useTransition } from 'react';
+import { useActionState, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   Award,
@@ -22,10 +22,12 @@ import {
   type SubmitIdeaActionState,
 } from './actions';
 import {
+  applyOptimisticVote,
   COMMUNITY_IDEA_MAX_CHARS,
   COMMUNITY_IDEA_MIN_CHARS,
   COMMUNITY_WEEKLY_SUBMISSION_LIMIT,
   formatRelativeTimeCompact,
+  type CommunityVoteSnapshot,
   type MyCommunityIdeas,
   type PublicCommunityIdea,
 } from './types';
@@ -59,8 +61,9 @@ export function IdeasBoardClient({
   const locale = useLocale();
   const [ideas, setIdeas] = useState<PublicCommunityIdea[]>(initialIdeas);
   const [voteNotice, setVoteNotice] = useState<string>('');
-  const [votingId, setVotingId] = useState<string | null>(null);
-  const [, startTransition] = useTransition();
+  const confirmedVotesRef = useRef<Map<string, CommunityVoteSnapshot>>(new Map());
+  const pendingVoteTargetRef = useRef<Map<string, -1 | 0 | 1>>(new Map());
+  const inFlightVotesRef = useRef<Set<string>>(new Set());
   const [body, setBody] = useState('');
   const [consentWhatsapp, setConsentWhatsapp] = useState(false);
   const [consentSocial, setConsentSocial] = useState(false);
@@ -82,34 +85,73 @@ export function IdeasBoardClient({
     return res;
   }, {});
 
+  async function drainVoteQueue(ideaId: string) {
+    if (inFlightVotesRef.current.has(ideaId)) return;
+    inFlightVotesRef.current.add(ideaId);
+
+    try {
+      while (pendingVoteTargetRef.current.has(ideaId)) {
+        const desiredVote = pendingVoteTargetRef.current.get(ideaId)!;
+        pendingVoteTargetRef.current.delete(ideaId);
+
+        let result: Awaited<ReturnType<typeof voteCommunityIdeaAction>>;
+        try {
+          result = await voteCommunityIdeaAction(ideaId, desiredVote);
+        } catch {
+          result = { ok: false, error: 'generic' };
+        }
+
+        if (result.ok) {
+          const confirmed: CommunityVoteSnapshot = {
+            viewer_vote: result.viewerVote,
+            upvotes_count: result.upvotes,
+            downvotes_count: result.downvotes,
+          };
+          confirmedVotesRef.current.set(ideaId, confirmed);
+
+          // Only overwrite UI with server snapshot when no newer user click is queued.
+          if (!pendingVoteTargetRef.current.has(ideaId)) {
+            setIdeas((curr) =>
+              curr.map((item) => (item.id === result.ideaId ? { ...item, ...confirmed } : item)),
+            );
+          }
+        } else {
+          // If a newer click is already queued, let it run; otherwise roll back to last confirmed state.
+          if (!pendingVoteTargetRef.current.has(ideaId)) {
+            const rollback = confirmedVotesRef.current.get(ideaId);
+            if (rollback) {
+              setIdeas((curr) =>
+                curr.map((item) => (item.id === ideaId ? { ...item, ...rollback } : item)),
+              );
+            }
+            setVoteNotice(t(errorKeyForIdea(result.error)));
+          }
+        }
+      }
+    } finally {
+      inFlightVotesRef.current.delete(ideaId);
+    }
+  }
+
   function handleVote(idea: PublicCommunityIdea, targetVote: -1 | 1) {
     if (!isAuthenticated) {
       setVoteNotice(t('voteSignInPrompt'));
       return;
     }
-    const nextVote: -1 | 0 | 1 = idea.viewer_vote === targetVote ? 0 : targetVote;
+
+    if (!confirmedVotesRef.current.has(idea.id)) {
+      confirmedVotesRef.current.set(idea.id, {
+        viewer_vote: idea.viewer_vote,
+        upvotes_count: idea.upvotes_count,
+        downvotes_count: idea.downvotes_count,
+      });
+    }
+
+    const { nextVote, nextIdea } = applyOptimisticVote(idea, targetVote);
     setVoteNotice('');
-    setVotingId(idea.id);
-    startTransition(async () => {
-      const result = await voteCommunityIdeaAction(idea.id, nextVote);
-      setVotingId(null);
-      if (result.ok) {
-        setIdeas((curr) =>
-          curr.map((item) =>
-            item.id === result.ideaId
-              ? {
-                  ...item,
-                  viewer_vote: result.viewerVote,
-                  upvotes_count: result.upvotes,
-                  downvotes_count: result.downvotes,
-                }
-              : item,
-          ),
-        );
-      } else {
-        setVoteNotice(t(errorKeyForIdea(result.error)));
-      }
-    });
+    setIdeas((curr) => curr.map((item) => (item.id === idea.id ? nextIdea : item)));
+    pendingVoteTargetRef.current.set(idea.id, nextVote);
+    void drainVoteQueue(idea.id);
   }
 
   function handleToggleMobileComposer() {
@@ -333,10 +375,13 @@ export function IdeasBoardClient({
                   className={styles.voteBtn}
                   aria-label={t('upvoteLabel')}
                   aria-pressed={idea.viewer_vote === 1}
-                  disabled={votingId === idea.id}
                   onClick={() => handleVote(idea, 1)}
                 >
-                  <ThumbsUp size={15} aria-hidden />
+                  <ThumbsUp
+                    size={15}
+                    fill={idea.viewer_vote === 1 ? 'currentColor' : 'none'}
+                    aria-hidden
+                  />
                   <bdi className={styles.tabular}>{idea.upvotes_count}</bdi>
                 </button>
                 <button
@@ -344,10 +389,13 @@ export function IdeasBoardClient({
                   className={styles.voteBtn}
                   aria-label={t('downvoteLabel')}
                   aria-pressed={idea.viewer_vote === -1}
-                  disabled={votingId === idea.id}
                   onClick={() => handleVote(idea, -1)}
                 >
-                  <ThumbsDown size={15} aria-hidden />
+                  <ThumbsDown
+                    size={15}
+                    fill={idea.viewer_vote === -1 ? 'currentColor' : 'none'}
+                    aria-hidden
+                  />
                   <bdi className={styles.tabular}>{idea.downvotes_count}</bdi>
                 </button>
               </div>

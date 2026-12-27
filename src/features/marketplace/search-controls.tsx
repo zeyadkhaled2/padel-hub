@@ -174,6 +174,15 @@ export function SearchControls({
   const searchWrapRef = useRef<HTMLDivElement>(null);
   const [searchText, setSearchText] = useState(initialValues.q);
   const [draft, setDraft] = useState<FilterState>(initialValues);
+  const [pendingCategory, setPendingCategory] = useState<string | null>(null);
+  const [prevCategory, setPrevCategory] = useState(initialValues.category);
+
+  if (prevCategory !== initialValues.category) {
+    setPrevCategory(initialValues.category);
+    setPendingCategory(null);
+  }
+
+  const displayedCategory = pendingCategory ?? initialValues.category;
   const historyTerms = useSyncExternalStore(
     subscribeRecentSearches,
     getRecentSearchesSnapshot,
@@ -301,8 +310,9 @@ export function SearchControls({
   };
 
   const handleCategoryChip = (catValue: string) => {
-    const nextCat = initialValues.category === catValue ? '' : catValue;
+    const nextCat = displayedCategory === catValue ? '' : catValue;
     const offerStillValid = nextCat === '' || nextCat === 'rackets';
+    setPendingCategory(nextCat);
     router.push(
       buildSearchHref(base, {
         ...initialValues,
@@ -944,14 +954,14 @@ export function SearchControls({
         >
           <button
             type="button"
-            aria-pressed={initialValues.category === ''}
+            aria-pressed={displayedCategory === ''}
             onClick={() => handleCategoryChip('')}
-            className={`category-chip-pill${initialValues.category === '' ? ' is-active' : ''}`}
+            className={`category-chip-pill${displayedCategory === '' ? ' is-active' : ''}`}
           >
             <span>{tFeed('chipAll')}</span>
           </button>
           {options.categories.map((cat) => {
-            const active = initialValues.category === cat.value;
+            const active = displayedCategory === cat.value;
             return (
               <button
                 key={cat.value}

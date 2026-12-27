@@ -72,11 +72,17 @@
   font-weight: 700;
   color: var(--muted);
   text-decoration: none;
-  transition: border-color 0.16s ease, color 0.16s ease;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color 0.14s ease, color 0.14s ease, transform 0.12s ease;
 }
 
 .tabLink:hover {
   color: var(--text);
+}
+
+.tabLink:active {
+  transform: scale(0.96);
 }
 
 .tabLink:focus-visible {
@@ -283,11 +289,25 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
-  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    border-color 0.14s ease,
+    background-color 0.14s ease,
+    color 0.14s ease,
+    transform 0.12s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.voteBtn svg {
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .voteBtn:hover:not(:disabled) {
   border-color: var(--accent);
+}
+
+.voteBtn:active:not(:disabled) {
+  transform: scale(0.94);
 }
 
 .voteBtn[aria-pressed='true'] {
@@ -296,9 +316,25 @@
   color: var(--accent);
 }
 
+.voteBtn[aria-pressed='true'] svg {
+  transform: scale(1.1);
+}
+
 .voteBtn:disabled {
   opacity: 0.65;
   cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .voteBtn,
+  .voteBtn svg {
+    transition: border-color 0.1s ease, background-color 0.1s ease, color 0.1s ease;
+  }
+
+  .voteBtn:active:not(:disabled),
+  .voteBtn[aria-pressed='true'] svg {
+    transform: none;
+  }
 }
 
 .textarea {

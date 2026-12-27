@@ -119,6 +119,37 @@ export function validateCommunityIdeaInput(rawBody: string):
   return { ok: true, body: trimmed };
 }
 
+export type CommunityVoteSnapshot = {
+  viewer_vote: -1 | 0 | 1;
+  upvotes_count: number;
+  downvotes_count: number;
+};
+
+export function applyOptimisticVote<T extends CommunityVoteSnapshot>(
+  idea: T,
+  targetVote: -1 | 1,
+): { nextVote: -1 | 0 | 1; nextIdea: T } {
+  const prevVote = idea.viewer_vote;
+  const nextVote: -1 | 0 | 1 = prevVote === targetVote ? 0 : targetVote;
+  let upvotes = idea.upvotes_count;
+  let downvotes = idea.downvotes_count;
+
+  if (prevVote === 1) upvotes = Math.max(0, upvotes - 1);
+  if (prevVote === -1) downvotes = Math.max(0, downvotes - 1);
+  if (nextVote === 1) upvotes += 1;
+  if (nextVote === -1) downvotes += 1;
+
+  return {
+    nextVote,
+    nextIdea: {
+      ...idea,
+      viewer_vote: nextVote,
+      upvotes_count: upvotes,
+      downvotes_count: downvotes,
+    },
+  };
+}
+
 export function formatRelativeTimeCompact(iso: string, locale: string, nowMs: number = Date.now()): string {
   const parsed = Date.parse(iso);
   if (!Number.isFinite(parsed)) return '';

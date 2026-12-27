@@ -68,12 +68,27 @@
 .link strong { font-size: .96rem; }
 .link b { font-weight: 550; font-size: .85rem; }
 .actions { padding: 6px; }
-.actions > * { justify-content: center; min-height: 44px; border-radius: 10px; }
+.actions > * {
+  justify-content: center;
+  min-height: 44px;
+  border-radius: 10px;
+  touch-action: manipulation;
+  transition: background-color 0.14s ease, color 0.14s ease, transform 0.12s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.actions > *:active:not(:disabled) { transform: scale(0.95); }
 .actions button { width: 44px; color: inherit; cursor: pointer; }
 .actions button:hover { background: var(--surface-soft); }
 .actions button[aria-pressed=true] { color: #ef5372; }
+.actions button svg { transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1); }
+.actions button[aria-pressed=true] svg { transform: scale(1.12); }
 .actions a { flex: 1; background: #116644; color: white; font-size: .76rem; font-weight: 650; }
 .actions a:hover { background: #0a5437; }
+@media (prefers-reduced-motion: reduce) {
+  .actions > *,
+  .actions button svg { transition: none; }
+  .actions > *:active:not(:disabled),
+  .actions button[aria-pressed=true] svg { transform: none; }
+}
 @media (max-width: 700px) {
   .card { flex-basis: 44%; }
   .card:only-child { flex-basis: min(100%, 260px); }
