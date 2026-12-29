@@ -51,12 +51,12 @@ export function MobileBottomAccountTab({
           avatarPreset={avatarPreset}
           avatarMediaId={avatarMediaId}
           displayName={displayName}
-          size={22}
+          size={24}
           className="avatar mobile-bottom-avatar"
           priority
         />
       ) : (
-        <User size={22} strokeWidth={1.9} aria-hidden />
+        <User size={23} strokeWidth={1.95} aria-hidden />
       )}
       <span>
         {isAuthenticated ? t('navProfile') : t('signIn')}
@@ -188,7 +188,7 @@ export function MobileBottomNav({ accountTab }: MobileBottomNavProps) {
         aria-current={isHomeActive ? 'page' : undefined}
         onClick={handleHomeClick}
       >
-        <Rows3 size={22} strokeWidth={1.9} aria-hidden />
+        <Rows3 size={23} strokeWidth={1.95} aria-hidden />
         <span>{t('navHome')}</span>
       </Link>
 
@@ -198,7 +198,7 @@ export function MobileBottomNav({ accountTab }: MobileBottomNavProps) {
         className="mobile-bottom-tab"
         onClick={handleSearchClick}
       >
-        <Search size={22} strokeWidth={1.9} aria-hidden />
+        <Search size={23} strokeWidth={1.95} aria-hidden />
         <span>{t('navSearch')}</span>
       </Link>
 
@@ -210,7 +210,7 @@ export function MobileBottomNav({ accountTab }: MobileBottomNavProps) {
         aria-current={isSellActive ? 'page' : undefined}
       >
         <span className="mobile-bottom-sell-badge" aria-hidden="true">
-          <Plus size={16} strokeWidth={2.75} />
+          <Plus size={18} strokeWidth={2.75} />
         </span>
         <span>{t('navSell')}</span>
       </Link>
@@ -221,7 +221,7 @@ export function MobileBottomNav({ accountTab }: MobileBottomNavProps) {
         className={`mobile-bottom-tab${isCommunityActive ? ' is-active' : ''}`}
         aria-current={isCommunityActive ? 'page' : undefined}
       >
-        <Award size={22} strokeWidth={1.9} aria-hidden />
+        <Award size={23} strokeWidth={1.95} aria-hidden />
         <span>{t('navCommunity')}</span>
       </Link>
 

@@ -500,8 +500,35 @@
 }
 
 .hub :global(.profile-dubizzle-ad-visual) {
-  inline-size: 80px;
-  block-size: 80px;
+  inline-size: 88px;
+  block-size: 88px;
+}
+
+.hub :global(.profile-dubizzle-ad-visual .card-photo-img) {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.adPhotoOverlay {
+  display: none;
+}
+
+.adPhotoPill {
+  display: inline-flex;
+  align-items: center;
+  max-inline-size: 100%;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(11, 16, 30, 0.68);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 650;
+  line-height: 1.25;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
 }
 
 .hub :global(.profile-dubizzle-ad-price) {
@@ -511,27 +538,6 @@
 .hub :global(.profile-dubizzle-ad-title) {
   font-size: 0.9rem;
   overflow-wrap: anywhere;
-}
-
-@media (max-width: 639px) {
-  .hub :global(.profile-dubizzle-ad-card) {
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: start;
-  }
-
-  .adActions {
-    grid-column: 1 / -1;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    padding-block-start: 8px;
-    border-block-start: 1px solid var(--border);
-  }
-
-  .adAction {
-    min-block-size: 44px;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
 }
 
 .hub :global(.profile-dubizzle-ad-card):has(.adActions > :only-child) {
@@ -545,6 +551,93 @@
   padding: 0;
 }
 
+@media (max-width: 639px) {
+  .hub :global(.profile-dubizzle-ads-rail) {
+    gap: 14px;
+  }
+
+  .hub :global(.profile-dubizzle-ad-card),
+  .hub :global(.profile-dubizzle-ad-card):has(.adActions > :only-child) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 0;
+    border-radius: var(--radius-panel);
+    overflow: hidden;
+  }
+
+  .hub :global(.profile-dubizzle-ad-visual) {
+    flex: none;
+    inline-size: 100%;
+    block-size: auto;
+    aspect-ratio: 4 / 3;
+    border-radius: 0;
+    background: var(--surface-soft);
+    border-block-end: 1px solid var(--border);
+  }
+
+  .adPhotoOverlay {
+    position: absolute;
+    inset-block-start: 10px;
+    inset-inline: 10px;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 6px;
+    pointer-events: none;
+  }
+
+  .hub :global(.profile-dubizzle-ad-body) {
+    padding: 14px 14px 12px;
+    gap: 6px;
+  }
+
+  .hub :global(.profile-dubizzle-ad-price) {
+    font-size: 1.25rem;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+
+  .hub :global(.profile-dubizzle-ad-title) {
+    font-size: 0.975rem;
+    font-weight: 650;
+    line-height: 1.38;
+  }
+
+  .hub :global(.profile-dubizzle-ad-cat) {
+    display: none;
+  }
+
+  .adActions,
+  .adActions:has(> :only-child) {
+    grid-column: auto;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px 14px;
+    border-block-start: 1px solid var(--border);
+  }
+
+  .adActions:has(> :only-child) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .adActions:has(> .adStatus) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .adAction {
+    inline-size: 100%;
+    min-block-size: 44px;
+    padding-inline: 14px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
 .accountHeading {
   margin: 0;
   font-size: 1rem;
@@ -553,6 +646,32 @@
 
 .side {
   gap: 10px;
+}
+
+@media (max-width: 639px) {
+  .hub :global(.profile-hub-rail-actions) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: stretch;
+  }
+
+  .hub :global(.profile-hub-rail-actions > .profile-hub-rail-btn),
+  .hub .manualCopy {
+    grid-column: 1 / -1;
+    inline-size: 100%;
+  }
+
+  .hub :global(.profile-hub-rail-actions > button),
+  .hub :global(.profile-hub-rail-actions > a) {
+    inline-size: 100%;
+    min-block-size: 44px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .hub :global(.profile-hub-qr-wrap) {
+    inline-size: 44px;
+  }
 }
 
 @media (max-width: 600px) {
@@ -577,21 +696,6 @@
 
   .hub :global(.profile-hub-qr-icon-btn) {
     min-inline-size: 44px;
-  }
-
-  .hub :global(.profile-dubizzle-ad-card) {
-    padding: 10px;
-    gap: 10px;
-  }
-
-  .hub :global(.profile-dubizzle-ad-visual) {
-    inline-size: 64px;
-    block-size: 64px;
-  }
-
-  .adActions > .adAction:only-child {
-    min-inline-size: 44px;
-    padding-inline: 8px;
   }
 }
 

@@ -72,9 +72,11 @@ export async function ProfilePage({ locale }: { locale: string }) {
             id: item.id,
             title: item.title,
             category: item.category,
+            condition: item.condition,
             status: item.status,
             offerType: item.offer_type,
             priceEgp: item.price_egp,
+            photoCount: item.photo_count,
             mediaIds:
               publicMediaById.get(item.id) ??
               (item.cover_media_id ? [item.cover_media_id] : []),

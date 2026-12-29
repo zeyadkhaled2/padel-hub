@@ -11394,47 +11394,112 @@ html[data-theme="light"] .language.theme-switch {
 
   .mobile-bottom-nav {
     position: fixed;
-    inset-inline: 12px;
-    inset-block-end: max(8px, env(safe-area-inset-bottom));
-    max-inline-size: 420px;
+    inset-inline: 8px;
+    inset-block-end: max(10px, env(safe-area-inset-bottom));
+    max-inline-size: 440px;
     margin-inline: auto;
     z-index: 26;
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     align-items: center;
     gap: 2px;
-    padding: 4px;
-    border-radius: 22px;
-    background: var(--surface-elevated);
-    background: color-mix(in srgb, var(--surface-elevated) 96%, transparent);
-    backdrop-filter: blur(20px) saturate(1.35);
-    -webkit-backdrop-filter: blur(20px) saturate(1.35);
-    border: 1px solid color-mix(in srgb, var(--border-strong) 34%, transparent);
+    padding: 5px 6px;
+    border-radius: var(--radius-pill);
+    background: linear-gradient(
+      180deg,
+      rgba(36, 39, 48, 0.72) 0%,
+      rgba(18, 20, 27, 0.68) 100%
+    );
+    -webkit-backdrop-filter: blur(24px) saturate(1.8);
+    backdrop-filter: blur(24px) saturate(1.8);
+    border: 1px solid rgba(255, 255, 255, 0.20);
     box-shadow:
-      0 10px 26px -6px rgba(4, 9, 20, 0.56),
-      0 2px 6px rgba(4, 9, 20, 0.34),
-      inset 0 1px 0 rgba(243, 246, 255, 0.08);
+      0 16px 36px -8px rgba(0, 0, 0, 0.68),
+      0 4px 12px rgba(0, 0, 0, 0.42),
+      0 0 0 0.5px rgba(0, 0, 0, 0.45),
+      inset 0 1.25px 0.5px rgba(255, 255, 255, 0.30),
+      inset 0 -1px 0.5px rgba(255, 255, 255, 0.08);
+    isolation: isolate;
+  }
+
+  .mobile-bottom-nav::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.14) 0%,
+      rgba(255, 255, 255, 0.03) 38%,
+      rgba(255, 255, 255, 0) 68%
+    );
+    pointer-events: none;
+  }
+
+  html[data-theme="light"] .mobile-bottom-nav {
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.76) 0%,
+      rgba(244, 247, 255, 0.68) 100%
+    );
+    border-color: rgba(255, 255, 255, 0.88);
+    box-shadow:
+      0 14px 34px -8px rgba(15, 28, 63, 0.20),
+      0 3px 10px -2px rgba(15, 28, 63, 0.10),
+      0 0 0 0.5px rgba(20, 35, 75, 0.10),
+      inset 0 1.25px 0.5px rgba(255, 255, 255, 0.96),
+      inset 0 -1px 0.5px rgba(20, 35, 75, 0.08);
+  }
+
+  html[data-theme="light"] .mobile-bottom-nav::before {
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.56) 0%,
+      rgba(255, 255, 255, 0.12) 40%,
+      rgba(255, 255, 255, 0) 70%
+    );
+  }
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .mobile-bottom-nav {
+      background: var(--surface-elevated);
+    }
   }
 
   .mobile-bottom-tab {
+    position: relative;
+    z-index: 1;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 2px;
-    min-block-size: 44px;
+    gap: 3px;
+    min-block-size: 54px;
     min-inline-size: 0;
-    padding: 4px 4px;
-    border-radius: 18px;
+    padding: 6px 2px;
+    border-radius: var(--radius-pill);
     color: var(--muted);
     font-size: 11px;
     font-weight: 600;
     line-height: 1.15;
     text-align: center;
     transition:
-      color 0.18s var(--ease-calm),
-      background-color 0.18s var(--ease-calm),
+      color 0.2s var(--ease-calm),
+      background-color 0.2s var(--ease-calm),
+      box-shadow 0.2s var(--ease-calm),
       transform 0.16s var(--ease-calm);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mobile-bottom-tab,
+    .mobile-bottom-sell-badge,
+    .mobile-bottom-avatar {
+      transition: none;
+    }
+
+    .mobile-bottom-tab:active {
+      transform: none;
+    }
   }
 
   .mobile-bottom-tab:hover {
@@ -11442,7 +11507,7 @@ html[data-theme="light"] .language.theme-switch {
   }
 
   .mobile-bottom-tab:active {
-    transform: scale(0.96);
+    transform: scale(0.94);
   }
 
   .mobile-bottom-tab:focus-visible {
@@ -11460,8 +11525,8 @@ html[data-theme="light"] .language.theme-switch {
   .mobile-bottom-avatar {
     display: inline-grid;
     place-items: center;
-    inline-size: 22px;
-    block-size: 22px;
+    inline-size: 24px;
+    block-size: 24px;
     border-radius: 50%;
     overflow: hidden;
     font-size: 10.5px;
@@ -11474,13 +11539,19 @@ html[data-theme="light"] .language.theme-switch {
   .mobile-bottom-sell-badge {
     display: inline-grid;
     place-items: center;
-    inline-size: 25px;
-    block-size: 25px;
-    margin-block: -1.5px;
+    inline-size: 31px;
+    block-size: 31px;
+    margin-block: -2px -1px;
     border-radius: var(--radius-pill);
-    background: var(--cta);
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--cta) 84%, #ffffff) 0%,
+      var(--cta) 100%
+    );
     color: var(--cta-text);
-    box-shadow: 0 2px 8px color-mix(in srgb, var(--cta) 42%, transparent);
+    box-shadow:
+      0 4px 12px color-mix(in srgb, var(--cta) 46%, transparent),
+      inset 0 1px 0.5px rgba(255, 255, 255, 0.48);
     transition: transform 0.16s var(--ease-calm), background-color 0.16s var(--ease-calm);
   }
 
@@ -11489,9 +11560,29 @@ html[data-theme="light"] .language.theme-switch {
   }
 
   .mobile-bottom-tab.is-active {
-    color: var(--text);
-    background: color-mix(in srgb, var(--accent) 18%, transparent);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent);
+    color: var(--accent);
+    background: linear-gradient(
+      180deg,
+      rgba(96, 143, 255, 0.30) 0%,
+      rgba(96, 143, 255, 0.16) 100%
+    );
+    box-shadow:
+      0 4px 14px rgba(37, 99, 235, 0.24),
+      inset 0 1px 0 rgba(255, 255, 255, 0.28),
+      inset 0 0 0 1px rgba(148, 176, 255, 0.34);
+  }
+
+  html[data-theme="light"] .mobile-bottom-tab.is-active {
+    color: var(--accent);
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.94) 0%,
+      rgba(234, 240, 255, 0.80) 100%
+    );
+    box-shadow:
+      0 2px 10px rgba(36, 85, 214, 0.14),
+      inset 0 1px 0 rgba(255, 255, 255, 0.96),
+      inset 0 0 0 1px rgba(36, 85, 214, 0.20);
   }
 
   .mobile-bottom-tab.is-active svg {
@@ -11514,8 +11605,8 @@ html[data-theme="light"] .language.theme-switch {
   .mobile-bottom-nav[data-pending-tab="sell"] .mobile-bottom-tab[data-tab="sell"],
   .mobile-bottom-nav[data-pending-tab="community"] .mobile-bottom-tab[data-tab="community"],
   .mobile-bottom-nav[data-pending-tab="account"] .mobile-bottom-tab[data-tab="account"] {
-    color: var(--text);
-    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
   }
 
   .mobile-bottom-nav[data-pending-tab="home"] .mobile-bottom-tab[data-tab="home"] svg,
@@ -11536,11 +11627,11 @@ html[data-theme="light"] .language.theme-switch {
   }
 
   body:has(.mobile-bottom-nav:not([data-keyboard-open="true"])) .site-footer {
-    padding-block-end: calc(108px + env(safe-area-inset-bottom));
+    padding-block-end: calc(120px + env(safe-area-inset-bottom));
   }
 
   body:has(.mobile-bottom-nav:not([data-keyboard-open="true"])) main :is(a, button, input, select, textarea, summary) {
-    scroll-margin-block-end: calc(108px + env(safe-area-inset-bottom));
+    scroll-margin-block-end: calc(120px + env(safe-area-inset-bottom));
   }
 }
 
@@ -11573,13 +11664,14 @@ html[data-theme="light"] .language.theme-switch {
     inset-inline: 8px;
     padding: 5px;
     gap: 2px;
-    border-radius: 24px;
+    border-radius: var(--radius-pill);
   }
 
   .mobile-bottom-tab {
-    border-radius: 19px;
+    min-block-size: 52px;
+    border-radius: var(--radius-pill);
     font-size: 10.5px;
-    padding: 6px 2px;
+    padding: 5px 2px;
   }
 }
 
@@ -15084,7 +15176,7 @@ html[data-theme="light"] .language.theme-switch {
 @media (max-width: 700px) {
   .compare-tray {
     inset-inline: 10px;
-    inset-block-end: calc(80px + env(safe-area-inset-bottom));
+    inset-block-end: calc(90px + env(safe-area-inset-bottom));
     padding: 8px 10px;
   }
 }

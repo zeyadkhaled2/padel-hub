@@ -1,5 +1,23 @@
 # PadelHub progress
 
+## 2026-12-29 — Option A Mobile Profile Ad Cards, Apple Liquid Glass Bottom Navbar & "Post ad" CTA
+
+- **Option A full-width mobile Active Ads cards in My Profile (`src/features/profile/profile-page.tsx`, `profile-form.tsx`, `profile-hub.module.css`)**:
+  - Replaced the cramped `64×64px` mobile thumbnail row (`<= 639px`) with full-width showcase cards featuring a `4:3` `object-fit: cover` photo stage (preserving swipeable `ListingCardPhoto`), a frosted category + condition pill overlay on the photo, bold `1.25rem` (`20px`) tabular EGP pricing, clear `0.975rem` titles, and a dedicated `44px` full-width `Feature ad` + `Edit` action footer bar (adapting cleanly when boosted or Edit-only). Desktop/tablet (`>= 640px`) retains horizontal rows with a slightly enlarged `88×88px` photo.
+- **Apple Liquid Glass larger mobile bottom navbar (`src/components/layout/mobile-bottom-nav.tsx`, `src/app/globals.css`)**:
+  - Upgraded `.mobile-bottom-nav` to a floating full-capsule (`border-radius: 999px`, `68px` total height) with multi-layer translucent Liquid Glass backdrop (`-webkit-backdrop-filter` before `backdrop-filter: blur(24px) saturate(1.8)` so Tailwind/LightningCSS preserves unprefixed `backdrop-filter`), edge-to-edge top specular sheen, Light/Dark glass tokens, `@supports` fallback, and `prefers-reduced-motion` compliance.
+  - Enlarged all 5 equal tap zones to `54px` height (`70px` wide at `390px`), `23px` icons (`24px` avatar), `31px` glossy cobalt Sell orb, and floating active glass pill. Updated mobile `.compare-tray` bottom offset (`80px → 90px`) and footer/scroll-margin clearance (`108px → 120px`) so no floating controls overlap.
+- **"Post ad" creation CTA (`messages/en.json`, `messages/ar.json`)**:
+  - Updated `listingEditor.submit` from `"Submit for review"` / `"إرسال الإعلان للمراجعة"` to `"Post ad"` / `"نشر الإعلان"`, along with matching `draftVsSubmitHint` and `checklistReadyStatus` (`"Ready to post"` / `"جاهز للنشر"`).
+- **Auto-approval DB fix rollout (`supabase/migrations/20261228210100_restore_screened_listing_manifest_access.sql`)**:
+  - Root cause on hosted Supabase: `private.publish_screened_listing()` (owned by `postgres`) lacked `EXECUTE` on `private.review_media_manifest(uuid)` (owned by `padelhub_review_writer`), causing clean submissions to hit `exception when others` (`issue = 'publication_error'`) and remain `pending`.
+  - Applied to `padelhub-staging` (`20261229171705`, verified rolled-back submission `draft v13 → active v15`, `audit_logs.action = 'listing.auto_approved'`, `0` leftover grants, `0` ERROR advisors) and `padelhub-prod` (`20261229171754`, verified `postgres` `EXECUTE = true`, `anon/authenticated/service_role = false`, `0` leftover grants, `sample_manifest_photos = 4`, `0` ERROR advisors).
+- **Exact checks & results**:
+  - `npm run check` (`eslint .`, `next typegen && tsc --noEmit`, `next build --webpack`): **PASS**.
+  - `npm run test:unit`: **194/194 PASS**.
+  - `CI=1 npx playwright test tests/e2e/foundation.spec.ts tests/e2e/feed.spec.ts tests/e2e/marketplace-compare-finder.spec.ts`: **42/42 PASS** (`0` failed).
+  - Live Chromium inspection (`390×844` @ 2x, EN/AR, Dark/Light): verified `overflow: false`, `navHeight: 68px`, `navRadius: 999px`, `backdropFilter: "blur(24px) saturate(1.8)"`, `minTabHeight: 54px`, `minTabWidth: 70px`, and zero Arabic label truncation.
+
 ## 2026-12-28 — Instant Optimistic Feedback for Community Voting, Marketplace Save, Tabs, Filters & Buttons (local commit on `main`)
 
 Eliminated server-wait lag on interactive toggles and navigation buttons so UI feedback renders at `0ms` while backend sync runs safely in the background (preserving server-authoritative confirmation for points/rewards/redemptions/auth/moderation).

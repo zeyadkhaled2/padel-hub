@@ -46,6 +46,7 @@ import { Link } from '@/i18n/navigation';
 import {
   EGYPT_GOVERNORATES,
   type EquipmentCategory,
+  type ListingCondition,
   type ListingStatus,
   type OfferType,
 } from '@/lib/domain/equipment';
@@ -83,9 +84,11 @@ export type ProfileAdCardItem = {
   id: string;
   title: string | null;
   category: EquipmentCategory;
+  condition?: ListingCondition | null;
   status: ListingStatus;
   offerType: OfferType | null;
   priceEgp: number | null;
+  photoCount?: number;
   mediaIds: string[];
 };
 
@@ -839,6 +842,12 @@ export function ProfileForm({
                     return (
                       <article key={ad.id} className="profile-dubizzle-ad-card">
                         <div className="profile-dubizzle-ad-visual">
+                          <div className={styles.adPhotoOverlay} aria-hidden="true">
+                            <span className={styles.adPhotoPill}>
+                              {marketText(ad.category)}
+                              {ad.condition ? ` · ${editorText(ad.condition)}` : ''}
+                            </span>
+                          </div>
                           {ad.mediaIds.length > 0 ? (
                             <ListingCardPhoto
                               listingId={ad.id}
@@ -853,7 +862,7 @@ export function ProfileForm({
                               className="profile-inline-ad-placeholder"
                               aria-label={adTitle}
                             >
-                              <LayoutGrid size={20} aria-hidden />
+                              <LayoutGrid size={28} aria-hidden />
                             </Link>
                           )}
                         </div>
@@ -864,7 +873,10 @@ export function ProfileForm({
                               <bdi>{adTitle}</bdi>
                             </Link>
                           </h3>
-                          <span className="profile-dubizzle-ad-cat">{marketText(ad.category)}</span>
+                          <span className="profile-dubizzle-ad-cat">
+                            {marketText(ad.category)}
+                            {ad.condition ? ` · ${editorText(ad.condition)}` : ''}
+                          </span>
                         </div>
                         <div className={styles.adActions}>
                           {canFeature && !activeBoost && (
