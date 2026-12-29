@@ -296,14 +296,6 @@ test.describe('local verified accounts', () => {
     const editorUrl = page.url();
     const openEditorReview = async (targetPage: Page) => {
       const offer = targetPage.locator('#editor-section-pricing:visible');
-      const reviewTab = targetPage.getByRole('tab', { name: 'Price, location & review' });
-      const nextStep = targetPage.locator('.editor-island-actions').getByRole('button', { name: 'Continue', exact: true });
-      await expect(targetPage.locator('#editor-section-details, #editor-section-pricing').first()).toBeAttached();
-      await expect(reviewTab.or(nextStep).or(offer).first()).toBeVisible();
-      if (!(await offer.isVisible())) {
-        const control = (await reviewTab.isVisible()) ? reviewTab : nextStep;
-        await control.click();
-      }
       await expect(offer).toBeVisible();
       const submit = targetPage.locator('button[value="submit"]:visible').first();
       await expect(submit).toBeVisible();
@@ -441,7 +433,7 @@ test.describe('local verified accounts', () => {
     await staleListing.close();
     await (await openEditorReview(page)).click();
     await expect(page.getByRole('status').filter({ hasText: 'Finish these before submitting:' }).first()).toBeVisible();
-    await expect(page.getByText('Your profile is currently private')).toBeVisible();
+    await expect(page.locator('#editor-section-account')).toBeVisible();
     await page.goto('/en/account');
     await openProfileSettings(page);
     await page.locator('.profile-hub-row', { hasText: 'Public profile' }).getByRole('button').click();

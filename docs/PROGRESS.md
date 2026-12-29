@@ -1,5 +1,25 @@
 # PadelHub progress
 
+## 2026-12-29 — Admin Overview/Nav Fix, Single-Page Ad Posting, Community Mobile Sheet, Whole-Site Declutter & Official Colored Social Icons
+
+- **Admin Overview & Audit `system` / `listing.auto_approved` fix + mobile 5-tab bar (`src/features/admin/validation.ts`, `types.ts`, `overview-sections.tsx`, `workspace.module.css`, `messages/{en,ar}.json`, `tests/unit/admin-scoped-reads.test.ts`, `tests/unit/photos-admin-reports.test.ts`)**:
+  - Root-caused production `"Overview metrics could not be loaded. Try again."`: auto-approval (`private.publish_screened_listing()`) logs `actor_role = 'system'` and `action = 'listing.auto_approved'` into `private.audit_logs`, which `adminActivityItemSchema` rejected (`z.enum(['admin', 'moderator', 'owner'])`), failing both `/admin` and `/admin/audit`. Added `'system'` to `actor_role`, `'listing.auto_approved': 'listingAutoApproved'` to `KNOWN_ACTIVITY_ACTIONS`, success icon/badge mapping in `overview-sections.tsx`, EN/AR labels (`System` / `النظام`, `Auto-approved ad` / `نشر تلقائي للإعلان`), and unit regression tests.
+  - Replaced the hardcoded 4-column `.navList` grid on `<1024px` (which orphaned `Community & Rewards` onto a broken 2nd row) with a single-row horizontally scrollable 5-tab bar and shortened the tab label to `Community` / `المجتمع`.
+- **Community mobile "My submissions" Bottom Sheet & trimmed composer (`src/features/community/ideas-board-client.tsx`, `community.module.css`, `messages/{en,ar}.json`)**:
+  - Replaced the unstyled floating `My submissions (N)` link and unframed inline cards (which previously opened between `Hide form` and the composer and bled into public ideas) with a balanced equal-height 2-button row (`+ Suggest an idea` + `My ideas · N`) opening a Radix `Sheet` bottom drawer (side sheet on desktop) with title, weekly usage counter, close button, and framed submission cards. Trimmed redundant composer disclaimer/footnote copy.
+- **Single-page Ad Posting & cleaned Live Ad Edit screen (`src/features/listings/listing-form.tsx`, `src/app/globals.css`, `tests/e2e/account.spec.ts`, `tests/e2e/seller-experience.spec.ts`)**:
+  - Removed the 2-step wizard tabs (`activeStep`, `editor-wizard-steps`, disabled `Continue`, hidden `editor-step-panel`, missing mobile draft Step 2 `Back`, and redundant `Buyer preview` box) so Photos, Details & Condition, Price/Offer & Location, optional specs, and `Post ad` / `Save draft` flow on one fast scrollable screen, with `Delete draft` moved cleanly to the bottom.
+  - Upgraded the non-editable active-ad screen (`/account/listings/[id]`) with a cover thumbnail header, prominent primary `Pause & edit ad` card (with accurate instant-screening copy), clean `Mark sold / traded` actions, and secondary `Archive` / `Delete` cards.
+- **Whole-site copy declutter, PDP cleanup, compact Footer & colored official Instagram/TikTok SVG-only icons (`src/features/marketplace/public-detail.tsx`, `src/components/ui/social-links.tsx`, `src/components/layout/site-footer.tsx`, `src/features/listings/seller-listings-board.tsx`, `src/features/profile/profile-form.tsx`, `src/app/globals.css`, `messages/{en,ar}.json`, `tests/e2e/buyer-experience.spec.ts`)**:
+  - **PDP**: Removed 5 redundant safety/caution blocks (`DismissibleSafetyTip`, generic `confirmHint`, `racketDisclosureNotice`, `meetup_inspect_hint`, `reports.sectionHint`), keeping one inline safety link under the WhatsApp CTA, and deduplicated `Equipment specifications` so only category-specific extra specs (racket shape/weight/year, shoe EU size, ball pack) render below the buy box.
+  - **Social icons & Footer**: Replaced monochrome text-labeled footer social pills with official colored **Instagram** (multi-stop gradient camera squircle) and **TikTok** (cyan/magenta/white layered note squircle) SVG-only `40×40` (`44×44` mobile) icon buttons linking to `@ziadontech`, removed the redundant `footerSafetyNote` pill and duplicate `Rewards` link, and merged the trust line into `footerTagline`.
+  - **Copy & empty states**: Fixed stale `"3 required, 4 max"` photo text in `photos.limits` → `1–4 photos`, aligned manual-review strings with instant screening, shortened Rewards card/confirm copy, collapsed the profile-creation privacy guide into `<details>`, and removed the 3-step onboarding wall below the My Ads category launcher.
+- **Exact checks & results**:
+  - `npm run check` (`eslint .`, `next typegen && tsc --noEmit`, `next build --webpack` 58/58 routes): **PASS**.
+  - `npm run test:unit`: **194/194 PASS** (including new `system` + `listing.auto_approved` Admin overview & audit parser tests).
+  - `CI=1 npx playwright test tests/e2e/foundation.spec.ts tests/e2e/feed.spec.ts tests/e2e/marketplace-compare-finder.spec.ts`: **42/42 PASS** (`0` failed) across desktop and mobile.
+- **Limitations & next steps**: Authenticated browser suites (`PADELHUB_AUTH_E2E=1` for `/admin`, `/account/listings/[id]`, and signed-in `/community` bottom sheet) were not run against a local Docker Supabase instance in this session; verify those live routes on staging/preview or a physical phone before committing and deploying to production.
+
 ## 2026-12-29 — Option A Mobile Profile Ad Cards, Apple Liquid Glass Bottom Navbar & "Post ad" CTA
 
 - **Option A full-width mobile Active Ads cards in My Profile (`src/features/profile/profile-page.tsx`, `profile-form.tsx`, `profile-hub.module.css`)**:
@@ -9,14 +29,85 @@
   - Enlarged all 5 equal tap zones to `54px` height (`70px` wide at `390px`), `23px` icons (`24px` avatar), `31px` glossy cobalt Sell orb, and floating active glass pill. Updated mobile `.compare-tray` bottom offset (`80px → 90px`) and footer/scroll-margin clearance (`108px → 120px`) so no floating controls overlap.
 - **"Post ad" creation CTA (`messages/en.json`, `messages/ar.json`)**:
   - Updated `listingEditor.submit` from `"Submit for review"` / `"إرسال الإعلان للمراجعة"` to `"Post ad"` / `"نشر الإعلان"`, along with matching `draftVsSubmitHint` and `checklistReadyStatus` (`"Ready to post"` / `"جاهز للنشر"`).
-- **Auto-approval DB fix rollout (`supabase/migrations/20261228210100_restore_screened_listing_manifest_access.sql`)**:
-  - Root cause on hosted Supabase: `private.publish_screened_listing()` (owned by `postgres`) lacked `EXECUTE` on `private.review_media_manifest(uuid)` (owned by `padelhub_review_writer`), causing clean submissions to hit `exception when others` (`issue = 'publication_error'`) and remain `pending`.
-  - Applied to `padelhub-staging` (`20261229171705`, verified rolled-back submission `draft v13 → active v15`, `audit_logs.action = 'listing.auto_approved'`, `0` leftover grants, `0` ERROR advisors) and `padelhub-prod` (`20261229171754`, verified `postgres` `EXECUTE = true`, `anon/authenticated/service_role = false`, `0` leftover grants, `sample_manifest_photos = 4`, `0` ERROR advisors).
 - **Exact checks & results**:
-  - `npm run check` (`eslint .`, `next typegen && tsc --noEmit`, `next build --webpack`): **PASS**.
+  - `npm run check` (`eslint .`, `next typegen && tsc --noEmit`, `next build --webpack` 58/58 routes): **PASS**.
   - `npm run test:unit`: **194/194 PASS**.
-  - `CI=1 npx playwright test tests/e2e/foundation.spec.ts tests/e2e/feed.spec.ts tests/e2e/marketplace-compare-finder.spec.ts`: **42/42 PASS** (`0` failed).
-  - Live Chromium inspection (`390×844` @ 2x, EN/AR, Dark/Light): verified `overflow: false`, `navHeight: 68px`, `navRadius: 999px`, `backdropFilter: "blur(24px) saturate(1.8)"`, `minTabHeight: 54px`, `minTabWidth: 70px`, and zero Arabic label truncation.
+  - `CI=1 npx playwright test tests/e2e/foundation.spec.ts tests/e2e/feed.spec.ts tests/e2e/marketplace-compare-finder.spec.ts`: **42/42 PASS** (`0` failed), including narrow `320px` floating island bounds and `.compare-tray` clearance above `.mobile-bottom-nav`.
+  - Live Chromium inspection (`390×844` @ 2x across EN/AR, Dark/Light on `next start`): verified `overflow: false`, `navHeight: 68px`, `navRadius: 999px`, `backdropFilter: "blur(24px) saturate(1.8)"`, `minTabHeight: 54px`, `minTabWidth: 70px`, frosted blur behind the glass pill, and zero truncation on `تسجيل الدخول` / `Community`.
+- **Limitations & next steps**: Local Docker Supabase was offline during this session, so authenticated `/account` My Profile & `/account/listings/[id]` browser flows were verified via build/typecheck/unit checks and CSS inspection rather than live authenticated Chromium screenshots; verify `/account` with real listing photos and `/account/listings/[id]` on a physical iPhone/Android or connected preview before committing & pushing to production.
+
+## 2026-12-29 — Auto-Approval Fix (Staging & Production) + Mobile Profile/Nav Preview
+
+- **Root cause & fix for ads staying `pending`**: Confirmed on `padelhub-prod` (`ernfqdooxvopxslotebs`) and `padelhub-staging` (`sxghreukdkxclymysryp`) that `zz_publish_screened_listing` was enabled (`tgenabled = 'O'`), and all 13 production submissions since `2026-12-22` passed screening with `flags = []`, but `private.publish_screened_listing()` (owned by `postgres`) failed calling `private.review_media_manifest(uuid)` (owned by `padelhub_review_writer`) because `has_function_privilege('postgres', 'private.review_media_manifest(uuid)', 'EXECUTE')` was `false` on hosted Supabase — causing `exception when others` to roll back publication and record `outcome = 'unavailable', issue = 'publication_error'`.
+- **Authorized DB rollout (`restore_screened_listing_manifest_access`)**:
+  - **`padelhub-staging` (`sxghreukdkxclymysryp`)**: Applied migration (recorded version `20261229171705`). Verified `postgres` `EXECUTE = true`, `anon`/`authenticated`/`service_role` `EXECUTE = false`, `leftover_temp_grants = 0`, zero `ERROR` security advisors, and ran a rolled-back end-to-end submission simulation on draft `dcd7c90f-ae2b-47a1-ae6c-d2e3e76f5a04` (`v13 → v15`, `status = 'active'`, `screen_outcome = 'clear'`, `screen_issue = null`, `mod_decision = 'approved'`, `audit_action = 'listing.auto_approved'`, leaving listing untouched at `draft v13`).
+  - **`padelhub-prod` (`ernfqdooxvopxslotebs`)**: Applied migration (recorded version `20261229171754`). Verified `postgres` `EXECUTE = true`, `anon`/`authenticated`/`service_role` `EXECUTE = false`, `leftover_temp_grants = 0`, `sample_manifest_photos = 4`, `current_pending_ads = 0`, and zero `ERROR` security advisors (`get_advisors(security)`).
+- **Mobile UI preview (no app code edited yet)**: Inspected `src/features/profile/profile-hub.module.css` (confirmed `.profile-dubizzle-ad-visual` shrinks to `64×64px` below `600px`) and `src/components/layout/mobile-bottom-nav.tsx` + `src/app/globals.css`. Delivered an interactive standalone HTML preview artifact (`mobile-profile-and-nav-preview.html`) comparing `Current (64×64px)` vs. 3 enlarged card options (`Option A` full-width `4:3` showcase, `Option B` `124×124px` large row, `Option C` swipeable spotlight deck) and the larger Apple Liquid Glass bottom navbar (`54px` touch tabs, `66px` translucent glass capsule, `31px` glossy Sell orb) across AR RTL / EN LTR and Light / Dark themes.
+- **Limitations & next steps**: Local `supabase/migrations/20261228210100_restore_screened_listing_manifest_access.sql` remains untracked in git (not committed yet); no application code or `npm run check` changes were made in this session. Next: once owner picks the preferred mobile Profile ad-card layout + Liquid Glass navbar refinements, implement them in `profile-hub.module.css`, `profile-form.tsx`, and `globals.css` and run full checks + Playwright verification.
+
+## 2026-12-29 — Temporary LAN phone review
+
+- Started a four-hour private-subnet preview for the two Compare pages, their static assets and photos only, backed by the checked local build. No app changes, firewall edits or deployment. Both locales and a WebP returned 200. Admin returned 404. Unrelated navigation prefetches and Vercel Insights are intentionally unavailable.
+- Fixed static chunk matching and verified 45 picker options and selection of Siux Fenix Pro 2026 in Pixel 7 emulation via the LAN address. No new build for this preview-only session. Next check actual phone connectivity and touch behavior.
+
+## 2026-12-29 — Mobile-first responsive picker
+
+- The same picker now fills portrait phone screens, keeps search and play-style shortcuts visible, and opens brand and year controls in a bottom sheet with live results. Larger cards retain the first visible racket on resize toggle. Wider layouts adapt to three or four columns. Landscape uses a compact header. Enlarged mobile Change targets. Carbon artwork is unchanged.
+- Fixed truncated narrow search text and nested Escape closing both dialogs. Final `npm run check` passed (58 static pages). Playwright on port 3218 passed 2 access checks (8 conditional skips) and 23 configured tests (3 conditional skips). Verified both themes and RTL at 320, 390, 768, 844 landscape and 1440. Inspected Chromium screenshots for the grid, sheet, enlarged cards and comparison. Verified scroll position retained the same model on enlargement at 320 and 390. Both local routes on 3227 returned 200.
+- Internal review only. The shared Vercel Insights script is unavailable locally. Physical iOS/Android keyboard behavior, safe areas and low-end device speed remain to be verified before rollout.
+
+## 2026-12-29 — Carbon racket picker
+
+- Change opens a localized dialog using the same Carbon renderer for selectable front-view cards. Multi-word case-insensitive search combines with brand, year and play style. The 47-model catalog has 9 brands and 4 years. Both current choices are excluded, leaving 45 alternatives before filtering. Filters reset on reopening.
+- Added result count, reset and empty state. Only visible cards allocate drawing buffers. Shared static artwork across renders. All 116 images matched the uncached comparison renderer pixel for pixel in local Chromium.
+- Fixed overlapping grid rows and Escape focus restoration found during review. Final `npm run check` passed. Playwright on 3218 passed 2 unconfigured access checks (8 conditional skips) and 23 configured Compare and marketplace tests (3 conditional skips). Covered combined filtering, reset, duplicate prevention, replacement, focus and row spacing at 320/390/768/1440 in both themes. Inspected 390 AR dark, 768 EN light and 1440 EN dark. Both local routes on 3227 returned 200 with two articles.
+- Internal only. Vercel Insights script still returns 404 locally. Next check native select controls and picker scrolling on physical phones.
+
+## 2026-12-29 — Compare V2 limited to a pair
+
+- Fixed selection to two distinct rackets, removed third-slot and removal controls, and kept replacement, rotation, zoom and rounded skill highlights. The separate marketplace comparison tray is unchanged.
+- `npm run check` passed. Playwright passed 2 access checks without the catalog (6 conditional skips) and 21 configured Compare V2 and marketplace tests (3 conditional skips). Inspected 390 AR dark, 768 EN light and 1440 EN dark previews. Both preview locales on port 3227 returned 200 and exactly two articles.
+- Local review only. Suggested next step is optional brand and play-style filters in the existing picker for 47 models across 9 brands. No filters added this session.
+
+## 2026-12-29 — Skill-only color highlights
+
+- Removed overall competition, cups, skill glow and the obsolete trophy explanation. Overall remains visible. Only the unique highest rounded score and its bar use the card accent. Ties and other values stay neutral. Labels are fixed and the source dataset is unchanged.
+- `npm run check` passed. Playwright passed 2 unconfigured checks (6 conditional skips) and 21 configured Compare and marketplace checks (3 conditional skips). Verified canvas colors, rounded ties and no overall trophy. Inspected 390 AR dark, 768 EN light, 1440 EN dark. Both locales returned 200 on local port 3227.
+- Internal preview only. Next check accent readability on physical phones in three-card mode.
+
+## 2026-12-29 — Rounded skill comparisons and style-colored glow
+
+- Kept the dataset and four original labels. Numbers, labels and gauge fills use the card color. A unique highest displayed integer across selected rackets lights all three elements. No glow for tied leaders or fewer than two ratings. Only the overall trophy requires matching styles, with no award for a rounded tie.
+- Verified the NOX vs Adidas example including 88.5 vs 89 Control, third-racket changes, missing ratings and overall trophies through Chromium canvas and accessibility checks. Reviewed 390 AR dark, 768 EN light and 1440 EN dark previews. Both local routes on 3227 returned 200.
+- `npm run check` passed. Playwright without catalog passed 2 access checks (6 conditional skips). With catalog, Compare V2 and marketplace compare/finder passed 21 (3 conditional skips). Internal review only. Next check glow readability on physical phones, especially with three columns.
+
+## 2026-12-29 — Same-style trophies and Carbon typography
+
+- Mixed styles stay selectable. Overall and skill trophies only compare peers with the same style and available scores. A pair can compete alongside a third unrelated racket. Added a localized explanation for mixed selections.
+- Revised the lower panel with larger year and skill text, measured model wrapping, material codes on the first line, inset footer labels and equal-width gauges. Chromium pixel checks against the Pilot matched all 116 images above y=284 without trophies.
+- `npm run check` passed. Playwright on port 3218 passed 2 unconfigured access checks (6 conditional skips) and 21 configured Compare and marketplace checks (3 conditional skips). Verified actual trophy pixels for mixed and same-style selections. Reviewed 390 AR dark, 768 EN light and 1440 EN dark screenshots and checked long names and 100 scores. Both local preview routes returned 200 on port 3227.
+- Still internal only. Three-up text is small at phone widths. Tap to enlarge. Next check readability on physical phones.
+
+## 2026-12-29 — Compare winners on Carbon cards
+
+- Removed the duplicate scores table and legend. Gold cups mark overall and skill winners on each canvas, including zoom. The original accent colors and bars now highlight winning skills. Ties share the cup, with at least two numeric ratings required. Selection uses exact scores while the original artwork still rounds. Screen readers receive the exact scores and results.
+- `npm run check` passed. Browser pixel comparison of all 116 photos matched the Pilot outside result areas. Inspected 390/768/1440 screenshots. Playwright passed 2 unconfigured access checks (6 conditional skips) and 21 configured Compare and marketplace checks (3 conditional skips) after narrowing a test selector to individual skills. Tests inspect actual trophy pixels, including ties and missing scores. Both locales returned 200 on local port 3227.
+- Local only. Next review should check trophy readability with three cards on a physical phone. Rounded values may look tied when exact scores differ.
+
+## 2026-12-29 — Restored original Carbon cards in Compare V2
+
+- Replaced the initial generic card layout with the original canvas renderer from `E:/gptChatsFolder/2026-12-24/new-chat/Raketna-Pilot.html`. This four-skill variant matches Batch 2.2. Kept its English artwork, rounded scores and top-two personal highlights. Winner trophies below use exact ratings. Serial numbers follow distinct catalog order. Tap to enlarge, especially with three columns on mobile.
+- Local Chromium pixel comparison against the original Pilot renderer using identical inputs matched all 116/116 photos across 47 models at 800×1240. Inspected 390 AR dark, 768 EN light and 1440 EN dark screenshots. No physical devices tested. Shared Vercel Insights remains unavailable locally.
+- `npm run check` passed. Playwright on local port 3218 passed both unconfigured access checks (6 conditional skips), then 21 tests with the batch enabled (3 conditional skips) across compare-v2 and marketplace-compare-finder, including zoom, rotation and RTL. Restarted local preview on 3227 and checked both locales returned 200 with canvas markup.
+- Next step is owner review of the connected cards. The images remain limited to internal review. No deployment.
+
+## 2026-12-29 — Raketna Compare V2, local prototype
+
+- Added `/ar/compare` and `/en/compare` separately from the marketplace listing tray. Run locally in PowerShell with `$env:RAKETNA_COMPARE_DIR='E:/raketna-padel-rackets-batch2.2'; npm run dev -- --hostname 127.0.0.1`. The server reads the external JSON and only the selected catalog's WebPs. No review assets were copied to public or committed. Without this variable or on Vercel the page and photo endpoint return 404.
+- Interpreted 47 as distinct technical models, excluding three cosmetic variants. The catalog contains 116 photos. Eight models have only a front view. The other 39 cycle through the available photos independently. Search by brand, model or year to replace a racket or add a third.
+- Kept the supplied ratings and provisional flags (23 models). Counter Origin, Blade Team V2 and Carbon Force have no overall or sweet spot score. Missing scores display a dash. At least two numeric values are needed to award a row and joint leaders share the trophy.
+- Next steps include confirming the catalog selection and obtaining commercial clearance before any public rollout. Batch 2.2 is internal review only. No deployment or database changes.
+- Verification on the final build: `npm run check` passed (58/58 static pages). Playwright with the installed Chromium and a local server on 3218 ran `compare-v2.spec.ts` without the directory (2 passed, 6 conditional skips), then with the directory plus `marketplace-compare-finder.spec.ts` (21 passed, 3 conditional skips). This includes byte checks for all 116 photos, ties, missing ratings and both themes at 320/390/768/1440. Inspected reduced-motion screenshots at 390 AR dark, 768 EN light and 1440 EN dark. Fixed bar alignment and dark racket contrast. The shared Vercel Insights script returns 404 locally. No physical-device or Lighthouse run. Both preview locales returned 200 on loopback port 3227.
 
 ## 2026-12-28 — Instant Optimistic Feedback for Community Voting, Marketplace Save, Tabs, Filters & Buttons (local commit on `main`)
 
@@ -2671,3 +2762,18 @@ Limitations and decisions:
   - Not yet verified on a **hosted HTTPS Vercel Preview** connected to `padelhub-staging` (Vercel still has 0 env vars; `fra1` deployment & hosted Runtime Logs telemetry will be verified after PR deployment & isolated Preview env setup).
   - Real external inbox delivery via Resend custom SMTP + DNS (`auth.<domain>`), Vercel Hobby commercial-use eligibility decision, operator 2FA on GitHub/Vercel/Supabase/Resend, separate production Supabase/Vercel provisioning (requires explicit owner approval), hosted replacement restore rehearsal, and physical iPhone Safari / Android Chrome QA (real camera HEIC + WhatsApp handoff).
 - **Next**: Open dedicated PR from `codex/hosted-staging-verification` into `main` (do not auto-merge), confirm CI + Vercel Preview (`fra1`) checks pass, then follow owner dashboard steps in `docs/FREE_TIER_LAUNCH.md`.
+
+## 2026-12-28 | Local profile and moderation review
+
+- Restored Raketna-local.patch, then ran git apply --check and git apply successfully on 102fdf9. Preserved unrelated work. Profile buyer preview spans the row above Copy and QR. Community has more tab width. EN/AR submissions distinguish immediate publication from review.
+- Local Supabase had both listing triggers enabled but clean ads went pending with publication_error. The postgres trigger owner lacked EXECUTE on private.review_media_manifest(uuid). Added a forward migration for that function alone. Verified unchanged role membership and no access for anon, authenticated or service_role. Kept manual queue regressions meaningful with flagged data.
+- Community screens new short EN/AR product requests. Unknown formats, spam, contact details, links, recent same-author duplicates and screening errors stay under review. Added Arabic request forms and blocked prize/DM spam. Admin is still required for the 150-point award. No paid services.
+- npm run check passed (lint, typecheck, optimized build). npm run test:unit passed 194/194. git diff --check passed. Loopback Chromium with synthetic signed-in RPC responses passed public and pending feedback, feed refresh, Profile and Community layout at 360 and 390 CSS pixels in EN/AR light/dark. Screenshots in .cache/profile-review.
+- PostgreSQL 17.11 over local Supabase on 127.0.0.1:54322, rollback only. Community and rewards passed 119/119 on the populated local DB plus four-category clean/flagged submissions and four MFA admin removals. The blank local pgTAP database used its existing fixture helpers and suffixed role names for the nine-suite run (408 assertions including those 119). Categories 14, curated brands 8, review 66, listings 96, streamlined fields 11, seller deletion 12, admin inventory 78, owner listings 4, community and rewards 119. No publication trigger disabled for final tests.
+- No persistent database or hosted changes. The populated local migration history lacks the unrelated homepage pin migration. No physical-device or hosted verification. Before release, confirm target migration history and trigger permissions, then verify signed-in submission and removal with a real session on staging after approval.
+
+### 2026-12-28 | Community submissions layout and web release
+
+- Replaced the jump link and lower submissions card with one expandable history control above the composer. Checked open and closed states using local signed-in Chromium fixtures at 360, 390 and 1366 px in English and Arabic. No test suite rerun requested.
+- Promoted the reviewed web snapshot (local 102fdf9 plus the Profile and Community changes) through Vercel CLI, deployment dpl_BtsGNyDqYrHuCwFE871zCubnhtWq. Confirmed raketna.com resolves to this ready deployment and both community URLs returned HTTP 200. No Git push.
+- Production database changes require separate explicit approval. Neither migration was applied with the web promotion.

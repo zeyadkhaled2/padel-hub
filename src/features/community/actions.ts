@@ -9,6 +9,7 @@ export type SubmitIdeaActionState = {
   ok?: boolean;
   error?: string;
   submittedId?: string;
+  published?: boolean;
 };
 
 export async function submitCommunityIdeaAction(
@@ -44,7 +45,8 @@ export async function submitCommunityIdeaAction(
       ? (data as { id: string }).id
       : undefined;
 
-  return { ok: true, submittedId };
+  const published = !!data && typeof data === 'object' && 'status' in data && data.status === 'public';
+  return { ok: true, submittedId, published };
 }
 
 export type VoteIdeaResult =

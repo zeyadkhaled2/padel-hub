@@ -46,6 +46,8 @@ test('audit pages bound visible output to twelve and validate lookahead too', ()
   assert.deepEqual(parseAdminAuditPage([]), { items: [], hasMore: false });
   assert.deepEqual(parseAdminAuditPage(rows.slice(0, 12)), { items: rows.slice(0, 12), hasMore: false });
   assert.deepEqual(parseAdminAuditPage(rows), { items: rows.slice(0, 12), hasMore: true });
+  const systemAutoApproved = { ...auditRow, id: 99, actor_role: 'system', action: 'listing.auto_approved' };
+  assert.deepEqual(parseAdminAuditPage([systemAutoApproved]), { items: [systemAutoApproved], hasMore: false });
   assert.equal(parseAdminAuditPage([...rows, auditRow]), null);
   assert.equal(parseAdminAuditPage([{ ...auditRow, actor_role: 'service_role' }]), null);
   assert.equal(parseAdminAuditPage([{ ...auditRow, target_type: 'settings' }]), null);

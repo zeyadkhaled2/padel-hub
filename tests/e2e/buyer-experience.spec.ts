@@ -417,7 +417,7 @@ test.describe('live buyer experience (UI-B)', () => {
       if (info.project.name === 'mobile') {
         await page.locator('#detail-primary-cta').getByRole('link', { name: 'Contact on WhatsApp', exact: true }).scrollIntoViewIfNeeded();
         await expect(page.locator('.mobile-contact-bar')).toHaveCount(0);
-        await page.locator('.detail-safety-panel').scrollIntoViewIfNeeded();
+        await page.locator('.detail-report-box').scrollIntoViewIfNeeded();
         await expect(page.locator('.mobile-contact-bar')).toBeVisible();
         await expect(page.locator('.mobile-contact-bar a')).toHaveAttribute(
           'href',

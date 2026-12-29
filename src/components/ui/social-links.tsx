@@ -1,40 +1,68 @@
 import { getTranslations } from 'next-intl/server';
 
 export const RAKETNA_SOCIAL_LINKS = {
-  instagram: 'https://www.instagram.com/raketnapadel/',
-  tiktok: 'https://www.tiktok.com/@raketnapadel',
+  instagram: 'https://www.instagram.com/ziadontech/',
+  tiktok: 'https://www.tiktok.com/@ziadontech',
 } as const;
 
-export function InstagramIcon({ size = 16 }: { size?: number }) {
+export function InstagramIcon({ size = 22 }: { size?: number }) {
   return (
     <svg
       width={size}
       height={size}
       viewBox="0 0 24 24"
       fill="none"
-      stroke="currentColor"
-      strokeWidth={1.8}
-      strokeLinecap="round"
-      strokeLinejoin="round"
       aria-hidden="true"
     >
-      <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
-      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-      <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+      <defs>
+        <radialGradient id="raketna-ig-grad-1" cx="30%" cy="107%" r="135%">
+          <stop offset="0%" stopColor="#FDF497" />
+          <stop offset="5%" stopColor="#FDF497" />
+          <stop offset="45%" stopColor="#FD5949" />
+          <stop offset="60%" stopColor="#D6249F" />
+          <stop offset="90%" stopColor="#285AEB" />
+        </radialGradient>
+      </defs>
+      <rect width="22" height="22" x="1" y="1" rx="6" fill="url(#raketna-ig-grad-1)" />
+      <rect
+        x="5.4"
+        y="5.4"
+        width="13.2"
+        height="13.2"
+        rx="3.8"
+        stroke="#FFFFFF"
+        strokeWidth="1.75"
+      />
+      <circle cx="12" cy="12" r="3.15" stroke="#FFFFFF" strokeWidth="1.75" />
+      <circle cx="15.8" cy="8.2" r="0.95" fill="#FFFFFF" />
     </svg>
   );
 }
 
-export function TikTokIcon({ size = 16 }: { size?: number }) {
+export function TikTokIcon({ size = 22 }: { size?: number }) {
   return (
     <svg
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      fill="currentColor"
+      fill="none"
       aria-hidden="true"
     >
-      <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1V9.01a6.27 6.27 0 0 0-.79-.05 6.34 6.34 0 0 0-6.34 6.34 6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.34-6.34V8.75a8.18 8.18 0 0 0 4.76 1.52V6.84a4.84 4.84 0 0 1-1-.15z" />
+      <rect width="22" height="22" x="1" y="1" rx="6" fill="#010101" />
+      <path
+        d="M16.92 8.23a3.6 3.6 0 0 1-2.82-3.17V4.7h-2.58v10.22a2.16 2.16 0 1 1-1.56-2.08v-2.6a4.74 4.74 0 1 0 4.14 4.7v-5.2a6.12 6.12 0 0 0 3.56 1.14V8.34a3.6 3.6 0 0 1-.74-.11z"
+        fill="#25F4EE"
+        transform="translate(-0.55 -0.45)"
+      />
+      <path
+        d="M16.92 8.23a3.6 3.6 0 0 1-2.82-3.17V4.7h-2.58v10.22a2.16 2.16 0 1 1-1.56-2.08v-2.6a4.74 4.74 0 1 0 4.14 4.7v-5.2a6.12 6.12 0 0 0 3.56 1.14V8.34a3.6 3.6 0 0 1-.74-.11z"
+        fill="#FE2C55"
+        transform="translate(0.55 0.45)"
+      />
+      <path
+        d="M16.92 8.23a3.6 3.6 0 0 1-2.82-3.17V4.7h-2.58v10.22a2.16 2.16 0 1 1-1.56-2.08v-2.6a4.74 4.74 0 1 0 4.14 4.7v-5.2a6.12 6.12 0 0 0 3.56 1.14V8.34a3.6 3.6 0 0 1-.74-.11z"
+        fill="#FFFFFF"
+      />
     </svg>
   );
 }
@@ -47,7 +75,14 @@ export async function SocialLinks({
   showHandles?: boolean;
 }) {
   const t = await getTranslations('shell');
-  const linkClass = variant === 'buttons' ? 'button secondary' : 'footer-social-link';
+  const iconOnly = variant === 'footer' && !showHandles;
+  const linkClass =
+    variant === 'buttons'
+      ? 'button secondary'
+      : iconOnly
+        ? 'footer-social-link is-icon-only'
+        : 'footer-social-link';
+  const iconSize = iconOnly ? 24 : 20;
 
   return (
     <div className={variant === 'buttons' ? 'about-social-links' : 'footer-social-links'}>
@@ -56,20 +91,26 @@ export async function SocialLinks({
         target="_blank"
         rel="noopener noreferrer"
         aria-label={t('instagramAria')}
+        title={t('instagramLabel')}
         className={linkClass}
       >
-        <InstagramIcon size={16} />
-        <span>{showHandles ? `${t('instagramLabel')} (@raketnapadel)` : t('instagramLabel')}</span>
+        <InstagramIcon size={iconSize} />
+        {!iconOnly && (
+          <span>{showHandles ? `${t('instagramLabel')} (@ziadontech)` : t('instagramLabel')}</span>
+        )}
       </a>
       <a
         href={RAKETNA_SOCIAL_LINKS.tiktok}
         target="_blank"
         rel="noopener noreferrer"
         aria-label={t('tiktokAria')}
+        title={t('tiktokLabel')}
         className={linkClass}
       >
-        <TikTokIcon size={16} />
-        <span>{showHandles ? `${t('tiktokLabel')} (@raketnapadel)` : t('tiktokLabel')}</span>
+        <TikTokIcon size={iconSize} />
+        {!iconOnly && (
+          <span>{showHandles ? `${t('tiktokLabel')} (@ziadontech)` : t('tiktokLabel')}</span>
+        )}
       </a>
     </div>
   );

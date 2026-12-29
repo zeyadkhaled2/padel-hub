@@ -81,7 +81,7 @@ export type AdminOverviewTrends = {
 
 export type AdminActivityItem = {
   id: number;
-  actor_role: 'admin' | 'moderator' | 'owner';
+  actor_role: 'admin' | 'moderator' | 'owner' | 'system';
   action: string;
   target_type: 'listing' | 'profile';
   target_id: string;

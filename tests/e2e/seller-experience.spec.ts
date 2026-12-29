@@ -205,19 +205,13 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
         expect((await extra.json()).error).toBe('photoLimit');
         expect((await rpc('get_my_listing', { p_listing_id: draft.id })).media_ids).toEqual(attached.media_ids);
       }
-      // Inspect the rendered offer step on a valid draft in every category.
+      // Inspect the rendered offer section on a valid draft in every category.
       {
         await page.goto('/en/account/listings/' + draft.id);
-        const reviewTab = page.getByRole('tab', { name: 'Price, location & review' });
-        // A streamed desktop editor can mount its review tab after navigation resolves.
-        const nextStep = page.locator('.editor-island-actions').getByRole('button', { name: 'Continue', exact: true });
-        await expect(reviewTab.or(nextStep).first()).toBeVisible();
-        const advance = (await reviewTab.isVisible()) ? reviewTab : nextStep;
-        await expect(advance).toBeEnabled();
-        await advance.click();
-        const submit = page.locator('button[value="submit"]:visible');
-        await expect(submit).toBeEnabled();
         const pricing = page.locator('#editor-section-pricing:visible');
+        await expect(pricing).toBeVisible();
+        const submit = page.locator('button[value="submit"]:visible').first();
+        await expect(submit).toBeEnabled();
         await expect(pricing.locator('input[name="price_egp"]')).toHaveValue('3200');
         if (item.category === 'rackets') {
           await expect(pricing.locator('input[name="offer_type"][value="sale"]')).toBeChecked();
@@ -415,16 +409,12 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       await expect(page.getByLabel('Weight (grams)', { exact: true })).toHaveValue('250');
       await expect(page.getByLabel('Ad title', { exact: true })).toHaveValue(racketTitle);
 
-      // Step one autosaves. Check the stored values and both zero-photo guards.
+      // Details autosave. Check the stored values and zero-photo guard.
       await weight.fill('365');
       const currentRacket = () => rpc('get_my_listing', { p_listing_id: racketId });
       await expect.poll(currentRacket).toMatchObject({
         title: racketTitle, racket_weight_grams: 365, status: 'draft', media_ids: [],
       });
-      const reviewTab = page.getByRole('tab', { name: 'Price, location & review' });
-      const nextStep = page.locator('.editor-island-actions').getByRole('button', { name: 'Continue', exact: true });
-      const reviewControl = async () => (await reviewTab.isVisible()) ? reviewTab : nextStep;
-      await expect(await reviewControl()).toBeDisabled();
       const noPhotos = await sellerClient.rpc('submit_listing', {
         p_listing_id: racketId, p_expected_version: (await currentRacket()).version,
       });
@@ -433,11 +423,6 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
 
       const openReview = async () => {
         const offerPanel = page.locator('#editor-section-pricing:visible');
-        await expect(page.locator('#editor-section-details, #editor-section-pricing').first()).toBeAttached();
-        await expect(reviewTab.or(nextStep).or(offerPanel).first()).toBeVisible();
-        if (!(await offerPanel.isVisible())) {
-          await (await reviewControl()).click();
-        }
         await expect(offerPanel).toBeVisible();
         const submit = page.locator('button[value="submit"]:visible').first();
         await expect(submit).toBeVisible();

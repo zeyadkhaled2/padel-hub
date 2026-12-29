@@ -134,7 +134,7 @@ const adminDailyEngagementPointSchema = z.object({
 
 const adminActivityItemSchema = z.object({
   id: z.coerce.number().int().positive(),
-  actor_role: z.enum(['admin', 'moderator', 'owner']),
+  actor_role: z.enum(['admin', 'moderator', 'owner', 'system']),
   action: z.string().min(1).max(80),
   target_type: z.enum(['listing', 'profile']),
   target_id: z.string().min(1).max(80),
@@ -191,6 +191,7 @@ const KNOWN_ACTIVITY_ACTIONS = {
   'listing.withdraw': 'listingWithdrawn',
   'listing.delete': 'listingDeleted',
   'listing.approved': 'listingApproved',
+  'listing.auto_approved': 'listingAutoApproved',
   'listing.rejected': 'listingRejected',
   'listing.removed': 'listingRemoved',
   'listing.sold': 'listingSold',

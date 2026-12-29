@@ -110,8 +110,7 @@
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas:
     'composer'
-    'feed'
-    'submissions';
+    'feed';
 }
 
 .composerArea {
@@ -126,17 +125,86 @@
   align-content: start;
 }
 
-.submissionsArea {
-  grid-area: submissions;
-  align-content: start;
+.mobileComposerBar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
 }
 
-.mobileComposerBar {
+.mobileComposerBarPair {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.mobileSuggestBtn {
+  inline-size: 100%;
+  min-block-size: 44px;
+}
+
+.submissionsTriggerBtn {
+  min-block-size: 44px;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+.submissionsCountBadge {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 20px;
+  block-size: 20px;
+  padding-inline: 6px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  color: var(--accent);
+  font-size: 0.74rem;
+  font-weight: 800;
+}
+
+.submissionsSheet {
+  padding-block-end: max(12px, env(safe-area-inset-bottom));
+}
+
+.submissionsSheetTitleRow {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  gap: 8px;
+}
+
+.submissionsSheetBody {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px 20px 20px;
+}
+
+.submissionCard {
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: 14px 16px;
+  display: grid;
   gap: 10px;
+}
+
+.composerHead {
+  display: grid;
+  gap: 6px;
+}
+
+.composerDisclosureLine {
+  margin: 0;
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.composerDisclosureLine svg {
+  margin-block-start: 2px;
 }
 
 @media (max-width: 959px) {
@@ -149,15 +217,22 @@
   .ideasLayout {
     gap: 20px;
     grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.85fr);
-    grid-template-rows: auto 1fr;
-    grid-template-areas:
-      'feed composer'
-      'feed submissions';
+    grid-template-areas: 'feed composer';
     align-items: start;
   }
 
   .mobileComposerBar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mobileComposerBar [data-mobile-suggest-btn],
+  .mobileComposerBar:not(:has(.submissionsTriggerBtn)) {
     display: none;
+  }
+
+  .submissionsTriggerBtn {
+    inline-size: 100%;
+    justify-content: space-between;
   }
 }
 
@@ -208,6 +283,9 @@
 }
 
 .quietLink {
+  background: none;
+  border: 0;
+  cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 4px;

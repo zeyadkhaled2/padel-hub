@@ -5,8 +5,8 @@ import { useLocale, useTranslations } from 'next-intl';
 import {
   Award,
   CheckCircle2,
-  ChevronDown,
   ChevronUp,
+  ClipboardList,
   Info,
   Plus,
   ThumbsDown,
@@ -14,6 +14,13 @@ import {
   UserRound,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet';
 import { Link } from '@/i18n/navigation';
 import { formatCairoDateTime } from '@/features/rewards/types';
 import {
@@ -67,6 +74,7 @@ export function IdeasBoardClient({
   const [body, setBody] = useState('');
   const [consentWhatsapp, setConsentWhatsapp] = useState(false);
   const [consentSocial, setConsentSocial] = useState(false);
+  const [submissionsOpen, setSubmissionsOpen] = useState(false);
   const [mobileComposerOpen, setMobileComposerOpen] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
@@ -84,6 +92,13 @@ export function IdeasBoardClient({
     }
     return res;
   }, {});
+
+  // Revalidation can add a public idea without remounting the composer.
+  const [feed, setFeed] = useState(initialIdeas);
+  if (feed !== initialIdeas) {
+    setFeed(initialIdeas);
+    setIdeas(initialIdeas);
+  }
 
   async function drainVoteQueue(ideaId: string) {
     if (inFlightVotesRef.current.has(ideaId)) return;
@@ -182,11 +197,17 @@ export function IdeasBoardClient({
       {/* Single Composer Instance: visible above feed on mobile (<960px, collapsed initially),
           and in the right/end side column on desktop (>=960px, always expanded). */}
       <div className={styles.composerArea}>
-        <div className={styles.mobileComposerBar} data-mobile-composer-bar>
+        <div
+          className={`${styles.mobileComposerBar}${
+            isAuthenticated && submissionsCount > 0 ? ` ${styles.mobileComposerBarPair}` : ''
+          }`}
+          data-mobile-composer-bar
+        >
           {isAuthenticated ? (
             <Button
               type="button"
               variant={mobileComposerOpen ? 'secondary' : 'primary'}
+              className={styles.mobileSuggestBtn}
               aria-expanded={mobileComposerOpen}
               aria-controls="community-idea-composer"
               data-mobile-suggest-btn
@@ -205,7 +226,7 @@ export function IdeasBoardClient({
               )}
             </Button>
           ) : (
-            <Button asChild variant="primary" data-mobile-suggest-btn>
+            <Button asChild variant="primary" className={styles.mobileSuggestBtn} data-mobile-suggest-btn>
               <Link href="/auth/signin">
                 <Plus size={16} aria-hidden />
                 <span>{t('suggestIdeaCta')}</span>
@@ -214,12 +235,83 @@ export function IdeasBoardClient({
           )}
 
           {isAuthenticated && submissionsCount > 0 && (
-            <a href="#my-submissions-heading" className={styles.quietLink}>
-              {t('jumpToSubmissions', { count: submissionsCount })}
-              <ChevronDown size={14} aria-hidden />
-            </a>
+            <Button
+              id="my-submissions-toggle"
+              type="button"
+              variant="secondary"
+              className={styles.submissionsTriggerBtn}
+              aria-haspopup="dialog"
+              aria-expanded={submissionsOpen}
+              onClick={() => setSubmissionsOpen(true)}
+            >
+              <ClipboardList size={16} aria-hidden />
+              <span>{t('mySubmissionsShort')}</span>
+              <span className={`${styles.submissionsCountBadge} ${styles.tabular}`}>
+                {submissionsCount.toLocaleString(locale)}
+              </span>
+            </Button>
           )}
         </div>
+
+        {isAuthenticated && myIdeas && submissionsCount > 0 && (
+          <Sheet open={submissionsOpen} onOpenChange={setSubmissionsOpen}>
+            <SheetContent closeLabel={t('closeSubmissions')} className={styles.submissionsSheet}>
+              <SheetHeader>
+                <div className={styles.submissionsSheetTitleRow}>
+                  <SheetTitle>{t('mySubmissionsHeading')}</SheetTitle>
+                  <span className={`${styles.pill} ${styles.pillNeutral} ${styles.tabular}`}>
+                    {usedThisWeek.toLocaleString(locale)} / {weeklyLimit.toLocaleString(locale)}
+                  </span>
+                </div>
+                {resetLabel && (
+                  <SheetDescription>
+                    {limitReached
+                      ? t('weeklyLimitReached', { reset: resetLabel })
+                      : t('weeklyUsage', { used: usedThisWeek, limit: weeklyLimit, reset: resetLabel })}
+                  </SheetDescription>
+                )}
+              </SheetHeader>
+
+              <div id="my-submissions" className={styles.submissionsSheetBody}>
+                <div className={styles.ideaList}>
+                  {myIdeas.items.map((item) => {
+                    const statusClass =
+                      item.status === 'public'
+                        ? styles.pillSuccess
+                        : item.status === 'declined'
+                          ? styles.pillDanger
+                          : styles.pillWarn;
+                    const statusLabel =
+                      item.status === 'public'
+                        ? t('statusPublic')
+                        : item.status === 'declined'
+                          ? t('statusDeclined')
+                          : t('statusUnderReview');
+                    return (
+                      <article key={item.id} className={styles.submissionCard}>
+                        <div className={styles.ideaMeta}>
+                          <span className={`${styles.pill} ${statusClass}`}>{statusLabel}</span>
+                          <time dateTime={item.created_at}>
+                            <bdi>{formatRelativeTimeCompact(item.created_at, locale)}</bdi>
+                          </time>
+                        </div>
+                        <p className={styles.ideaBody} dir="auto">
+                          {item.body}
+                        </p>
+                        {item.rewarded && (
+                          <span className={`${styles.pill} ${styles.pillAccent}`}>
+                            <Award size={13} aria-hidden />
+                            <bdi>{t('rewardedBadge', { points: item.rewarded_points || 150 })}</bdi>
+                          </span>
+                        )}
+                      </article>
+                    );
+                  })}
+                </div>
+              </div>
+            </SheetContent>
+          </Sheet>
+        )}
 
         <div
           id="community-idea-composer"
@@ -228,14 +320,13 @@ export function IdeasBoardClient({
         >
           {isAuthenticated ? (
             <section className={styles.card} aria-labelledby="submit-idea-heading">
-              <h2 id="submit-idea-heading" className={styles.sectionTitle}>
-                {t('submitHeading')}
-              </h2>
-
-              <div className={styles.cardSoft}>
-                <p className={styles.mutedText}>
-                  <Info size={14} aria-hidden style={{ display: 'inline', marginInlineEnd: 6 }} />
-                  {t('submitDisclosure')}
+              <div className={styles.composerHead}>
+                <h2 id="submit-idea-heading" className={styles.sectionTitle}>
+                  {t('submitHeading')}
+                </h2>
+                <p className={styles.composerDisclosureLine}>
+                  <Info size={14} aria-hidden className="shrink-0" />
+                  <span>{t('submitDisclosure')}</span>
                 </p>
               </div>
 
@@ -250,7 +341,7 @@ export function IdeasBoardClient({
               {submitState.ok && (
                 <div role="status" className={`${styles.statusMessage} ${styles.pillSuccess}`}>
                   <CheckCircle2 size={15} aria-hidden style={{ display: 'inline', marginInlineEnd: 6 }} />
-                  {t('submitSuccess')}
+                  {submitState.published ? t('submitPublished') : t('submitSuccess')}
                 </div>
               )}
 
@@ -308,8 +399,6 @@ export function IdeasBoardClient({
                   />
                   <span>{t('consentSocialLabel')}</span>
                 </label>
-
-                <p className={styles.mutedText}>{t('consentFootnote')}</p>
 
                 <Button type="submit" variant="primary" disabled={submitting || limitReached || lengthInvalid}>
                   {submitting ? t('submitting') : t('submitCta')}
@@ -403,57 +492,6 @@ export function IdeasBoardClient({
           ))
         )}
       </section>
-
-      {/* My Submissions */}
-      {isAuthenticated && myIdeas && (
-        <section
-          className={`${styles.card} ${styles.submissionsArea}`}
-          aria-labelledby="my-submissions-heading"
-        >
-          <h2 id="my-submissions-heading" className={styles.sectionTitle}>
-            {t('mySubmissionsHeading')}
-          </h2>
-          {myIdeas.items.length === 0 ? (
-            <p className={styles.mutedText}>{t('mySubmissionsEmpty')}</p>
-          ) : (
-            <div className={styles.ideaList}>
-              {myIdeas.items.map((item) => {
-                const statusClass =
-                  item.status === 'public'
-                    ? styles.pillSuccess
-                    : item.status === 'declined'
-                      ? styles.pillDanger
-                      : styles.pillWarn;
-                const statusLabel =
-                  item.status === 'public'
-                    ? t('statusPublic')
-                    : item.status === 'declined'
-                      ? t('statusDeclined')
-                      : t('statusUnderReview');
-                return (
-                  <div key={item.id} className={styles.cardSoft}>
-                    <div className={styles.ideaMeta}>
-                      <span className={`${styles.pill} ${statusClass}`}>{statusLabel}</span>
-                      <time dateTime={item.created_at}>
-                        <bdi>{formatRelativeTimeCompact(item.created_at, locale)}</bdi>
-                      </time>
-                    </div>
-                    <p className={styles.ideaBody} dir="auto">
-                      {item.body}
-                    </p>
-                    {item.rewarded && (
-                      <span className={`${styles.pill} ${styles.pillAccent}`}>
-                        <Award size={13} aria-hidden />
-                        <bdi>{t('rewardedBadge', { points: item.rewarded_points || 150 })}</bdi>
-                      </span>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </section>
-      )}
     </div>
   );
 }

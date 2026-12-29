@@ -24,7 +24,6 @@ import { formatBrandLabel } from '@/lib/domain/equipment';
 import { formatAmount } from '@/lib/format';
 import { buildListingSeoData, serializeJsonLd } from '@/lib/seo';
 import { DetailBackLink } from './detail-back-link';
-import { DismissibleSafetyTip } from './dismissible-safety-tip';
 import { MobileContactBar } from './mobile-contact-bar';
 import { ProductGallery } from './product-gallery';
 import { PublicCard } from './public-card';
@@ -85,7 +84,6 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
   const e = await getTranslations('listingEditor');
   const market = await getTranslations('market');
   const account = await getTranslations('account');
-  const reports = await getTranslations('reports');
   const shell = await getTranslations('shell');
   const locale = await getLocale();
 
@@ -160,16 +158,20 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
         ? 'statusTradedTitle'
         : 'statusReservedTitle';
 
-  const confirmedText = isActive
-    ? listing.last_confirmed_available_at
+  const confirmedText =
+    isActive && listing.last_confirmed_available_at
       ? t('confirmed', {
           date: new Intl.DateTimeFormat(locale, {
             dateStyle: 'medium',
             timeZone: 'Africa/Cairo',
           }).format(new Date(listing.last_confirmed_available_at)),
         })
-      : t('confirmHint')
-    : null;
+      : null;
+
+  const hasExtraSpecs =
+    listing.category === 'shoes' ||
+    listing.category === 'balls' ||
+    racketSpecRows.length > 0;
 
   const postedDateText = listing.published_at
     ? t('postedOn', {
@@ -419,9 +421,6 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
                 </span>
                 <div>
                   <h2 id="disclosures-heading">{t('disclosuresHeading')}</h2>
-                  {listing.category === 'rackets' && (
-                    <p className="detail-panel-subtitle">{t('racketDisclosureNotice')}</p>
-                  )}
                 </div>
               </div>
 
@@ -430,7 +429,6 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
                   listing.has_original_cover ||
                   listing.meetup_inspect_ok) && (
                   <div className="detail-trust-notes">
-                    <p className="detail-trust-eyebrow">{t('sellerDeclaredNotes')}</p>
                     <div className="detail-trust-pills">
                       {listing.has_original_receipt && (
                         <span className="detail-trust-pill">
@@ -451,9 +449,6 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
                         </span>
                       )}
                     </div>
-                    {listing.meetup_inspect_ok && (
-                      <p className="field-hint">{e('meetup_inspect_hint')}</p>
-                    )}
                   </div>
                 )}
 
@@ -495,99 +490,51 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
             </section>
           )}
 
-          <section className="detail-panel" aria-labelledby="specs-heading">
-            <h2 id="specs-heading">{t('specsHeading')}</h2>
-            <div className="spec-grid">
-              <div className="spec-tile">
-                <h3>{e('brand_slug')}</h3>
-                <p className={isCuratedBrand ? 'is-curated-brand' : undefined}>
-                  <bdi>{brandLabel}</bdi>
-                </p>
-              </div>
-
-              {listing.model && (
-                <div className="spec-tile">
-                  <h3>{e('model')}</h3>
-                  <p>
-                    <bdi>{listing.model}</bdi>
-                  </p>
-                </div>
-              )}
-
-              <div className="spec-tile">
-                <h3>{t('category')}</h3>
-                <p>{market(listing.category)}</p>
-              </div>
-
-              <div className="spec-tile">
-                <h3>{e('condition')}</h3>
-                <p>
-                  <span className={`spec-value-pill is-condition-${listing.condition}`}>
-                    {e(listing.condition)}
-                  </span>
-                </p>
-              </div>
-
-              <div className="spec-tile">
-                <h3>{e('offer_type')}</h3>
-                <p>
-                  <span className="spec-value-pill is-offer">{e(listing.offer_type)}</span>
-                </p>
-              </div>
-
-              <div className="spec-tile">
-                <h3>{t('location')}</h3>
-                <p>
-                  {governorateLabel}
-                  {listing.district_text && (
-                    <>
-                      {' · '}
-                      <bdi>{listing.district_text}</bdi>
-                    </>
-                  )}
-                </p>
-              </div>
-
-              {listing.category === 'shoes' && (
-                <div className="spec-tile is-highlighted">
-                  <h3>{e('shoe_size_eu')}</h3>
-                  <p className="spec-tabular">{listing.shoe_size_eu}</p>
-                </div>
-              )}
-
-              {listing.category === 'balls' && (
-                <>
+          {hasExtraSpecs && (
+            <section className="detail-panel" aria-labelledby="specs-heading">
+              <h2 id="specs-heading">{t('specsHeading')}</h2>
+              <div className="spec-grid">
+                {listing.category === 'shoes' && (
                   <div className="spec-tile is-highlighted">
-                    <h3>{e('balls_quantity_packaging')}</h3>
-                    <p>
-                      <bdi>{listing.balls_quantity_packaging}</bdi>
-                    </p>
+                    <h3>{e('shoe_size_eu')}</h3>
+                    <p className="spec-tabular">{listing.shoe_size_eu}</p>
                   </div>
-                  {listing.balls_availability_note && (
-                    <div className="spec-tile">
-                      <h3>{e('balls_availability_note')}</h3>
+                )}
+
+                {listing.category === 'balls' && (
+                  <>
+                    <div className="spec-tile is-highlighted">
+                      <h3>{e('balls_quantity_packaging')}</h3>
                       <p>
-                        <bdi>{listing.balls_availability_note}</bdi>
+                        <bdi>{listing.balls_quantity_packaging}</bdi>
                       </p>
                     </div>
-                  )}
-                </>
-              )}
+                    {listing.balls_availability_note && (
+                      <div className="spec-tile">
+                        <h3>{e('balls_availability_note')}</h3>
+                        <p>
+                          <bdi>{listing.balls_availability_note}</bdi>
+                        </p>
+                      </div>
+                    )}
+                  </>
+                )}
 
-              {racketSpecRows.map((spec) => (
-                <div className="spec-tile is-highlighted" key={spec.key}>
-                  <h3>{e(spec.key)}</h3>
-                  <p className="spec-tabular">
-                    <bdi>
-                      {spec.kind === 'shape'
-                        ? e(`shapes.${spec.value}`)
-                        : spec.value.toLocaleString(locale, { useGrouping: false })}
-                    </bdi>
-                  </p>
-                </div>
-              ))}
-            </div>
-          </section>
+                {racketSpecRows.map((spec) => (
+                  <div className="spec-tile is-highlighted" key={spec.key}>
+                    <h3>{e(spec.key)}</h3>
+                    <p className="spec-tabular">
+                      <bdi>
+                        {spec.kind === 'shape'
+                          ? e(`shapes.${spec.value}`)
+                          : spec.value.toLocaleString(locale, { useGrouping: false })}
+                      </bdi>
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
 
           {listing.description && (
             <section className="detail-panel" aria-labelledby="description-heading">
@@ -598,18 +545,7 @@ export async function PublicDetail({ params }: { params: Promise<{ id: string }>
             </section>
           )}
 
-          {isActive && (
-            <DismissibleSafetyTip
-              heading={t('safetyHeading')}
-              tips={[t('safetyTip1'), t('safetyTip2'), t('safetyTip3')]}
-              disclaimer={t('safety')}
-              gotItLabel={t('safetyGotIt')}
-              learnMoreLabel={shell('safetyTips')}
-            />
-          )}
-
           <div className="detail-report-box">
-            <p className="detail-report-hint">{reports('sectionHint')}</p>
             <ReportForm type="listing" target={id} />
           </div>
         </div>

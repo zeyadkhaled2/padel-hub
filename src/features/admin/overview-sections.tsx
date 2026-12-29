@@ -59,6 +59,7 @@ import {
 function getActivityVisual(actionKey: AdminActivityActionKey) {
   switch (actionKey) {
     case 'listingApproved':
+    case 'listingAutoApproved':
       return { Icon: CheckCircle2, chipClass: 'bg-status-success-bg text-status-success' };
     case 'listingRejected':
     case 'listingRemoved':
@@ -691,7 +692,9 @@ export async function RecentActivitySection({
                   ? 'info'
                   : item.actor_role === 'moderator'
                     ? 'violet'
-                    : 'outline';
+                    : item.actor_role === 'system'
+                      ? 'secondary'
+                      : 'outline';
 
               return (
                 <li key={item.id} className="group flex flex-col">

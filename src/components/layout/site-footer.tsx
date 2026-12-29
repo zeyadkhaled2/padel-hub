@@ -12,7 +12,6 @@ export async function SiteFooter() {
         <div className="footer-brand-block">
           <BrandLogo label={t('brandName')} />
           <p className="footer-tagline">{t('footerTagline')}</p>
-          <p className="footer-trust-pill">{t('footerSafetyNote')}</p>
           <div className="footer-social-row">
             <SocialLinks variant="footer" />
             <AppStoreSoonBadges />
@@ -23,7 +22,6 @@ export async function SiteFooter() {
           <div className="footer-links">
             <Link href="/">{t('explore')}</Link>
             <Link href="/community">{t('community')}</Link>
-            <Link href="/community?tab=rewards">{t('rewards')}</Link>
             <Link href="/about">{t('how')}</Link>
             <Link href="/plans">{t('plans')}</Link>
             <Link href="/about#safety-tips">{t('safetyTips')}</Link>

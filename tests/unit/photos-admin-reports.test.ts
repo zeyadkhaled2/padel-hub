@@ -525,6 +525,17 @@ test('admin overview parser, activity action mapping and daily engagement series
         reason: 'Repeated spam',
         created_at: '2026-11-21T11:30:00Z',
       },
+      {
+        id: 97,
+        actor_role: 'system',
+        action: 'listing.auto_approved',
+        target_type: 'listing',
+        target_id: LISTING_ID,
+        target_label: 'Bullpadel Vertex 04',
+        target_status: 'active',
+        reason: null,
+        created_at: '2026-11-21T11:20:00Z',
+      },
     ],
   };
 
@@ -574,6 +585,7 @@ test('admin overview parser, activity action mapping and daily engagement series
   assert.equal(getActivityActionTranslationKey('listing.delete'), 'listingDeleted');
   assert.equal(getActivityActionTranslationKey('listing.archive'), 'listingArchived');
   assert.equal(getActivityActionTranslationKey('listing.approved'), 'listingApproved');
+  assert.equal(getActivityActionTranslationKey('listing.auto_approved'), 'listingAutoApproved');
   assert.equal(getActivityActionTranslationKey('report.suspend'), 'reportSuspended');
   assert.equal(getActivityActionTranslationKey('future.unknown_event'), 'other');
 

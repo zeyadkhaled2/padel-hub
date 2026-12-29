@@ -910,34 +910,6 @@ export function SellerListingsBoard({
             <h2>{t('dashboardEmptyTitle')}</h2>
             <p>{t('empty')}</p>
           </div>
-          <ol className="seller-onboarding-steps">
-            <li className="seller-onboarding-step">
-              <span className="step-number">1</span>
-              <div>
-                <h3>{t('onboardingStep1Title')}</h3>
-                <p>{t('onboardingStep1Body')}</p>
-              </div>
-            </li>
-            <li className="seller-onboarding-step">
-              <span className="step-number">2</span>
-              <div>
-                <h3>{t('onboardingStep2Title')}</h3>
-                <p>
-                  {t('onboardingStep2Body', {
-                    min: MIN_LISTING_PHOTOS,
-                    max: MAX_LISTING_PHOTOS,
-                  })}
-                </p>
-              </div>
-            </li>
-            <li className="seller-onboarding-step">
-              <span className="step-number">3</span>
-              <div>
-                <h3>{t('onboardingStep3Title')}</h3>
-                <p>{t('onboardingStep3Body')}</p>
-              </div>
-            </li>
-          </ol>
           {(!hasProfile || !profileReadyForPublic) && !readOnly && (
             <div className="seller-empty-cta">
               <Button asChild variant="secondary">

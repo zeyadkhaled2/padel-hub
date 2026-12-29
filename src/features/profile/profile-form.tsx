@@ -566,16 +566,19 @@ export function ProfileForm({
             <div className="seller-form-footer">{button('create', 'createProfile')}</div>
           </form>
 
-          <aside className="seller-card seller-privacy-guide" aria-labelledby="privacy-guide-heading">
-            <div className="detail-panel-head">
+          <details className="seller-card seller-privacy-guide" aria-labelledby="privacy-guide-heading">
+            <summary className="profile-settings-summary-head">
               <span className="detail-panel-icon" aria-hidden>
                 <Shield size={18} />
               </span>
-              <div>
-                <h2 id="privacy-guide-heading">{t('privacyGuideTitle')}</h2>
-                <p className="detail-panel-subtitle">{t('privacyGuideSubtitle')}</p>
+              <div className="profile-settings-summary-copy">
+                <strong id="privacy-guide-heading">{t('privacyGuideTitle')}</strong>
+                <span>{t('privacyGuideSubtitle')}</span>
               </div>
-            </div>
+              <span className="profile-settings-summary-chevron" aria-hidden>
+                <ChevronDown size={16} />
+              </span>
+            </summary>
             <div className="seller-privacy-columns">
               <div className="seller-privacy-block">
                 <h3>
@@ -592,7 +595,7 @@ export function ProfileForm({
                 <p>{t('privacyPrivateBody')}</p>
               </div>
             </div>
-          </aside>
+          </details>
         </div>
       </>
     );

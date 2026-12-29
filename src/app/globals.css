@@ -2980,8 +2980,9 @@ html[data-theme="light"] .language.theme-switch {
 .footer-social-link {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  min-height: 34px;
+  min-height: 36px;
   padding: 6px 12px;
   border-radius: var(--radius-sm);
   background: var(--surface);
@@ -2989,12 +2990,24 @@ html[data-theme="light"] .language.theme-switch {
   color: var(--text);
   font-size: 12.5px;
   font-weight: 600;
-  transition: border-color 0.15s var(--ease-calm), color 0.15s var(--ease-calm);
+  transition: border-color 0.15s var(--ease-calm), color 0.15s var(--ease-calm), transform 0.15s var(--ease-calm);
+}
+
+.footer-social-link.is-icon-only {
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  border-radius: var(--radius-control);
 }
 
 .footer-social-link:hover {
   border-color: var(--accent);
   color: var(--accent);
+}
+
+.footer-social-link.is-icon-only:hover {
+  transform: translateY(-1px);
 }
 
 .about-social-links {
@@ -8164,6 +8177,22 @@ html[data-theme="light"] .language.theme-switch {
   flex-wrap: wrap;
 }
 
+.editor-readonly-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.editor-readonly-cover {
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius-control);
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+}
+
 .editor-readonly-desc {
   color: var(--text);
   font-size: 14.5px;
@@ -8181,6 +8210,11 @@ html[data-theme="light"] .language.theme-switch {
   flex-direction: column;
   gap: 10px;
   align-items: flex-start;
+}
+
+.editor-lifecycle-card.is-primary-lifecycle {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface));
 }
 
 .editor-lifecycle-card h3 {
@@ -11390,6 +11424,11 @@ html[data-theme="light"] .language.theme-switch {
   .footer-legal-links a,
   .footer-social-link {
     min-block-size: 44px;
+  }
+
+  .footer-social-link.is-icon-only {
+    inline-size: 44px;
+    block-size: 44px;
   }
 
   .mobile-bottom-nav {
