@@ -6,7 +6,7 @@ begin;
 create schema if not exists extensions;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(107);
+select plan(119);
 grant usage on schema extensions to anon, authenticated, service_role;
 
 -- Fixtures: Personal A (private), Personal B (public), Business C (public), Admin D (MFA).
@@ -39,6 +39,60 @@ select public.update_my_contact(2, 1, '+201000000003', true);
 
 -- Seed 8 pending listings (1..4 Business C, 5..8 Personal B) and approve via admin_approve_listing.
 reset role;
+-- Existing ad screening must publish only clear submissions, without a second approval path.
+savepoint auto_ads;
+create temp table auto_ads (id uuid);
+do $$
+declare
+  category_name text;
+  suspicious boolean;
+  ad uuid;
+  response jsonb;
+begin
+  foreach category_name in array array['rackets','balls','shoes','accessories'] loop
+    foreach suspicious in array array[false,true] loop
+      ad := test_fixtures.listing(auth.uid());
+      update public.listings set category = category_name, title = 'Synthetic ' || category_name,
+        price_egp = 1800, shoe_size_eu = case when category_name = 'shoes' then 42 end,
+        balls_quantity_packaging = case when category_name = 'balls' then '3 balls' end,
+        description = case when suspicious then 'See https://example.com for details' else 'Excellent condition' end
+      where id = ad;
+      response := public.submit_listing(ad, 1);
+      if response->>'status' is distinct from (case when suspicious then 'pending' else 'active' end)
+        or not exists (
+          select from public.listings l join private.listing_screening_results r on r.listing_id = l.id
+          where l.id = ad and l.status = response->>'status'
+            and (case when suspicious then r.outcome = 'flagged' and 'external_link' = any(r.flags)
+                      else r.outcome = 'clear' end)
+        )
+      then raise exception 'Unexpected screening for %, suspicious %, status %', category_name, suspicious, response->>'status'; end if;
+      if not suspicious then insert into auto_ads values (ad); end if;
+    end loop;
+  end loop;
+end $$;
+
+grant select on auto_ads to authenticated;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"dddddddd-4444-4444-8444-444444444444","role":"authenticated","aal":"aal2","session_id":"00000000-0000-4000-8000-00000000000d","amr":[{"method":"password","timestamp":1795000000},{"method":"totp","timestamp":1795000001}]}';
+do $$
+declare ad uuid; snapshot jsonb;
+begin
+  for ad in select id from auto_ads loop
+    snapshot := public.admin_get_listing_review(ad);
+    perform public.admin_remove_listing(ad,
+      (snapshot->'listing'->>'version')::integer,
+      (snapshot->'listing'->>'content_version')::integer,
+      (snapshot->'profile'->>'version')::integer,
+      snapshot->'media_manifest', 'Synthetic removal');
+  end loop;
+end $$;
+reset role;
+do $$
+begin
+  if (select count(*) from public.listings join auto_ads using(id) where status = 'removed') <> 4
+  then raise exception 'Admin removal of auto-published ads failed'; end if;
+end $$;
+rollback to savepoint auto_ads;
 create temp table _listings(seq integer primary key, owner_id uuid, id uuid);
 insert into _listings(seq, owner_id, id)
 select
@@ -100,14 +154,38 @@ select is((public.get_my_rewards_dashboard()->>'spendable_balance')::integer, 0,
 select is((public.get_my_rewards_dashboard()->>'welcome_grant_enabled')::boolean, false, 'dashboard accurately reports welcome_grant_enabled = false');
 
 -- 3. Community Ideas: submit starts under_review, private to author, weekly limit of 3.
+-- Exercise publication, moderation and rewards independently of the weekly cap.
+savepoint auto_ideas;
+update _ctx set idea1 = (public.submit_community_idea('Add a filter for racket weight')->>'id')::uuid;
+select is(public.submit_community_idea('ممكن تضيفوا فلتر حسب السعر')->>'status', 'public', 'Arabic product request publishes');
+select is(public.submit_community_idea('ADD a filter for racket weight!')->>'status', 'under_review', 'normalized duplicate held');
+select is((public.get_my_rewards_dashboard()->>'spendable_balance')::integer, 0, 'automatic publication gives no points');
+set local role anon;
+select is((public.list_public_community_ideas(1,20)->>'total')::integer, 2, 'both clean ideas visible without login');
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"dddddddd-4444-4444-8444-444444444444","role":"authenticated","aal":"aal2","session_id":"00000000-0000-4000-8000-00000000000d","amr":[{"method":"password","timestamp":1795000000},{"method":"totp","timestamp":1795000001}]}';
+select is(public.admin_moderate_community_idea((select idea1 from _ctx), 'remove', 'Off topic')->>'status', 'declined', 'admin removes auto-published idea');
+set local role anon;
+select is((public.list_public_community_ideas(1,20)->>'total')::integer, 1, 'removed idea disappears from public board');
+rollback to savepoint auto_ideas;
+
+select is(public.submit_community_idea('Please add a filter for shoes by size')->>'status', 'public', 'shoe request publishes');
+select is(public.submit_community_idea('أضف خيار مقارنة الأسعار')->>'status', 'public', 'standard Arabic request publishes');
+select is(public.submit_community_idea('اضف خيار مقارنة الاسعار؟')->>'status', 'under_review', 'Arabic duplicate held');
+rollback to savepoint auto_ideas;
+
+select is(public.submit_community_idea('Show rackets and DM me to win prizes')->>'status', 'under_review', 'English spam held');
+select is(public.submit_community_idea('ضيفوا فلتر السعر واربح جائزة')->>'status', 'under_review', 'Arabic spam held');
+select is(public.submit_community_idea('ضيفوا فلتر السعر ٠١٠١٢٣٤٥٦٧٨')->>'status', 'under_review', 'Arabic phone number held');
+rollback to savepoint auto_ideas;
 do $$
 declare r jsonb;
 begin
-  r := public.submit_community_idea('Add a racket balance guide for beginners in Egypt', true, false);
+  r := public.submit_community_idea('Add a racket balance guide for beginners in Egypt https://example.com', true, false);
   update _ctx set idea1 = (r->>'id')::uuid;
-  r := public.submit_community_idea('Show court pickup meeting spots by Cairo district', false, true);
+  r := public.submit_community_idea('Show court pickup meeting spots by Cairo district 01012345678', false, true);
   update _ctx set idea2 = (r->>'id')::uuid;
-  perform public.submit_community_idea('Add a quick filter for lightweight control rackets', false, false);
+  perform public.submit_community_idea('Add a quick filter for lightweight control rackets @someone', false, false);
 end $$;
 
 select throws_ok(
@@ -116,7 +194,7 @@ select throws_ok(
   'fourth community idea submission in the same Cairo week is rejected'
 );
 select is((public.get_my_community_ideas()->>'submissions_this_week')::integer, 3, 'author sees 3 submissions this week');
-select is((public.get_my_community_ideas()->'items'->0->>'status'), 'under_review', 'new submissions start in under_review status');
+select is((public.get_my_community_ideas()->'items'->0->>'status'), 'under_review', 'flagged submissions stay under review');
 reset role;
 
 -- 4. Public projection excludes under_review ideas and contains zero author/contact/consent fields.

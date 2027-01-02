@@ -917,7 +917,13 @@ export function RewardsPanelClient({
               </div>
 
               {/* Desktop table (>= 640px) */}
-              <div className={styles.historyDesktop} data-history-desktop>
+              <div
+                className={styles.historyDesktop}
+                data-history-desktop
+                tabIndex={0}
+                role="region"
+                aria-label={t('redemptionsTab')}
+              >
                 <table className={styles.historyTable}>
                   <thead>
                     <tr>

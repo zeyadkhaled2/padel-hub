@@ -84,7 +84,7 @@ insert into dl_fx values ('pending_item', (public.create_listing_draft('rackets'
 select public.update_listing_draft(
   (select id from dl_fx where name = 'pending_item'),
   1,
-  '{"title":"Head Extreme Pro","brand_slug":"head","model":"Extreme Pro","governorate_slug":"cairo","condition":"new","price_egp":9500}',
+  '{"title":"Head Extreme Pro","brand_slug":"head","model":"Extreme Pro","governorate_slug":"cairo","condition":"new","price_egp":9500,"description":"See https://example.com"}',
   array[
     (select id from dl_fx where name = 'p1'),
     (select id from dl_fx where name = 'p2'),

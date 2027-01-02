@@ -96,7 +96,8 @@
     "community": "المجتمع",
     "rewards": "المكافآت",
     "navCommunity": "المجتمع",
-    "navProfile": "صفحتي"
+    "navProfile": "صفحتي",
+    "navSignIn": "دخول"
   },
   "market": {
     "browseAllShort": "الكل",
@@ -118,7 +119,7 @@
     "heroHighlight3": "تواصل على واتساب",
     "demo": "مجموعة تجريبية · مش إعلانات حقيقية",
     "search": "بتدور على إيه؟",
-    "placeholder": "جرّب Head أو Vertex أو كرات بادل",
+    "placeholder": "ابحث عن معدات…",
     "submit": "دور على معدات",
     "searchButton": "بحث",
     "clearSearch": "مسح البحث",
@@ -395,6 +396,7 @@
     "accountTypePlayer": "لاعب",
     "accountTypeShop": "متجر بادل",
     "inlineEmailInvalid": "اكتب بريد إلكتروني صحيح (مثلاً name@example.com).",
+    "inlinePasswordRequired": "اكتب كلمة المرور.",
     "inlinePasswordShort": "استخدم ٨ حروف على الأقل.",
     "inlinePasswordMismatch": "كلمتا المرور غير متطابقتين.",
     "plansLinkLabel": "باقات الأنشطة",

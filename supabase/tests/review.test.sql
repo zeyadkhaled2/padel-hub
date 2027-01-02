@@ -165,7 +165,7 @@ reset role;
 insert into public.listing_media(id,listing_id,owner_id,media_id,sort_order) select id,listing_id,owner_id,media_id,sort_order from removed_photo;
 set constraints all immediate;
 -- Existing approval snapshots must update atomically on another review cycle.
-update public.listings set published_at='2020-01-01' where id=(select id from review_fixture where name='approve');
+update public.listings set published_at='2020-01-01', description='See https://example.com' where id=(select id from review_fixture where name='approve');
 set local role authenticated;
 set local request.jwt.claims='{"sub":"11111111-1111-4111-8111-111111111111","session_id":"00000000-0000-4000-8000-000000000001","amr":[{"method":"password","timestamp":1795000000}]}';
 select public.withdraw_listing((select id from review_fixture where name='approve'),2);

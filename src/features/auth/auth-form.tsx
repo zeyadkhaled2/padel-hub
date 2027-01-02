@@ -1,7 +1,7 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
-import { useActionState, useEffect, useState, useTransition } from 'react';
+import { useActionState, useEffect, useRef, useState, useTransition, type FormEvent } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
@@ -33,7 +33,29 @@ export function AuthForm({
   const [showPassword, setShowPassword] = useState(false);
   const [inlineEmailErr, setInlineEmailErr] = useState<string | null>(null);
   const [inlinePasswordErr, setInlinePasswordErr] = useState<string | null>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
   const pendingKey = mode === 'signin' ? 'signingIn' : 'creatingAccount';
+
+  function handleFormSubmit(event: FormEvent<HTMLFormElement>) {
+    const emailVal = emailRef.current?.value.trim() ?? '';
+    const passwordVal = passwordRef.current?.value ?? '';
+    const emailInvalid = !emailVal || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal);
+    const passwordInvalid = mode === 'signup' ? passwordVal.length < 8 : passwordVal.length === 0;
+
+    if (!emailInvalid && !passwordInvalid) return;
+
+    event.preventDefault();
+    setInlineEmailErr(emailInvalid ? 'inlineEmailInvalid' : null);
+    setInlinePasswordErr(
+      passwordInvalid ? (mode === 'signup' ? 'inlinePasswordShort' : 'inlinePasswordRequired') : null,
+    );
+    if (emailInvalid) {
+      emailRef.current?.focus();
+    } else if (passwordInvalid) {
+      passwordRef.current?.focus();
+    }
+  }
   const showBanner = Boolean(bannerNotice && !state.message && !state.errors);
   const canResendConfirmation = Boolean(
     state.email && (state.message === 'checkEmail' || state.message === 'confirmFirst'),
@@ -73,19 +95,27 @@ export function AuthForm({
         </AuthNotice>
       )}
       {googleEnabled && <GoogleAuthButton gift={gift} />}
-      <form action={action} className="account-form auth-form">
+      <form action={action} noValidate onSubmit={handleFormSubmit} className="account-form auth-form">
         {gift === 'welcome' && <input type="hidden" name="gift" value="welcome" />}
         <div className="auth-field">
           <label htmlFor="email">{t('email')}</label>
           <input
+            ref={emailRef}
             id="email"
             name="email"
             type="email"
             dir="ltr"
-            autoComplete="email"
+            autoComplete={mode === 'signin' ? 'username' : 'email'}
+            autoCorrect="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            enterKeyHint="next"
             required
             maxLength={254}
             defaultValue={state.email}
+            onInvalid={() => {
+              setInlineEmailErr('inlineEmailInvalid');
+            }}
             onBlur={(event) => {
               const v = event.currentTarget.value.trim();
               setInlineEmailErr(v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? 'inlineEmailInvalid' : null);
@@ -99,7 +129,7 @@ export function AuthForm({
             aria-describedby={state.errors?.email || inlineEmailErr ? 'email-error' : state.message === 'emailAlreadyRegistered' ? 'auth-feedback' : undefined}
           />
           {(state.errors?.email || inlineEmailErr) && (
-            <p id="email-error" className="field-error">
+            <p id="email-error" className="field-error" role="alert">
               {t(state.errors?.email ?? inlineEmailErr!)}
             </p>
           )}
@@ -113,28 +143,43 @@ export function AuthForm({
               </Link>
             )}
           </div>
+          {mode === 'signup' && !state.errors?.password && !inlinePasswordErr && (
+            <p id="password-hint" className="field-hint auth-field-hint">
+              {t('passwordHint')}
+            </p>
+          )}
           <div className="auth-password-wrap">
             <input
+              ref={passwordRef}
               id="password"
               name="password"
               type={showPassword ? 'text' : 'password'}
               autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+              enterKeyHint="done"
               required
               minLength={mode === 'signup' ? 8 : 1}
               maxLength={128}
+              onInvalid={() => {
+                setInlinePasswordErr(mode === 'signup' ? 'inlinePasswordShort' : 'inlinePasswordRequired');
+              }}
               onBlur={(event) => {
                 if (mode !== 'signup') return;
                 const v = event.currentTarget.value;
                 setInlinePasswordErr(v.length > 0 && v.length < 8 ? 'inlinePasswordShort' : null);
               }}
               onChange={(event) => {
-                if (inlinePasswordErr && event.currentTarget.value.length >= 8) {
+                const minLen = mode === 'signup' ? 8 : 1;
+                if (inlinePasswordErr && event.currentTarget.value.length >= minLen) {
                   setInlinePasswordErr(null);
                 }
               }}
               aria-invalid={!!state.errors?.password || !!inlinePasswordErr}
               aria-describedby={
-                state.errors?.password || inlinePasswordErr || mode === 'signup' ? 'password-hint' : undefined
+                state.errors?.password || inlinePasswordErr
+                  ? 'password-error'
+                  : mode === 'signup'
+                    ? 'password-hint'
+                    : undefined
               }
             />
             <button
@@ -147,12 +192,9 @@ export function AuthForm({
               {showPassword ? <EyeOff size={18} aria-hidden /> : <Eye size={18} aria-hidden />}
             </button>
           </div>
-          {(mode === 'signup' || state.errors?.password || inlinePasswordErr) && (
-            <p
-              id="password-hint"
-              className={state.errors?.password || inlinePasswordErr ? 'field-error' : 'field-hint auth-field-hint'}
-            >
-              {t(state.errors?.password ?? inlinePasswordErr ?? 'passwordHint')}
+          {(state.errors?.password || inlinePasswordErr) && (
+            <p id="password-error" className="field-error" role="alert">
+              {t(state.errors?.password ?? inlinePasswordErr!)}
             </p>
           )}
         </div>

@@ -21,7 +21,7 @@ select throws_ok($$select public.update_listing_draft(id,2,'{"shoe_size_eu":42.3
 select throws_ok($$select public.update_listing_draft(id,2,'{"shoe_size_eu":56}') from category_fixture$$,'23514',null,'out of range size denied');
 select throws_ok($$select public.update_listing_draft(id,2,'{"offer_type":"swap","price_egp":null}') from category_fixture$$,'23514',null,'shoe swaps denied');
 select is((select public.update_listing_draft(id,2,'{"shoe_size_eu":42.5}')->>'shoe_size_eu' from category_fixture),'42.5','half size round trips');
-select is((select public.submit_listing(id,3)->>'status' from category_fixture),'pending','complete shoes submit for approval');
+select is((select public.submit_listing(id,3)->>'status' from category_fixture),'pending','low-priced shoes stay under review');
 reset role;
 insert into auth.users(id,email_confirmed_at) values('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',now());
 insert into private.admin_roles(user_id,role) values('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','admin');
@@ -31,7 +31,7 @@ select is((select public.admin_get_listing_review(id)->'listing'->>'shoe_size_eu
 set local request.jwt.claims='{"sub":"11111111-1111-4111-8111-111111111111","session_id":"00000000-0000-4000-8000-000000000001","amr":[{"method":"password","timestamp":1795000000}]}';
 select public.withdraw_listing(id,4) from category_fixture;
 select is((select public.update_listing_draft(id,5,'{"category":"accessories","shoe_size_eu":null}')->>'category' from category_fixture),'accessories','accessories draft retains common details');
-select is((select public.submit_listing(id,6)->>'status' from category_fixture),'pending','complete accessories listing submits for approval');
+select is((select public.submit_listing(id,6)->>'status' from category_fixture),'active','clean accessories listing publishes');
 select lives_ok($$select public.search_public_listings(p_category=>'shoes')$$,'shoes filter accepted');
 select lives_ok($$select public.search_public_listings(p_category=>'bags')$$,'bags filter accepted');
 reset role;

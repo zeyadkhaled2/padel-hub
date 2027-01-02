@@ -17,12 +17,12 @@ export async function ResetPasswordPage({
   return (
     <main id="main" className="container account-page auth-page">
       <div className="auth-card">
-        <header className="auth-header">
+        <div className="auth-header">
           <h1>{t('resetPassword')}</h1>
           {(recovery.status === 'ready' || recovery.status === 'mfa_required') && (
             <p className="auth-intro">{t('resetPasswordIntro')}</p>
           )}
-        </header>
+        </div>
 
         {recovery.status === 'unavailable' ? (
           <AuthNotice message="unavailable" role="status">

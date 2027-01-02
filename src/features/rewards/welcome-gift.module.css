@@ -447,3 +447,114 @@
     transform: translateY(0);
   }
 }
+
+/* Non-blocking content-first Welcome Gift claim pill */
+.pill {
+  position: fixed;
+  z-index: 26;
+  inset-inline-end: max(16px, env(safe-area-inset-right));
+  inset-block-end: 20px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-inline-size: calc(100vw - 24px);
+  padding: 4px;
+  border-radius: 999px;
+  color: #ffffff;
+  background: linear-gradient(135deg, #273d6b 0%, #151f33 60%, #10131b 100%);
+  border: 1px solid rgba(137, 173, 255, 0.35);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
+}
+
+.pillTrigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-block-size: 40px;
+  padding: 4px 12px 4px 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.pillTrigger:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.pillTrigger:focus-visible,
+.pillClose:focus-visible {
+  outline: 2.5px solid #89adff;
+  outline-offset: 2px;
+}
+
+.pillIcon {
+  display: grid;
+  place-items: center;
+  inline-size: 30px;
+  block-size: 30px;
+  border-radius: 50%;
+  background: rgba(96, 143, 255, 0.24);
+  color: #9ec0ff;
+  flex-shrink: 0;
+}
+
+.pillCopy {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 0.85rem;
+  line-height: 1.2;
+}
+
+.pillPoints {
+  font-weight: 700;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.pillLabel {
+  color: #c2cce0;
+  font-size: 0.8rem;
+}
+
+.pillClose {
+  display: grid;
+  place-items: center;
+  inline-size: 36px;
+  block-size: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #c2cce0;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.pillClose:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+
+:global(body):has(:global(dialog[open], [role='dialog'][data-state='open'], .compare-tray, [data-ios-interest])) .pill {
+  visibility: hidden;
+}
+
+:global(body:has(.mobile-bottom-nav[data-keyboard-open='true'])) .pill {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .pill {
+    inset-inline-end: max(12px, env(safe-area-inset-right));
+    inset-block-end: calc(92px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pill {
+    animation: wgToastPop 240ms ease-out;
+  }
+}

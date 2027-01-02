@@ -5,6 +5,41 @@ import {
   shareOrDownloadListingStoryCard,
   wrapCanvasText,
 } from '@/features/marketplace/story-card';
+import { resolveLightQrPalette } from '@/features/profile/qr-card';
+
+test('resolveLightQrPalette resolves chained CSS custom properties to concrete Canvas colors', () => {
+  const entries = [
+    ['--text', '#17171b'],
+    ['--brand-ink', 'var(--text)'],
+    ['--accent', '#2455d6'],
+    ['--muted', 'var(--missing-token)'],
+    ['--surface-soft', '#f5f5f7'],
+    ['--border', '#dedee3'],
+  ] as const;
+
+  const mockStyle = {
+    length: entries.length,
+    item: (index: number) => entries[index]?.[0] ?? '',
+    getPropertyValue: (prop: string) => entries.find(([k]) => k === prop)?.[1] ?? '',
+  };
+
+  const mockDoc = {
+    styleSheets: [
+      {
+        cssRules: [{ selectorText: ':root', style: mockStyle }],
+      },
+    ],
+  } as unknown as Document;
+
+  const palette = resolveLightQrPalette(mockDoc);
+  assert.equal(palette.brandInk, '#17171b');
+  assert.equal(palette.accent, '#2455d6');
+  assert.equal(palette.surfaceSoft, '#f5f5f7');
+  assert.equal(palette.border, '#dedee3');
+  assert.ok(!palette.brandInk.includes('var('));
+  assert.ok(!palette.muted.includes('var('));
+  assert.equal(palette.muted, '#53617d');
+});
 
 const TINY_PNG_DATA_URL =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';

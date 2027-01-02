@@ -290,7 +290,10 @@ export function ProductGallery({ listingId, title, mediaIds }: ProductGalleryPro
             const retryToken = retries[mediaId] ?? 0;
             const slideKey = `${mediaId}:${retryToken}`;
             const isSlideFailed = Boolean(failed[slideKey]);
-            const isSlideLoaded = Boolean(loadedMain[slideKey]);
+            // Never gate the SSR LCP hero image (index 0, initial attempt) behind opacity: 0 waiting for client hydration.
+            const isSlideLoaded =
+              (index === 0 && retryToken === 0 && !isSlideFailed) ||
+              Boolean(loadedMain[slideKey]);
             const isSlideLoading = !isSlideLoaded && !isSlideFailed;
             const isActiveSlide = index === safeIndex;
 
@@ -300,8 +303,11 @@ export function ProductGallery({ listingId, title, mediaIds }: ProductGalleryPro
                 ref={(node) => {
                   slideRefs.current[index] = node;
                 }}
+                role="group"
+                aria-roledescription="slide"
+                aria-label={t('photoCount', { current: index + 1, total })}
+                data-active={isActiveSlide ? 'true' : undefined}
                 className="gallery-slide"
-                aria-hidden={!isActiveSlide}
               >
                 {isSlideLoading && (
                   <div className="gallery-skeleton-overlay" aria-hidden="true">
@@ -331,9 +337,9 @@ export function ProductGallery({ listingId, title, mediaIds }: ProductGalleryPro
                     alt={t('photo', { title, number: index + 1 })}
                     width={800}
                     height={600}
-                    loading={index <= 1 ? 'eager' : 'lazy'}
+                    loading={index === 0 ? 'eager' : 'lazy'}
                     decoding="async"
-                    fetchPriority={index === 0 ? 'high' : 'auto'}
+                    fetchPriority={index === 0 ? 'high' : 'low'}
                     className={`gallery-main-image${isSlideLoaded ? ' is-loaded' : ' is-loading'}`}
                     style={{ cursor: isSlideLoaded ? 'zoom-in' : undefined }}
                     onClick={() => {
@@ -434,7 +440,7 @@ export function ProductGallery({ listingId, title, mediaIds }: ProductGalleryPro
                     alt=""
                     width={160}
                     height={120}
-                    loading={index < 4 ? 'eager' : 'lazy'}
+                    loading={index === 0 ? 'eager' : 'lazy'}
                     decoding="async"
                     className={isThumbLoaded ? 'is-loaded' : 'is-loading'}
                     onLoad={() => setLoadedThumbs((prev) => ({ ...prev, [mediaId]: true }))}

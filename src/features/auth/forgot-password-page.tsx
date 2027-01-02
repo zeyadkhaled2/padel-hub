@@ -13,10 +13,10 @@ export async function ForgotPasswordPage({ locale }: { locale: string }) {
   return (
     <main id="main" className="container account-page auth-page">
       <div className="auth-card">
-        <header className="auth-header">
+        <div className="auth-header">
           <h1>{t('forgotPassword')}</h1>
           <p className="auth-intro">{t('forgotPasswordIntro')}</p>
-        </header>
+        </div>
         {authConfig() ? (
           <ForgotPasswordForm />
         ) : (

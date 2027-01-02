@@ -133,12 +133,8 @@ export function createPreparationScheduler(
       return existing.promise;
     }
 
-    let resolveFn!: (value: PreparedPhotoResult) => void;
-    let rejectFn!: (reason: unknown) => void;
-    const promise = new Promise<PreparedPhotoResult>((resolve, reject) => {
-      resolveFn = resolve;
-      rejectFn = reject;
-    });
+    const { promise, resolve: resolveFn, reject: rejectFn } =
+      Promise.withResolvers<PreparedPhotoResult>();
     // Prevent unhandled rejection warnings when callers listen via hooks rather than awaiting enqueue().
     promise.catch(() => {});
 

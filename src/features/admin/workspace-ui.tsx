@@ -22,7 +22,7 @@ export function AdminPageHeader({
   return (
     <div className={back ? 'flex flex-col gap-2.5' : undefined}>
       {back}
-      <header className={styles.header} data-admin-page-header={section}>
+      <div className={styles.header} data-admin-page-header={section}>
         <div className={styles.headerBody}>
           {leading}
           <div className="min-w-0">
@@ -32,7 +32,7 @@ export function AdminPageHeader({
           </div>
         </div>
         {actions && <div className={styles.headerActions}>{actions}</div>}
-      </header>
+      </div>
     </div>
   );
 }

@@ -96,7 +96,8 @@
     "community": "Community",
     "rewards": "Rewards",
     "navCommunity": "Community",
-    "navProfile": "Profile"
+    "navProfile": "Profile",
+    "navSignIn": "Sign in"
   },
   "market": {
     "browseAllShort": "All gear",
@@ -118,7 +119,7 @@
     "heroHighlight3": "Direct WhatsApp",
     "demo": "Demo collection · not live inventory",
     "search": "What are you looking for?",
-    "placeholder": "Try Head, Vertex or padel balls",
+    "placeholder": "Search rackets, gear…",
     "submit": "Find equipment",
     "searchButton": "Search",
     "clearSearch": "Clear search",
@@ -395,6 +396,7 @@
     "accountTypePlayer": "Player",
     "accountTypeShop": "Padel shop",
     "inlineEmailInvalid": "Enter a valid email address (for example, name@example.com).",
+    "inlinePasswordRequired": "Enter your password.",
     "inlinePasswordShort": "Use at least 8 characters.",
     "inlinePasswordMismatch": "Passwords do not match.",
     "plansLinkLabel": "Business plans",

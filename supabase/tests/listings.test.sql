@@ -76,7 +76,7 @@ select throws_ok($$select public.update_listing_draft((select id from fixture wh
 select is(public.update_listing_draft((select id from fixture where name='draft'),2,'{}',array[(select id from fixture where name='asset'),(select id from fixture where name='asset2'),(select id from fixture where name='asset3')])->>'version','3','three ready own photos attach');
 select throws_ok($$select public.submit_listing((select id from fixture where name='draft'),3)$$,'23514',null,'photos alone do not satisfy completeness');
 select is(public.get_my_listing((select id from fixture where name='draft'))->>'version','3','failed submission rolls back version');
-select is(public.update_listing_draft((select id from fixture where name='draft'),3,'{"brand_slug":"head","model":"Test","description":"Synthetic test description","governorate_slug":"cairo","condition":"new","condition_disclosure":"Unused","offer_type":"sale","price_egp":100,"balls_quantity_packaging":"3 balls"}')->>'version','4','complete balls edit succeeds');
+select is(public.update_listing_draft((select id from fixture where name='draft'),3,'{"brand_slug":"head","model":"Test","description":"Synthetic test https://example.com","governorate_slug":"cairo","condition":"new","condition_disclosure":"Unused","offer_type":"sale","price_egp":100,"balls_quantity_packaging":"3 balls"}')->>'version','4','complete balls edit succeeds');
 select throws_ok($$select public.submit_listing((select id from fixture where name='draft'),3)$$,'PT409',null,'stale submission denied');
 select is(public.submit_listing((select id from fixture where name='draft'),4)->>'status','pending','valid owner submission enters private pending review');
 select is(public.get_my_listing((select id from fixture where name='draft'))->>'content_version','4','submission does not change content version');
@@ -102,6 +102,8 @@ set constraints all deferred;
 insert into fixture values('active',test_fixtures.listing('11111111-1111-4111-8111-111111111111','active')),
  ('reserved',test_fixtures.listing('11111111-1111-4111-8111-111111111111','reserved')),
  ('candidate',test_fixtures.listing('11111111-1111-4111-8111-111111111111'));
+-- Link-bearing fixtures exercise the manual queue with publication enabled.
+update public.listings set description = 'See https://example.com' where id=(select id from fixture where name='candidate');
 select test_fixtures.listing('11111111-1111-4111-8111-111111111111','pending') from generate_series(1,3);
 set constraints all immediate;
 set local role authenticated;
@@ -153,7 +155,7 @@ insert into fixture values('r1',test_fixtures.asset('22222222-2222-4222-8222-222
  ('r3',test_fixtures.asset('22222222-2222-4222-8222-222222222222'));
 set local role authenticated;
 select is(public.update_listing_draft((select id from fixture where name='racket'),1,
- '{"title":"Synthetic racket","brand_slug":"head","model":"Test","description":"Synthetic test description","governorate_slug":"giza","condition":"used","condition_disclosure":"Test wear","offer_type":"swap","swap_preference":"Round racket","racket_damage_repair_disclosure":"No repairs"}',
+ '{"title":"Synthetic racket","brand_slug":"head","model":"Test","description":"Synthetic test https://example.com","governorate_slug":"giza","condition":"used","condition_disclosure":"Test wear","offer_type":"swap","swap_preference":"Round racket","racket_damage_repair_disclosure":"No repairs"}',
  array[(select id from fixture where name='r1'),(select id from fixture where name='r2')])->>'version','2','racket swap draft can save two photos');
 -- Roll back this successful submission so the same draft can test photo reordering.
 select throws_ok($$do $test$ begin
@@ -181,7 +183,7 @@ select is((select count(*)::integer from public.media_assets where id in (select
 -- Rejected corrections remain private and require resubmission.
 update public.listings set status='rejected' where id=(select id from fixture where name='business_extra');
 set local role authenticated;
-select is(public.update_listing_draft((select id from fixture where name='business_extra'),1,'{"title":"Corrected balls"}')->>'status','rejected','rejected correction remains rejected');
+select is(public.update_listing_draft((select id from fixture where name='business_extra'),1,'{"title":"Corrected balls","description":"See https://example.com"}')->>'status','rejected','rejected correction remains rejected');
 select throws_ok($$select public.update_listing_draft((select id from fixture where name='business_extra'),2,'{"category":"rackets"}')$$,'22023',null,'rejected category change denied');
 select is(public.submit_listing((select id from fixture where name='business_extra'),2)->>'status','pending','corrected rejection requires pending review');
 reset role;

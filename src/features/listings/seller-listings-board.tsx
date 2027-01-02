@@ -254,17 +254,17 @@ export function SellerListingsBoard({
         : filteredItems.slice();
 
     if (sortMode === 'newest') {
-      return base.slice().sort((a, b) => {
+      return base.toSorted((a, b) => {
         const ta = a.updated_at ? Date.parse(a.updated_at) : 0;
         const tb = b.updated_at ? Date.parse(b.updated_at) : 0;
         return tb - ta;
       });
     }
     if (sortMode === 'price_asc') {
-      return base.slice().sort((a, b) => (a.price_egp ?? Number.POSITIVE_INFINITY) - (b.price_egp ?? Number.POSITIVE_INFINITY));
+      return base.toSorted((a, b) => (a.price_egp ?? Number.POSITIVE_INFINITY) - (b.price_egp ?? Number.POSITIVE_INFINITY));
     }
     if (sortMode === 'price_desc') {
-      return base.slice().sort((a, b) => (b.price_egp ?? -1) - (a.price_egp ?? -1));
+      return base.toSorted((a, b) => (b.price_egp ?? -1) - (a.price_egp ?? -1));
     }
     if (filter !== 'all' || olderQueueOnly) return base;
     const priority: Record<ListingStatus, number> = {
@@ -278,7 +278,7 @@ export function SellerListingsBoard({
       archived: 7,
       removed: 8,
     };
-    return base.slice().sort((a, b) => (priority[a.status] ?? 9) - (priority[b.status] ?? 9));
+    return base.toSorted((a, b) => (priority[a.status] ?? 9) - (priority[b.status] ?? 9));
   }, [filteredItems, filter, olderQueueOnly, sortMode]);
 
   const openFeaturedListingIds = useMemo(

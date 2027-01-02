@@ -361,7 +361,7 @@ test.describe('live buyer experience (UI-B)', () => {
         `Bullpadel Vertex 04 Comfort ${suffix}`,
       );
       await expect(page.locator('.gallery-counter')).toHaveText('1 / 3');
-      const mainImg = page.locator('.gallery-slide[aria-hidden=false] .gallery-main-image');
+      const mainImg = page.locator('.gallery-slide[data-active="true"] .gallery-main-image');
       await expect
         .poll(() => mainImg.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))
         .toBe(true);
@@ -436,7 +436,7 @@ test.describe('live buyer experience (UI-B)', () => {
       await page.goto(`/en/equipment/${swapRacket.id}`);
       await expect(page.locator('.detail-price')).toHaveText('Swap only');
       await expect(
-        page.getByText('Looking to swap for Bullpadel Hack 03 or Head Speed Motion in similar condition.'),
+        page.getByText('Looking to swap for Bullpadel Hack 03 or Head Speed Motion in similar condition.', { exact: true }),
       ).toBeVisible();
       const swapContact = page.locator('#detail-primary-cta').getByRole('link', { name: 'Contact on WhatsApp', exact: true });
       await expect(swapContact).toBeVisible();

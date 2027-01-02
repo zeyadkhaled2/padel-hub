@@ -1,7 +1,7 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
-import { useActionState, useState } from 'react';
+import { useActionState, useRef, useState, type FormEvent } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { requestPasswordReset } from './actions';
@@ -15,18 +15,33 @@ export function ForgotPasswordForm() {
     {},
   );
   const [inlineEmailErr, setInlineEmailErr] = useState<string | null>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+
+  function handleFormSubmit(event: FormEvent<HTMLFormElement>) {
+    const emailVal = emailRef.current?.value.trim() ?? '';
+    const emailInvalid = !emailVal || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal);
+    if (!emailInvalid) return;
+    event.preventDefault();
+    setInlineEmailErr('inlineEmailInvalid');
+    emailRef.current?.focus();
+  }
 
   return (
     <>
-      <form action={action} className="account-form">
+      <form action={action} noValidate onSubmit={handleFormSubmit} className="account-form">
         <div className="auth-field">
           <label htmlFor="reset-email">{t('email')}</label>
           <input
+            ref={emailRef}
             id="reset-email"
             name="email"
             type="email"
             dir="ltr"
-            autoComplete="email"
+            autoComplete="username"
+            autoCorrect="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            enterKeyHint="done"
             required
             maxLength={254}
             defaultValue={state.email}
@@ -43,7 +58,7 @@ export function ForgotPasswordForm() {
             aria-describedby={state.errors?.email || inlineEmailErr ? 'reset-email-error' : undefined}
           />
           {(state.errors?.email || inlineEmailErr) && (
-            <p id="reset-email-error" className="field-error">
+            <p id="reset-email-error" className="field-error" role="alert">
               {t(state.errors?.email ?? inlineEmailErr!)}
             </p>
           )}

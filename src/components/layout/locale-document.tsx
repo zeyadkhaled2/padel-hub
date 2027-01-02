@@ -38,8 +38,11 @@ async function MobileBottomAccountTabServer() {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#000000',
-  colorScheme: 'dark',
+  colorScheme: 'dark light',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
+    { media: '(prefers-color-scheme: dark)', color: '#0b0b0d' },
+  ],
 };
 
 export async function generateMetadata({
@@ -65,6 +68,9 @@ export async function generateMetadata({
     title,
     description,
     applicationName: brandName,
+    other: {
+      'text-scale': 'scale',
+    },
     icons: {
       icon: [
         { url: '/favicon-96x96.png', type: 'image/png', sizes: '96x96' },

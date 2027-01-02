@@ -187,11 +187,11 @@ export async function PlansPage() {
 
   return (
     <main id="main" className="container plans-page">
-      <header className="plans-header">
+      <div className="plans-header">
         <p className="eyebrow">{t('eyebrow')}</p>
         <h1>{t('title')}</h1>
         <p className="hero-intro">{t('subtitle')}</p>
-      </header>
+      </div>
 
       <section aria-labelledby="plans-tiers-heading">
         <h2 id="plans-tiers-heading" className="sr-only">

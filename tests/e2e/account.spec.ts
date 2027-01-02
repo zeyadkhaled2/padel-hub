@@ -59,7 +59,9 @@ test.describe('local verified accounts', () => {
             ? 'Profile'
             : 'My profile'
         : locale === 'ar'
-          ? 'تسجيل الدخول'
+          ? mobile
+            ? 'دخول'
+            : 'تسجيل الدخول'
           : 'Sign in';
       const account = container.getByRole('link', { name: label, exact: true });
       await expect(account).toBeVisible();
@@ -314,10 +316,7 @@ test.describe('local verified accounts', () => {
       await targetPage.locator('button[value="save"]:visible').first().click();
     };
     const reviewControlFor = async (targetPage: Page) => {
-      const reviewTab = targetPage.getByRole('tab', { name: 'Price, location & review' });
-      return (await reviewTab.isVisible())
-        ? reviewTab
-        : targetPage.locator('.editor-island-actions').getByRole('button', { name: 'Continue', exact: true });
+      return targetPage.locator('button[value="submit"]:visible').first();
     };
     const backToDetailsStep = async (targetPage: Page) => {
       const detailsPanel = targetPage.locator('#editor-section-details:visible');
@@ -554,7 +553,8 @@ test.describe('local verified accounts', () => {
     await expect(page).toHaveURL(/\/en\/account\/listings\/[0-9a-f-]+$/);
     const survivingListingId = page.url().split('/').pop()!;
     await expect(page.getByRole('status').filter({ hasText: 'Draft saved.' }).first()).toBeVisible();
-    await expect(await reviewControlFor(page)).toBeDisabled();
+    await expect(page.locator('main .editor-status-pill:visible')).toHaveText('Not submitted');
+    await expect(await reviewControlFor(page)).toBeVisible();
     await page.reload();
     await expect(page.getByLabel('Ball quantity and packaging')).toHaveValue('Three sealed balls');
     for (const [category, ariaName] of [

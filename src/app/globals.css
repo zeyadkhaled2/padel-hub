@@ -187,7 +187,15 @@
   html {
     scrollbar-color: var(--border-strong) var(--canvas);
     scrollbar-width: thin;
+    scrollbar-gutter: stable;
+    interpolate-size: allow-keywords;
     scroll-behavior: smooth;
+  }
+
+  @media (prefers-contrast: more) {
+    html {
+      scrollbar-color: CanvasText Canvas;
+    }
   }
 
   #equipment-heading,
@@ -215,10 +223,21 @@
     color: var(--text);
     caret-color: var(--focus);
     font-family: var(--font-sans);
-    font-size: 16px;
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  .site-shell {
+    display: flex;
+    flex-direction: column;
+    min-block-size: 100dvh;
+  }
+
+  .site-shell > main,
+  .site-shell > #main {
+    flex: 1 0 auto;
+    inline-size: 100%;
   }
 
   a {
@@ -2759,6 +2778,7 @@ html[data-theme="light"] .language.theme-switch {
   font-variant-numeric: tabular-nums;
 }
 
+.step-card h2,
 .step-card h3 {
   font-size: 18px;
   margin-block: 16px 8px;
@@ -2830,6 +2850,29 @@ html[data-theme="light"] .language.theme-switch {
   font-size: 14.5px;
   padding-bottom: 16px;
   max-width: 780px;
+}
+
+@supports (interpolate-size: allow-keywords) {
+  .faq-item::details-content {
+    block-size: 0;
+    overflow: hidden;
+    opacity: 0;
+    transition:
+      block-size 0.28s var(--ease-calm),
+      opacity 0.24s ease,
+      content-visibility 0.28s allow-discrete;
+  }
+
+  .faq-item[open]::details-content {
+    block-size: auto;
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .faq-item::details-content {
+    transition: none;
+  }
 }
 
 /* ==========================================================================
@@ -4266,22 +4309,22 @@ html[data-theme="light"] .language.theme-switch {
   top: 12px;
   inset-inline-end: 12px;
   z-index: 2;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border-radius: var(--radius-pill);
   border: 0;
-  background: rgba(14, 22, 41, 0.72);
+  background: rgba(14, 22, 41, 0.78);
   backdrop-filter: blur(10px);
-  color: var(--text);
+  color: #ffffff;
   display: grid;
   place-items: center;
   transition: background-color 0.18s var(--ease-calm), color 0.18s var(--ease-calm), transform 0.14s var(--ease-calm);
 }
 
 .gallery-expand-btn:hover {
-  background: rgba(24, 36, 62, 0.9);
-  color: var(--accent);
+  background: rgba(24, 36, 62, 0.94);
+  color: #ffffff;
 }
 
 .gallery-expand-btn:active {
@@ -11666,7 +11709,7 @@ html[data-theme="light"] .language.theme-switch {
   }
 
   body:has(.mobile-bottom-nav:not([data-keyboard-open="true"])) .site-footer {
-    padding-block-end: calc(120px + env(safe-area-inset-bottom));
+    padding-block-end: calc(148px + env(safe-area-inset-bottom));
   }
 
   body:has(.mobile-bottom-nav:not([data-keyboard-open="true"])) main :is(a, button, input, select, textarea, summary) {
@@ -15473,7 +15516,7 @@ html[data-theme="light"] .language.theme-switch {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-block-size: 34px;
+  min-block-size: 36px;
   padding: 5px 10px;
   border-radius: var(--radius-control);
   border: 1px solid var(--border);
@@ -17086,5 +17129,46 @@ a.button {
   .view-switcher-btn:active:not(:disabled),
   .feed-saved-mobile-btn:active:not(:disabled) {
     transform: none;
+  }
+}
+
+/* ==========================================================================
+   Modern Web Guidance: Auto-growing textareas, :user-invalid, offscreen
+   content-visibility, and clean native <select> appearance inside sheets
+   ========================================================================== */
+
+@supports (field-sizing: content) {
+  .account-form textarea {
+    field-sizing: content;
+    height: auto;
+    min-block-size: 4lh;
+    max-block-size: 14lh;
+  }
+}
+
+.account-form :is(input, select, textarea):user-invalid {
+  border-color: var(--status-danger-text);
+}
+
+.listing-grid > .listing-card:nth-child(n + 7) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 340px;
+}
+
+.site-footer {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 220px;
+}
+
+/* Hide browser built-in search cancel button where a custom clear button is rendered */
+input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+@media (max-width: 700px), (pointer: coarse) {
+  .detail-starter-chip {
+    min-block-size: 44px;
+    padding-inline: 12px;
   }
 }

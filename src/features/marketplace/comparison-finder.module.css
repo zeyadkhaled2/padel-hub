@@ -76,13 +76,15 @@
 }
 
 .finderPill[aria-pressed='true'] {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: #fff;
+  border-color: var(--cta);
+  background: var(--cta);
+  color: var(--cta-text);
 }
 
 :global([data-theme='dark']) .finderPill[aria-pressed='true'] {
-  color: #0b0b0d;
+  border-color: var(--cta);
+  background: var(--cta);
+  color: var(--cta-text);
 }
 
 .finderViewLink {

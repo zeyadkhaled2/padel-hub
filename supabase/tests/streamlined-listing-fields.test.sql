@@ -56,7 +56,7 @@ select is(
   public.update_listing_draft(
     (select id from sl_fx where name = 'new_racket'),
     1,
-    '{"title":"Babolat Technical Viper","brand_slug":"babolat","model":"Technical Viper","description":null,"governorate_slug":"cairo","condition":"new","condition_disclosure":null,"racket_damage_repair_disclosure":null,"price_egp":11500}',
+    '{"title":"Babolat Technical Viper","brand_slug":"babolat","model":"Technical Viper","description":null,"governorate_slug":"cairo","condition":"new","condition_disclosure":null,"racket_damage_repair_disclosure":null,"price_egp":100}',
     array[
       (select id from sl_fx where name = 'p1'),
       (select id from sl_fx where name = 'p2'),
@@ -70,7 +70,7 @@ select is(
 select is(
   public.submit_listing((select id from sl_fx where name = 'new_racket'), 2)->>'status',
   'pending',
-  'new racket submits without description or disclosures'
+  'low-priced new racket enters review without description or disclosures'
 );
 
 -- 3. Used racket still requires condition_disclosure >= 3 chars, while racket_damage_repair_disclosure is optional.
@@ -110,7 +110,7 @@ select is(
 
 select is(
   public.submit_listing((select id from sl_fx where name = 'used_racket'), 3)->>'status',
-  'pending',
+  'active',
   'used racket submits with unified condition_disclosure and null racket_damage_repair_disclosure'
 );
 

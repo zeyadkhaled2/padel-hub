@@ -59,7 +59,7 @@ export function MobileBottomAccountTab({
         <User size={23} strokeWidth={1.95} aria-hidden />
       )}
       <span>
-        {isAuthenticated ? t('navProfile') : t('signIn')}
+        {isAuthenticated ? t('navProfile') : t('navSignIn')}
       </span>
     </Link>
   );

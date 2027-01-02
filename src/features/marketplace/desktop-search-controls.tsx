@@ -284,43 +284,49 @@ export function DesktopSearchControls({
           <p>{labels.intro}</p>
         </div>
 
-        <form
-          id="desktop-marketplace-search"
-          role="search"
-          action="#equipment-heading"
-          onSubmit={handleSearchSubmit}
-          className="browse-search-form"
-        >
-          <div className="browse-search-input-wrap">
-            <Search size={18} className="shrink-0 text-muted-foreground" aria-hidden />
-            <input
-              id="desktop-marketplace-search-input"
-              name="q"
-              value={searchText}
-              onChange={(event) => setSearchText(event.target.value)}
-              enterKeyHint="search"
-              maxLength={maxQueryLength}
-              aria-label={labels.search}
-              placeholder={labels.placeholder}
-              className="browse-search-input"
-            />
-            {searchText.length > 0 && (
-              <button
-                type="button"
-                onClick={handleClearSearch}
-                aria-label={labels.clearSearch}
-                className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-              >
-                <X size={15} aria-hidden />
-              </button>
-            )}
-          </div>
+        <search aria-label={labels.search}>
+          <form
+            id="desktop-marketplace-search"
+            action="#equipment-heading"
+            onSubmit={handleSearchSubmit}
+            className="browse-search-form"
+          >
+            <div className="browse-search-input-wrap">
+              <Search size={18} className="shrink-0 text-muted-foreground" aria-hidden />
+              <input
+                id="desktop-marketplace-search-input"
+                name="q"
+                type="search"
+                value={searchText}
+                onChange={(event) => setSearchText(event.target.value)}
+                enterKeyHint="search"
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                maxLength={maxQueryLength}
+                aria-label={labels.search}
+                placeholder={labels.placeholder}
+                className="browse-search-input"
+              />
+              {searchText.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleClearSearch}
+                  aria-label={labels.clearSearch}
+                  className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+                >
+                  <X size={15} aria-hidden />
+                </button>
+              )}
+            </div>
 
-          <Button type="submit" className="browse-search-submit" aria-label={labels.searchButton}>
-            <Search size={17} aria-hidden className="sm:hidden" />
-            <span className="hidden sm:inline">{labels.searchButton}</span>
-          </Button>
-        </form>
+            <Button type="submit" className="browse-search-submit" aria-label={labels.searchButton}>
+              <Search size={17} aria-hidden className="sm:hidden" />
+              <span className="hidden sm:inline">{labels.searchButton}</span>
+            </Button>
+          </form>
+        </search>
       </div>
 
       <div className="browse-catalog">

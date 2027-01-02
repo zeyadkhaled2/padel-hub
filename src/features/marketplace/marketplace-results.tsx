@@ -154,7 +154,7 @@ export async function MarketplaceResults({ values, initialView }: { values: Mark
             listing={listing}
             showUsedCondition
             showSave
-            priority={index < 4}
+            priority={index < 2}
             referenceTime={referenceTime}
           />
         ))}

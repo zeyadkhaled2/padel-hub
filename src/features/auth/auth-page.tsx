@@ -107,10 +107,10 @@ export async function AuthPage({
           <div className="auth-mobile-brand" aria-hidden="true">
             <BrandLogo variant="icon" size="sm" decorative />
           </div>
-          <header className="auth-header">
+          <div className="auth-header">
             <h1>{t(mode)}</h1>
             {mode === 'signup' && <p className="auth-intro">{t('signUpIntro')}</p>}
-          </header>
+          </div>
           {config ? (
             <AuthForm
               key={mode}

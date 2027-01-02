@@ -13,18 +13,20 @@ function RouteSkeletonShell({
 }) {
   const t = useTranslations('shell');
   return (
-    <main
+    <div
       id="main"
+      role="status"
+      aria-label={t('pageLoading')}
       className={`container page-loading route-skeleton-page${className ? ` ${className}` : ''}`}
       aria-busy="true"
     >
-      <span role="status" className="sr-only">
+      <span className="sr-only">
         {t('pageLoading')}
       </span>
       <div className="route-skeleton-body" aria-hidden="true">
         {children}
       </div>
-    </main>
+    </div>
   );
 }
 

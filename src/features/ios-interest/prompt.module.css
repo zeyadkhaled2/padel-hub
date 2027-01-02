@@ -66,7 +66,7 @@
   color: var(--muted);
 }
 
-:global(body):has(:global(dialog[open], [role="dialog"][data-state="open"])) .prompt {
+:global(body):has(:global(dialog[open], [role="dialog"][data-state="open"], .compare-tray)) .prompt {
   visibility: hidden;
 }
 

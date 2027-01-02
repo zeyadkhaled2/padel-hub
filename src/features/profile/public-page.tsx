@@ -115,7 +115,7 @@ export async function PublicProfilePage({
         </Link>
       </div>
 
-      <header
+      <div
         className={`storefront-header is-compact ${profile.account_type === 'business' ? 'is-business ' : ''}${styles.header}`}
       >
         <div className="storefront-identity">
@@ -202,7 +202,7 @@ export async function PublicProfilePage({
           />
           <ShareProfile username={profile.username} publicId={profile.public_id} />
         </div>
-      </header>
+      </div>
 
       <section className={`storefront-listings ${styles.listings}`} aria-labelledby="storefront-listings-heading">
         <MarketplaceScrollRestore />

@@ -95,12 +95,12 @@ export async function LegalPage({ kind }: { kind: LegalDocumentKind }) {
   return (
     <main id="main" className="container legal-page">
       <article className="legal-doc">
-        <header className="legal-header">
+        <div className="legal-header">
           <p className="eyebrow">{legal('eyebrow')}</p>
           <h1>{t('title')}</h1>
           <p className="hero-intro">{t('subtitle')}</p>
           <p className="legal-updated">{legal('effectiveDate')}</p>
-        </header>
+        </div>
 
         <div className="legal-sections">
           {sectionKeys.map((key) => (
@@ -137,7 +137,7 @@ export async function LegalPage({ kind }: { kind: LegalDocumentKind }) {
           </section>
         </div>
 
-        <footer className="legal-footer-actions">
+        <div className="legal-footer-actions">
           <Button asChild variant="primary">
             <Link href="/">
               {market('back')}
@@ -163,7 +163,7 @@ export async function LegalPage({ kind }: { kind: LegalDocumentKind }) {
               </Link>
             </Button>
           )}
-        </footer>
+        </div>
       </article>
     </main>
   );

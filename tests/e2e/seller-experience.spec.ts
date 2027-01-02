@@ -178,7 +178,7 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
         await expect(page.getByRole('main').getByText('1 required · 4 maximum photos', { exact: true })).toBeVisible();
         await expect(page.getByRole('main').getByText('1–4 clear photos (3–4 recommended)', { exact: false })).toBeVisible();
         const converted = page.waitForResponse(res => res.request().method() === 'POST' && new URL(res.url()).pathname === path);
-        await page.locator('input[type=file]').setInputFiles({ name: 'proof.heic', mimeType: 'image/heic', buffer: heic });
+        await page.locator('main input[type=file]:visible').first().setInputFiles({ name: 'proof.heic', mimeType: 'image/heic', buffer: heic });
         await expect(page.locator('.photo-queue-size')).toContainText('HEIC converted');
         const upload = page.getByRole('button', { name: 'Upload photo', exact: true });
         if (await upload.isVisible()) await upload.click();
@@ -340,7 +340,7 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
 
       // Storefront sharing + QR code directly on /account
       await expect(identity.getByText(`@${username}`, { exact: true })).toBeVisible();
-      await identity.getByRole('button', { name: 'Show QR code', exact: true }).click();
+      await page.locator('main .profile-hub-rail-actions').getByRole('button', { name: 'Show QR code', exact: true }).click();
       const qrDialog = page.getByRole('dialog', { name: `QR code for @${username}`, exact: true });
       await expect(qrDialog).toBeVisible();
       const profileQr = qrDialog.getByRole('img', { name: `QR code for @${username}`, exact: true });
@@ -764,7 +764,7 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       await expect(racketCard.getByText('Traded', { exact: true })).toBeVisible();
 
       await racketCard.getByRole('button', { name: 'Repost for approval', exact: true }).click();
-      await expect(page.getByRole('status').filter({ hasText: 'Submitted. Your ad stays private until it is approved.' })).toBeVisible();
+      await expect(page.getByRole('status').filter({ hasText: 'Ad posted.' })).toBeVisible();
       await expect(racketCard.getByText('Waiting for approval', { exact: true })).toBeVisible();
 
       approveSyntheticSellerTestListing(racketId);
@@ -805,7 +805,7 @@ test.describe('Phase UI-C — Premium Seller Experience', () => {
       `);
       await page.goto(`/en/account/photos?listing=${bagsId}`);
       await expect(page.locator('.photo-counter-heading:visible')).toHaveText('5 of 4 photos');
-      await expect(page.getByText(/Remove 1 photo from this draft/)).toBeVisible();
+      await expect(page.getByRole('main').getByText(/Remove 1 photo from this draft/).first()).toBeVisible();
       await page.getByRole('button', { name: /Remove photo 5 from draft$/ }).click();
       await expect(page.getByRole('status').filter({ hasText: 'Photo removed from this draft.' })).toBeVisible();
       await expect(page.locator('.photo-counter-heading:visible')).toHaveText('4 of 4 photos');

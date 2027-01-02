@@ -23,10 +23,10 @@ export function SiteChrome({
   }
 
   return (
-    <>
+    <div className="site-shell">
       {header}
       {children}
       {footer}
-    </>
+    </div>
   );
 }

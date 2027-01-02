@@ -1,7 +1,7 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
-import { useActionState, useRef, useState } from 'react';
+import { useActionState, useRef, useState, type FormEvent } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
@@ -66,12 +66,34 @@ export function ResetPasswordForm() {
   const [inlinePasswordErr, setInlinePasswordErr] = useState<string | null>(null);
   const [inlineMismatchErr, setInlineMismatchErr] = useState<string | null>(null);
   const newPwRef = useRef<HTMLInputElement>(null);
+  const confirmPwRef = useRef<HTMLInputElement>(null);
+
+  function handleFormSubmit(event: FormEvent<HTMLFormElement>) {
+    const pw = newPwRef.current?.value ?? '';
+    const confirmPw = confirmPwRef.current?.value ?? '';
+    const pwInvalid = pw.length < 8;
+    const mismatch = !pwInvalid && confirmPw !== pw;
+    if (!pwInvalid && !mismatch) return;
+    event.preventDefault();
+    setInlinePasswordErr(pwInvalid ? 'inlinePasswordShort' : null);
+    setInlineMismatchErr(mismatch ? 'inlinePasswordMismatch' : null);
+    if (pwInvalid) {
+      newPwRef.current?.focus();
+    } else if (mismatch) {
+      confirmPwRef.current?.focus();
+    }
+  }
 
   return (
     <>
-      <form action={action} className="account-form">
+      <form action={action} noValidate onSubmit={handleFormSubmit} className="account-form">
         <div className="auth-field">
           <label htmlFor="new-password">{t('newPassword')}</label>
+          {!state.errors?.password && !inlinePasswordErr && (
+            <p id="new-password-hint" className="field-hint auth-field-hint">
+              {t('passwordHint')}
+            </p>
+          )}
           <div className="auth-password-wrap">
             <input
               ref={newPwRef}
@@ -79,6 +101,7 @@ export function ResetPasswordForm() {
               name="password"
               type={showNew ? 'text' : 'password'}
               autoComplete="new-password"
+              enterKeyHint="next"
               required
               minLength={8}
               maxLength={128}
@@ -92,7 +115,7 @@ export function ResetPasswordForm() {
                 }
               }}
               aria-invalid={!!state.errors?.password || !!inlinePasswordErr}
-              aria-describedby="new-password-hint"
+              aria-describedby={state.errors?.password || inlinePasswordErr ? 'new-password-error' : 'new-password-hint'}
             />
             <button
               type="button"
@@ -104,22 +127,23 @@ export function ResetPasswordForm() {
               {showNew ? <EyeOff size={18} aria-hidden /> : <Eye size={18} aria-hidden />}
             </button>
           </div>
-          <p
-            id="new-password-hint"
-            className={state.errors?.password || inlinePasswordErr ? 'field-error' : 'field-hint auth-field-hint'}
-          >
-            {t(state.errors?.password ?? inlinePasswordErr ?? 'passwordHint')}
-          </p>
+          {(state.errors?.password || inlinePasswordErr) && (
+            <p id="new-password-error" className="field-error" role="alert">
+              {t(state.errors?.password ?? inlinePasswordErr!)}
+            </p>
+          )}
         </div>
 
         <div className="auth-field">
           <label htmlFor="confirm-password">{t('confirmPassword')}</label>
           <div className="auth-password-wrap">
             <input
+              ref={confirmPwRef}
               id="confirm-password"
               name="confirmPassword"
               type={showConfirm ? 'text' : 'password'}
               autoComplete="new-password"
+              enterKeyHint="done"
               required
               minLength={8}
               maxLength={128}
@@ -147,7 +171,7 @@ export function ResetPasswordForm() {
             </button>
           </div>
           {(state.errors?.confirmPassword || inlineMismatchErr) && (
-            <p id="confirm-password-error" className="field-error">
+            <p id="confirm-password-error" className="field-error" role="alert">
               {t(state.errors?.confirmPassword ?? inlineMismatchErr!)}
             </p>
           )}

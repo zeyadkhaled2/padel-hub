@@ -58,7 +58,7 @@ select public.update_listing_draft(
 );
 select is(
   public.submit_listing((select id from bc_fx where name = 'shoe_item'), 2)->>'status',
-  'pending',
+  'active',
   'asics shoe listing submits cleanly'
 );
 
@@ -90,7 +90,7 @@ select is(
 );
 select is(
   public.submit_listing((select id from bc_fx where name = 'mismatched_racket'), 3)->>'status',
-  'pending',
+  'active',
   'Other + custom brand submits cleanly'
 );
 

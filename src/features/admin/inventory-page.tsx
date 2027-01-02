@@ -204,8 +204,9 @@ async function AdminInventoryContent({
               <Link href="/admin/listings" className="mt-2 inline-flex min-h-9 items-center font-semibold text-primary underline-offset-4 hover:underline">{t('clear')}</Link>
             </div>
           ) : (
-            <Table className={cn('inventory-table', styles.table, styles.listings)}>
-              <TableCaption className="sr-only">{t('title')}</TableCaption>
+            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={t('title')}>
+              <Table className={cn('inventory-table', styles.table, styles.listings)}>
+                <TableCaption className="sr-only">{t('title')}</TableCaption>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
                   {['listing', 'seller', 'price', 'status', 'dates', 'action'].map((key, idx) => (
@@ -297,7 +298,8 @@ async function AdminInventoryContent({
                   </TableRow>
                 ))}
               </TableBody>
-            </Table>
+              </Table>
+            </div>
           )}
           {(query.page > 1 || (query.page < MAX_PAGE && query.page * PAGE_SIZE < inventory.total)) && (
             <nav className={styles.pagination} aria-label={t('pages')}>

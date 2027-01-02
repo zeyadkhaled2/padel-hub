@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
+import { Gift, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { claimWelcomeGiftAction } from './actions';
@@ -60,6 +61,7 @@ export function WelcomeGiftModal({
     (state.audience === 'guest' || state.audience === 'member');
 
   const [open, setOpen] = useState(false);
+  const [pillVisible, setPillVisible] = useState(false);
   const [claiming, setClaiming] = useState(false);
   const [errorText, setErrorText] = useState<string | null>(null);
   const [toastPoints, setToastPoints] = useState<number | null>(null);
@@ -69,12 +71,12 @@ export function WelcomeGiftModal({
 
   const audience = state.audience === 'member' ? 'member' : 'guest';
 
-  // Show only after the homepage settles and without interrupting open dialogs.
+  // Content-first: open modal directly only on explicit ?welcome_gift=1 return;
+  // otherwise surface a compact non-blocking claim pill that opens the modal on click.
   useEffect(() => {
     if (!isRenderable || claimedLocally) return;
 
     if (forceShow && state.audience === 'member') {
-      // Clean the promotional return param so a manual refresh after dismissal won't reopen.
       try {
         const url = new URL(window.location.href);
         if (url.searchParams.has('welcome_gift')) {
@@ -104,9 +106,7 @@ export function WelcomeGiftModal({
     if (suppressed) return;
 
     const timer = window.setTimeout(() => {
-      if (!hasOpenBlockingDialog()) {
-        setOpen(true);
-      }
+      setPillVisible(true);
     }, 380);
     return () => window.clearTimeout(timer);
   }, [audience, claimedLocally, forceShow, isRenderable, state.account_key, state.audience]);
@@ -117,6 +117,7 @@ export function WelcomeGiftModal({
     const handleStorage = (event: StorageEvent) => {
       if (event.key === WELCOME_GIFT_REWARDS_SYNC_EVENT) {
         setOpen(false);
+        setPillVisible(false);
         setClaimedLocally(true);
         router.refresh();
       }
@@ -125,11 +126,17 @@ export function WelcomeGiftModal({
     return () => window.removeEventListener('storage', handleStorage);
   }, [router, state.audience]);
 
+  const handleDismissPill = useCallback(() => {
+    setPillVisible(false);
+    recordTemporaryDismissal(audience, state.account_key);
+  }, [audience, state.account_key]);
+
   const handleOpenChange = useCallback(
     (nextOpen: boolean) => {
       if (!nextOpen && open) {
         if (claiming) return;
         setOpen(false);
+        setPillVisible(false);
         setErrorText(null);
         if (!claimedLocally) {
           recordTemporaryDismissal(audience, state.account_key);
@@ -182,6 +189,41 @@ export function WelcomeGiftModal({
 
   return (
     <>
+      {isRenderable && pillVisible && !open && !claimedLocally && (
+        <aside
+          className={styles.pill}
+          aria-label={t('title')}
+          data-welcome-gift-pill
+          data-audience={audience}
+        >
+          <button
+            type="button"
+            className={styles.pillTrigger}
+            onClick={() => setOpen(true)}
+            data-welcome-gift-open
+          >
+            <span className={styles.pillIcon} aria-hidden="true">
+              <Gift size={16} />
+            </span>
+            <span className={styles.pillCopy}>
+              <strong className={styles.pillPoints}>
+                <bdi dir="ltr">{formattedPoints}</bdi> {t('pointsUnit')}
+              </strong>
+              <span className={styles.pillLabel}>{t('title')}</span>
+            </span>
+          </button>
+          <button
+            type="button"
+            className={styles.pillClose}
+            aria-label={t('close')}
+            onClick={handleDismissPill}
+            data-welcome-gift-pill-close
+          >
+            <X size={15} aria-hidden="true" />
+          </button>
+        </aside>
+      )}
+
       {isRenderable && (
         <DialogPrimitive.Root open={open} onOpenChange={handleOpenChange}>
           <DialogPrimitive.Portal>

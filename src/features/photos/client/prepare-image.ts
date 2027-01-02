@@ -86,10 +86,8 @@ function runInWorker(
   // Defense-in-depth serialization around the shared worker so even direct callers
   // cannot interleave messages or terminate another job's active worker instance.
   const previous = workerQueueTail;
-  let releaseTurn!: () => void;
-  workerQueueTail = new Promise<void>((resolve) => {
-    releaseTurn = resolve;
-  });
+  const { promise: nextTurn, resolve: releaseTurn } = Promise.withResolvers<void>();
+  workerQueueTail = nextTurn;
 
   return previous
     .then(

@@ -63,7 +63,7 @@ export async function CommunityPage({
 
   return (
     <main id="main" className={`container ${styles.page}`}>
-      <header className={styles.header}>
+      <div className={styles.header}>
         <div className={styles.titleRow}>
           <h1 className={styles.title}>{t('title')}</h1>
 
@@ -74,7 +74,7 @@ export async function CommunityPage({
             rewardsLabel={t('tabRewards')}
           />
         </div>
-      </header>
+      </div>
 
       {activeTab === 'ideas' ? (
         publicIdeasRes.error ? (

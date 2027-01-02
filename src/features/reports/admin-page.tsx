@@ -71,10 +71,10 @@ export default async function ReportsPage({
         </Card>
       ) : (
         <Card className={styles.results}>
-          <header className={`${styles.resultSummary} ${styles.reportQueueHeader}`}>
+          <div className={`${styles.resultSummary} ${styles.reportQueueHeader}`}>
             <span>{t('count', { count: reportsPage.total })}</span>
             <span className={styles.reportSort}>{t('oldestFirst')}</span>
-          </header>
+          </div>
           {reportsPage.items.map((item) => (
             <details key={item.id} className={styles.reportItem} data-report-row>
               <summary className={styles.reportSummary}>

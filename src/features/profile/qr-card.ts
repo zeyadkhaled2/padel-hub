@@ -20,13 +20,38 @@ const DEFAULT_LIGHT_PALETTE: QrCardBrandPalette = {
   border: '#dbe3f3',
 };
 
+function resolveCssColorValue(
+  raw: string,
+  rootVars: Map<string, string>,
+  depth = 0,
+): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed || depth > 6) return null;
+  const varMatch = /^var\(\s*(--[a-zA-Z0-9_-]+)\s*(?:,\s*([^)]+))?\)$/.exec(trimmed);
+  if (varMatch) {
+    const target = rootVars.get(varMatch[1]);
+    if (target) {
+      return resolveCssColorValue(target, rootVars, depth + 1);
+    }
+    if (varMatch[2]) {
+      return resolveCssColorValue(varMatch[2], rootVars, depth + 1);
+    }
+    return null;
+  }
+  if (trimmed.includes('var(')) return null;
+  if (typeof CSS !== 'undefined' && typeof CSS.supports === 'function') {
+    return CSS.supports('color', trimmed) ? trimmed : null;
+  }
+  return trimmed;
+}
+
 /**
  * Reads `:root` light-theme brand tokens from loaded stylesheets so exported/shared
- * QR cards always maintain crisp paper-white contrast even while browsing in dark mode.
+ * QR and story cards always receive concrete, canvas-safe colors even while browsing in dark mode.
  */
 export function resolveLightQrPalette(doc?: Document): QrCardBrandPalette {
   if (!doc) return DEFAULT_LIGHT_PALETTE;
-  const found: Partial<QrCardBrandPalette> = {};
+  const rootVars = new Map<string, string>();
   try {
     for (const sheet of Array.from(doc.styleSheets)) {
       let rules: CSSRuleList;
@@ -36,24 +61,35 @@ export function resolveLightQrPalette(doc?: Document): QrCardBrandPalette {
         continue;
       }
       for (const rule of Array.from(rules)) {
-        if (rule instanceof CSSStyleRule && rule.selectorText === ':root') {
-          const accent = rule.style.getPropertyValue('--accent').trim();
-          const brandInk = rule.style.getPropertyValue('--brand-ink').trim();
-          const muted = rule.style.getPropertyValue('--muted').trim();
-          const surfaceSoft = rule.style.getPropertyValue('--surface-soft').trim();
-          const border = rule.style.getPropertyValue('--border').trim();
-          if (accent) found.accent = accent;
-          if (brandInk) found.brandInk = brandInk;
-          if (muted) found.muted = muted;
-          if (surfaceSoft) found.surfaceSoft = surfaceSoft;
-          if (border) found.border = border;
+        const styleRule = rule as CSSStyleRule;
+        if (styleRule.selectorText === ':root' && styleRule.style) {
+          for (let i = 0; i < styleRule.style.length; i += 1) {
+            const prop = styleRule.style.item(i);
+            if (prop.startsWith('--')) {
+              const val = styleRule.style.getPropertyValue(prop).trim();
+              if (val) rootVars.set(prop, val);
+            }
+          }
         }
       }
     }
   } catch {
     return DEFAULT_LIGHT_PALETTE;
   }
-  return { ...DEFAULT_LIGHT_PALETTE, ...found };
+
+  const pick = (prop: string, fallback: string): string => {
+    const raw = rootVars.get(prop);
+    if (!raw) return fallback;
+    return resolveCssColorValue(raw, rootVars) ?? fallback;
+  };
+
+  return {
+    accent: pick('--accent', DEFAULT_LIGHT_PALETTE.accent),
+    brandInk: pick('--brand-ink', DEFAULT_LIGHT_PALETTE.brandInk),
+    muted: pick('--muted', DEFAULT_LIGHT_PALETTE.muted),
+    surfaceSoft: pick('--surface-soft', DEFAULT_LIGHT_PALETTE.surfaceSoft),
+    border: pick('--border', DEFAULT_LIGHT_PALETTE.border),
+  };
 }
 
 export function drawRoundedRect(

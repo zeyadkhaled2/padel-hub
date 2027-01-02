@@ -303,7 +303,13 @@ export function SearchControls({
       setActiveSuggestionIdx((prev) =>
         prev <= 0 ? selectableQueries.length - 1 : prev - 1,
       );
-    } else if (event.key === 'Enter' && activeSuggestionIdx >= 0 && selectableQueries[activeSuggestionIdx]) {
+    } else if (
+      event.key === 'Enter' &&
+      !event.nativeEvent.isComposing &&
+      event.keyCode !== 229 &&
+      activeSuggestionIdx >= 0 &&
+      selectableQueries[activeSuggestionIdx]
+    ) {
       event.preventDefault();
       submitQueryText(selectableQueries[activeSuggestionIdx]);
     }
@@ -406,11 +412,10 @@ export function SearchControls({
   ];
 
   return (
-    <section className="search-panel mt-1.5 mb-0 sm:my-3" aria-label={labels.search}>
+    <search className="search-panel mt-1.5 mb-0 sm:my-3" aria-label={labels.search}>
       <Sheet open={open} onOpenChange={handleOpenChange}>
         <form
           id="marketplace-search"
-          role="search"
           action="#equipment-heading"
           onSubmit={handleSearchSubmit}
           className="relative flex items-center gap-0.5 rounded-xl bg-card p-1 ring-1 ring-border/70 sm:flex-nowrap sm:gap-1.5 sm:rounded-2xl sm:p-1.5"
@@ -420,6 +425,7 @@ export function SearchControls({
             <input
               id="marketplace-search-input"
               name="q"
+              type="search"
               value={searchText}
               onChange={(event) => {
                 setSearchText(event.target.value);
@@ -430,6 +436,9 @@ export function SearchControls({
               onKeyDown={handleSearchKeyDown}
               enterKeyHint="search"
               autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="none"
+              spellCheck={false}
               role="combobox"
               aria-autocomplete="list"
               aria-expanded={showSuggestions}
@@ -807,91 +816,67 @@ export function SearchControls({
                 {showShoeSize && (
                   <label className="grid gap-1.5 text-xs font-bold uppercase tracking-wide text-muted-foreground">
                     <span>{labels.shoeSize}</span>
-                    <div className="relative flex items-center">
-                      <select
-                        aria-label={labels.shoeSize}
-                        name="size"
-                        value={draft.size}
-                        onChange={(event) =>
-                          setDraft((prev) => ({ ...prev, size: event.target.value }))
-                        }
-                        style={{ WebkitAppearance: 'none', appearance: 'none' }}
-                        className="min-h-11 w-full cursor-pointer appearance-none rounded-xl border-0 bg-secondary/65 ps-3.5 pe-9 text-sm font-medium text-foreground transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring"
-                      >
-                        <option value="">{labels.anySize}</option>
-                        {options.shoeSizes.map((size) => (
-                          <option key={size} value={size}>
-                            {size}
-                          </option>
-                        ))}
-                      </select>
-                      <ChevronDown
-                        size={15}
-                        className="pointer-events-none absolute end-3 text-muted-foreground"
-                        aria-hidden
-                      />
-                    </div>
+                    <select
+                      aria-label={labels.shoeSize}
+                      name="size"
+                      value={draft.size}
+                      onChange={(event) =>
+                        setDraft((prev) => ({ ...prev, size: event.target.value }))
+                      }
+                      className="min-h-11 w-full cursor-pointer rounded-xl border-0 bg-secondary/65 px-3.5 text-sm font-medium text-foreground transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring"
+                    >
+                      <option value="">{labels.anySize}</option>
+                      {options.shoeSizes.map((size) => (
+                        <option key={size} value={size}>
+                          {size}
+                        </option>
+                      ))}
+                    </select>
                   </label>
                 )}
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <label className="grid gap-1.5 text-xs font-bold uppercase tracking-wide text-muted-foreground">
                     <span>{labels.brand}</span>
-                    <div className="relative flex items-center">
-                      <select
-                        aria-label={labels.brand}
-                        name="brand"
-                        value={draft.brand}
-                        onChange={(event) =>
-                          setDraft((prev) => ({ ...prev, brand: event.target.value }))
-                        }
-                        style={{ WebkitAppearance: 'none', appearance: 'none' }}
-                        className="min-h-11 w-full cursor-pointer appearance-none rounded-xl border-0 bg-secondary/65 ps-3.5 pe-9 text-sm font-medium text-foreground transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring"
-                      >
-                        <option value="">{labels.allBrands}</option>
-                        {draftBrands.map((opt) => (
-                          <option key={opt.value} value={opt.value}>
-                            {opt.label}
-                          </option>
-                        ))}
-                      </select>
-                      <ChevronDown
-                        size={15}
-                        className="pointer-events-none absolute end-3 text-muted-foreground"
-                        aria-hidden
-                      />
-                    </div>
+                    <select
+                      aria-label={labels.brand}
+                      name="brand"
+                      value={draft.brand}
+                      onChange={(event) =>
+                        setDraft((prev) => ({ ...prev, brand: event.target.value }))
+                      }
+                      className="min-h-11 w-full cursor-pointer rounded-xl border-0 bg-secondary/65 px-3.5 text-sm font-medium text-foreground transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring"
+                    >
+                      <option value="">{labels.allBrands}</option>
+                      {draftBrands.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
                   </label>
 
                   <label className="grid gap-1.5 text-xs font-bold uppercase tracking-wide text-muted-foreground">
                     <span>{labels.governorate}</span>
-                    <div className="relative flex items-center">
-                      <select
-                        aria-label={labels.governorate}
-                        name="governorate"
-                        value={draft.governorate}
-                        onChange={(event) =>
-                          setDraft((prev) => ({
-                            ...prev,
-                            governorate: event.target.value, zone: '',
-                          }))
-                        }
-                        style={{ WebkitAppearance: 'none', appearance: 'none' }}
-                        className="min-h-11 w-full cursor-pointer appearance-none rounded-xl border-0 bg-secondary/65 ps-3.5 pe-9 text-sm font-medium text-foreground transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring"
-                      >
-                        <option value="">{labels.allEgypt}</option>
-                        {options.governorates.map((opt) => (
-                          <option key={opt.value} value={opt.value}>
-                            {opt.label}
-                          </option>
-                        ))}
-                      </select>
-                      <ChevronDown
-                        size={15}
-                        className="pointer-events-none absolute end-3 text-muted-foreground"
-                        aria-hidden
-                      />
-                    </div>
+                    <select
+                      aria-label={labels.governorate}
+                      name="governorate"
+                      value={draft.governorate}
+                      onChange={(event) =>
+                        setDraft((prev) => ({
+                          ...prev,
+                          governorate: event.target.value, zone: '',
+                        }))
+                      }
+                      className="min-h-11 w-full cursor-pointer rounded-xl border-0 bg-secondary/65 px-3.5 text-sm font-medium text-foreground transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring"
+                    >
+                      <option value="">{labels.allEgypt}</option>
+                      {options.governorates.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
                   </label>
                 </div>
               </>
@@ -899,29 +884,21 @@ export function SearchControls({
 
             <label className="grid gap-1.5 text-xs font-bold uppercase tracking-wide text-muted-foreground">
               <span>{labels.sort}</span>
-              <div className="relative flex items-center">
-                <select
-                  aria-label={labels.sort}
-                  name="sort"
-                  value={draft.sort}
-                  onChange={(event) =>
-                    setDraft((prev) => ({ ...prev, sort: event.target.value }))
-                  }
-                  style={{ WebkitAppearance: 'none', appearance: 'none' }}
-                  className="min-h-11 w-full cursor-pointer appearance-none rounded-xl border-0 bg-secondary/65 ps-3.5 pe-9 text-sm font-medium text-foreground transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring"
-                >
-                  {options.sorts.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown
-                  size={15}
-                  className="pointer-events-none absolute end-3 text-muted-foreground"
-                  aria-hidden
-                />
-              </div>
+              <select
+                aria-label={labels.sort}
+                name="sort"
+                value={draft.sort}
+                onChange={(event) =>
+                  setDraft((prev) => ({ ...prev, sort: event.target.value }))
+                }
+                className="min-h-11 w-full cursor-pointer rounded-xl border-0 bg-secondary/65 px-3.5 text-sm font-medium text-foreground transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                {options.sorts.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
             </label>
           </div>
 
@@ -1005,6 +982,6 @@ export function SearchControls({
           )}
         </div>
       )}
-    </section>
+    </search>
   );
 }

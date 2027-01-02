@@ -53,10 +53,43 @@
 }
 
 .tabBar {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 4px;
   width: fit-content;
+}
+
+@supports (position-anchor: --active-comm-tab) {
+  .tabBar::before {
+    content: '';
+    position: absolute;
+    position-anchor: --active-comm-tab;
+    inset-block-end: -1px;
+    inset-inline-start: anchor(self-start);
+    inset-inline-end: anchor(self-end);
+    block-size: 2.5px;
+    border-radius: 999px;
+    background: var(--accent);
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .tabBar::before {
+      transition: inset 0.2s var(--ease-calm);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .tabBar::before {
+      background: CanvasText;
+    }
+  }
+
+  .tabLink[aria-current='page'] {
+    anchor-name: --active-comm-tab;
+    border-block-end-color: transparent;
+  }
 }
 
 .tabLink {
@@ -428,6 +461,15 @@
   line-height: 1.5;
   text-align: start;
   resize: vertical;
+}
+
+@supports (field-sizing: content) {
+  .textarea {
+    field-sizing: content;
+    height: auto;
+    min-block-size: 4lh;
+    max-block-size: 14lh;
+  }
 }
 
 .checkboxRow {
